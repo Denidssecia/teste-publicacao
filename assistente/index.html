@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0f3d5e">
-<link rel="manifest" href="/assistente/manifest.json">
-<link rel="icon" href="/assistente/icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="/assistente/icon.svg">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Assistente Comercial - Alta Performance</title>
+<title>Assistente Comercial</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -95,19 +95,30 @@ button{font:inherit;cursor:pointer}
 .msg{background:#fff3cd;color:#664d03;border-radius:10px;padding:10px;margin-top:10px;font-size:14px}
 .net{background:var(--am);color:#111;text-align:center;font:600 15px var(--fn);padding:4px}
 table.pv{width:100%;border-collapse:collapse;font-size:13px}table.pv td,table.pv th{border:1px solid var(--bd);padding:4px 6px;text-align:left}
+.busca{display:block;width:100%;text-align:left;border:1px solid var(--bd);background:var(--card);color:var(--mu);border-radius:12px;padding:13px 14px;font-size:16px;margin:4px 0 12px}
+.mods{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.mod{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:104px;padding:10px 4px;background:var(--card);border:1px solid var(--bd);border-top:4px solid var(--or);border-radius:14px;color:var(--az);text-align:center}
+.mod i{font-style:normal;font-size:30px;line-height:1}.mod b{font:700 17px/1.05 var(--fn)}
+.mod small{font-size:11px;color:var(--mu)}.mod.off{border-top-color:var(--bd)}.mod.off i,.mod.off b{opacity:.55}
+.mod:active{background:var(--cl)}
 .sw{display:flex;align-items:center;gap:8px;margin:8px 0}.sw input{width:22px;height:22px}
+.dt{display:flex;flex-wrap:wrap;gap:4px;margin:5px 0 2px;white-space:normal}.dt .pill{font-size:14px;text-decoration:none;color:var(--tx)}.dt .rs{background:var(--az);color:#fff}.dt .ob{background:#fdecea;color:#8a1c14}
+.ths{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;white-space:normal}.th{width:72px;height:72px;object-fit:cover;border-radius:10px;border:1px solid var(--bd);background:var(--cl2);cursor:pointer}
+.thw{position:relative;display:inline-block}.thw button{position:absolute;top:-6px;right:-6px;width:24px;height:24px;border-radius:50%;border:0;background:var(--rd);color:#fff;font-size:13px;padding:0}
+.ck{font:600 17px var(--fn);color:var(--az);margin:4px 0}.ck .lk{display:inline;width:auto;padding:0 0 0 6px}
 </style>
 </head>
 <body>
 
 <div id="auth" class="auth" hidden><div class="box">
- <div class="lg"><img src="/assistente/icon.svg" alt=""></div>
+ <div class="lg"><img src="icon.svg" alt=""></div>
  <h1>Assistente Comercial</h1><p class="s">ALTA PERFORMANCE</p>
  <div id="auLogin">
   <label for="aEmail">E-mail</label><input id="aEmail" type="email" autocomplete="username" inputmode="email">
   <label for="aSenha">Senha</label><input id="aSenha" type="password" autocomplete="current-password">
   <button class="b p w" id="aEntrar" style="margin-top:16px">Entrar</button>
   <button class="lk" id="aVaiCad">Primeiro acesso? Criar conta</button>
+  <button class="b w" id="aDemo" style="margin-top:14px">Ver demonstração (dados de exemplo)</button>
  </div>
  <div id="auCad" hidden>
   <label for="cNome">Nome completo</label><input id="cNome" autocomplete="name">
@@ -127,9 +138,10 @@ table.pv{width:100%;border-collapse:collapse;font-size:13px}table.pv td,table.pv
 
 <div id="app" hidden>
  <header class="hd">
-  <div class="hdt"><button class="bk" id="hBack" hidden aria-label="Voltar">‹</button><img src="/assistente/icon.svg" alt="" id="hLogo"><div class="tt"><b id="hTit">Assistente Comercial</b><small id="hSub">ALTA PERFORMANCE</small></div></div>
+  <div class="hdt"><button class="bk" id="hBack" hidden aria-label="Voltar">‹</button><img src="icon.svg" alt="" id="hLogo"><div class="tt"><b id="hTit">Assistente Comercial</b><small id="hSub">ALTA PERFORMANCE</small></div></div>
   <nav class="nv" id="nav"><button data-v="hoje" class="on">Hoje</button><button data-v="clientes">Clientes</button><button data-v="mais">Mais</button></nav>
  </header>
+ <div class="net" id="demoBar" hidden>Demonstração · clientes e dados de exemplo</div>
  <div class="net" id="net" hidden>Sem internet — mostrando os dados guardados no aparelho</div>
  <main id="v"></main>
 </div>
@@ -138,10 +150,11 @@ table.pv{width:100%;border-collapse:collapse;font-size:13px}table.pv td,table.pv
 <script>
 (function(){
 "use strict";
-const VERSAO="Fase 1 · v1";
+const VERSAO="Fase 2 · v1";
 const CFG={url:"https://iexsmqkxozajtpqtgxsv.supabase.co",key:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlleHNtcWt4b3phanRwcXRneHN2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ1NzIxNDQsImV4cCI6MjExMDE0ODE0NH0.OMFYzxrXqKEFBDFCAu6K38c5rFlPtzVPjls1NYCj3Lc"};
 const $=id=>document.getElementById(id);
-const LS={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+let DEMO=!/netlify\.app$/.test(location.hostname);const MEM={};
+const LS={get(k){if(DEMO)return MEM[k]===undefined?null:JSON.parse(MEM[k]);try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){if(DEMO){MEM[k]=JSON.stringify(v);return}try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){if(DEMO){delete MEM[k];return}try{localStorage.removeItem(k)}catch(e){}}};
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const sem=s=>String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase();
 const dig=s=>String(s||"").replace(/\D/g,"");
@@ -150,6 +163,8 @@ const dthm=s=>{if(!s)return"";const d=new Date(s);return d.toLocaleDateString("p
 const brl=v=>v==null||v===""?"":Number(v).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
 const hojeISO=()=>{const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)};
 function dias(iso){if(!iso)return null;const a=new Date(String(iso).slice(0,10)+"T12:00:00"),b=new Date(hojeISO()+"T12:00:00");return Math.round((b-a)/864e5)}
+function perg(m,ok){return new Promise(r=>{const e=document.createElement("div");e.className="sheet";e.style.zIndex=80;e.style.alignItems="center";e.innerHTML=`<div class="in" style="border-radius:16px;max-width:420px;margin:16px"><p style="margin:4px 0 14px;font-size:17px">${esc(m)}</p><div class="row"><button class="b" data-r="0">Cancelar</button><button class="b p" data-r="1">${esc(ok||"Confirmar")}</button></div></div>`;
+ e.onclick=ev=>{const b=ev.target.closest("[data-r]");if(b||ev.target===e){e.remove();r(!!(b&&b.dataset.r==="1"))}};document.body.appendChild(e)})}
 function toast(t,ms){const e=document.createElement("div");e.className="toast";e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),ms||3200)}
 
 // ---------- rede ----------
@@ -168,6 +183,7 @@ async function token(){
  try{await refresh()}catch(e){if(e.net)return SESS.access_token;if(e.status>=400&&e.status<500){sair();}throw e}
  return SESS.access_token}
 async function rest(path,o={}){
+ if(DEMO)return demo(path,o);
  const run=t=>http(CFG.url+"/rest/v1/"+path,{method:o.method||"GET",headers:{...hdr(t),...(o.prefer?{Prefer:o.prefer}:{})},body:o.body!==undefined?JSON.stringify(o.body):undefined});
  const tok=await token();
  try{return await run(tok)}catch(e){if(e.status===401&&SESS){await refresh();return run(SESS.access_token)}throw e}}
@@ -198,13 +214,14 @@ $("cCriar").onclick=async()=>{const nome=$("cNome").value.trim(),tel=$("cTel").v
  try{const j=await http(CFG.url+"/auth/v1/signup",{method:"POST",headers:hdr(),body:JSON.stringify({email:em,password:pw,data:{app:"assistente",tipo:"equipe",nome,tel}})});
   if(j&&j.access_token){saveSess(j);await depoisDoLogin()}else{authView("auLogin");$("aEmail").value=em;amsg("Conta criada. Confirme o e-mail que chegou na sua caixa de entrada e depois entre.")}}
  catch(e){amsg(errTxt(e))}finally{$("cCriar").disabled=false}};
-$("wTenta").onclick=()=>depoisDoLogin();$("wSair").onclick=()=>sair();
+$("wTenta").onclick=()=>depoisDoLogin();
+$("aDemo").onclick=()=>iniciarDemo();$("wSair").onclick=()=>sair();
 async function depoisDoLogin(){
  try{EU=await rpc("ac_eu");LS.set("ac_eu",EU)}catch(e){if(!e.net)throw e}
  if(!EU){amsg("Cadastro não encontrado. Fale com o gestor.");return authView("auLogin")}
  if(!EU.ativo||!EU.equipe){authView("auWait");return}
  abrirApp()}
-function sair(){SESS=null;EU=null;["ac_sess","ac_eu","ac_cli"].forEach(LS.del);location.hash="";authView("auLogin")}
+function sair(){if(DEMO){location.reload();return}SESS=null;EU=null;["ac_sess","ac_eu","ac_cli","ac_ret"].forEach(LS.del);location.hash="";authView("auLogin")}
 
 // ---------- dados ----------
 let CLI=LS.get("ac_cli")||[],EQUIPE=null;
@@ -217,11 +234,19 @@ function semaforo(c){const ref=[c.ult_compra,c.ult_coleta].filter(Boolean).sort(
 const meu=c=>c.vendedor_id===EU.id;
 async function equipeLista(){if(EQUIPE)return EQUIPE;try{EQUIPE=await rpc("ac_equipe_lista")}catch(e){EQUIPE=[]}return EQUIPE}
 
-// fila para anotações feitas sem sinal
+// fila para registros feitos sem sinal
 function fila(){return LS.get("ac_fila")||[]}
 async function enviarFila(){const f=fila();if(!f.length||!navigator.onLine)return;const resto=[];
- for(const it of f){try{await rest("eventos",{method:"POST",body:it,prefer:"return=minimal"})}catch(e){if(e.net)resto.push(it)}}
- LS.set("ac_fila",resto);if(resto.length<f.length)toast((f.length-resto.length)+" anotação(ões) enviada(s)")}
+ for(const it of f){try{await gravarRegistro(it)}catch(e){if(e.net)resto.push(it)}}
+ guardaFila(resto)||guardaFila(resto.map(x=>({...x,_fotos:[]})));if(resto.length<f.length)toast((f.length-resto.length)+" registro(s) enviado(s)")}
+function guardaFila(q){if(DEMO){LS.set("ac_fila",q);return true}try{localStorage.setItem("ac_fila",JSON.stringify(q));return true}catch(e){return false}}
+async function gravarRegistro(it){const r={...it},fotos=r._fotos||[];delete r._fotos;r.dados={...(r.dados||{})};
+ if(fotos.length){const ps=[];for(const u of fotos)ps.push(await subirFoto(r.empresa_id,u));r.dados.fotos=ps}
+ await rest("eventos",{method:"POST",body:r,prefer:"return=minimal"})}
+async function subirFoto(emp,u){if(DEMO)return u;
+ const blob=await(await fetch(u)).blob(),nome=emp+"/"+Date.now()+"-"+Math.random().toString(36).slice(2,8)+".jpg";let r;
+ try{r=await fetch(CFG.url+"/storage/v1/object/visitas/"+nome,{method:"POST",headers:{apikey:CFG.key,Authorization:"Bearer "+await token(),"Content-Type":"image/jpeg"},body:blob})}catch(e){const x=new Error("Sem internet");x.net=true;throw x}
+ if(!r.ok)throw new Error("Não consegui enviar a foto (erro "+r.status+")");return nome}
 
 // ---------- navegação ----------
 const ST={v:"hoje",filtro:"todos",dono:"meus",q:"",ficha:null,fTab:"resumo",pilha:[]};
@@ -237,27 +262,61 @@ function ir(v,a,voltando){
  $("hTit").textContent=raiz?"Assistente Comercial":({ficha:"Ficha do cliente",editar:a?"Editar cliente":"Novo cliente",equipe:"Equipe",importar:"Importar carteira"}[v]||"");
  $("hSub").textContent=raiz?"ALTA PERFORMANCE":"";
  scrollTo(0,0);({hoje:vHoje,clientes:vClientes,mais:vMais,ficha:vFicha,editar:vEditar,equipe:vEquipe,importar:vImportar}[v])(a)}
-function abrirApp(){$("auth").hidden=true;$("app").hidden=false;$("net").hidden=navigator.onLine;ir("hoje");
+function abrirApp(){$("auth").hidden=true;$("app").hidden=false;$("net").hidden=DEMO||navigator.onLine;$("demoBar").hidden=!DEMO;ir("hoje");
  carregarClientes().then(()=>{if(ST.v==="hoje"||ST.v==="clientes")ir(ST.v,ST.a,true)});enviarFila()}
 const V=html=>{$("v").innerHTML=html};
 
-// ---------- Hoje ----------
+// ---------- Hoje (tela inicial) ----------
+const MOD=[
+ {k:"clientes",ic:"👥",t:"Clientes",ok:1},
+ {k:"visita",ic:"🎤",t:"Registrar visita",ok:1},
+ {k:"cotacao",ic:"💲",t:"Cotação",f:4,d:"cotação ligada à ficha, com ganha ou perdida e lembrete de retorno"},
+ {k:"coleta",ic:"🚚",t:"Pedido de coleta",f:5,d:"pedido de coleta aberto pelo vendedor em nome do cliente"},
+ {k:"agenda",ic:"📅",t:"Agenda",f:3,d:"visitas do dia agrupadas por região, rota no Waze e lembretes"},
+ {k:"cpk",ic:"📊",t:"CPK e recapabilidade",f:7,d:"cálculo de CPK na frente do cliente e índice de recapabilidade por marca e medida"},
+ {k:"catalogo",ic:"🛞",t:"Catálogo e estoque",f:6,d:"pneus, recapagem, baterias, óleos e serviços, com ficha técnica e estoque do dia"},
+ {k:"prospeccao",ic:"🎯",t:"Prospecção",f:9,d:"busca de empresas por região com inteligência artificial e funil de vendas"},
+ {k:"documentos",ic:"📁",t:"Documentos",f:10,d:"apresentação, fichas técnicas e documentos da empresa para enviar em um toque"},
+ {k:"painel",ic:"📈",t:"Painel do gestor",f:8,d:"indicadores da equipe, clientes parados, objeções, concorrentes e metas",g:1},
+ {k:"equipe",ic:"🔑",t:"Equipe e acessos",ok:1,g:1},
+ {k:"importar",ic:"📥",t:"Importar carteira",ok:1,g:1}];
 function vHoje(){
  const minha=CLI.filter(meu),base=minha.length?minha:CLI;
  const cont={vd:0,am:0,vm:0,cz:0};base.forEach(c=>cont[semaforo(c).c]++);
- const reat=base.filter(c=>semaforo(c).c==="vm").sort((a,b)=>semaforo(b).d-semaforo(a).d).slice(0,8);
- const semCont=base.filter(c=>!c.ult_contato).length;
+ const reat=base.filter(c=>semaforo(c).c==="vm").sort((a,b)=>semaforo(b).d-semaforo(a).d).slice(0,3);
  const h=new Date().getHours(),sd=h<12?"Bom dia":h<18?"Boa tarde":"Boa noite";
+ const mods=MOD.filter(m=>!m.g||EU.gestor);
  V(`<h2>${sd}, ${esc((EU.nome||"").split(" ")[0])}!</h2>
- <div class="card"><h3 style="margin-top:0">${minha.length?"Minha carteira":"Carteira da empresa"} · ${base.length} clientes</h3>
- <div class="kp"><button class="vd" data-f="vd"><b>${cont.vd}</b><span>Ativos</span></button><button class="am" data-f="am"><b>${cont.am}</b><span>Atenção</span></button><button class="vm" data-f="vm"><b>${cont.vm}</b><span>Parados</span></button><button class="cz" data-f="cz"><b>${cont.cz}</b><span>Sem dados</span></button></div>
- <p class="hint" style="margin:10px 0 0">Ativo: comprou ou recapou nos últimos 30 dias. Atenção: 31 a 60 dias. Parado: mais de 60.</p></div>
- ${reat.length?`<h3>Para reativar</h3><div class="ls">${reat.map(liCli).join("")}</div>`:""}
- ${semCont?`<p class="hint">${semCont} cliente(s) ainda sem nenhum contato registrado no app.</p>`:""}
- <div class="card" style="margin-top:12px"><b>Em breve aqui:</b> agenda do dia agrupada por região, rota no Waze e alertas de cotação sem resposta (fases 2 e 3).</div>
- <button class="fab" id="fabBusca">Buscar cliente</button>`);
+ <button class="busca" id="hBusca">🔍 Buscar cliente por nome, CNPJ ou cidade</button>
+ <div class="card" style="padding:10px"><div class="hint" style="margin:0 0 6px">${minha.length?"Minha carteira":"Carteira da empresa"} · ${base.length} clientes</div>
+ <div class="kp"><button class="vd" data-f="vd"><b>${cont.vd}</b><span>Ativos</span></button><button class="am" data-f="am"><b>${cont.am}</b><span>Atenção</span></button><button class="vm" data-f="vm"><b>${cont.vm}</b><span>Parados</span></button><button class="cz" data-f="cz"><b>${cont.cz}</b><span>Sem dados</span></button></div></div>
+ <div id="hRet"></div><div class="mods">${mods.map(m=>`<button class="mod${m.ok?"":" off"}" data-m="${m.k}"><i>${m.ic}</i><b>${esc(m.t)}</b>${m.ok?"":`<small>Em breve · Fase ${m.f}</small>`}</button>`).join("")}</div>
+ ${reat.length?`<h3>Para reativar</h3><div class="ls">${reat.map(liCli).join("")}</div>`:""}`);
  $("v").querySelectorAll(".kp button").forEach(b=>b.onclick=()=>{ST.filtro=b.dataset.f;ST.dono=minha.length?"meus":"todos";ir("clientes")});
- ligarLista();$("fabBusca").onclick=()=>{ir("clientes");setTimeout(()=>$("q")&&$("q").focus(),50)}}
+ $("hBusca").onclick=()=>{ST.filtro="todos";ir("clientes");setTimeout(()=>$("q")&&$("q").focus(),50)};
+ $("v").querySelectorAll(".mod").forEach(b=>b.onclick=()=>abrirModulo(MOD.find(m=>m.k===b.dataset.m)));
+ ligarLista();pintaRetornos()}
+let RET=LS.get("ac_ret")||[];
+async function pintaRetornos(){const desenha=()=>{const el=$("hRet");if(!el)return;if(!RET.length){el.innerHTML="";return}
+  const at=RET.filter(r=>dias(r.retorno)>0).length;
+  el.innerHTML=`<h3>Retornos combinados${at?` <span style="color:var(--rd)">· ${at} atrasado(s)</span>`:""}</h3><div class="ls" style="margin-bottom:12px">${RET.slice(0,8).map(r=>{const d=dias(r.retorno);const q=d>0?`<span style="color:var(--rd)">atrasado ${d}d</span>`:d===0?"<b>hoje</b>":"em "+(-d)+"d";
+   return `<div class="li" data-id="${esc(r.empresa_id)}"><span style="font-size:20px">${ICON[r.tipo]||"📌"}</span><div class="m"><b>${esc(r.nome)}</b><small>${esc(r.proximo||"Retornar")} · ${esc(dmy(r.retorno))}</small></div><div class="r">${q}</div></div>`}).join("")}</div>`;
+  el.querySelectorAll(".li").forEach(e=>e.onclick=()=>ir("ficha",e.dataset.id))};
+ desenha();try{RET=await rpc("ac_retornos")||[];LS.set("ac_ret",RET);if(ST.v==="hoje")desenha()}catch(e){}}
+function abrirModulo(m){
+ if(m.k==="clientes"){ST.filtro="todos";ir("clientes");return}
+ if(m.k==="visita"){escolherCliente(id=>anotar(id));return}
+ if(m.k==="equipe"||m.k==="importar"){ir(m.k);return}
+ if(m.k==="cotacao"&&!DEMO){abrirSheet(`<h2>Cotação</h2><p>O módulo de cotação entra no Assistente na Fase 4, ligado à ficha do cliente.</p><p class="hint">Enquanto isso, o app de Cotação atual continua funcionando.</p><a class="b p w" href="/cotacao/" style="text-decoration:none">Abrir o app de Cotação</a><button class="b w" style="margin-top:8px" id="mFecha">Voltar</button>`);$("mFecha").onclick=()=>history.back();return}
+ abrirSheet(`<div style="text-align:center;font-size:44px">${m.ic}</div><h2 style="text-align:center">${esc(m.t)}</h2><p style="text-align:center">Chega na <b>Fase ${m.f}</b>: ${esc(m.d)}.</p><button class="b p w" id="mFecha">Entendi</button>`);$("mFecha").onclick=()=>history.back()}
+function escolherCliente(cb){
+ abrirSheet(`<h2>Qual cliente?</h2><input id="ecQ" type="search" placeholder="Buscar por nome, cidade ou CNPJ" autocomplete="off"><div id="ecR" style="margin-top:10px"></div>`);
+ const pinta=()=>{const q=sem($("ecQ").value).trim();let r=CLI.slice();
+  if(q)r=r.filter(c=>sem([c.nome,c.razao_social,c.cidade,c.bairro].join(" ")).includes(q)||dig(c.cnpj).includes(dig(q)||"#"));
+  else r=r.filter(meu).concat(r.filter(c=>!meu(c)));
+  $("ecR").innerHTML=r.length?`<div class="ls">${r.slice(0,40).map(liCli).join("")}</div>`:`<div class="empty">Nenhum cliente encontrado.</div>`;
+  $("ecR").querySelectorAll(".li").forEach(e=>e.onclick=()=>{const id=e.dataset.id;history.back();setTimeout(()=>{ir("ficha",id);setTimeout(()=>cb(id),300)},80)})};
+ $("ecQ").oninput=pinta;pinta();setTimeout(()=>$("ecQ").focus(),100)}
 function liCli(c){const s=semaforo(c);
  return `<div class="li" data-id="${esc(c.id)}"><span class="dot ${s.c}"></span><div class="m"><b>${esc(c.nome)}</b><small>${esc([c.bairro,c.cidade].filter(Boolean).join(", ")||c.razao_social||"")}${c.vendedor?" · "+esc(c.vendedor):""}</small></div><div class="r">${s.d!=null?s.d+"d":""}</div></div>`}
 function ligarLista(){$("v").querySelectorAll(".li[data-id]").forEach(e=>e.onclick=()=>ir("ficha",e.dataset.id))}
@@ -291,14 +350,14 @@ async function vFicha(id){
  try{const f=await rpc("ac_ficha",{p_id:id});LS.set("ac_f_"+id,f);if(ST.v==="ficha"&&ST.a===id)pintaFicha(f)}
  catch(e){if(!cache)V(`<div class="empty">${esc(e.net?"Sem internet e esta ficha ainda não foi aberta neste aparelho.":errTxt(e))}</div>`)}}
 function pintaFicha(f){
- ST.ficha=f;const c=f.cliente,li=CLI.find(x=>x.id===c.id)||c;
+ ST.ficha=f;const pend=(f.eventos||[]).filter(e=>e.dados&&e.dados.retorno&&!e.dados.retorno_ok).sort((a,b)=>a.dados.retorno.localeCompare(b.dados.retorno))[0];const c=f.cliente,li=CLI.find(x=>x.id===c.id)||c;
  const s=semaforo({ult_compra:c.ult_compra,ult_coleta:li.ult_coleta});
  const tel=dig(c.whatsapp||c.telefone),fone=dig(c.telefone||c.whatsapp);
  const end=[c.endereco,c.bairro,c.cidade].filter(Boolean).join(", ")||(f.locais[0]&&[f.locais[0].endereco,f.locais[0].bairro,f.locais[0].cidade].filter(Boolean).join(", "));
  const wa=tel?("https://wa.me/"+(tel.length<=11?"55":"")+tel):"";
  V(`<div class="card fh"><div class="nm">${esc(c.nome)}</div>
  <div class="sub">${esc(c.razao_social||"")}${c.cnpj?" · "+esc(c.cnpj):""}</div>
- <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap"><span class="pill"><span class="dot ${s.c}"></span>${esc(s.t)}</span>${f.vendedor?`<span class="pill">👤 ${esc(f.vendedor)}</span>`:`<span class="pill">Sem vendedor</span>`}</div>
+ <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap"><span class="pill"><span class="dot ${s.c}"></span>${esc(s.t)}</span>${f.vendedor?`<span class="pill">👤 ${esc(f.vendedor)}</span>`:`<span class="pill">Sem vendedor</span>`}${pend?`<span class="pill" style="${dias(pend.dados.retorno)>0?"color:var(--rd)":""}">📌 Retorno ${esc(dmy(pend.dados.retorno))}</span>`:""}</div>
  <div class="acts"><a href="${fone?"tel:"+fone:"#"}" class="${fone?"":"off"}" data-reg="ligacao"><i>📞</i>Ligar</a><a href="${wa||"#"}" target="_blank" rel="noopener" class="${wa?"":"off"}" data-reg="whatsapp"><i>💬</i>WhatsApp</a><a href="${end?"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(end):"#"}" target="_blank" rel="noopener" class="${end?"":"off"}"><i>📍</i>Rota</a><button id="fEdit"><i>✏️</i>Editar</button></div>
  <button class="b p w" id="fAnotar" style="margin-top:10px">🎤 Registrar contato</button></div>
  <div class="tabs" id="fTabs"><button data-t="resumo">Resumo</button><button data-t="pessoas">Pessoas (${f.contatos.length})</button><button data-t="tempo">Linha do tempo</button><button data-t="coletas">Coletas (${f.pedidos.length})</button></div>
@@ -329,47 +388,133 @@ function abaPessoas(f){
  $("pNovo").onclick=()=>pessoa(f.cliente.id,null);
  $("fCorpo").querySelectorAll("[data-p]").forEach(e=>e.onclick=()=>pessoa(f.cliente.id,f.contatos.find(x=>x.id===e.dataset.p)))}
 function abaTempo(f){
- const itens=f.eventos.map(e=>({em:e.em,ic:ICON[e.tipo]||"📝",tit:TIPO[e.tipo]||e.tipo,tx:e.texto,quem:e.quem,id:e.id,meu:e.meu}))
+ const itens=f.eventos.map(e=>({em:e.em,ic:ICON[e.tipo]||"📝",tit:TIPO[e.tipo]||e.tipo,tx:e.texto,d:e.dados,quem:e.quem,id:e.id,meu:e.meu}))
   .concat(f.pedidos.map(p=>({em:p.criado_em,ic:"🚚",tit:"Pedido de coleta nº "+p.num,tx:p.qtd+" pneu(s) · "+p.status+(p.reprovados?" · "+p.reprovados+" sem recapagem":""),quem:""})))
-  .concat(fila().filter(x=>x.empresa_id===f.cliente.id).map(x=>({em:x.em,ic:"⏳",tit:(TIPO[x.tipo]||"")+" (aguardando sinal)",tx:x.texto,quem:EU.nome})))
+  .concat(fila().filter(x=>x.empresa_id===f.cliente.id).map(x=>({em:x.em,ic:"⏳",tit:(TIPO[x.tipo]||"")+" (aguardando sinal)",tx:x.texto,d:{...(x.dados||{}),fotos:x._fotos||[]},quem:EU.nome})))
   .sort((a,b)=>String(b.em).localeCompare(String(a.em)));
- $("fCorpo").innerHTML=`<button class="b p w" id="tNovo">🎤 Registrar contato</button><div class="card" style="margin-top:12px">${itens.length?itens.map(i=>`<div class="ev"><div class="ic">${i.ic}</div><div class="tx"><b>${esc(i.tit)}</b><br>${esc(i.tx)}<small>${esc(dthm(i.em))}${i.quem?" · "+esc(i.quem):""}</small></div>${i.meu||(EU.gestor&&i.id)?`<button class="del" data-del="${esc(i.id)}" aria-label="Apagar">🗑</button>`:""}</div>`).join(""):`<div class="empty">Nada registrado ainda.</div>`}</div>`;
- $("tNovo").onclick=()=>anotar(f.cliente.id);
- $("fCorpo").querySelectorAll("[data-del]").forEach(b=>b.onclick=async()=>{if(!confirm("Apagar este registro?"))return;
+ $("fCorpo").innerHTML=`<button class="b p w" id="tNovo">🎤 Registrar contato</button><div class="card" style="margin-top:12px">${itens.length?itens.map(i=>`<div class="ev"><div class="ic">${i.ic}</div><div class="tx"><b>${esc(i.tit)}</b>${detalhe(i.d)}${esc(i.tx)}${fotosHTML(i.d)}<small>${esc(dthm(i.em))}${i.quem?" · "+esc(i.quem):""}</small></div>${i.meu||(EU.gestor&&i.id)?`<button class="del" data-del="${esc(i.id)}" aria-label="Apagar">🗑</button>`:""}</div>`).join(""):`<div class="empty">Nada registrado ainda.</div>`}</div>`;
+ $("tNovo").onclick=()=>anotar(f.cliente.id);carregaFotos($("fCorpo"));
+ $("fCorpo").querySelectorAll("[data-del]").forEach(b=>b.onclick=async()=>{if(!await perg("Apagar este registro da linha do tempo?","Apagar"))return;
   try{await rest("eventos?id=eq."+b.dataset.del,{method:"DELETE"});toast("Apagado");vFicha(f.cliente.id)}catch(e){toast(errTxt(e))}})}
 function abaColetas(f){const rec=recap(f.pedidos);
  $("fCorpo").innerHTML=(rec?`<div class="card"><b>Índice de recapabilidade:</b> ${esc(rec.txt)}</div>`:"")+
  (f.pedidos.length?`<div class="ls">${f.pedidos.map(p=>`<div class="li" style="cursor:default"><div class="m"><b>Ped. Coleta nº ${esc(p.num)} · ${esc(p.status)}</b><small>Pedido ${esc(dmy(p.criado_em))} · coleta ${esc(dmy(p.coletado_em||p.coleta_prevista))}${p.devolvido_em?" · devolvido "+esc(dmy(p.devolvido_em)):""}</small></div><div class="r"><b>${esc(p.qtd)}</b> pneus${p.reprovados?`<br>${esc(p.reprovados)} reprov.`:""}</div></div>`).join("")}</div>`:`<div class="empty">Nenhum pedido de coleta deste cliente.</div>`)+
  `<p class="hint">Abrir pedido de coleta pelo Assistente chega na Fase 5. Por enquanto, use o app de Coleta.</p>`}
 
-// ---------- registrar contato (com ditado) ----------
+// ---------- registrar contato ----------
 function abrirSheet(html){$("sheetIn").innerHTML=html;$("sheet").hidden=false;history.pushState({s:1},"")}
 function fecharSheet(){paraMic();$("sheet").hidden=true;$("sheetIn").innerHTML=""}
 $("sheet").onclick=e=>{if(e.target===$("sheet"))history.back()};
 let REC=null;
 function paraMic(){if(REC){try{REC.stop()}catch(e){}REC=null}}
-function anotar(empId,tipo){
- tipo=tipo||"visita";
- abrirSheet(`<h2>Registrar contato</h2><div class="chips" id="nTipo">${["visita","ligacao","whatsapp","nota","objecao","concorrente"].map(t=>`<button data-t="${t}">${ICON[t]} ${TIPO[t]}</button>`).join("")}</div>
- <div class="row" style="align-items:center;margin-top:6px"><button class="mic" id="nMic" aria-label="Falar">🎤</button><p class="hint" id="nMicTx" style="margin:0">Toque no microfone e fale: com quem falou, o que aconteceu e o próximo passo.</p></div>
- <textarea id="nTx" placeholder="Ex.: Falei com o João da manutenção. Achou caro, está usando recapagem do concorrente. Voltar em 15 dias." style="margin-top:10px"></textarea>
- <div class="row" style="margin-top:12px"><button class="b" id="nCanc">Cancelar</button><button class="b p" id="nOk">Salvar</button></div>`);
- const pt=()=>$("nTipo").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.t===tipo));pt();
- $("nTipo").onclick=e=>{const b=e.target.closest("button");if(b){tipo=b.dataset.t;pt()}};
+// ---------- Fase 2: registro de visita completo ----------
+const RESULT=["Vendeu","Cotou","Retornar","Sem interesse","Não encontrou o responsável"];
+const OBJ=["Preço","Prazo de entrega","Já tem fornecedor","Recapagem não compensa","Qualidade","Pagamento / crédito","Outra"];
+const NUM={um:1,uma:1,dois:2,duas:2,tres:3,quatro:4,cinco:5,seis:6,sete:7,oito:8,nove:9,dez:10,quinze:15,vinte:20,trinta:30};
+function somaDias(n){const d=new Date(hojeISO()+"T12:00:00");d.setDate(d.getDate()+n);return d.toISOString().slice(0,10)}
+const cap1=s=>s?s.charAt(0).toUpperCase()+s.slice(1):s;
+function extrair(t){t=String(t||"");const s=sem(t),x={objecoes:[]};if(!s.trim())return x;let m;
+ m=t.match(/fal(?:ei|amos|ou|ando)\s+com\s+(?:o\s+|a\s+)?([^,.;!?\n]+)/i);
+ if(m)x.contato=cap1(m[1].split(/\s+(?:e|que|sobre|ele|ela|hoje|ontem|mas|porque|pois)\s+/i)[0].trim().split(/\s+/).slice(0,5).join(" "));
+ m=s.match(/(?:voltar|retornar|ligar|visitar|passar|retorno|volto|ligo|passo)[^.]*?\b(?:em|daqui a|daqui)\s+(\d+|[a-z]+)\s+(dias?|semanas?|mes|meses)\b/);
+ if(m){const n=/^\d+$/.test(m[1])?+m[1]:NUM[m[1]];if(n)x.dias=n*(/^sem/.test(m[2])?7:/^mes/.test(m[2])?30:1)}
+ else if(/semana que vem|proxima semana/.test(s))x.dias=7;else if(/mes que vem|proximo mes/.test(s))x.dias=30;else if(/quinzena/.test(s))x.dias=15;else if(/\bamanha\b/.test(s))x.dias=1;
+ if(/\b(fechou|fechei|fechamos|vendi|vendemos|comprou|tirou pedido|tirei pedido|pedido fechado|fechou pedido)\b/.test(s))x.resultado="Vendeu";
+ else if(/sem interesse|nao tem interesse|nao quer|nao quis/.test(s))x.resultado="Sem interesse";
+ else if(/nao estava|nao encontrei|nao achei|estava ausente|nao atendeu/.test(s))x.resultado="Não encontrou o responsável";
+ else if(/cotacao|cotei|orcamento|mandar (o )?preco|enviar (o )?preco|passei (o )?preco/.test(s))x.resultado="Cotou";
+ else if(x.dias!=null||/voltar|retornar/.test(s))x.resultado="Retornar";
+ [["Preço",/\bcaro\b|\bcara\b|preco alto|achou alto|mais barato|muito alto/],["Prazo de entrega",/prazo de entrega|demora|demorad|atras/],["Já tem fornecedor",/ja tem fornecedor|ja compra|fornecedor fixo|ja trabalha com|satisfeito com/],["Recapagem não compensa",/recapagem nao compensa|nao compensa recapar|nao vale a pena recapar|nao recapa|parou de recapar/],["Qualidade",/qualidade|reprova|estourou|durou pouco/],["Pagamento / crédito",/boleto|credito|forma de pagamento|prazo de pagamento|parcel/]].forEach(([k,re])=>{if(re.test(s))x.objecoes.push(k)});
+ m=t.match(/concorrente\s+(?:d[aoe]\s+)?([A-ZÀ-Ú0-9][\wÀ-ú&-]*(?:\s+[A-ZÀ-Ú0-9][\wÀ-ú&-]*){0,2})/)||t.match(/(?:compra|comprando|usa|usando|recapa|recapando|trabalha|fecha|fechando)\s+(?:[a-zà-ú]+\s+){0,2}?(?:com|n[ao]|d[ao])\s+(?:a\s+|o\s+)?([A-ZÀ-Ú][\wÀ-ú&-]*(?:\s+[A-ZÀ-Ú][\wÀ-ú&-]*){0,2})/);
+ if(m&&!/^alta/i.test(m[1]))x.concorrente=m[1].trim();
+ m=t.match(/R\$\s?\d[\d.,]*|\d[\d.,]*\s?(?:reais|conto)/i);
+ if(m&&(x.concorrente||/concorrente|deles|dele|paga|pagando|outro/.test(s)))x.preco="R$ "+m[0].replace(/R\$\s?/i,"").replace(/\s?(reais|conto)/i,"").trim();
+ const k=s.search(/\b(vou (mandar|enviar|levar|voltar|ligar|passar|fazer|preparar)|voltar|retornar|mandar|enviar|levar|ligar de novo|ficou de|combinamos|agendar|marcar)\b/);
+ if(k>=0){let p=t.slice(k).split(/[.;!?\n]/)[0].trim();if(p.length>100)p=p.slice(0,100).replace(/\s+\S*$/,"")+"…";x.proximo=cap1(p)}
+ return x}
+function resumoReg(tipo,d){return [TIPO[tipo],d.contato&&"com "+d.contato,d.resultado,d.objecoes&&"objeção: "+d.objecoes.join(", "),d.proximo].filter(Boolean).join(" · ")}
+function detalhe(d){if(!d||typeof d!=="object")return "";const p=[];
+ if(d.resultado)p.push(`<span class="pill rs">${esc(d.resultado)}</span>`);
+ if(d.contato)p.push(`<span class="pill">👤 ${esc(d.contato)}</span>`);
+ (d.objecoes||[]).forEach(o=>p.push(`<span class="pill ob">⚠️ ${esc(o)}</span>`));
+ if(d.concorrente)p.push(`<span class="pill">🏁 ${esc(d.concorrente)}${d.preco_concorrente?" · "+esc(d.preco_concorrente):""}</span>`);
+ if(d.proximo||d.retorno)p.push(`<span class="pill">📌 ${esc(d.proximo||"Retornar")}${d.retorno?" · "+esc(dmy(d.retorno)):""}${d.retorno_ok?" ✓":""}</span>`);
+ if(d.checkin)p.push(`<a class="pill" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(d.checkin.lat+","+d.checkin.lng)}">📍 Check-in ${esc(new Date(d.checkin.em).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}))}</a>`);
+ return p.length?`<div class="dt">${p.join("")}</div>`:"<br>"}
+const fotosHTML=d=>d&&d.fotos&&d.fotos.length?`<div class="ths">${d.fotos.map(u=>`<img class="th" data-f="${esc(u)}" alt="Foto">`).join("")}</div>`:"";
+const FOTO={};
+async function urlFoto(p){if(/^data:/.test(p))return p;if(FOTO[p])return FOTO[p];
+ const r=await fetch(CFG.url+"/storage/v1/object/authenticated/visitas/"+p,{headers:{apikey:CFG.key,Authorization:"Bearer "+await token()}});if(!r.ok)throw new Error("foto");return FOTO[p]=URL.createObjectURL(await r.blob())}
+function carregaFotos(el){if(!el)return;el.querySelectorAll("img.th[data-f]").forEach(async im=>{im.onclick=()=>{if(!im.src)return;abrirSheet(`<img src="${im.src}" style="width:100%;border-radius:12px" alt=""><button class="b w" style="margin-top:10px" id="fxF">Fechar</button>`);$("fxF").onclick=()=>history.back()};
+ try{im.src=await urlFoto(im.dataset.f)}catch(e){im.alt="Foto indisponível"}})}
+function reduzFoto(fl){return new Promise((ok,no)=>{const u=URL.createObjectURL(fl),im=new Image();im.onload=()=>{const k=Math.min(1,1280/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL("image/jpeg",.7))};im.onerror=no;im.src=u})}
+function registrar(empId,tipo){
+ const f=ST.ficha&&ST.ficha.cliente&&ST.ficha.cliente.id===empId?ST.ficha:null,cli=(f&&f.cliente)||CLI.find(x=>x.id===empId)||{};
+ const R={tipo:["visita","ligacao","whatsapp","nota"].includes(tipo)?tipo:"visita",resultado:"",objecoes:[],checkin:null,fotos:[],_rd:null,_ck:null};
+ abrirSheet(`<h2 style="margin-bottom:0">Registrar contato</h2><div class="hint" style="margin-bottom:6px">${esc(cli.nome||"")}</div>
+ <div class="chips" id="nTipo">${["visita","ligacao","whatsapp","nota"].map(t=>`<button data-t="${t}">${ICON[t]} ${TIPO[t]}</button>`).join("")}</div>
+ <div id="nCk" class="ck"></div>
+ <label for="nCont">Com quem falou</label><input id="nCont" list="nContL" placeholder="Nome e função" autocomplete="off"><datalist id="nContL">${(f?f.contatos:[]).map(p=>`<option value="${esc(p.nome+(p.cargo?" ("+p.cargo+")":""))}">`).join("")}</datalist>
+ <div class="row" style="align-items:center;margin-top:12px"><button class="mic" id="nMic" aria-label="Falar">🎤</button><p class="hint" id="nMicTx" style="margin:0">Toque no microfone e conte a visita: com quem falou, o que ele disse, concorrente, preço e quando voltar. O app preenche os campos.</p></div>
+ <textarea id="nTx" placeholder="Ex.: Falei com o João da manutenção, achou caro, está usando recapagem da Recap Sul a 380 reais, voltar em 15 dias" style="margin-top:10px"></textarea>
+ <button class="b w" id="nAuto" style="margin-top:8px">✨ Preencher os campos pelo texto</button>
+ <label>Resultado</label><div class="chips" id="nRes">${RESULT.map(r=>`<button data-r="${esc(r)}">${esc(r)}</button>`).join("")}</div>
+ <label>Objeções (pode marcar mais de uma)</label><div class="chips" id="nObj">${OBJ.map(r=>`<button data-o="${esc(r)}">${esc(r)}</button>`).join("")}</div>
+ <div class="g2"><div><label for="nConc">Concorrente citado</label><input id="nConc" placeholder="Nome ou marca"></div><div><label for="nPc">Preço do concorrente</label><input id="nPc" placeholder="R$"></div></div>
+ <label for="nProx">Próximo passo</label><input id="nProx" placeholder="Ex.: levar cotação de 8 pneus 295">
+ <label>Retornar em</label><div class="chips" id="nRet">${[["1","Amanhã"],["7","7 dias"],["15","15 dias"],["30","30 dias"],["0","Sem retorno"]].map(x=>`<button data-d="${x[0]}">${x[1]}</button>`).join("")}</div>
+ <input id="nRetD" type="date" aria-label="Data do retorno">
+ <label>Fotos (pneu, carcaça, frota, pneu do concorrente)</label><div class="ths" id="nFotos"></div>
+ <div class="row" style="margin-top:8px"><label class="b" style="margin:0;color:var(--tx);font:600 18px var(--fn)">📷 Câmera<input id="nFotoC" type="file" accept="image/*" capture="environment" hidden></label><label class="b" style="margin:0;color:var(--tx);font:600 18px var(--fn)">🖼 Galeria<input id="nFotoG" type="file" accept="image/*" multiple hidden></label></div>
+ <div class="row" style="margin-top:16px"><button class="b" id="nCanc">Cancelar</button><button class="b p" id="nOk">Salvar</button></div>`);
+ function pintaCk(){const el=$("nCk");if(!el)return;if(R.tipo!=="visita"){el.innerHTML="";return}
+  el.innerHTML=R.checkin?`📍 Check-in às ${new Date(R.checkin.em).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})} · precisão de ${Math.round(R.checkin.prec)} m`:R._ck==="busca"?"📍 Pegando a localização para o check-in…":`📍 Sem localização no check-in.<button class="lk" id="nCkT">Tentar de novo</button>`;
+  const t=$("nCkT");if(t)t.onclick=()=>checkin()}
+ function checkin(){if(!navigator.geolocation){R._ck="erro";pintaCk();return}R._ck="busca";pintaCk();
+  try{navigator.geolocation.getCurrentPosition(p=>{R.checkin={lat:+p.coords.latitude.toFixed(6),lng:+p.coords.longitude.toFixed(6),prec:p.coords.accuracy,em:new Date().toISOString()};R._ck="ok";pintaCk()},()=>{R._ck="erro";pintaCk()},{enableHighAccuracy:true,timeout:15000,maximumAge:60000})}catch(e){R._ck="erro";pintaCk()}}
+ const pt=()=>{$("nTipo").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.t===R.tipo));if(R.tipo==="visita"&&!R.checkin&&!R._ck)checkin();pintaCk()};
+ const pr=()=>{$("nRes").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.r===R.resultado));$("nObj").querySelectorAll("button").forEach(b=>b.classList.toggle("on",R.objecoes.includes(b.dataset.o)))};
+ const pRet=()=>$("nRet").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.d===R._rd));
+ $("nTipo").onclick=e=>{const b=e.target.closest("button");if(b){R.tipo=b.dataset.t;pt()}};
+ $("nRes").onclick=e=>{const b=e.target.closest("button");if(b){R.resultado=R.resultado===b.dataset.r?"":b.dataset.r;pr()}};
+ $("nObj").onclick=e=>{const b=e.target.closest("button");if(b){const o=b.dataset.o;R.objecoes=R.objecoes.includes(o)?R.objecoes.filter(x=>x!==o):R.objecoes.concat(o);pr()}};
+ $("nRet").onclick=e=>{const b=e.target.closest("button");if(!b)return;R._rd=b.dataset.d;const n=+b.dataset.d;$("nRetD").value=n?somaDias(n):"";pRet()};
+ $("nRetD").onchange=()=>{R._rd=null;pRet()};
+ const auto=avisa=>{const x=extrair($("nTx").value);let n=0;
+  if(x.contato&&!$("nCont").value){$("nCont").value=x.contato;n++}
+  if(x.resultado&&!R.resultado){R.resultado=x.resultado;n++}
+  x.objecoes.forEach(o=>{if(!R.objecoes.includes(o)){R.objecoes.push(o);n++}});
+  if(x.concorrente&&!$("nConc").value){$("nConc").value=x.concorrente;n++}
+  if(x.preco&&!$("nPc").value){$("nPc").value=x.preco;n++}
+  if(x.proximo&&!$("nProx").value){$("nProx").value=x.proximo;n++}
+  if(x.dias!=null&&!$("nRetD").value){$("nRetD").value=somaDias(x.dias);R._rd=[1,7,15,30].includes(x.dias)?String(x.dias):null;n++}
+  pr();pRet();if(avisa)toast(n?n+" campo(s) preenchido(s). Confira antes de salvar.":"Não achei nada novo no texto. Marque os campos tocando.");return n};
+ $("nAuto").onclick=()=>auto(true);
+ const pf=()=>{$("nFotos").innerHTML=R.fotos.map((u,i)=>`<span class="thw"><img class="th" src="${u}" alt=""><button data-x="${i}" aria-label="Remover foto">✕</button></span>`).join("");$("nFotos").querySelectorAll("[data-x]").forEach(b=>b.onclick=()=>{R.fotos.splice(+b.dataset.x,1);pf()})};
+ const addF=async ev=>{for(const fl of Array.from(ev.target.files||[])){if(R.fotos.length>=4){toast("Máximo de 4 fotos por registro.");break}try{R.fotos.push(await reduzFoto(fl))}catch(e){toast("Não consegui ler a foto.")}}ev.target.value="";pf()};
+ $("nFotoC").onchange=addF;$("nFotoG").onchange=addF;
  $("nCanc").onclick=()=>history.back();
  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
- if(!SR){$("nMic").hidden=true;$("nMicTx").textContent="Use o microfone do teclado para ditar."}
- $("nMic").onclick=()=>{if(REC){paraMic();$("nMic").classList.remove("rec");$("nMicTx").textContent="Ditado pausado. Toque de novo para continuar.";return}
+ if(!SR){$("nMic").hidden=true;$("nMicTx").textContent="Use o microfone do teclado para ditar e depois toque em Preencher os campos."}
+ $("nMic").onclick=()=>{if(REC){paraMic();return}
   const r=new SR();r.lang="pt-BR";r.continuous=true;r.interimResults=true;const base=$("nTx").value?$("nTx").value.trim()+" ":"";
   r.onresult=ev=>{let t="";for(let i=0;i<ev.results.length;i++)t+=ev.results[i][0].transcript;$("nTx").value=base+t};
-  r.onend=()=>{REC=null;const m=$("nMic");if(m){m.classList.remove("rec");$("nMicTx").textContent="Confira o texto e toque em Salvar."}};
+  r.onend=()=>{REC=null;const m=$("nMic");if(!m)return;m.classList.remove("rec");const n=auto(false);$("nMicTx").textContent=n?"Preenchi "+n+" campo(s) pelo que você falou. Confira e toque em Salvar.":"Confira o texto, marque os campos e toque em Salvar."};
   r.onerror=e=>{if(e.error==="not-allowed")toast("Permita o uso do microfone para ditar.")};
   try{r.start();REC=r;$("nMic").classList.add("rec");$("nMicTx").textContent="Ouvindo… toque de novo para parar."}catch(e){}};
- $("nOk").onclick=async()=>{paraMic();const tx=$("nTx").value.trim();if(!tx)return toast("Escreva ou dite o que aconteceu.");
-  const reg={empresa_id:empId,tipo,texto:tx.slice(0,4000),por:EU.id};$("nOk").disabled=true;
-  try{await rest("eventos",{method:"POST",body:reg,prefer:"return=minimal"});toast("Registrado na ficha")}
-  catch(e){if(e.net){const f=fila();f.push({...reg,em:new Date().toISOString()});LS.set("ac_fila",f);toast("Sem sinal: guardado no aparelho e enviado quando a internet voltar")}else{toast(errTxt(e));$("nOk").disabled=false;return}}
-  history.back();ST.fTab="tempo";const c=CLI.find(x=>x.id===empId);if(c)c.ult_contato=new Date().toISOString();setTimeout(()=>vFicha(empId),50)}}
+ $("nOk").onclick=async()=>{paraMic();const tx=$("nTx").value.trim(),d={};
+  const ct=$("nCont").value.trim(),cc=$("nConc").value.trim(),pc=$("nPc").value.trim(),px=$("nProx").value.trim(),rd=$("nRetD").value;
+  if(ct)d.contato=ct;if(R.resultado)d.resultado=R.resultado;if(R.objecoes.length)d.objecoes=R.objecoes.slice();if(cc)d.concorrente=cc;if(pc)d.preco_concorrente=pc;if(px)d.proximo=px;if(rd)d.retorno=rd;if(R.tipo==="visita"&&R.checkin)d.checkin=R.checkin;
+  if(!tx&&!Object.keys(d).length&&!R.fotos.length)return toast("Dite, escreva ou marque o que aconteceu.");
+  const reg={empresa_id:empId,tipo:R.tipo,texto:(tx||resumoReg(R.tipo,d)||TIPO[R.tipo]).slice(0,4000),dados:d,por:EU.id,em:new Date().toISOString(),_fotos:R.fotos.slice()};
+  const bt=$("nOk");bt.disabled=true;bt.textContent=R.fotos.length?"Enviando fotos…":"Salvando…";
+  try{await gravarRegistro(reg);toast("Registrado na ficha")}
+  catch(e){if(e.net){const q=fila();q.push(reg);if(guardaFila(q))toast("Sem sinal: guardado no aparelho e enviado quando a internet voltar");else{q[q.length-1]={...reg,_fotos:[]};guardaFila(q);toast("Sem sinal: registro guardado, mas as fotos não couberam no aparelho")}}
+   else{toast(errTxt(e));bt.disabled=false;bt.textContent="Salvar";return}}
+  history.back();ST.fTab="tempo";const c=CLI.find(x=>x.id===empId);if(c)c.ult_contato=reg.em;
+  if(["visita","ligacao","whatsapp"].includes(R.tipo))RET=RET.filter(r=>r.empresa_id!==empId);setTimeout(()=>vFicha(empId),50)};
+ pt();pr();pRet()}
+function anotar(empId,tipo){return registrar(empId,tipo)}
 
 // ---------- pessoas ----------
 function pessoa(empId,p){p=p||{};
@@ -382,7 +527,7 @@ function pessoa(empId,p){p=p||{};
  <label>Observação</label><input id="pObs" value="${esc(p.obs)}">
  <div class="row" style="margin-top:14px">${p.id?`<button class="b rd" id="pDel">Excluir</button>`:`<button class="b" id="pCanc">Cancelar</button>`}<button class="b p" id="pOk">Salvar</button></div>`);
  if($("pCanc"))$("pCanc").onclick=()=>history.back();
- if($("pDel"))$("pDel").onclick=async()=>{if(!confirm("Excluir "+p.nome+"?"))return;try{await rest("contatos?id=eq."+p.id,{method:"DELETE"});history.back();ST.fTab="pessoas";setTimeout(()=>vFicha(empId),50)}catch(e){toast(errTxt(e))}};
+ if($("pDel"))$("pDel").onclick=async()=>{if(!await perg("Excluir "+p.nome+" dos contatos?","Excluir"))return;try{await rest("contatos?id=eq."+p.id,{method:"DELETE"});history.back();ST.fTab="pessoas";setTimeout(()=>vFicha(empId),50)}catch(e){toast(errTxt(e))}};
  $("pOk").onclick=async()=>{const b={nome:$("pNome").value.trim(),cargo:$("pCargo").value.trim()||null,telefone:$("pTel").value.trim()||null,whatsapp:$("pWa").value.trim()||null,email:$("pEm").value.trim()||null,horario:$("pHr").value.trim()||null,obs:$("pObs").value.trim()||null};
   if(!b.nome)return toast("Informe o nome.");$("pOk").disabled=true;
   try{if(p.id)await rest("contatos?id=eq."+p.id,{method:"PATCH",body:b,prefer:"return=minimal"});else await rest("contatos",{method:"POST",body:{...b,empresa_id:empId},prefer:"return=minimal"});
@@ -418,14 +563,14 @@ function vMais(){
  const em=LS.get("ac_cli_em");
  V(`<div class="card"><b style="font:700 22px var(--fn);color:var(--az)">${esc(EU.nome||"")}</b><div class="hint">${esc(EU.email||"")}</div>
  <div style="margin-top:6px"><span class="pill">${esc(EU.papel==="adm"?"Administrador":EU.papel==="vendedor"?(EU.interno?"Vendedor interno":"Vendedor externo"):EU.papel)}</span>${EU.gestor?` <span class="pill">Gestor</span>`:""}</div></div>
- <button class="b w" id="mAtual">🔄 Atualizar dados</button><p class="hint">${em?"Última atualização: "+esc(dthm(em)):""}${fila().length?" · "+fila().length+" anotação(ões) aguardando sinal":""}</p>
+ <button class="b w" id="mAtual">🔄 Atualizar dados</button><p class="hint">${em?"Última atualização: "+esc(dthm(em)):""}${fila().length?" · "+fila().length+" registro(s) aguardando sinal":""}</p>
  ${EU.gestor?`<h3>Gestor</h3><button class="b w" id="mEq" style="margin-bottom:8px">👥 Equipe e acessos</button><button class="b w" id="mImp">📥 Importar carteira (planilha)</button>`:""}
  <h3>Instalar no celular</h3><p class="hint">No Chrome do Android: menu ⋮ › "Adicionar à tela inicial". O app abre em tela cheia, com o ícone da Alta Performance.</p>
  <button class="b w rd" id="mSair" style="margin-top:16px">Sair</button>
  <p class="hint" style="text-align:center;margin-top:16px">Assistente Comercial Alta Performance · ${VERSAO}</p>`);
  $("mAtual").onclick=async()=>{$("mAtual").disabled=true;EQUIPE=null;await enviarFila();await carregarClientes();try{EU=await rpc("ac_eu");LS.set("ac_eu",EU)}catch(e){}toast(CLI.length+" clientes atualizados");vMais()};
  if(EU.gestor){$("mEq").onclick=()=>ir("equipe");$("mImp").onclick=()=>ir("importar")}
- $("mSair").onclick=()=>{if(confirm("Sair do app neste aparelho?"))sair()}}
+ $("mSair").onclick=async()=>{if(await perg(DEMO?"Sair da demonstração?":"Sair do app neste aparelho?","Sair"))sair()}}
 
 // ---------- Equipe (gestor) ----------
 async function vEquipe(){V(`<div class="empty">Carregando…</div>`);EQUIPE=null;const eq=await equipeLista();
@@ -471,9 +616,73 @@ async function importar(){const b=$("iOk");b.disabled=true;let tot={novos:0,atua
  catch(e){toast(errTxt(e));b.disabled=false;b.textContent="Tentar de novo"}}
 function carregaXLSX(){if(window.XLSX)return Promise.resolve();return new Promise((ok,no)=>{const s=document.createElement("script");s.src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";s.onload=ok;s.onerror=()=>no(new Error("Sem internet para ler a planilha."));document.head.appendChild(s)})}
 
+// ---------- modo demonstração (dados fictícios, nada vai para o banco) ----------
+let D=null;
+function iniciarDemo(){DEMO=true;D=dadosDemo();SESS={uid:"u1"};EU={id:"u1",nome:"Denilson Santos",email:"denilson@altaperformancerj.com.br",papel:"vendedor",ativo:true,interno:false,gestor:true,equipe:true};CLI=[];RET=[];abrirApp()}
+function dAgo(n){const d=new Date();d.setDate(d.getDate()-n);d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)}
+function tAgo(n,h){const d=new Date();d.setDate(d.getDate()-n);d.setHours(h||10,0,0,0);return d.toISOString()}
+function dadosDemo(){
+ const eq=[{id:"u1",nome:"Denilson Santos",email:"denilson@altaperformancerj.com.br",papel:"vendedor",ativo:true,interno:false},{id:"u2",nome:"Carlos Menezes",email:"carlos@exemplo.com.br",papel:"vendedor",ativo:true,interno:false},{id:"u3",nome:"Fernanda Lima",email:"fernanda@exemplo.com.br",papel:"vendedor",ativo:true,interno:true},{id:"u4",nome:"Ricardo Souza",email:"ricardo@exemplo.com.br",papel:"cliente",ativo:false,interno:false,tel:"(21) 98888-1234"},{id:"u5",nome:"Gestor Comercial",email:"gestor@exemplo.com.br",papel:"gestor",ativo:true,interno:false}];
+ const E=(id,nome,raz,cid,bai,seg,v,uc,extra)=>Object.assign({id,nome,razao_social:raz,cnpj:"",cidade:cid,bairro:bai,segmento:seg,vendedor_id:v,ult_compra:uc},extra||{});
+ const emp=[E("d1","Expresso Baixada","Expresso Baixada Transportes Ltda","Nova Iguaçu","Centro","Transportadora","u1",dAgo(9),{frota_qtd:38,frota_tipos:"Truck e carreta",medidas_usadas:"295/80R22.5, 275/80R22.5",marcas:"Bridgestone, Firestone",faz_recapagem:"Sim",telefone:"(21) 2667-0000",whatsapp:"(21) 99999-0001",endereco:"Av. Governador Roberto Silveira, 1000",ult_compra_valor:18450,produtos:"Pneus 295/80R22.5 tração e recapagem"}),
+  E("d2","Viação Serra Verde","Viação Serra Verde S/A","Belford Roxo","Areia Branca","Ônibus / fretamento","u1",dAgo(41),{frota_qtd:64,medidas_usadas:"275/80R22.5",marcas:"Continental",faz_recapagem:"Às vezes",motivo_sem_recap:"Diz que a carcaça volta reprovada demais",ult_compra_valor:9200}),
+  E("d3","Limpa Rio Ambiental","Limpa Rio Serviços Ambientais Ltda","Duque de Caxias","Jardim Primavera","Coleta de lixo / limpeza urbana","u1",dAgo(97),{frota_qtd:22,frota_tipos:"Compactadores",faz_recapagem:"Parou",motivo_sem_recap:"Passou a comprar pneu chinês novo, mais barato"}),
+  E("d4","Construtora Pedra Forte","Pedra Forte Engenharia Ltda","Mesquita","Centro","Construção / mineração","u1",dAgo(18)),
+  E("d5","Distribuidora Real","Real Distribuição de Bebidas Ltda","São João de Meriti","Vilar dos Teles","Distribuidora / atacado","u1",dAgo(73),{frota_qtd:15}),
+  E("d6","Translog Queimados","Translog Logística Ltda","Queimados","Centro","Transportadora","u1",dAgo(3)),
+  E("d7","Auto Viação Japeri","Auto Viação Japeri Ltda","Japeri","Engenheiro Pedreira","Ônibus / fretamento","u1",null),
+  E("d8","Frigorífico Boa Carne","Boa Carne Alimentos Ltda","Nova Iguaçu","Austin","Frota própria (indústria/comércio)","u2",dAgo(25)),
+  E("d9","Rodoviário Guandu","Rodoviário Guandu Transportes Ltda","Seropédica","Centro","Transportadora","u2",dAgo(130)),
+  E("d10","Locadora Via Rio","Via Rio Locação de Veículos Ltda","Rio de Janeiro","Campo Grande","Locadora","u3",dAgo(52)),
+  E("d11","Mineração Tinguá","Tinguá Mineração Ltda","Nova Iguaçu","Tinguá","Construção / mineração","u3",null)];
+ const ct=[{id:"c1",empresa_id:"d1",nome:"João Batista",cargo:"Chefe de manutenção",telefone:"(21) 99999-0002",horario:"manhã, antes das 10h"},{id:"c2",empresa_id:"d1",nome:"Marta Oliveira",cargo:"Compradora",email:"compras@exemplo.com.br",telefone:"(21) 99999-0003"},{id:"c3",empresa_id:"d3",nome:"Sr. Almeida",cargo:"Dono",telefone:"(21) 99999-0004"}];
+ const ev=[{id:"e1",empresa_id:"d1",tipo:"visita",texto:"Visita com o João na garagem. 6 pneus de tração no limite. Vai fechar recapagem na semana que vem.",em:tAgo(2,9),por:"u1",dados:{contato:"João Batista (Chefe de manutenção)",resultado:"Retornar",proximo:"Fechar a recapagem dos 6 pneus de tração",retorno:dAgo(-5),checkin:{lat:-22.759,lng:-43.451,prec:12,em:tAgo(2,9)}}},
+  {id:"e2",empresa_id:"d1",tipo:"whatsapp",texto:"Enviei cotação de 8 pneus 295/80R22.5, opção Bridgestone e Firestone.",em:tAgo(9,15),por:"u1"},
+  {id:"e3",empresa_id:"d2",tipo:"objecao",texto:"Achou a recapagem cara comparada ao concorrente da região. Pedi para comparar o CPK.",em:tAgo(12,11),por:"u1",dados:{objecoes:["Preço"],concorrente:"Recap Sul",preco_concorrente:"R$ 380",proximo:"Levar comparação de CPK",retorno:dAgo(2)}},
+  {id:"e4",empresa_id:"d3",tipo:"concorrente",texto:"Está comprando pneu novo importado a preço baixo. Recapagem parada há 3 meses.",em:tAgo(30,14),por:"u3"},
+  {id:"e5",empresa_id:"d3",tipo:"ligacao",texto:"Liguei para o Sr. Almeida. Aceitou receber visita para conversar sobre custo por km.",em:tAgo(6,16),por:"u1",dados:{contato:"Sr. Almeida (Dono)",resultado:"Retornar",proximo:"Visita para mostrar o custo por km",retorno:dAgo(0)}}];
+ const pd=[{id:"p1",empresa_id:"d1",num:154,status:"Devolvido",criado_em:tAgo(16),coleta_prevista:dAgo(15),coletado_em:dAgo(15),devolvido_em:dAgo(13),qtd:12,qtd_coletada:12,reprovados:1},
+  {id:"p2",empresa_id:"d1",num:171,status:"Confirmado",criado_em:tAgo(1),coleta_prevista:dAgo(-1),qtd:8},
+  {id:"p3",empresa_id:"d2",num:132,status:"Devolvido",criado_em:tAgo(45),coleta_prevista:dAgo(44),coletado_em:dAgo(44),devolvido_em:dAgo(41),qtd:10,qtd_coletada:10,reprovados:3},
+  {id:"p4",empresa_id:"d6",num:168,status:"Coletado",criado_em:tAgo(4),coleta_prevista:dAgo(3),coletado_em:dAgo(3),qtd:6,qtd_coletada:6}];
+ const lc=[{id:"l1",empresa_id:"d1",nome:"Garagem principal",endereco:"Av. Governador Roberto Silveira, 1000",bairro:"Centro",cidade:"Nova Iguaçu"},{id:"l2",empresa_id:"d2",nome:"Garagem Areia Branca",endereco:"Estrada Manoel de Sá, 500",bairro:"Areia Branca",cidade:"Belford Roxo"}];
+ return {eq,emp,ct,ev,pd,lc,n:100}}
+const nomeU=id=>{const p=D.eq.find(x=>x.id===id);return p?p.nome:null};
+async function demo(path,o){
+ await new Promise(r=>setTimeout(r,120));
+ const m=path.match(/^rpc\/(\w+)/),a=o.body||{},id=(path.match(/id=eq\.([\w-]+)/)||[])[1];
+ if(m)switch(m[1]){
+  case "ac_eu":return EU;
+  case "ac_clientes":return D.emp.map(e=>{const ps=D.pd.filter(p=>p.empresa_id===e.id&&(p.coletado_em||p.devolvido_em)).map(p=>p.devolvido_em||p.coletado_em).sort();const es=D.ev.filter(v=>v.empresa_id===e.id).map(v=>v.em).sort();
+   return {...e,vendedor:nomeU(e.vendedor_id)||e.vendedor_nome||null,ult_coleta:ps.pop()||null,ult_contato:es.pop()||null}}).sort((x,y)=>x.nome.localeCompare(y.nome));
+  case "ac_ficha":{const e=D.emp.find(x=>x.id===a.p_id);if(!e)throw new Error("Cliente não encontrado");
+   return {cliente:{...e},vendedor:nomeU(e.vendedor_id)||e.vendedor_nome||null,locais:D.lc.filter(l=>l.empresa_id===e.id),contatos:D.ct.filter(c=>c.empresa_id===e.id).sort((x,y)=>x.nome.localeCompare(y.nome)),
+    eventos:D.ev.filter(v=>v.empresa_id===e.id).sort((x,y)=>y.em.localeCompare(x.em)).map(v=>({...v,quem:nomeU(v.por),meu:v.por===EU.id})),pedidos:D.pd.filter(p=>p.empresa_id===e.id).sort((x,y)=>y.criado_em.localeCompare(x.criado_em))}}
+  case "ac_salvar_cliente":{const p=a.p;if(!String(p.nome||"").trim())throw new Error("Informe o nome do cliente");let e=p.id&&D.emp.find(x=>x.id===p.id);
+   if(!e){e={id:"n"+(D.n++),vendedor_id:EU.id};D.emp.push(e);D.ev.push({id:"e"+(D.n++),empresa_id:e.id,tipo:"sistema",texto:"Cliente cadastrado",em:new Date().toISOString(),por:EU.id})}
+   for(const k in p)if(k!=="id")e[k]=k==="frota_qtd"?(parseInt(String(p[k]).replace(/\D/g,""))||null):(String(p[k]||"").trim()||null);return e.id}
+  case "ac_trocar_vendedor":{const e=D.emp.find(x=>x.id===a.p_empresa);e.vendedor_id=a.p_vendedor;D.ev.push({id:"e"+(D.n++),empresa_id:e.id,tipo:"sistema",texto:"Vendedor responsável: "+(nomeU(a.p_vendedor)||"nenhum"),em:new Date().toISOString(),por:EU.id});return null}
+  case "ac_retornos":{const lim=somaDias(7);return D.ev.filter(v=>v.por===EU.id&&v.dados&&v.dados.retorno&&!v.dados.retorno_ok&&v.dados.retorno<=lim).map(v=>{const e=D.emp.find(x=>x.id===v.empresa_id)||{};return {id:v.id,empresa_id:v.empresa_id,nome:e.nome,cidade:e.cidade,bairro:e.bairro,retorno:v.dados.retorno,proximo:v.dados.proximo||null,tipo:v.tipo}}).sort((a,b)=>a.retorno.localeCompare(b.retorno))}
+  case "ac_equipe_lista":return D.eq.map(x=>({...x}));
+  case "ac_definir_equipe":{const u=D.eq.find(x=>x.id===a.p_usuario);u.papel=a.p_papel;u.interno=a.p_interno&&a.p_papel==="vendedor";u.ativo=a.p_ativo;return null}
+  case "ac_importar":{let novos=0,atual=0,ign=0;for(const l of a.p_linhas){if(!l.nome){ign++;continue}const dg=String(l.cnpj||"").replace(/\D/g,"");
+    let e=D.emp.find(x=>(dg&&String(x.cnpj||"").replace(/\D/g,"")===dg)||x.nome.toLowerCase()===l.nome.toLowerCase());
+    if(!e){e={id:"n"+(D.n++),nome:l.nome};D.emp.push(e);novos++}else atual++;
+    ["cnpj","razao_social","cidade","bairro","endereco","telefone","email","segmento"].forEach(k=>{if(l[k])e[k]=l[k]});
+    if(l.vendedor){e.vendedor_nome=l.vendedor;const v=D.eq.find(x=>x.papel==="vendedor"&&(x.nome.toLowerCase().split(" ")[0]===l.vendedor.toLowerCase().split(" ")[0]||x.email===l.vendedor.toLowerCase()));if(v)e.vendedor_id=v.id}}
+   return {novos,atualizados:atual,ignorados:ign}}
+ }
+ const tab=path.split("?")[0],meth=o.method||"GET";
+ const T={eventos:D.ev,contatos:D.ct}[tab];
+ if(T){if(meth==="POST"){const n={...a,id:"x"+(D.n++),em:a.em||new Date().toISOString(),por:EU.id};if(tab==="eventos"){n.dados=a.dados||{};if(["visita","ligacao","whatsapp","email"].includes(n.tipo))T.forEach(v=>{if(v.empresa_id===n.empresa_id&&v.dados&&v.dados.retorno&&!v.dados.retorno_ok)v.dados.retorno_ok=n.em})}T.push(n);return null}
+  if(meth==="DELETE"){const i=T.findIndex(x=>x.id===id);if(i>=0)T.splice(i,1);return null}
+  if(meth==="PATCH"){Object.assign(T.find(x=>x.id===id)||{},a);return null}}
+ return null}
+
 // ---------- início ----------
 if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("/assistente/sw.js",{scope:"/assistente/"}).catch(()=>{}));
-if(SESS&&EU&&EU.ativo&&EU.equipe){abrirApp();rpc("ac_eu").then(e=>{if(e){EU=e;LS.set("ac_eu",e);if(!e.ativo)authView("auWait")}}).catch(()=>{})}
+if(DEMO)iniciarDemo();
+else if(SESS&&EU&&EU.ativo&&EU.equipe){abrirApp();rpc("ac_eu").then(e=>{if(e){EU=e;LS.set("ac_eu",e);if(!e.ativo)authView("auWait")}}).catch(()=>{})}
 else if(SESS){depoisDoLogin().catch(()=>authView("auLogin"))}
 else authView("auLogin");
 })();
