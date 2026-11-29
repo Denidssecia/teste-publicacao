@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Púlpito</title>
+<meta name="theme-color" content="#101826">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#101826;--panel:#18243a;--ink:#f4f1ea;--mut:#8f9db3;--gold:#e9b44c;--red:#ef6a5e;--line:#2a3a56;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font-family:Georgia,"Times New Roman",serif}
+body{display:flex;flex-direction:column;height:100%}
+button,textarea,input{font:inherit;color:inherit}
+button,.btn{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 12px;min-height:44px;cursor:pointer;font-family:system-ui,sans-serif;font-weight:600;font-size:.95rem;display:inline-flex;align-items:center;text-decoration:none;color:var(--ink)}
+button:active{background:var(--line)}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.gold{background:var(--gold);color:#1a1405;border-color:var(--gold)}
+.danger{border-color:var(--red);color:var(--red)}
+#bar{display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid var(--line);font-family:system-ui,sans-serif;flex-wrap:wrap}
+.clock{font-size:1.1rem;color:var(--mut);font-variant-numeric:tabular-nums}
+.timer{font-size:1.7rem;font-weight:700;font-variant-numeric:tabular-nums;min-width:5.2ch}
+.timer.warn{color:var(--gold)}.timer.over{color:var(--red)}
+.sp{flex:1}
+.ttl{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--gold);font-size:1.15rem;text-align:center}
+section{display:none;flex:1;min-height:0}
+#lib{flex-direction:column;overflow-y:auto;padding:12px;gap:10px;font-family:system-ui,sans-serif}
+#lib h2{margin:0;font-family:Georgia,serif;color:var(--gold)}
+.item{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.item b{font-size:1.1rem}.item small{color:var(--mut)}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+#bk{display:none;flex-direction:column;gap:8px}
+#bk textarea{min-height:140px}
+textarea{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;font-size:1rem}
+#edit{flex-direction:column;padding:12px;gap:10px}
+#edit textarea{flex:1;min-height:0;line-height:1.5;resize:none;font-family:ui-monospace,Menlo,monospace}
+#edit p{margin:0;color:var(--mut);font-family:system-ui,sans-serif;font-size:.9rem;line-height:1.45}
+#edit code{color:var(--gold)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-family:system-ui,sans-serif}
+input{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px;min-height:48px}
+#nm{flex:1;min-width:200px}#tgt{width:90px}
+#pres{flex-direction:column}
+#slide{flex:1;overflow-y:auto;padding:20px 28px;-webkit-overflow-scrolling:touch}
+#slide h1{margin:0 0 .5em;font-size:1.5em;line-height:1.15;color:var(--gold)}
+#slide p{margin:0 0 .6em;line-height:1.4;max-width:34em}
+#slide .aux{border-left:4px solid var(--mut);padding:6px 14px;margin:.8em 0;color:var(--ink);opacity:.85;font-style:italic;font-size:.85em}
+#foot{display:flex;align-items:center;gap:10px;padding:8px 12px;border-top:1px solid var(--line);flex-wrap:wrap;font-family:system-ui,sans-serif}
+#foot .cnt{color:var(--mut);min-width:4.5ch;text-align:center}
+#refs{display:flex;gap:8px;flex-wrap:wrap}
+#refs .btn{background:transparent;border-color:var(--gold);color:var(--gold)}
+#bible{display:none;padding:8px 12px;border-top:1px solid var(--line);gap:8px;align-items:center;flex-wrap:wrap;font-family:system-ui,sans-serif}
+#bible input{flex:1;min-width:140px}
+#toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--gold);color:#1a1405;padding:10px 18px;border-radius:10px;font-family:system-ui,sans-serif;font-weight:600;display:none}
+#slide .verse{border-left:5px solid var(--gold);padding:4px 0 4px 16px;font-size:1.08em;line-height:1.45}
+#frame{display:none;position:fixed;inset:0;border:8px solid var(--red);pointer-events:none;z-index:9;animation:bl 1s steps(2) infinite}
+@keyframes bl{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){#frame{animation:none}}
+#idx{display:none;position:fixed;inset:0;background:rgba(5,10,20,.8);z-index:8;padding:16px}
+#idx.on{display:block}
+.idxbox{background:var(--bg);border:1px solid var(--line);border-radius:14px;max-height:100%;overflow-y:auto;padding:12px;font-family:system-ui,sans-serif;max-width:640px;margin:0 auto}
+#idxList button{display:flex;width:100%;text-align:left;margin-top:8px}
+#idxList button.cur{border-color:var(--gold);color:var(--gold)}
+html.light{--bg:#f6f3ea;--panel:#ffffff;--ink:#17202e;--mut:#5b6678;--gold:#8a5700;--red:#c4372c;--line:#cfc8b8;color-scheme:light}
+html.light .gold{color:#fff}
+
+/* ---- visual v2 ---- */
+#bar{gap:8px}
+.tbox{display:flex;flex-direction:column;align-items:flex-start;line-height:1;padding:2px 10px 2px 0;border-right:1px solid var(--line);margin-right:2px}
+.tbox .clock{font-size:.85rem;margin-top:3px}
+#bHome,#bFull{font-size:1.2rem;min-width:44px;justify-content:center}
+#bFull.on{border-color:var(--gold);color:var(--gold)}
+#tbar{height:4px;background:var(--line)}
+#tbar i{display:block;height:100%;width:0;background:var(--mut);transition:width .5s linear}
+#tbar i.warn{background:var(--gold)}#tbar i.over{background:var(--red)}
+body[data-view="home"] #tbar, body[data-view="home"] .tbox, body[data-view="home"] #bStart, body[data-view="home"] #bReset,
+body[data-view="lib"] #tbar, body[data-view="lib"] .tbox, body[data-view="lib"] #bStart, body[data-view="lib"] #bReset{display:none}
+body[data-view="lib"] #bar{justify-content:flex-end;border-bottom:0}
+#list{display:flex;flex-direction:column;gap:12px}
+body[data-view="home"] #bar{border-bottom:0;justify-content:flex-end}
+#home{flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:24px 16px;overflow-y:auto;text-align:center}
+.hero{display:flex;flex-direction:column;align-items:center;gap:6px}
+.logo{color:var(--gold);width:104px;height:104px;border-radius:28px;border:2px solid var(--gold);display:grid;place-items:center;margin-bottom:6px}
+#home h1{margin:0;font-size:3rem;letter-spacing:.01em;color:var(--ink)}
+.tag{margin:0;color:var(--mut);font-size:1.15rem;font-style:italic}
+.cont{width:100%;max-width:560px}
+.contbtn{width:100%;flex-direction:column;align-items:flex-start;gap:4px;padding:18px 20px;border:2px solid var(--gold);border-radius:16px;text-align:left}
+.contbtn small{color:var(--gold);font-weight:600;font-size:.85rem}
+.contbtn b{font-family:Georgia,serif;font-size:1.45rem;line-height:1.2}
+.contbtn span{color:var(--mut);font-weight:500}
+.hgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%;max-width:560px}
+.big{flex-direction:column;align-items:flex-start;gap:2px;padding:16px 18px;min-height:76px;border-radius:14px;font-size:1.1rem;text-align:left}
+.big small{color:var(--mut);font-weight:500;font-size:.85rem}
+.foot-note{color:var(--mut);font-family:system-ui,sans-serif;font-size:.85rem;margin:0}
+.item{border-left:4px solid var(--gold)}
+.item b{font-family:Georgia,serif;font-size:1.3rem}
+.acts button{min-height:40px;font-size:.88rem;background:transparent}
+.acts button.gold{background:var(--gold)}
+.help summary{cursor:pointer;color:var(--gold);font-family:system-ui,sans-serif;font-weight:600;padding:4px 0}
+.help p{margin-top:6px}
+#pbar{height:3px;background:transparent}
+#pbar i{display:block;height:100%;width:0;background:var(--gold);transition:width .2s}
+#refs{padding:0 28px 8px;display:flex;gap:8px;flex-wrap:wrap}
+#refs:empty{display:none}
+#foot{gap:8px}
+.nav,.tools{display:flex;gap:8px;align-items:center}
+#bPrev{min-width:56px;justify-content:center;font-size:1.1rem}
+#bNext{min-width:150px;justify-content:center;font-size:1.05rem;min-height:52px}
+#bIdx.cnt{flex-direction:column;line-height:1.1;min-width:76px;justify-content:center;background:transparent}
+#bIdx.cnt span{font-size:1.05rem;color:var(--ink)}
+#bIdx.cnt small{font-size:.7rem;color:var(--mut);font-weight:500}
+.tools button{background:transparent}
+@media (max-width:700px){.tools{width:100%;justify-content:space-between}.nav{width:100%}#bNext{flex:1}.hgrid{grid-template-columns:1fr}#home h1{font-size:2.4rem}}
+html.light .contbtn,html.light .big,html.light .item{background:#fff}
+
+/* ---- editor por tópicos ---- */
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;border-radius:0;background:transparent;min-height:44px}
+.seg button.on{background:var(--gold);color:#1a1405}
+#cards{flex:1;min-height:0;overflow-y:auto;font-family:system-ui,sans-serif;padding-bottom:8px}
+.chint{margin:0 0 10px!important}
+.card{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:14px;padding:12px 14px;margin-bottom:12px;display:flex;flex-direction:column;gap:10px}
+.chead{display:flex;gap:6px;align-items:center}
+.num{flex:none;width:32px;height:32px;border-radius:50%;background:var(--gold);color:#1a1405;display:grid;place-items:center;font-weight:700}
+.ct{flex:1;min-width:0;font-family:Georgia,serif;font-size:1.2rem;font-weight:700;background:transparent;border-color:transparent}
+.ct:focus{border-color:var(--line)}
+.ib{min-width:40px;min-height:40px;padding:0;justify-content:center;background:transparent;font-size:1rem}
+.ib:disabled{opacity:.3}
+.ib.del{color:var(--red)}.ib.arm{width:auto;padding:0 10px;border-color:var(--red)}
+.fld{display:flex;flex-direction:column;gap:4px}
+.fld>span{font-size:.78rem;font-weight:600;color:var(--mut)}
+#cards .fld textarea,#cards .fld input{flex:none;width:100%;resize:none;min-height:44px;font-size:1rem;line-height:1.45;overflow:hidden;font-family:system-ui,sans-serif}
+#cards .fld.verse textarea{font-family:Georgia,serif;font-size:1.05rem}
+.fld.verse textarea{border-left:4px solid var(--gold);font-family:Georgia,serif}
+.fld.aux textarea{font-style:italic}
+.addc{width:100%;justify-content:center;border:2px dashed var(--line);background:transparent;min-height:56px;color:var(--gold)}
+html.light .seg button.on,html.light .num{color:#fff}
+/* ---- versículos ---- */
+.modal{display:none;position:fixed;inset:0;background:rgba(5,10,20,.85);z-index:10;padding:16px}
+.modal.on{display:block}
+#vp{z-index:11}
+#toast{z-index:20}
+.vbox{display:flex;flex-direction:column;gap:10px;max-width:760px}
+.vref-t{font-family:Georgia,serif;color:var(--gold);font-size:1.3rem}
+.vhint{color:var(--mut);font-family:system-ui,sans-serif;line-height:1.4}
+.vhint:empty{display:none}
+.vtext{font-family:Georgia,serif;line-height:1.5;white-space:pre-wrap;border-left:5px solid var(--gold);padding:4px 0 4px 16px}
+.vtext:empty{display:none}
+.ved{display:flex;flex-direction:column}
+.ved textarea,#vl textarea{width:100%;min-height:160px;font-family:Georgia,serif}
+#vl input{width:100%}
+.vitem{border:1px solid var(--line);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:6px}
+.vitem small{color:var(--mut)}
+#vlMiss,#vlList{display:flex;flex-direction:column;gap:8px}
+#refs .vref{background:transparent;border-color:var(--gold);color:var(--gold)}
+#refs .vref.has{background:var(--gold);color:#1a1405}
+html.light #refs .vref.has{color:#fff}
+</style>
+</head>
+<body>
+<div id="bar">
+  <div class="tbox"><span class="timer" id="timer">00:00</span><span class="clock" id="clock">--:--</span></div>
+  <button id="bStart" class="gold">Iniciar</button>
+  <button id="bReset">Zerar</button>
+  <span class="ttl" id="ttl"></span>
+  <button id="bMode">Editar</button>
+  <button id="bLib">Sermões</button>
+  <button id="bFull" aria-label="Tela cheia" title="Tela cheia">⛶</button>
+  <button id="bHome" aria-label="Início">⌂</button>
+</div>
+<div id="tbar"><i id="tfill"></i></div>
+
+<section id="home">
+  <div class="hero">
+    <div class="logo"><svg viewBox="0 0 64 64" width="72" height="72" aria-hidden="true"><path d="M32 16c-6-5-15-6-24-5v36c9-1 18 0 24 5 6-5 15-6 24-5V11c-9-1-18 0-24 5z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M32 16v36" stroke="currentColor" stroke-width="3"/><path d="M14 22c5-.5 9 0 12 2M14 30c5-.5 9 0 12 2M38 24c3-2 7-2.5 12-2M38 32c3-2 7-2.5 12-2" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".6"/></svg></div>
+    <h1>Púlpito</h1>
+    <p class="tag">Seu esboço, seu tempo e sua Bíblia em uma tela.</p>
+  </div>
+  <div class="cont" id="hCont"></div>
+  <div class="hgrid">
+    <button id="hLib" class="big">Meus sermões<small id="hCount"></small></button>
+    <button id="hNew" class="big">Novo sermão<small>Começar um esboço</small></button>
+  </div>
+  <p class="foot-note">Dica: adicione à tela inicial do tablet para abrir em tela cheia.</p>
+</section>
+
+<section id="lib">
+  <h2>Meus sermões</h2>
+  <div class="row"><button id="bNew" class="gold">Novo sermão</button><button id="bVers">Versículos</button><button id="bBackup">Backup</button><button id="bTheme">Tema claro/escuro</button></div>
+  <div id="bk">
+    <small style="color:var(--mut)">Gerar backup copia todos os sermões como texto: cole em uma nota para guardar. Para restaurar, cole o texto aqui e toque em Importar.</small>
+    <textarea id="bkTxt" spellcheck="false" aria-label="Texto do backup"></textarea>
+    <div class="row"><button id="bDl" class="gold">Enviar backup (WhatsApp, e-mail…)</button><button id="bFile">Restaurar de arquivo</button><input type="file" id="fIn" accept=".json,application/json,text/plain" hidden></div>
+    <div class="row"><button id="bGen">Gerar e copiar texto</button><button id="bImp">Importar texto (somar)</button></div>
+    <div class="row"><button id="bRep" class="danger">Restaurar e substituir tudo</button></div>
+    <small style="color:var(--mut)">Substituir tudo apaga os sermões e versículos deste aparelho e deixa só os do backup colado acima.</small>
+  </div>
+  <div id="list"></div>
+</section>
+
+<section id="edit">
+  <div class="row"><input id="nm" placeholder="Nome do sermão" aria-label="Nome do sermão"><div class="seg" role="tablist"><button id="mCards" class="on">Tópicos</button><button id="mText">Texto</button></div></div>
+  <details class="help" id="helpT"><summary>Como escrever o esboço</summary><p>Separe os blocos com uma linha contendo <code>---</code>. A primeira linha de cada bloco é o título. Linhas que começam com <code>&gt;</code> são texto auxiliar. Referências como João 3:16 viram botões para a Bíblia. Versículos entre aspas aparecem em destaque.</p></details>
+  <textarea id="txt" spellcheck="false" aria-label="Esboço da pregação"></textarea>
+  <div id="cards"></div>
+  <div class="row">
+    <label for="tgt">Tempo previsto (min)</label>
+    <input id="tgt" type="number" inputmode="numeric" min="0" placeholder="40">
+    <button id="bVers2">Versículos</button><button id="bPaste">Colar texto</button><button id="bClr">Limpar</button>
+    <span class="sp"></span>
+    <button id="bGo" class="gold">Pregar</button>
+  </div>
+</section>
+
+<section id="pres">
+  <div id="pbar"><i id="pfill"></i></div>
+  <div id="slide" aria-live="polite"></div>
+  <div id="refs"></div>
+  <div id="bible">
+    <input id="q" placeholder="Passagem, ex.: Salmos 23" aria-label="Passagem bíblica">
+    <a class="btn" id="bYV" target="_blank" rel="noopener noreferrer" href="https://www.bible.com/pt">YouVersion</a>
+    <a class="btn" id="bBO" target="_blank" rel="noopener noreferrer" href="https://www.bibliaonline.com.br">BíbliaOnline</a>
+  </div>
+  <div id="foot">
+    <div class="nav">
+      <button id="bPrev" aria-label="Bloco anterior">◀</button>
+      <button id="bIdx" class="cnt" aria-label="Índice dos blocos"><span id="cnt"></span><small>Índice</small></button>
+      <button id="bNext" class="gold" aria-label="Próximo bloco">Próximo ▶</button>
+    </div>
+    <span class="sp"></span>
+    <div class="tools">
+      <button id="bAux">Auxiliar</button>
+      <button id="bBib">Bíblia</button>
+      <button id="bMinus" aria-label="Diminuir letra">A−</button>
+      <button id="bPlus" aria-label="Aumentar letra">A+</button>
+    </div>
+  </div>
+</section>
+<div id="frame"></div>
+<div id="idx" role="dialog" aria-label="Índice dos blocos"><div class="idxbox"><div class="row"><b>Blocos</b><span class="sp"></span><button id="bIdxX">Fechar</button></div><div id="idxList"></div></div></div>
+<div id="vl" class="modal" role="dialog" aria-label="Meus versículos"><div class="idxbox vbox"><div class="row"><b class="vref-t">Meus versículos</b><span class="sp"></span><button id="vlX">Fechar</button></div>
+<small class="vhint">Cole a passagem inteira de uma vez: no YouVersion, marque do primeiro ao último versículo e toque em Copiar. O app acha a referência sozinho, e o texto vale para todos os sermões.</small>
+<input id="vlRef" placeholder="Referência, ex.: 1 Reis 19:19-21" aria-label="Referência">
+<textarea id="vlIn" placeholder="Cole aqui o texto da passagem" aria-label="Texto da passagem"></textarea>
+<div class="row"><button id="vlPaste">Colar</button><button id="vlSave" class="gold">Salvar passagem</button><a class="btn" id="vlYV" target="_blank" rel="noopener noreferrer" href="https://www.bible.com/pt">Abrir YouVersion</a></div>
+<div id="vlMiss"></div><div id="vlList"></div></div></div>
+<div id="vp" class="modal" role="dialog" aria-label="Versículo"><div class="idxbox vbox"><div class="row"><b id="vpRef" class="vref-t"></b><span class="sp"></span><button id="vpX">Fechar</button></div><small id="vpNote" class="vhint"></small><div id="vpTxt" class="vtext"></div><div id="vpEd" class="ved"><textarea id="vpIn" placeholder="Cole aqui o texto da passagem (ARA)" aria-label="Texto do versículo"></textarea></div><div class="row"><button id="vpPaste">Colar</button><button id="vpSave" class="gold">Salvar</button><button id="vpEdit">Editar texto</button><a class="btn" id="vpYV" target="_blank" rel="noopener noreferrer" href="https://www.bible.com/pt">Abrir no YouVersion</a></div></div></div>
+<div id="toast" role="status"></div>
+
+<script>
+(function(){
+  var SAMPLE = "Introdução\nBoas-vindas e oração.\n> Lembrar de agradecer à equipe de louvor.\n---\nO bom pastor\nTexto base: Salmos 23:1-6\n- O Senhor é quem cuida\n- Nada me faltará\n> Ilustração: o pastor que conhece cada ovelha pelo nome.\n---\nAplicação\nJoão 10:11 mostra o pastor que dá a vida.\n- O que isso muda esta semana?\n---\nConclusão e apelo\nResumo em uma frase.\nOração final.";
+  var $=function(id){return document.getElementById(id)};
+  var S={size:34,aux:true,theme:"dark",cur:null,sermons:[],verses:{}};
+  var running=false,base=0,startAt=0,blocks=[],view="lib";
+  function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+  function today(){return new Date().toLocaleDateString("pt-BR")}
+  function mk(name,txt){return {id:uid(),name:name,date:today(),txt:txt,tgt:"",idx:0}}
+  function cs(){for(var i=0;i<S.sermons.length;i++)if(S.sermons[i].id===S.cur)return S.sermons[i];return null}
+  function load(){
+    try{var r=localStorage.getItem("pulpito-v1");if(r){var o=JSON.parse(r);
+      if(o.sermons){S=Object.assign(S,o)}
+      else if(o.txt){S.size=o.size||34;S.aux=o.aux!==false;S.sermons=[{id:uid(),name:"Sermão salvo",date:today(),txt:o.txt,tgt:o.tgt||"",idx:o.idx||0}]}
+    }}catch(e){}
+    if(!S.sermons.length){S.sermons=[mk("Exemplo: O bom pastor",SAMPLE)]}
+    if(!S.seeded)S.seeded=[];
+    if(!S.verses||typeof S.verses!=="object")S.verses={};
+  }
+  function save(){try{localStorage.setItem("pulpito-v1",JSON.stringify(S))}catch(e){}}
+  function toast(m){var t=$("toast");t.textContent=m;t.style.display="block";clearTimeout(toast.h);toast.h=setTimeout(function(){t.style.display="none"},2200)}
+  function copy(text,msg){
+    function fb(){var a=document.createElement("textarea");a.value=text;document.body.appendChild(a);a.select();var ok=false;try{ok=document.execCommand("copy")}catch(e){}document.body.removeChild(a);toast(ok?msg:"Não consegui copiar; selecione e copie à mão")}
+    try{navigator.clipboard.writeText(text).then(function(){toast(msg)},fb)}catch(e){fb()}
+  }
+  function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+  function nBlocks(s){return s.txt.split(/\n\s*---\s*\n/).filter(function(b){return b.trim()}).length}
+
+  function show(v){
+    view=v;
+    ["home","lib","edit","pres"].forEach(function(k){$(k).style.display=k===v?"flex":"none"});
+    document.body.dataset.view=v;
+    $("bMode").style.display=(v==="lib"||v==="home")?"none":"";
+    $("bLib").style.display=v==="lib"?"none":"";
+    $("bHome").style.display=v==="home"?"none":"";
+    $("bMode").textContent=v==="edit"?"Pregação":"Editar";
+    $("ttl").textContent=(v==="lib"||v==="home")?"":(cs()?cs().name:"");
+    if(v==="lib")renderLib();
+    if(v==="home")renderHome();
+    wake(v==="pres");
+  }
+
+  function renderLib(){
+    var l=$("list");l.innerHTML="";
+    S.sermons.forEach(function(s){
+      var d=el("div","item");
+      d.appendChild(el("b",null,s.name||"Sem nome"));
+      d.appendChild(el("small",null,s.date+" · "+nBlocks(s)+" blocos"));
+      var a=el("div","acts");
+      function btn(t,fn,c){var b=el("button",c||"",t);b.onclick=fn;a.appendChild(b);return b}
+      btn("Pregar",function(){S.cur=s.id;openPres()},"gold");
+      btn("Editar",function(){S.cur=s.id;openEdit()});
+      btn("Duplicar",function(){var c=mk(s.name+" (cópia)",s.txt);c.tgt=s.tgt;S.sermons.splice(S.sermons.indexOf(s)+1,0,c);save();renderLib();toast("Sermão duplicado")});
+      btn("Copiar texto",function(){copy(s.txt,"Texto copiado")});
+      var del=btn("Excluir",function(){
+        if(!del.dataset.arm){del.dataset.arm="1";del.textContent="Confirmar exclusão";setTimeout(function(){del.dataset.arm="";del.textContent="Excluir"},3000)}
+        else{S.sermons.splice(S.sermons.indexOf(s),1);if(!S.sermons.length)S.sermons.push(mk("Novo sermão","Título do primeiro bloco\nTexto do bloco."));save();renderLib();toast("Sermão excluído")}
+      },"danger");
+      d.appendChild(a);l.appendChild(d);
+    });
+  }
+
+  function renderHome(){
+    var s=cs(),c=$("hCont");c.innerHTML="";
+    $("hCount").textContent=S.sermons.length+(S.sermons.length===1?" sermão salvo":" sermões salvos");
+    if(!s)return;
+    var n=nBlocks(s),b=el("button","contbtn");
+    b.appendChild(el("small",null,"Continuar de onde parou"));
+    b.appendChild(el("b",null,s.name||"Sem nome"));
+    b.appendChild(el("span",null,"Bloco "+Math.min((s.idx||0)+1,n||1)+" de "+(n||1)+(s.tgt?" · "+s.tgt+" min previstos":"")));
+    b.onclick=openPres;c.appendChild(b);
+  }
+  function openEdit(){var s=cs();$("nm").value=s.name;$("txt").value=s.txt;$("tgt").value=s.tgt;show("edit");setMode(emode)}
+  function openPres(){var s=cs();harvest();parse();if(s.idx>=blocks.length)s.idx=0;render();show("pres")}
+  function parse(){
+    var s=cs();
+    blocks=s.txt.split(/\n\s*---\s*\n/).map(function(b){return b.trim()}).filter(Boolean).map(function(b){var l=b.split("\n");return {title:l[0],lines:l.slice(1)}});
+    if(!blocks.length)blocks=[{title:"(vazio)",lines:[]}];
+  }
+  /* ---- editor por tópicos ---- */
+  var emode="cards",cards=[];
+  try{emode=localStorage.getItem("pulpito-emode")||"cards"}catch(e){}
+  function splitB(t){return (t||"").split(/\n\s*---\s*\n/).map(function(b){return b.replace(/^\s+|\s+$/g,"")}).filter(Boolean)}
+  function unq(t){return t.trim().replace(/^[“"]\s*/,"").replace(/\s*[”"]$/,"")}
+  function b2c(raw){
+    var l=raw.split("\n"),c={raw:raw,dirty:false,title:l[0]||"",ref:"",verse:"",body:[],app:"",aux:[]},rest=l.slice(1);
+    if(rest.length){var f=rest[0].trim().replace(/^Texto( base)?:\s*/i,""),m=f.match(REF);
+      if(m&&m[0]===f){c.ref=f;rest.shift()}
+      if(rest.length&&/^\s*[“"]/.test(rest[0]))c.verse=unq(rest.shift())}
+    rest.forEach(function(x){if(/^\s*>/.test(x))c.aux.push(x.replace(/^\s*>\s?/,""));else if(!c.app&&/^\s*Aplicação:/i.test(x))c.app=x.replace(/^\s*Aplicação:\s*/i,"");else c.body.push(x)});
+    c.body=c.body.join("\n");c.aux=c.aux.join("\n");return c}
+  function blank(){return {raw:"",dirty:true,title:"",ref:"",verse:"",body:"",app:"",aux:""}}
+  function c2b(c){
+    if(!c.dirty)return c.raw;
+    var o=[c.title.trim()||"Sem título"];
+    if(c.ref.trim())o.push("Texto: "+c.ref.trim());
+    if(c.verse.trim())o.push("“"+unq(c.verse.replace(/\s*\n\s*/g," "))+"”");
+    c.body.split("\n").forEach(function(x){if(x.trim())o.push(x)});
+    if(c.app.trim())o.push("Aplicação: "+c.app.trim());
+    c.aux.split("\n").forEach(function(x){if(x.trim())o.push("> "+x.trim())});
+    return o.join("\n")}
+  function commit(){var s=cs();s.txt=cards.map(c2b).join("\n---\n");$("txt").value=s.txt;save()}
+  function grow(t){t.style.height="auto";t.style.height=(t.scrollHeight+2)+"px"}
+  function loadCards(){cards=splitB(cs().txt).map(b2c);if(!cards.length)cards=[blank()];if(emode==="cards")renderCards()}
+  function renderCards(focusI){
+    var w=$("cards");w.innerHTML="";
+    w.appendChild(el("p","chint","Cada cartão é um bloco da pregação. Só o título é obrigatório."));
+    cards.forEach(function(c,i){
+      var d=el("div","card"),h=el("div","chead");
+      h.appendChild(el("span","num",String(i+1)));
+      var ti=el("input","ct");ti.placeholder="Título do tópico";ti.value=c.title;ti.setAttribute("aria-label","Título do tópico "+(i+1));
+      ti.oninput=function(){c.title=this.value;c.dirty=true;commit()};h.appendChild(ti);
+      function act(t,lab,fn,cl){var b=el("button","ib"+(cl?" "+cl:""),t);b.setAttribute("aria-label",lab);b.onclick=fn;h.appendChild(b);return b}
+      act("↑","Subir",function(){if(i>0){cards.splice(i-1,0,cards.splice(i,1)[0]);commit();renderCards()}}).disabled=i===0;
+      act("↓","Descer",function(){if(i<cards.length-1){cards.splice(i+1,0,cards.splice(i,1)[0]);commit();renderCards()}}).disabled=i===cards.length-1;
+      act("⧉","Duplicar",function(){var n=b2c(c2b(c));n.dirty=false;cards.splice(i+1,0,n);commit();renderCards(i+1);toast("Tópico duplicado")});
+      var x=act("✕","Excluir",function(){if(!x.dataset.arm){x.dataset.arm="1";x.textContent="Excluir?";x.classList.add("arm");setTimeout(function(){x.dataset.arm="";x.textContent="✕";x.classList.remove("arm")},3000)}else{cards.splice(i,1);if(!cards.length)cards=[blank()];commit();renderCards()}},"del");
+      d.appendChild(h);
+      function fld(lab,key,ph,cl,single){
+        var f=el("label","fld"+(cl?" "+cl:""));f.appendChild(el("span",null,lab));
+        var t=el(single?"input":"textarea");t.placeholder=ph;t.value=c[key];if(!single)t.rows=1;
+        t.oninput=function(){c[key]=this.value;c.dirty=true;if(!single)grow(this);commit()};
+        f.appendChild(t);d.appendChild(f);if(!single)setTimeout(function(){grow(t)},0);return t}
+      var g=el("div","g2");d.appendChild(g);
+      fld("Versículo base","ref","Ex.: Jeremias 17:7-8","",true);
+      g.appendChild(d.lastChild);
+      fld("Texto do versículo","verse","Cole aqui o texto da sua Bíblia","verse");
+      fld("Conteúdo","body","Um ponto por linha. Use - no início para listar.");
+      fld("Aplicação","app","Opcional","",true);
+      fld("Nota pessoal / ilustração","aux","Só você vê, e dá para ocultar na pregação","aux");
+      w.appendChild(d);
+      if(i===focusI)setTimeout(function(){d.scrollIntoView({behavior:"smooth",block:"start"});ti.focus()},50);
+    });
+    var add=el("button","addc","+ Adicionar tópico");
+    add.onclick=function(){cards.push(blank());commit();renderCards(cards.length-1)};
+    w.appendChild(add);
+  }
+  function setMode(m){
+    emode=m;try{localStorage.setItem("pulpito-emode",m)}catch(e){}
+    $("mCards").classList.toggle("on",m==="cards");$("mText").classList.toggle("on",m==="text");
+    $("txt").style.display=m==="text"?"":"none";$("helpT").style.display=m==="text"?"":"none";$("cards").style.display=m==="cards"?"block":"none";
+    if(m==="cards")loadCards();
+  }
+  var REF=/(?:[1-3]\s?)?[A-ZÀ-Ú][a-zà-ú]+\.?\s\d{1,3}[:.]\d{1,3}(?:\s?[-–]\s?\d{1,3})?/g;
+  function render(){
+    var s=cs(),b=blocks[s.idx],sl=$("slide");sl.style.fontSize=S.size+"px";sl.innerHTML="";
+    sl.appendChild(el("h1",null,b.title));
+    var refs=(b.title.match(REF)||[]).slice();
+    b.lines.forEach(function(t){
+      var m=t.match(REF);if(m)refs=refs.concat(m);
+      if(t.trim().charAt(0)===">"){var ph=t.match(/\[Colar aqui ([^,\]]+)/),pv=ph&&findV(ph[1].trim());if(pv){sl.appendChild(el("p","verse",pv.t)).style.whiteSpace="pre-wrap";return}if(!S.aux)return;sl.appendChild(el("div","aux",t.replace(/^\s*>\s?/,"")))}
+      else sl.appendChild(el("p",/^\s*[“"]/.test(t)?"verse":null,t));
+    });
+    sl.scrollTop=0;
+    $("cnt").textContent=(s.idx+1)+"/"+blocks.length;
+    $("pfill").style.width=((s.idx+1)/blocks.length*100)+"%";
+    var rf=$("refs");rf.innerHTML="";
+    refs.filter(function(v,i,a){return a.indexOf(v)===i}).forEach(function(r){var bt=el("button","vref",r.trim());bt.onclick=function(){openVP(r.trim())};rf.appendChild(bt)});markRefs();
+    $("bAux").textContent=S.aux?"Ocultar aux.":"Mostrar aux.";
+    save();
+  }
+  function bUrl(w,q){q=(q||"").trim();if(!q)return w==="yv"?"https://www.bible.com/pt":"https://www.bibliaonline.com.br";return w==="yv"?"https://www.bible.com/pt/search/bible?q="+encodeURIComponent(q):"https://www.bibliaonline.com.br/nvi/busca?q="+encodeURIComponent(q)}
+  function syncB(){var q=$("q").value;$("bYV").href=bUrl("yv",q);$("bBO").href=bUrl("bo",q)}
+  function cpQ(){var v=$("q").value.trim();if(v)copy(v,"Referência copiada")}
+
+  var vib={a:0,b:0};
+  function buzz(p){try{if(navigator.vibrate)navigator.vibrate(p)}catch(e){}}
+  function applyTheme(){document.documentElement.classList.toggle("light",S.theme==="light")}
+  function openIdx(){var l=$("idxList"),s=cs();l.innerHTML="";blocks.forEach(function(b,i){var bt=el("button",i===s.idx?"cur":"",(i+1)+". "+b.title);bt.onclick=function(){s.idx=i;$("idx").classList.remove("on");render()};l.appendChild(bt)});$("idx").classList.add("on")}
+  function elapsed(){return base+(running?Date.now()-startAt:0)}
+  function pad(n){return (n<10?"0":"")+n}
+  function tick(){
+    var d=new Date();$("clock").textContent=pad(d.getHours())+":"+pad(d.getMinutes());
+    var s0=cs(),tg=s0?(parseInt(s0.tgt,10)||0):0,t=$("timer"),s=Math.floor(elapsed()/1000),neg=false;
+    t.className="timer";
+    $("frame").style.display="none";
+    if(tg){var tot=tg*60,f=s/tot,rem=tot-s;if(rem<0){neg=true;rem=-rem}
+      if(f>=1){t.classList.add("over");if(running)$("frame").style.display="block"}
+      else if(f>=.8)t.classList.add("over");
+      else if(f>=.5)t.classList.add("warn");
+      if(running){if(f>=.8&&!vib.a){vib.a=1;buzz([300,150,300])}if(f>=1&&!vib.b){vib.b=1;buzz([600,200,600,200,600])}}
+      s=rem}
+    var tf=$("tfill");tf.className=t.className.replace("timer","").trim();tf.style.width=tg?Math.min(100,elapsed()/1000/(tg*60)*100)+"%":"0";
+    var h=Math.floor(s/3600),m=Math.floor(s%3600/60),sc=s%60;
+    t.textContent=(neg?"+":"")+(h?h+":":"")+pad(m)+":"+pad(sc);
+  }
+  var wl=null;
+  function wake(on){try{if(on&&navigator.wakeLock){navigator.wakeLock.request("screen").then(function(x){wl=x}).catch(function(){})}else if(wl){wl.release();wl=null}}catch(e){}}
+
+  $("bStart").onclick=function(){
+    if(running){base=elapsed();running=false;this.textContent="Continuar";this.classList.add("gold")}
+    else{startAt=Date.now();running=true;this.textContent="Pausar";this.classList.remove("gold")}
+    tick();
+  };
+  $("bReset").onclick=function(){vib={a:0,b:0};running=false;base=0;$("bStart").textContent="Iniciar";$("bStart").classList.add("gold");tick()};
+  $("bLib").onclick=function(){save();show("lib")};
+  $("bHome").onclick=function(){save();show("home")};
+  function isFull(){return !!(document.fullscreenElement||document.webkitFullscreenElement)}
+  function goFull(){var d=document.documentElement,r=d.requestFullscreen||d.webkitRequestFullscreen;
+    if(!r){toast("Use Adicionar à tela inicial para abrir em tela cheia");return}
+    try{var x=r.call(d,{navigationUI:"hide"});if(x&&x.catch)x.catch(function(){toast("Tela cheia bloqueada aqui; instale o app")})}catch(e){toast("Tela cheia bloqueada aqui; instale o app")}}
+  $("bFull").onclick=function(){if(isFull()){(document.exitFullscreen||document.webkitExitFullscreen).call(document)}else goFull()};
+  document.addEventListener("fullscreenchange",function(){$("bFull").classList.toggle("on",isFull())});
+  var standalone=window.matchMedia&&(matchMedia("(display-mode: fullscreen)").matches||matchMedia("(display-mode: standalone)").matches);
+  if(standalone)$("bFull").style.display="none";
+  if("serviceWorker" in navigator&&window.isSecureContext&&window.top===window.self){navigator.serviceWorker.register("sw.js").catch(function(){})}
+  $("hLib").onclick=function(){show("lib")};
+  $("hNew").onclick=function(){$("bNew").click()};
+  $("bMode").onclick=function(){if(view==="edit")openPres();else openEdit()};
+  $("bGo").onclick=openPres;
+  $("bPaste").onclick=function(){
+    try{navigator.clipboard.readText().then(function(t){if(t){$("txt").value=t;cs().txt=t;save();loadCards();toast("Texto colado")}else toast("Nada copiado ainda")}).catch(function(){toast("Toque na caixa, segure e escolha Colar")})}catch(e){toast("Toque na caixa, segure e escolha Colar")}
+  };
+  $("bClr").onclick=function(){var b=this;
+    if(!b.dataset.arm){b.dataset.arm="1";b.textContent="Confirmar limpar";setTimeout(function(){b.dataset.arm="";b.textContent="Limpar"},3000)}
+    else{b.dataset.arm="";b.textContent="Limpar";$("txt").value="";cs().txt="";save();loadCards();if(emode==="text")$("txt").focus()}
+  };
+  $("nm").oninput=function(){cs().name=this.value;$("ttl").textContent=this.value;save()};
+  $("txt").oninput=function(){cs().txt=this.value;save()};
+  $("mCards").onclick=function(){setMode("cards")};
+  $("mText").onclick=function(){if(emode==="cards")commit();setMode("text")};
+  $("tgt").oninput=function(){cs().tgt=this.value;save();tick()};
+  $("bNew").onclick=function(){var s=mk("Novo sermão","");S.sermons.unshift(s);S.cur=s.id;save();openEdit();$("nm").select()};
+  $("bBackup").onclick=function(){var b=$("bk");b.style.display=b.style.display==="flex"?"none":"flex"};
+  $("bGen").onclick=function(){var j=JSON.stringify({pulpito:1,sermons:S.sermons,verses:S.verses});$("bkTxt").value=j;$("bkTxt").select();copy(j,"Backup copiado")};
+  $("bImp").onclick=function(){
+    try{var o=JSON.parse($("bkTxt").value.trim());if(!o||!o.sermons||!o.sermons.length)throw 0;
+      o.sermons.forEach(function(s){S.sermons.push({id:uid(),name:String(s.name||"Importado"),date:String(s.date||today()),txt:String(s.txt||""),tgt:String(s.tgt||""),idx:0})});
+      if(o.verses&&typeof o.verses==="object")for(var vk in o.verses){var ov=o.verses[vk];if(!S.verses[vk]&&ov&&ov.t)S.verses[vk]={ref:String(ov.ref||vk),t:String(ov.t)}}
+      save();renderLib();$("bkTxt").value="";toast(o.sermons.length+" sermão(ões) importado(s)")}
+    catch(e){toast("Texto de backup inválido")}
+  };
+  $("bDl").onclick=function(){
+    var j=JSON.stringify({pulpito:1,sermons:S.sermons,verses:S.verses});$("bkTxt").value=j;
+    function dl(){copy(j,"Backup copiado: cole no WhatsApp ou numa nota")}
+    try{if(navigator.share){navigator.share({title:"Backup do Púlpito "+today(),text:j}).then(function(){toast("Backup enviado")}).catch(function(e){if(!e||e.name!=="AbortError")dl()});return}}catch(e){}
+    dl();
+  };
+  $("bRep").onclick=function(){var b=this,o;
+    try{o=JSON.parse($("bkTxt").value.trim());if(!o||!o.sermons||!o.sermons.length)throw 0}catch(e){toast("Cole primeiro o texto do backup na caixa acima");return}
+    if(!b.dataset.arm){b.dataset.arm="1";b.textContent="Confirmar: substituir "+S.sermons.length+" por "+o.sermons.length+" sermões";setTimeout(function(){b.dataset.arm="";b.textContent="Restaurar e substituir tudo"},5000);return}
+    b.dataset.arm="";b.textContent="Restaurar e substituir tudo";
+    var seen={};S.sermons=o.sermons.map(function(s){var id=String(s.id||uid());if(seen[id])id=uid();seen[id]=1;return {id:id,name:String(s.name||"Importado"),date:String(s.date||today()),txt:String(s.txt||""),tgt:String(s.tgt||""),idx:+s.idx||0}});
+    if(o.verses&&typeof o.verses==="object"){S.verses={};for(var k in o.verses){var v=o.verses[k];if(v&&v.t)S.verses[k]={ref:String(v.ref||k),t:String(v.t)}}}
+    S.cur=S.sermons[0].id;save();renderLib();$("bkTxt").value="";toast("Pronto: ficaram só os "+S.sermons.length+" sermões do backup")};
+  $("bFile").onclick=function(){$("fIn").click()};
+  $("fIn").onchange=function(){var f=this.files&&this.files[0];if(!f)return;var r=new FileReader();r.onload=function(){$("bkTxt").value=String(r.result||"");$("bImp").click()};r.onerror=function(){toast("Não consegui ler o arquivo")};r.readAsText(f);this.value=""};
+  $("bNext").onclick=function(){var s=cs();if(s.idx<blocks.length-1){s.idx++;render()}};
+  $("bPrev").onclick=function(){var s=cs();if(s.idx>0){s.idx--;render()}};
+  $("bAux").onclick=function(){S.aux=!S.aux;render()};
+  $("bIdx").onclick=openIdx;
+  $("bIdxX").onclick=function(){$("idx").classList.remove("on")};
+  $("idx").addEventListener("click",function(e){if(e.target===this)this.classList.remove("on")});
+  $("bTheme").onclick=function(){S.theme=S.theme==="light"?"dark":"light";applyTheme();save()};
+  $("bPlus").onclick=function(){S.size=Math.min(90,S.size+4);render()};
+  $("bMinus").onclick=function(){S.size=Math.max(18,S.size-4);render()};
+  $("bBib").onclick=function(){var b=$("bible");b.style.display=b.style.display==="flex"?"none":"flex"};
+  $("q").addEventListener("input",syncB);
+  $("bYV").onclick=cpQ;$("bBO").onclick=cpQ;
+  var sx=null,sl=$("slide");
+  sl.addEventListener("touchstart",function(e){sx=e.touches[0].clientX},{passive:true});
+  sl.addEventListener("touchend",function(e){if(sx===null)return;var dx=e.changedTouches[0].clientX-sx;sx=null;if(Math.abs(dx)>80)(dx<0?$("bNext"):$("bPrev")).click()});
+  document.addEventListener("keydown",function(e){if(view!=="pres")return;if(e.key==="ArrowRight"||e.key==="PageDown")$("bNext").click();if(e.key==="ArrowLeft"||e.key==="PageUp")$("bPrev").click()});
+
+  /* ---- versículos ---- */
+  var VER=/\s+(ARA|ARC|ACF|NAA|NVI|NVT|NTLH|AA|A21|KJA)\.?\s*$/i;
+  function nfd(x){try{return x.normalize("NFD").replace(/[\u0300-\u036f]/g,"")}catch(e){return x}}
+  function norm(r){return nfd(String(r||"").trim().replace(/\s+/g," ").replace(/–/g,"-").replace(/\s?-\s?/g,"-").replace(/(\d)\.(\d)/g,"$1:$2").replace(/^([1-3])\s?(?=\D)/,"$1 ").toLowerCase())}
+  function pr(k){var m=k.match(/^(.*\D)\s(\d{1,3}):(\d{1,3})(?:-(\d{1,3}))?$/);return m?{b:m[1].trim(),c:+m[2],s:+m[3],e:+(m[4]||m[3])}:null}
+  function findV(r){var k=norm(r),v=S.verses[k];if(v)return {ref:v.ref,t:v.t,exact:true};var p=pr(k);if(!p)return null;
+    for(var x in S.verses){var q=pr(x);if(q&&q.b===p.b&&q.c===p.c&&q.s<=p.s&&q.e>=p.e)return {ref:S.verses[x].ref,t:S.verses[x].t,exact:false}}return null}
+  function setV(r,t){S.verses[norm(r)]={ref:String(r).trim(),t:String(t).trim()};save()}
+  function parseP(raw){
+    var t=String(raw||"").replace(/\r/g,"").replace(/https?:\/\/\S+/g,"").trim(),ref="",keep=[];
+    t.split("\n").forEach(function(l){var c=l.trim().replace(VER,"").trim(),m=c.match(REF);if(!ref&&m&&m[0]===c)ref=c;else keep.push(l)});
+    t=keep.join("\n").trim();
+    if(!ref){var e=t.match(/[\s“"”]*((?:[1-3]\s?)?[A-ZÀ-Ú][a-zà-ú]+\.?\s\d{1,3}[:.]\d{1,3}(?:\s?[-–]\s?\d{1,3})?)(?:\s+[A-Z0-9]{2,5})?\.?\s*$/);if(e){ref=e[1];t=t.slice(0,e.index).trim()}}
+    t=t.replace(/^[“"]\s*/,"").replace(/\s*[”"]$/,"").replace(/\n{3,}/g,"\n\n").trim();
+    return {ref:ref,text:t}}
+  function harvest(){var s=cs();if(!s)return;try{splitB(s.txt).map(b2c).forEach(function(c){if(c.ref&&c.verse&&!findV(c.ref))setV(c.ref,c.verse)})}catch(e){}}
+  function markRefs(){Array.prototype.forEach.call($("refs").children,function(b){b.classList.toggle("has",!!findV(b.textContent))})}
+  function renderKeep(){var st=$("slide").scrollTop;render();$("slide").scrollTop=st}
+  var vpR="";
+  function vpMode(on){$("vpEd").style.display=on?"flex":"none";$("vpSave").style.display=on?"":"none";$("vpPaste").style.display=on?"":"none";$("vpEdit").style.display=on?"none":"";$("vpTxt").style.display=on?"none":""}
+  function openVP(r){vpR=r;var f=findV(r),tx=$("vpTxt");$("vpRef").textContent=r;$("vpYV").href=bUrl("yv",r);
+    tx.style.fontSize=Math.max(20,Math.round(S.size*.85))+"px";
+    if(f){tx.textContent=f.t;$("vpNote").textContent=f.exact?"":"Mostrando a passagem inteira: "+f.ref}
+    else{tx.textContent="";$("vpNote").textContent="Ainda sem texto salvo. Abra no YouVersion, copie a passagem e cole aqui. Fica guardado para todos os sermões."}
+    $("vpIn").value="";vpMode(!f);$("vp").classList.add("on")}
+  function openVL(){harvest();$("vlRef").value="";$("vlIn").value="";$("vlYV").href=bUrl("yv","");renderVL();$("vl").classList.add("on")}
+  function renderVL(){
+    var s=cs(),m=$("vlMiss"),l=$("vlList");m.innerHTML="";l.innerHTML="";
+    if(s){var nm=s.name||"sermão",miss=(s.txt.match(REF)||[]).map(function(x){return x.trim()}).filter(function(v,i,a){return a.indexOf(v)===i&&!findV(v)});
+      m.appendChild(el("b",null,miss.length?"Faltam em “"+nm+"” ("+miss.length+"):":"Todas as passagens de “"+nm+"” já têm texto."));
+      if(miss.length){var w=el("div","acts");miss.forEach(function(r){var b=el("button",null,r);b.onclick=function(){$("vlRef").value=r;$("vlYV").href=bUrl("yv",r);$("vlIn").focus();toast("Copie "+r+" no YouVersion e cole aqui")};w.appendChild(b)});m.appendChild(w)}}
+    var ks=Object.keys(S.verses).sort();
+    l.appendChild(el("b",null,"Salvos ("+ks.length+")"));
+    ks.forEach(function(k){var v=S.verses[k],d=el("div","vitem");d.appendChild(el("b",null,v.ref));d.appendChild(el("small",null,v.t.length>90?v.t.slice(0,90)+"…":v.t));
+      var a=el("div","acts"),o=el("button",null,"Ver"),x=el("button","danger","Excluir");
+      o.onclick=function(){openVP(v.ref)};
+      x.onclick=function(){if(!x.dataset.arm){x.dataset.arm="1";x.textContent="Confirmar";setTimeout(function(){x.dataset.arm="";x.textContent="Excluir"},3000)}else{delete S.verses[k];save();renderVL();markRefs()}};
+      a.appendChild(o);a.appendChild(x);d.appendChild(a);l.appendChild(d)})}
+  function clip(cb){try{navigator.clipboard.readText().then(function(t){if(t)cb(t);else toast("Nada copiado ainda")}).catch(function(){toast("Toque na caixa, segure e escolha Colar")})}catch(e){toast("Toque na caixa, segure e escolha Colar")}}
+  $("bVers").onclick=openVL;
+  $("bVers2").onclick=function(){if(emode==="cards")commit();openVL()};
+  $("vlX").onclick=function(){$("vl").classList.remove("on")};
+  $("vpX").onclick=function(){$("vp").classList.remove("on")};
+  ["vl","vp"].forEach(function(id){$(id).addEventListener("click",function(e){if(e.target===this)this.classList.remove("on")})});
+  $("vlRef").oninput=function(){$("vlYV").href=bUrl("yv",this.value)};
+  function vlDetect(){var p=parseP($("vlIn").value);if(p.ref&&!$("vlRef").value.trim()){$("vlRef").value=p.ref;$("vlYV").href=bUrl("yv",p.ref)}}
+  $("vlIn").oninput=vlDetect;
+  $("vlPaste").onclick=function(){clip(function(t){$("vlIn").value=t;vlDetect()})};
+  $("vlSave").onclick=function(){var p=parseP($("vlIn").value),r=$("vlRef").value.trim()||p.ref;if(!r){toast("Escreva a referência, ex.: 1 Reis 19:19-21");$("vlRef").focus();return}if(!p.text){toast("Cole o texto da passagem");return}setV(r,p.text);$("vlRef").value="";$("vlIn").value="";renderVL();markRefs();if(view==="pres")renderKeep();toast(r+" salvo")};
+  $("vpPaste").onclick=function(){clip(function(t){$("vpIn").value=t})};
+  $("vpEdit").onclick=function(){var f=findV(vpR);$("vpIn").value=f?f.t:"";vpMode(true);$("vpIn").focus()};
+  $("vpSave").onclick=function(){var p=parseP($("vpIn").value);if(!p.text){toast("Cole o texto da passagem");return}var f=findV(vpR);setV(f?f.ref:vpR,p.text);openVP(vpR);markRefs();if($("vl").classList.contains("on"))renderVL();if(view==="pres")renderKeep();toast("Versículo salvo")};
+
+  load();applyTheme();S.cur=S.cur||S.sermons[0].id;if(!cs())S.cur=S.sermons[0].id;save();show("home");tick();setInterval(tick,500);
+})();
+</script>
+</body>
+</html>
