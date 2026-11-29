@@ -489,13 +489,14 @@ html.light #refs .vref.has{color:#fff}
     try{if(navigator.share){navigator.share({title:"Backup do Púlpito "+today(),text:j}).then(function(){toast("Backup enviado")}).catch(function(e){if(!e||e.name!=="AbortError")dl()});return}}catch(e){}
     dl();
   };
-  $("bRep").onclick=function(){var b=this,o;
-    try{o=JSON.parse($("bkTxt").value.trim());if(!o||!o.sermons||!o.sermons.length)throw 0}catch(e){toast("Cole primeiro o texto do backup na caixa acima");return}
-    if(!b.dataset.arm){b.dataset.arm="1";b.textContent="Confirmar: substituir "+S.sermons.length+" por "+o.sermons.length+" sermões";setTimeout(function(){b.dataset.arm="";b.textContent="Restaurar e substituir tudo"},5000);return}
-    b.dataset.arm="";b.textContent="Restaurar e substituir tudo";
+  $("bRep").onclick=function(){var o,raw=$("bkTxt").value.trim();
+    if(!raw){toast("Cole primeiro o texto do backup na caixa acima");return}
+    try{o=JSON.parse(raw);if(!o||!o.sermons||!o.sermons.length)throw 0}catch(e){toast("Esse texto não é um backup completo. Gere e copie de novo.");return}
+    var ok=true;try{ok=window.confirm("Substituir os "+S.sermons.length+" sermões deste aparelho pelos "+o.sermons.length+" do backup?")}catch(e){}
+    if(!ok)return;
     var seen={};S.sermons=o.sermons.map(function(s){var id=String(s.id||uid());if(seen[id])id=uid();seen[id]=1;return {id:id,name:String(s.name||"Importado"),date:String(s.date||today()),txt:String(s.txt||""),tgt:String(s.tgt||""),idx:+s.idx||0}});
     if(o.verses&&typeof o.verses==="object"){S.verses={};for(var k in o.verses){var v=o.verses[k];if(v&&v.t)S.verses[k]={ref:String(v.ref||k),t:String(v.t)}}}
-    S.cur=S.sermons[0].id;save();renderLib();$("bkTxt").value="";toast("Pronto: ficaram só os "+S.sermons.length+" sermões do backup")};
+    S.cur=S.sermons[0].id;save();$("bkTxt").value="";$("bk").style.display="none";renderLib();toast("Pronto: "+S.sermons.length+" sermões restaurados")};
   $("bFile").onclick=function(){$("fIn").click()};
   $("fIn").onchange=function(){var f=this.files&&this.files[0];if(!f)return;var r=new FileReader();r.onload=function(){$("bkTxt").value=String(r.result||"");$("bImp").click()};r.onerror=function(){toast("Não consegui ler o arquivo")};r.readAsText(f);this.value=""};
   $("bNext").onclick=function(){var s=cs();if(s.idx<blocks.length-1){s.idx++;render()}};
