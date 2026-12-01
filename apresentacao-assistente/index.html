@@ -3,403 +3,530 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Assistente Comercial Alta Performance</title>
+<title>Assistente Comercial · Alta Performance</title>
 <meta name="theme-color" content="#071b2b">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;0,900;1,800;1,900&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;0,900;1,800;1,900&family=Barlow:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{--navy:#0f3d5e;--deep:#071b2b;--ink2:#0a2a42;--orange:#f5a300;--red:#e3262f;--green:#2fbf71;--muted:#9fb3c4;--glass:rgba(255,255,255,.06);--line:rgba(255,255,255,.14)}
+:root{--navy:#0f3d5e;--deep:#071b2b;--orange:#f5a300;--red:#e3262f;--green:#2fbf71;--muted:#a9bccb;--u:4px;--cf:"Barlow Condensed","Roboto Condensed","Arial Narrow","Liberation Sans Narrow",sans-serif-condensed,sans-serif}
 *{box-sizing:border-box;margin:0;padding:0}
-html,body{height:100%;background:var(--deep);color:#fff;font-family:Barlow,system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
-.cond{font-family:"Barlow Condensed",sans-serif}
-#stage{position:fixed;inset:0;overflow:hidden;background:radial-gradient(120% 90% at 80% 10%,#123f60 0%,#0a2a42 45%,#071b2b 100%)}
-#stage:before{content:"";position:absolute;inset:-20%;background:repeating-linear-gradient(115deg,rgba(255,255,255,.025) 0 2px,transparent 2px 46px);animation:drift 40s linear infinite}
-@keyframes drift{to{transform:translateX(46px)}}
-.streak{position:absolute;height:3px;width:40vw;left:-45vw;background:linear-gradient(90deg,transparent,var(--orange),#fff);border-radius:3px;filter:blur(.5px);opacity:.8;animation:streak 3.2s cubic-bezier(.6,0,.3,1) infinite}
-.streak.b{background:linear-gradient(90deg,transparent,var(--red),#ffd0d0);animation-delay:1.6s;height:2px}
-@keyframes streak{0%{transform:translateX(0)}100%{transform:translateX(150vw)}}
-.scene{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:6vmin 6vmin;opacity:0;visibility:hidden;transform:scale(1.04);transition:opacity .45s ease,transform .9s cubic-bezier(.2,.7,.2,1),visibility 0s .45s}
-.scene.on{opacity:1;visibility:visible;transform:none;transition:opacity .45s ease,transform .9s cubic-bezier(.2,.7,.2,1)}
-.wrap{width:100%;max-width:1320px;display:flex;gap:5vmin;align-items:center}
-@media (orientation:portrait){.wrap{flex-direction:column;gap:3vh}}
-.col{flex:1;min-width:0}
-.kick{font:700 clamp(12px,1.8vmin,17px) Barlow;letter-spacing:.22em;color:var(--orange);text-transform:uppercase}
-h1,h2{font-family:"Barlow Condensed",sans-serif;font-weight:900;line-height:.98;letter-spacing:-.005em}
-h1{font-size:clamp(44px,10vmin,120px)}
-h2{font-size:clamp(32px,7vmin,78px);margin:1vmin 0 3vmin}
-h2 em,h1 em{font-style:normal;color:var(--orange)}
-.lead{font-size:clamp(18px,3vmin,30px);color:#dbe6ee}
-.r{opacity:0;transform:translateY(26px);transition:opacity .6s,transform .7s cubic-bezier(.2,.8,.2,1)}
-.r.l{transform:translateX(-40px)}.r.s{transform:scale(.5)}.r.z{transform:scale(1.4);filter:blur(6px);transition:opacity .6s,transform .8s cubic-bezier(.2,.8,.2,1),filter .8s}
-.r.in{opacity:1;transform:none;filter:none}
-.glass{background:var(--glass);border:1px solid var(--line);border-radius:18px;backdrop-filter:blur(6px)}
-.logo{font:italic 900 clamp(40px,min(13vmin,14vw),160px)/.86 "Barlow Condensed";letter-spacing:-.01em;text-align:center}
+html,body{height:100%;background:#020b12;color:#fff;font-family:Barlow,system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent;user-select:none}
+#frame{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);overflow:hidden;background:var(--deep)}
+body.desk{background:radial-gradient(80% 80% at 50% 40%,#0e2c44,#020b12)}
+body.desk #frame{border-radius:calc(var(--u)*6);box-shadow:0 0 0 calc(var(--u)*1.6) #0b0f14,0 0 0 calc(var(--u)*1.9) #2a3440,0 40px 120px rgba(0,0,0,.7)}
+.c{font-family:var(--cf)}
+em{font-style:normal;color:var(--orange)}
+.red{color:var(--red)}
+/* cenas */
+.scene{position:absolute;inset:0;visibility:hidden;opacity:0;transition:opacity .35s}
+.scene.on{visibility:visible;opacity:1}
+.bg{position:absolute;inset:-6%;background-size:cover;background-position:center}
+.scene.on .bg{animation:push var(--dur,20s) linear both}
+@keyframes push{from{transform:scale(1)}to{transform:scale(1.14)}}
+.shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(7,27,43,.55),rgba(7,27,43,.88) 55%,rgba(7,27,43,.97))}
+.grad{background:radial-gradient(120% 80% at 50% 0%,#164d74 0%,#0a2a42 45%,#071b2b 100%)}
+.grid{position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.045) 1px,transparent 1px);background-size:calc(var(--u)*10) calc(var(--u)*10);mask-image:linear-gradient(180deg,transparent,#000 30%,#000 70%,transparent)}
+.beat{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:calc(var(--u)*16) calc(var(--u)*7);gap:calc(var(--u)*4);visibility:hidden;opacity:0}
+.beat.on{visibility:visible;opacity:1;animation:bin .55s cubic-bezier(.2,.9,.25,1) both}
+.beat.out{visibility:visible;animation:bout .45s ease-in both}
+@keyframes bin{from{opacity:0;transform:scale(.82)}to{opacity:1;transform:none}}
+@keyframes bout{from{opacity:1;transform:none;filter:blur(0)}to{opacity:0;transform:scale(1.5);filter:blur(6px)}}
+/* tipografia */
+.k{font:700 calc(var(--u)*4.4)/1 Barlow;letter-spacing:.32em;text-transform:uppercase;color:var(--orange)}
+.t1{font:900 calc(var(--u)*20)/.9 var(--cf);text-transform:uppercase;letter-spacing:-.01em}
+.t2{font:900 calc(var(--u)*14)/.92 var(--cf);text-transform:uppercase}
+.t3{font:800 calc(var(--u)*9.5)/.98 var(--cf);text-transform:uppercase}
+.mega{font:900 calc(var(--u)*46)/.82 var(--cf);color:var(--orange);letter-spacing:-.02em}
+.t1,.t2,.t3,.mega{width:100%;overflow-wrap:normal}
+.lead{font:600 calc(var(--u)*6.2)/1.2 Barlow;color:#dfe9f1}
+.sub{font:600 calc(var(--u)*5)/1.25 Barlow;color:var(--muted)}
+/* animações de entrada dos itens */
+.a{opacity:0}
+.beat.on .a{animation:var(--an,up) .7s cubic-bezier(.2,.9,.25,1) var(--d,0s) both}
+@keyframes up{from{opacity:0;transform:translateY(calc(var(--u)*12))}to{opacity:1;transform:none}}
+@keyframes pop{0%{opacity:0;transform:scale(.3)}70%{opacity:1;transform:scale(1.08)}100%{opacity:1;transform:none}}
+@keyframes slam{0%{opacity:0;transform:scale(2.6)}60%{opacity:1;transform:scale(.94)}100%{opacity:1;transform:none}}
+@keyframes left{from{opacity:0;transform:translateX(calc(var(--u)*-30))}to{opacity:1;transform:none}}
+@keyframes jump{0%{opacity:0;transform:translateY(calc(var(--u)*-45)) scale(.4)}60%{opacity:1;transform:translateY(calc(var(--u)*2)) scale(1.05)}100%{opacity:1;transform:none}}
+.pop{--an:pop}.slam{--an:slam}.left{--an:left}.jump{--an:jump}
+/* logo */
+.logo{font:italic 900 calc(var(--u)*15.5)/.84 var(--cf);text-align:center;width:100%}
 .logo .p{display:block;color:var(--red);position:relative;overflow:hidden}
-.logo .p:after{content:"";position:absolute;top:0;bottom:0;width:30%;left:-40%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);transform:skewX(-20deg);animation:shine 3.5s 1s infinite}
-@keyframes shine{0%{left:-40%}40%,100%{left:120%}}
-.logo small{display:block;font:600 clamp(13px,2.2vmin,24px) Barlow;letter-spacing:.62em;margin-top:2vmin;font-style:normal;color:#dbe6ee}
-.bar-under{height:5px;width:min(560px,70vw);margin:3vmin auto 0;background:linear-gradient(90deg,transparent,var(--red),transparent);border-radius:5px}
-.chip{display:inline-flex;align-items:center;gap:1vmin;border-radius:14px;padding:1.4vmin 2.2vmin;font:700 clamp(17px,3vmin,30px) "Barlow Condensed";margin:.8vmin}
-.chip i{font-style:normal;color:var(--orange)}
-.qm{width:clamp(110px,20vmin,210px);aspect-ratio:1;border-radius:50%;background:var(--red);display:flex;align-items:center;justify-content:center;font:900 clamp(80px,14vmin,150px) "Barlow Condensed";margin:3vmin auto;box-shadow:0 0 0 0 rgba(227,38,47,.6);animation:ring 1.8s infinite}
-@keyframes ring{80%{box-shadow:0 0 0 40px rgba(227,38,47,0)}}
-ul.q{list-style:none}
-ul.q li{font:700 clamp(22px,4vmin,42px)/1.15 "Barlow Condensed";padding:1.4vmin 0 1.4vmin 6vmin;position:relative;border-bottom:1px solid var(--line)}
-ul.q li:before{content:"?";position:absolute;left:0;top:1.4vmin;color:var(--red);font-weight:900}
-.note{font-size:clamp(17px,2.8vmin,28px);color:var(--muted);margin-top:2.4vmin;font-style:italic}
-.stats{display:flex;gap:3vmin;flex-wrap:wrap}
-.stat{flex:1;min-width:220px;padding:3vmin}
-.big{font:900 clamp(70px,15vmin,170px)/.9 "Barlow Condensed";color:var(--orange)}
-.stat p{font-size:clamp(17px,2.8vmin,28px);margin-top:1.4vmin;color:#dbe6ee}
-.banner{margin-top:3.5vmin;padding:2.6vmin 3.4vmin;border-radius:18px;background:linear-gradient(90deg,var(--red),#b3141c);font:800 clamp(22px,4vmin,42px)/1.1 "Barlow Condensed"}
-.banner.o{background:linear-gradient(90deg,var(--orange),#d48a00);color:#111}
-.hub{position:relative;width:min(560px,78vmin);aspect-ratio:1;flex:none}
-.hub svg{position:absolute;inset:0}
-.hub line{stroke:rgba(245,163,0,.5);stroke-width:.5;stroke-dasharray:60;stroke-dashoffset:60;transition:stroke-dashoffset 1s}
-.hub.go line{stroke-dashoffset:0}
-.ctr{position:absolute;left:50%;top:50%;width:34%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle at 35% 30%,#1d5c89,#0f3d5e);border:3px solid var(--orange);display:flex;align-items:center;justify-content:center;text-align:center;font:900 clamp(18px,3.6vmin,36px)/1 "Barlow Condensed";box-shadow:0 0 50px rgba(245,163,0,.35)}
-.node{position:absolute;width:28%;text-align:center;transform:translate(-50%,-50%) scale(.3);opacity:0;transition:.55s cubic-bezier(.2,.9,.3,1.3)}
-.node.in{transform:translate(-50%,-50%) scale(1);opacity:1}
-.node i{display:flex;margin:0 auto .8vmin;width:54%;aspect-ratio:1;border-radius:50%;background:var(--orange);color:#111;align-items:center;justify-content:center;font:900 clamp(22px,4.4vmin,46px) "Barlow Condensed";font-style:normal}
-.node span{font:700 clamp(14px,2.4vmin,24px) "Barlow Condensed"}
-.phone{flex:none;width:min(320px,36vmin);aspect-ratio:9/18.5;background:#0b0d10;border-radius:38px;padding:12px 9px;box-shadow:0 30px 80px rgba(0,0,0,.55),0 0 0 2px #2a3340;position:relative}
-@media (orientation:portrait){.phone{width:min(230px,44vw)}}
-.screen{background:#f4f6f9;color:#1b1f24;border-radius:28px;height:100%;overflow:hidden;display:flex;flex-direction:column}
-.apph{background:var(--navy);color:#fff;font:800 clamp(15px,2.5vmin,24px) "Barlow Condensed";padding:2.4vmin 1.8vmin 1.6vmin}
-.scr{padding:1.3vmin;display:flex;flex-direction:column;gap:1vmin;flex:1;position:relative}
-.ocard{background:var(--orange);border-radius:12px;padding:1.3vmin 1.5vmin;font:800 clamp(16px,2.8vmin,26px)/1 "Barlow Condensed";color:#111}
-.ocard small{display:block;font:500 clamp(10px,1.5vmin,14px) Barlow;margin-top:.4vmin}
-.search{border:2px solid var(--navy);border-radius:10px;background:#fff;padding:1vmin;font-size:clamp(10px,1.6vmin,15px);color:#6b7a88}
-.toast{position:absolute;left:7%;right:7%;bottom:4%;background:#1faa55;color:#fff;border-radius:12px;padding:1.3vmin;font-weight:700;font-size:clamp(12px,1.9vmin,18px);text-align:center;box-shadow:0 8px 20px rgba(0,0,0,.25)}
-.row{display:flex;justify-content:space-between;background:#fff;border-radius:8px;padding:1vmin 1.2vmin;font-size:clamp(11px,1.8vmin,17px)}
-.row b{color:var(--navy)}
-.steps{display:grid;grid-template-columns:1fr 1fr;gap:2vmin}
-.step{padding:2.2vmin}
-.step b{font:900 clamp(34px,6vmin,64px)/1 "Barlow Condensed";color:var(--orange);display:block}
-.step h3{font:800 clamp(20px,3.4vmin,34px) "Barlow Condensed";margin-top:.6vmin}
-.mic{width:clamp(70px,13vmin,120px);aspect-ratio:1;border-radius:50%;background:var(--red);margin:1.5vmin auto 0;display:flex;align-items:center;justify-content:center;animation:ring 1.2s infinite}
-.mic svg{width:42%;fill:#fff}
-.wave{display:flex;gap:4px;justify-content:center;align-items:center;height:5vmin;margin-top:1vmin}
-.wave span{width:5px;border-radius:3px;background:var(--red);animation:wv .8s ease-in-out infinite}
-.wave span:nth-child(2n){animation-delay:.2s}.wave span:nth-child(3n){animation-delay:.4s}
+.logo .p:after{content:"";position:absolute;inset:0 auto 0 -40%;width:30%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.6),transparent);transform:skewX(-20deg);animation:shine 3s .8s infinite}
+@keyframes shine{to{left:130%}}
+.logo small{display:block;font:600 calc(var(--u)*3.6) Barlow;letter-spacing:.6em;margin-top:calc(var(--u)*3);font-style:normal;color:#dbe6ee}
+.under{height:calc(var(--u)*1.2);width:80%;background:linear-gradient(90deg,transparent,var(--red),transparent);border-radius:9px}
+/* cartões */
+.card{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);border-radius:calc(var(--u)*4);backdrop-filter:blur(8px);padding:calc(var(--u)*4) calc(var(--u)*5)}
+.pill{display:inline-flex;align-items:center;gap:calc(var(--u)*2);background:var(--orange);color:#111;font:900 calc(var(--u)*7)/1 var(--cf);text-transform:uppercase;padding:calc(var(--u)*3) calc(var(--u)*6);border-radius:99px;box-shadow:0 10px 40px rgba(245,163,0,.35)}
+.stamp{border:calc(var(--u)*1.2) solid var(--green);color:var(--green);font:900 calc(var(--u)*11)/1 var(--cf);padding:calc(var(--u)*2) calc(var(--u)*5);border-radius:calc(var(--u)*3);transform:rotate(-6deg)}
+/* papéis caindo */
+.mess{position:absolute;inset:0;pointer-events:none}
+.piece{position:absolute;left:50%;top:50%;width:calc(var(--u)*34);padding:calc(var(--u)*3);border-radius:calc(var(--u)*2.5);font:800 calc(var(--u)*5.4)/1.1 var(--cf);text-transform:uppercase;box-shadow:0 12px 30px rgba(0,0,0,.45);display:flex;align-items:center;gap:calc(var(--u)*2);opacity:0}
+.piece i{font-style:normal;width:calc(var(--u)*8);height:calc(var(--u)*8);border-radius:calc(var(--u)*2);display:grid;place-items:center;flex:none;color:#fff;font-size:calc(var(--u)*5)}
+.pz1{background:#e9f5ec;color:#16613a}.pz1 i{background:#1f8b4c}
+.pz2{background:#e6faf0;color:#0b6b3d}.pz2 i{background:#25d366}
+.pz3{background:#fff8e1;color:#6b5200}.pz3 i{background:#c79100}
+.pz4{background:#eef2f6;color:#33475b}.pz4 i{background:#5d7489}
+.pz5{background:#fde9ea;color:#8a1c22}.pz5 i{background:var(--red)}
+.beat.on .fall .piece{animation:fall 1.3s cubic-bezier(.45,0,.6,1) var(--d) both}
+@keyframes fall{0%{opacity:0;transform:translate(-50%,-50%) translate(var(--x0),calc(var(--u)*-140)) rotate(calc(var(--r)*-1))}70%{opacity:1;transform:translate(-50%,-50%) translate(var(--x),calc(var(--y) + var(--u)*3)) rotate(var(--r))}100%{opacity:1;transform:translate(-50%,-50%) translate(var(--x),var(--y)) rotate(var(--r))}}
+.beat.on .fall .piece.shake{animation:fall 1.3s cubic-bezier(.45,0,.6,1) var(--d) both,jit 2.4s ease-in-out calc(var(--d) + 1.3s) infinite}
+@keyframes jit{0%,100%{transform:translate(-50%,-50%) translate(var(--x),var(--y)) rotate(var(--r))}50%{transform:translate(-50%,-50%) translate(calc(var(--x) + var(--u)*1.5),calc(var(--y) - var(--u)*1.5)) rotate(calc(var(--r) + 3deg))}}
+.beat.on .magnet .piece{animation:mag 1s cubic-bezier(.6,-.3,.3,1) var(--d) both}
+@keyframes mag{0%{opacity:1;transform:translate(-50%,-50%) translate(var(--x),var(--y)) rotate(var(--r))}100%{opacity:0;transform:translate(-50%,-50%) translate(0,calc(var(--u)*8)) rotate(0) scale(.2)}}
+/* ficha */
+.ficha{width:calc(var(--u)*80);background:#fff;color:#0b2234;border-radius:calc(var(--u)*4);overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.55);text-align:left}
+.ficha .hd{background:var(--navy);color:#fff;padding:calc(var(--u)*3.5) calc(var(--u)*4.5);font:900 calc(var(--u)*6.6)/1 var(--cf);text-transform:uppercase;display:flex;justify-content:space-between;align-items:center}
+.ficha .hd small{font:700 calc(var(--u)*3.4) Barlow;color:var(--orange);letter-spacing:.1em}
+.ficha .rw{display:flex;align-items:center;gap:calc(var(--u)*3);padding:calc(var(--u)*2.6) calc(var(--u)*4.5);border-top:1px solid #e3e9ee;font:800 calc(var(--u)*5.6)/1 var(--cf);text-transform:uppercase}
+.ficha .rw i{font-style:normal;width:calc(var(--u)*8);height:calc(var(--u)*8);border-radius:50%;background:var(--orange);color:#111;display:grid;place-items:center;font-size:calc(var(--u)*4.4);flex:none}
+.ficha .rw b{margin-left:auto;font:700 calc(var(--u)*3.8) Barlow;color:#5c7183;text-transform:none}
+.snap{box-shadow:0 0 0 0 rgba(245,163,0,.9)}
+.beat.on .ficha.snap{animation:pop .6s var(--d) both,ring 1s calc(var(--d) + .3s) 2}
+@keyframes ring{0%{box-shadow:0 0 0 0 rgba(245,163,0,.9),0 30px 80px rgba(0,0,0,.55)}100%{box-shadow:0 0 0 calc(var(--u)*8) rgba(245,163,0,0),0 30px 80px rgba(0,0,0,.55)}}
+/* celular desenhado */
+.ph{width:calc(var(--u)*66);border-radius:calc(var(--u)*7);background:#0b0f14;padding:calc(var(--u)*2);box-shadow:0 30px 90px rgba(0,0,0,.6),0 0 0 1px #2c3946}
+.ph .sc{background:#f3f6f9;border-radius:calc(var(--u)*5.4);overflow:hidden;color:#0b2234;text-align:left}
+.ph .ah{background:var(--navy);color:#fff;font:800 calc(var(--u)*4.6)/1 var(--cf);text-transform:uppercase;padding:calc(var(--u)*3.6) calc(var(--u)*4);letter-spacing:.02em}
+.ph .bd{padding:calc(var(--u)*3);display:flex;flex-direction:column;gap:calc(var(--u)*2.2)}
+.ph .ln{background:#fff;border-radius:calc(var(--u)*2.4);padding:calc(var(--u)*2.6) calc(var(--u)*3);display:flex;justify-content:space-between;align-items:center;font:600 calc(var(--u)*3.8)/1.1 Barlow;color:#5c7183;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.ph .ln b{font:800 calc(var(--u)*5.2)/1 var(--cf);color:#0b2234}
+.ph .btn{background:var(--orange);color:#111;text-align:center;font:900 calc(var(--u)*5.6)/1 var(--cf);text-transform:uppercase;border-radius:calc(var(--u)*2.4);padding:calc(var(--u)*3.4)}
+.beat.on .tap{animation:tap 1s var(--d) 2 both}
+@keyframes tap{0%,100%{transform:none}40%{transform:scale(.93);filter:brightness(.85)}}
+.toast{background:#e8f8ef;color:#14663a;border-radius:calc(var(--u)*2.4);padding:calc(var(--u)*2.6);font:800 calc(var(--u)*4.6)/1.1 var(--cf);text-transform:uppercase;text-align:center}
+/* voz */
+.mic{width:calc(var(--u)*30);height:calc(var(--u)*30);border-radius:50%;background:var(--orange);display:grid;place-items:center;position:relative}
+.mic svg{width:52%;fill:#111}
+.mic:before,.mic:after{content:"";position:absolute;inset:0;border-radius:50%;border:calc(var(--u)*.8) solid var(--orange);animation:ripple 1.8s infinite}
+.mic:after{animation-delay:.9s}
+@keyframes ripple{from{transform:scale(1);opacity:.9}to{transform:scale(1.9);opacity:0}}
+.wave{display:flex;gap:calc(var(--u)*1.4);height:calc(var(--u)*16);align-items:center}
+.wave span{width:calc(var(--u)*2.2);background:var(--orange);border-radius:9px;height:30%;animation:wv .9s ease-in-out infinite}
+.wave span:nth-child(2n){animation-delay:-.3s}.wave span:nth-child(3n){animation-delay:-.6s}.wave span:nth-child(5n){animation-delay:-.15s}
 @keyframes wv{0%,100%{height:20%}50%{height:100%}}
-.transcript{background:#fff;border-radius:12px;padding:1.3vmin;font-style:italic;color:var(--navy);font-size:clamp(11px,1.8vmin,17px);min-height:38%}
-.fields .f{display:flex;gap:2vmin;padding:1.5vmin 2vmin;margin-bottom:1.2vmin;font-size:clamp(16px,2.6vmin,26px);border-radius:14px}
-.fields .f span{color:var(--muted);font-weight:600;width:36%;flex:none}
-.fields .f b{font-weight:700}
-.badge{display:inline-block;background:var(--green);color:#04210f;border-radius:99px;padding:1vmin 2.6vmin;font:800 clamp(16px,2.6vmin,26px) "Barlow Condensed";margin-top:1.6vmin}
-.bar{display:flex;align-items:center;gap:1.6vmin;margin:1.3vmin 0;font-size:clamp(15px,2.4vmin,24px)}
-.bar span{width:44%;text-align:right;flex:none;color:#dbe6ee}
-.bar div{height:clamp(22px,4.2vmin,42px);background:linear-gradient(90deg,#b3141c,var(--red));border-radius:0 8px 8px 0;width:0;transition:width 1.1s cubic-bezier(.2,.8,.2,1);font:800 clamp(16px,2.6vmin,26px) "Barlow Condensed";display:flex;align-items:center;justify-content:flex-end;padding-right:1vmin;white-space:nowrap}
-.tires{display:flex;gap:2.4vmin;justify-content:center}
-.tire{width:clamp(48px,8.5vmin,86px);height:clamp(120px,21vmin,210px);background:repeating-linear-gradient(90deg,#1d2126 0 22%,#4a525a 22% 25%);border-radius:14px;position:relative;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.4)}
-.tire em{position:absolute;background:rgba(227,38,47,.9)}
-.tlab{text-align:center;font:800 clamp(15px,2.4vmin,24px) "Barlow Condensed";margin-top:1vmin}
-.tlab small{display:block;color:var(--muted);font:500 clamp(12px,1.8vmin,17px) Barlow}
-.cpk{margin-top:3vmin;padding:2.4vmin 2.8vmin;font-size:clamp(16px,2.6vmin,26px)}
-.cpk b{color:var(--orange);font:900 clamp(30px,5vmin,52px) "Barlow Condensed";margin-right:1vmin}
-.browser{flex:1.4;background:#f4f6f9;color:#1b1f24;border-radius:16px;box-shadow:0 30px 80px rgba(0,0,0,.5);overflow:hidden}
-.browser .top{background:var(--navy);color:#fff;font:800 clamp(15px,2.4vmin,23px) "Barlow Condensed";padding:1.4vmin 2vmin;display:flex;gap:1vmin;align-items:center}
-.browser .top i{width:10px;height:10px;border-radius:50%;background:#ffffff40;display:inline-block}
-.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:1.2vmin;padding:1.6vmin}
-.kpi{background:#fff;border-radius:12px;padding:1.3vmin;box-shadow:0 2px 8px rgba(0,0,0,.06)}
-.kpi b{font:900 clamp(26px,5vmin,52px)/1 "Barlow Condensed";color:var(--navy);display:block}
-.kpi.red b{color:var(--red)}
-.kpi span{font-size:clamp(10px,1.6vmin,15px)}
-.feed{padding:0 1.8vmin 1.8vmin}
-.feed div{border-left:5px solid var(--orange);padding:.8vmin 1.2vmin;margin:1vmin 0;font-size:clamp(12px,1.9vmin,18px);background:#fff;border-radius:0 8px 8px 0}
-.feed div.hot{border-color:var(--red);background:#fdecec;font-weight:700}
-ul.ticks{list-style:none}
-ul.ticks li{font:700 clamp(22px,3.8vmin,40px)/1.1 "Barlow Condensed";padding:1.2vmin 0 1.2vmin 6vmin;position:relative}
-ul.ticks li:before{content:"";position:absolute;left:0;top:1.9vmin;width:3.2vmin;height:3.2vmin;min-width:20px;min-height:20px;border-radius:50%;background:var(--orange);box-shadow:inset 0 0 0 .7vmin var(--deep)}
-.bigrow{display:flex;gap:2.4vmin;flex-wrap:wrap;margin-bottom:3vmin}
-.bigrow .stat{min-width:180px}
-.shield{width:clamp(64px,11vmin,110px);aspect-ratio:1;border-radius:50%;background:var(--orange);display:flex;align-items:center;justify-content:center;flex:none}
-.shield svg{width:50%;fill:#111}
-.small{font-size:12px;color:var(--muted);font-style:italic;text-align:center;padding:.6vmin}
-#start{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4vmin;text-align:center;padding:6vmin;background:radial-gradient(120% 90% at 50% 20%,#123f60,#071b2b)}
-#go{background:var(--orange);color:#111;border:0;border-radius:18px;font:900 clamp(24px,4.6vmin,42px) "Barlow Condensed";padding:2.2vmin 6vmin;cursor:pointer;box-shadow:0 14px 40px rgba(245,163,0,.35);transition:transform .2s}
-#go:disabled{background:#3a5066;color:#9fb3c4;box-shadow:none;cursor:wait}
-#go:not(:disabled):hover{transform:scale(1.04)}
-#load{font-size:clamp(14px,2.2vmin,20px);color:var(--muted)}
-#pz{position:fixed;inset:0;z-index:15;display:none;align-items:center;justify-content:center;background:rgba(7,27,43,.55);font:900 clamp(40px,9vmin,90px) "Barlow Condensed";color:#fff}
+.typer{font:600 calc(var(--u)*5.4)/1.3 Barlow;color:#fff;min-height:calc(var(--u)*50);text-align:left;width:100%}
+.typer:after{content:"▌";color:var(--orange);animation:bl .7s steps(1) infinite}
+@keyframes bl{50%{opacity:0}}
+.fields{width:100%;display:flex;flex-direction:column;gap:calc(var(--u)*2.6)}
+.fd{display:flex;justify-content:space-between;align-items:center;gap:calc(var(--u)*3);background:#fff;color:#0b2234;border-radius:calc(var(--u)*3);padding:calc(var(--u)*3) calc(var(--u)*4);text-align:left}
+.fd span{font:700 calc(var(--u)*3.6)/1 Barlow;color:#5c7183;text-transform:uppercase;letter-spacing:.06em}
+.fd b{font:900 calc(var(--u)*6.4)/1 var(--cf);text-transform:uppercase;text-align:right}
+/* barras */
+.bars{width:100%;display:flex;flex-direction:column;gap:calc(var(--u)*3.4);text-align:left}
+.br span{display:block;font:700 calc(var(--u)*5.4)/1.1 var(--cf);text-transform:uppercase;margin-bottom:calc(var(--u)*1.2)}
+.br div{height:calc(var(--u)*8);border-radius:9px;background:rgba(255,255,255,.08);overflow:hidden}
+.br div i{display:flex;align-items:center;justify-content:flex-end;padding-right:calc(var(--u)*2);height:100%;width:0;background:linear-gradient(90deg,#b31b22,var(--red));font:900 calc(var(--u)*5.2)/1 var(--cf);font-style:normal}
+.beat.on .br div i{animation:grow 1.1s cubic-bezier(.2,.9,.25,1) var(--d) both}
+@keyframes grow{from{width:0}to{width:var(--w)}}
+.tires{display:grid;grid-template-columns:1fr 1fr;gap:calc(var(--u)*5)}
+.tire{width:calc(var(--u)*30);height:calc(var(--u)*38);border-radius:calc(var(--u)*6);background:repeating-linear-gradient(0deg,#2c3742 0 calc(var(--u)*2.4),#1c252e calc(var(--u)*2.4) calc(var(--u)*4.8));position:relative;overflow:hidden;border:calc(var(--u)*1) solid #3e4b57;margin:auto}
+.tire em{position:absolute;background:rgba(227,38,47,.75);animation:hot 1.4s ease-in-out infinite alternate}
+@keyframes hot{from{opacity:.45}to{opacity:.95}}
+.tl{font:800 calc(var(--u)*5.2)/1 var(--cf);text-transform:uppercase;margin-top:calc(var(--u)*2)}
+/* painel */
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:calc(var(--u)*3.4);width:100%}
+.kp{background:#fff;color:#0b2234;border-radius:calc(var(--u)*3.4);padding:calc(var(--u)*4) calc(var(--u)*3);text-align:left}
+.kp b{display:block;font:900 calc(var(--u)*17)/.9 var(--cf);color:var(--navy)}
+.kp span{font:700 calc(var(--u)*3.8)/1.15 Barlow;color:#5c7183}
+.kp.rd b{color:var(--red)}
+.alert{width:100%;background:var(--red);color:#fff;border-radius:calc(var(--u)*3.4);padding:calc(var(--u)*4);font:900 calc(var(--u)*7)/1.05 var(--cf);text-transform:uppercase;text-align:left;display:flex;gap:calc(var(--u)*3);align-items:center}
+.alert i{font-style:normal;font-size:calc(var(--u)*11)}
+.beat.on .blink{animation:pop .6s var(--d) both,blink .8s calc(var(--d) + .6s) infinite}
+@keyframes blink{50%{background:#7d1015;box-shadow:0 0 0 calc(var(--u)*2) rgba(227,38,47,.4)}}
+.list{display:flex;flex-direction:column;gap:calc(var(--u)*3);width:100%;text-align:left}
+.list div{font:800 calc(var(--u)*8)/1 var(--cf);text-transform:uppercase;display:flex;gap:calc(var(--u)*3);align-items:center}
+.list div:before{content:"✓";flex:none;width:calc(var(--u)*10);height:calc(var(--u)*10);border-radius:50%;background:var(--green);display:grid;place-items:center;font-size:calc(var(--u)*6);color:#fff}
+/* coleta */
+.road{position:relative;width:100%;height:calc(var(--u)*46)}
+.road:after{content:"";position:absolute;left:-10%;right:-10%;bottom:calc(var(--u)*4);height:calc(var(--u)*3);background:repeating-linear-gradient(90deg,var(--orange) 0 calc(var(--u)*8),transparent calc(var(--u)*8) calc(var(--u)*14));opacity:.6}
+.truck{position:absolute;bottom:calc(var(--u)*6);left:0;width:calc(var(--u)*78)}
+.beat.on .truck{animation:drive 2.6s cubic-bezier(.25,.8,.3,1) var(--d) both}
+@keyframes drive{from{transform:translateX(calc(var(--u)*-120))}to{transform:translateX(calc(var(--u)*4))}}
+.truck .wh{animation:spin .5s linear infinite;transform-origin:center;transform-box:fill-box}
+@keyframes spin{to{transform:rotate(360deg)}}
+.stack{display:flex;gap:calc(var(--u)*1.6);flex-wrap:wrap;justify-content:center;width:calc(var(--u)*80)}
+.stack i{width:calc(var(--u)*12);height:calc(var(--u)*12);border-radius:50%;background:radial-gradient(circle,#56636f 0 26%,#141b22 28% 60%,#2b3540 62%);box-shadow:0 4px 10px rgba(0,0,0,.5);opacity:0}
+.beat.on .stack i{animation:pop .4s calc(var(--d) + var(--k)*.07s) both}
+.num{font:900 calc(var(--u)*30)/.85 var(--cf);color:var(--orange)}
+/* início */
+#start{position:absolute;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--u)*6);text-align:center;padding:calc(var(--u)*8);cursor:pointer}
+#start .bg{inset:0;animation:push 30s linear both}
+#start > *:not(.bg):not(.shade){position:relative}
+#go{background:var(--orange);color:#111;border:0;border-radius:99px;font:900 calc(var(--u)*8)/1 var(--cf);text-transform:uppercase;padding:calc(var(--u)*4.6) calc(var(--u)*10);box-shadow:0 14px 50px rgba(245,163,0,.45);animation:breathe 1.6s ease-in-out infinite}
+#go:disabled{background:#3a5066;color:#c2d1dc;box-shadow:none;animation:none}
+@keyframes breathe{50%{transform:scale(1.06)}}
+#vol{font:700 calc(var(--u)*4.6)/1.3 Barlow;color:#fff;display:flex;align-items:center;gap:calc(var(--u)*2)}
+#pz{position:absolute;inset:0;z-index:15;display:none;align-items:center;justify-content:center;background:rgba(7,27,43,.6);font:900 calc(var(--u)*20) var(--cf)}
 body.paused #pz{display:flex}
-#prog{position:fixed;left:0;bottom:0;height:3px;background:var(--orange);width:0;z-index:16;opacity:.7}
+#prog{position:absolute;left:0;bottom:0;height:calc(var(--u)*.8);background:var(--orange);width:0;z-index:16;opacity:.8}
+#tag{position:absolute;top:calc(var(--u)*6);left:0;right:0;text-align:center;z-index:5;font:italic 900 calc(var(--u)*4.4)/1 var(--cf);letter-spacing:.04em;opacity:.8}
+#tag span{color:var(--red)}
 </style>
 </head>
 <body>
-<div id="stage">
-<div class="streak" style="top:18%"></div><div class="streak b" style="top:82%"></div>
-<section class="scene">
-<div>
-<div class="logo r z" data-at="0"><span>ALTA</span><span class="p">PERFORMANCE</span><small>RECAUCHUTADORA</small></div>
-<div class="bar-under r" data-at=".15"></div>
-<h1 class="r" data-at=".55" style="text-align:center;margin-top:4vmin">Assistente <em>Comercial</em></h1>
-<p class="lead r" data-at=".75" style="text-align:center;margin-top:2vmin">Tudo do cliente na palma da mão. Toda a carteira na tela da gestão.</p>
+<div id="frame">
+<div id="tag" style="display:none">ALTA <span>PERFORMANCE</span></div>
+<section class="scene" data-audio="">
+<div class="bg" data-img="img/recapagem.jpg"></div><div class="shade" style="background:rgba(7,27,43,.72)"></div>
+<div class="beat" data-at="0">
+<div class="t2 a" style="--d:.05s">Quanto vale saber,</div>
+<div class="t1 a slam" style="--d:.45s;color:var(--orange)">antes do concorrente,</div>
+</div>
+<div class="beat" data-at=".5">
+<div class="t2 a">quando cada pneu</div>
+<div class="t1 a slam" style="--d:.3s">vai para a <em>recapagem?</em></div>
 </div>
 </section>
-<section class="scene">
-<div class="wrap">
-<div class="col" style="text-align:center">
-<div class="kick">Hoje</div>
-<h2>A informação está <em>espalhada</em></h2>
-<div>
-<span class="chip glass r s" data-at=".06"><i>▦</i> Planilhas</span><span class="chip glass r s" data-at=".11"><i>●</i> WhatsApp</span>
-<span class="chip glass r s" data-at=".16"><i>▤</i> Relatórios soltos</span><span class="chip glass r s" data-at=".22"><i>✦</i> Na memória</span>
+<section class="scene" data-audio="cena01">
+<div class="bg" data-img="img/fachada.jpg"></div><div class="shade"></div>
+<div class="beat" data-at="0">
+<div class="logo a slam"><span>ALTA</span><span class="p">PERFORMANCE</span><small>RECAUCHUTADORA</small></div>
+<div class="under a" style="--d:.4s"></div>
 </div>
-<div class="qm r s" data-at=".34">?</div>
+<div class="beat" data-at=".42">
+<div class="k a">Apresentamos</div>
+<div class="t1 a slam" style="--d:.2s">Assistente<br><em>Comercial</em></div>
 </div>
-<div class="col">
-<ul class="q">
-<li class="r l" data-at=".45">Quando foi a última recapagem?</li>
-<li class="r l" data-at=".55">Por que o cliente parou?</li>
-<li class="r l" data-at=".64">O que o concorrente ofereceu?</li>
-</ul>
-<div class="note r" data-at=".8">Dá trabalho buscar. E às vezes se perde no caminho.</div>
-</div>
+<div class="beat" data-at=".72">
+<div class="t2 a">Tudo do cliente</div>
+<div class="t2 a" style="--d:.25s"><em>na palma da mão</em></div>
+<div class="lead a" style="--d:.6s">E toda a carteira na tela da gestão.</div>
 </div>
 </section>
-<section class="scene">
-<div class="wrap" style="flex-direction:column;align-items:stretch">
-<div><div class="kick">Por que importa</div><h2>Pneu é <em>dinheiro grande</em> na frota</h2></div>
-<div class="stats">
-<div class="stat glass r" data-at=".08"><div class="big">2º</div><p>maior custo de uma frota, atrás só do combustível</p></div>
-<div class="stat glass r" data-at=".38"><div class="big">até <span class="count" data-to="57">0</span>%</div><p>menos custo por km com a recapagem</p></div>
+<section class="scene" data-audio="cena02">
+<div class="bg grad"></div><div class="grid"></div>
+<div class="beat" data-at="0" style="justify-content:flex-start;padding-top:calc(var(--u)*24)">
+<div class="k a">Hoje</div>
+<div class="t1 a" style="--d:.15s">A informação está <em>espalhada</em></div>
+<div class="mess fall">
+<div class="piece pz1 shake" style="--x0:-40vw;--x:calc(var(--u)*-22);--y:calc(var(--u)*30);--r:-14deg;--d:.5s"><i>▦</i>Planilhas</div>
+<div class="piece pz2 shake" style="--x0:30vw;--x:calc(var(--u)*20);--y:calc(var(--u)*44);--r:11deg;--d:.75s"><i>✆</i>WhatsApp</div>
+<div class="piece pz3 shake" style="--x0:0;--x:calc(var(--u)*-16);--y:calc(var(--u)*60);--r:7deg;--d:1s"><i>▤</i>Papel solto</div>
+<div class="piece pz4 shake" style="--x0:20vw;--x:calc(var(--u)*24);--y:calc(var(--u)*74);--r:-9deg;--d:1.25s"><i>?</i>Na memória</div>
 </div>
-<div class="banner r" data-at=".7">Quem souber primeiro quando cada pneu vai para a recapagem, ganha a venda.</div>
 </div>
+<div class="beat" data-at=".42"><div class="k a">Na hora da visita</div><div class="t1 a slam" style="--d:.15s">Quando foi a última <em>recapagem?</em></div></div>
+<div class="beat" data-at=".55"><div class="t1 a slam">Por que o cliente <em>parou?</em></div></div>
+<div class="beat" data-at=".64"><div class="t1 a slam">O que o <em class="red">concorrente</em> ofereceu?</div></div>
+<div class="beat" data-at=".8"><div class="t2 a">Dá trabalho buscar.</div><div class="t2 a" style="--d:.5s"><em>E às vezes se perde no caminho.</em></div></div>
 </section>
-<section class="scene">
-<div class="wrap">
-<div class="hub" data-hub=".1">
-<svg viewBox="0 0 100 100"><line x1="50" y1="50" x2="50" y2="12"/><line x1="50" y1="50" x2="83" y2="31"/><line x1="50" y1="50" x2="83" y2="69"/><line x1="50" y1="50" x2="50" y2="88"/><line x1="50" y1="50" x2="17" y2="69"/><line x1="50" y1="50" x2="17" y2="31"/></svg>
-<div class="ctr">FICHA DO<br>CLIENTE</div>
-<div class="node" data-at=".14" style="left:50%;top:12%"><i>V</i><span>Visitas</span></div>
-<div class="node" data-at=".18" style="left:83%;top:31%"><i>$</i><span>Cotações</span></div>
-<div class="node" data-at=".22" style="left:83%;top:69%"><i>R</i><span>Coletas</span></div>
-<div class="node" data-at=".26" style="left:50%;top:88%"><i>%</i><span>CPK</span></div>
-<div class="node" data-at=".30" style="left:17%;top:69%"><i>×</i><span>Concorrentes</span></div>
-<div class="node" data-at=".34" style="left:17%;top:31%"><i>!</i><span>Objeções</span></div>
-</div>
-<div class="col">
-<div class="kick">A solução</div>
-<h2>Uma ficha <em>única</em> para cada cliente</h2>
-<p class="lead r" data-at=".42">Todo o time vê o histórico completo.</p>
-<div class="banner o r" data-at=".62">Mais rápido que o WhatsApp.</div>
-<p class="lead r" data-at=".85" style="margin-top:2.5vmin">O preço continua com o vendedor.</p>
-</div>
-</div>
+<section class="scene" data-audio="cena03">
+<div class="bg" data-img="img/recapagem.jpg"></div><div class="shade"></div>
+<div class="beat" data-at="0"><div class="k a">Por que importa</div><div class="t1 a slam" style="--d:.2s">Pneu é <em>dinheiro grande</em></div></div>
+<div class="beat" data-at=".1"><div class="mega a slam">2º</div><div class="t3 a" style="--d:.3s">maior custo da frota</div><div class="lead a" style="--d:.6s">atrás só do combustível</div></div>
+<div class="beat" data-at=".38"><div class="t3 a">até</div><div class="mega a pop" style="--d:.1s"><span class="count" data-to="57">0</span>%</div><div class="t3 a" style="--d:.4s">menos custo por km<br><em>com a recapagem</em></div></div>
+<div class="beat" data-at=".7"><div class="t2 a">Quem sabe <em>primeiro</em></div><div class="t1 a slam" style="--d:.45s">ganha a venda</div></div>
 </section>
-<section class="scene">
-<div class="wrap">
-<div class="phone r" data-at="0"><div class="screen">
-<div class="apph">Alta Performance · Cotação</div>
-<div class="scr">
-<div class="search">Consultar: medida, modelo, serviço…</div>
-<div class="ocard r" data-at=".05">Pneus<small>Carga e passeio</small></div>
-<div class="ocard r" data-at=".09">Recapagem<small>Bandas e conserto</small></div>
-<div class="ocard r" data-at=".13">Serviços<small>Alinhamento, balanceamento</small></div>
-<div class="ocard r" data-at=".17">Acessórios<small>Baterias, óleos, rodas</small></div>
-<div class="toast r" data-at=".5">✓ Cotação em PDF enviada no WhatsApp</div>
+<section class="scene" data-audio="cena04">
+<div class="bg grad"></div><div class="grid"></div>
+<div class="beat" data-at="0" style="justify-content:flex-start;padding-top:calc(var(--u)*24)">
+<div class="k a">A solução</div>
+<div class="t1 a" style="--d:.1s">Uma ficha <em>única</em></div>
+<div class="mess magnet">
+<div class="piece pz1" style="--x:calc(var(--u)*-22);--y:calc(var(--u)*30);--r:-14deg;--d:.6s"><i>▦</i>Planilhas</div>
+<div class="piece pz2" style="--x:calc(var(--u)*20);--y:calc(var(--u)*44);--r:11deg;--d:.75s"><i>✆</i>WhatsApp</div>
+<div class="piece pz3" style="--x:calc(var(--u)*-16);--y:calc(var(--u)*60);--r:7deg;--d:.9s"><i>▤</i>Papel solto</div>
+<div class="piece pz4" style="--x:calc(var(--u)*24);--y:calc(var(--u)*74);--r:-9deg;--d:1.05s"><i>?</i>Na memória</div>
+</div>
+<div class="ficha snap a" style="--d:1.7s;margin-top:calc(var(--u)*6)">
+<div class="hd">Ficha do cliente<small>TRANSP. CAMPO GRANDE</small></div>
+<div class="rw a left" style="--d:2.1s"><i>V</i>Visitas<b>12 registros</b></div>
+<div class="rw a left" style="--d:2.3s"><i>$</i>Cotações<b>3 abertas</b></div>
+<div class="rw a left" style="--d:2.5s"><i>R</i>Coletas<b>40 pneus</b></div>
+<div class="rw a left" style="--d:2.7s"><i>%</i>CPK<b>R$ 0,015/km</b></div>
+<div class="rw a left" style="--d:2.9s"><i>×</i>Concorrentes<b>Michelin</b></div>
+<div class="rw a left" style="--d:3.1s"><i>!</i>Objeções<b>prazo</b></div>
+</div>
+</div>
+<div class="beat" data-at=".42"><div class="t2 a">Todo o time vê</div><div class="t1 a slam" style="--d:.3s">o histórico <em>completo</em></div></div>
+<div class="beat" data-at=".62"><div class="t2 a">Mais rápido</div><div class="t1 a slam" style="--d:.25s">que o <em>WhatsApp</em></div></div>
+<div class="beat" data-at=".85"><div class="t2 a">O preço continua</div><div class="t1 a slam" style="--d:.25s">com o <em>vendedor</em></div></div>
+</section>
+<section class="scene" data-audio="cena05">
+<div class="bg grad"></div><div class="grid"></div>
+<div class="beat" data-at="0">
+<div class="k a">Na frente do cliente</div>
+<div class="t2 a" style="--d:.1s">Cotação <em>na hora</em></div>
+<div class="ph a pop" style="--d:.3s"><div class="sc"><div class="ah">Alta Performance · Cotação</div><div class="bd">
+<div class="ln a left" style="--d:.7s">Pneu <b>R167E 275/80</b></div>
+<div class="ln a left" style="--d:1s">Recapagem <b>12 carcaças</b></div>
+<div class="ln a left" style="--d:1.3s">Serviço <b>Alinhamento</b></div>
+<div class="btn a tap" style="--d:1.8s">Enviar cotação</div>
 </div></div></div>
-<div class="col">
-<div class="kick">Na frente do cliente</div>
-<h2>Consulta, cotação e <em>envio na hora</em></h2>
-<div class="steps">
-<div class="step glass r" data-at=".08"><b>01</b><h3>Consulta</h3></div>
-<div class="step glass r" data-at=".28"><b>02</b><h3>Monta</h3></div>
-<div class="step glass r" data-at=".45"><b>03</b><h3>Envia</h3></div>
-<div class="step glass r" data-at=".8"><b>04</b><h3>Registra</h3></div>
 </div>
-<div class="banner o r" data-at=".62" style="font-size:clamp(20px,3.4vmin,36px)">O cliente decide com o vendedor ainda lá.</div>
-</div>
+<div class="beat" data-at=".45">
+<div class="ph a"><div class="sc"><div class="ah">Cotação enviada</div><div class="bd">
+<div class="toast a pop" style="--d:.2s">✓ PDF enviado no WhatsApp</div>
+<div class="ln">Cliente <b>Campo Grande</b></div>
+<div class="ln">Registrado <b>na ficha</b></div>
+</div></div></div>
+<div class="t3 a" style="--d:.5s">O cliente decide <em>com o vendedor ainda lá</em></div>
 </div>
 </section>
-<section class="scene">
-<div class="wrap">
-<div class="phone r" data-at="0"><div class="screen">
-<div class="apph">Registrar visita</div>
-<div class="scr">
-<div class="transcript" id="typer" data-text="“Hoje conversei com o controlador de pneus da Transportes Campo Grande, Sr. Rogério. Ele passou o resultado dos pneus Bridgestone R167 e R163 e da concorrência, o Michelin InCity.”"></div>
-<div class="mic"><svg viewBox="0 0 24 24"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1A7 7 0 0 0 19 11z"/></svg></div>
-<div class="wave"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
-</div></div></div>
-<div class="col">
-<div class="kick">O ponto que muda a rotina</div>
-<h2>Fala, e o app <em>organiza</em></h2>
+<section class="scene" data-audio="cena06">
+<div class="bg grad"></div><div class="grid"></div>
+<div class="beat" data-at="0">
+<div class="k a">O ponto que muda a rotina</div>
+<div class="t1 a slam" style="--d:.15s">Fala,</div>
+<div class="t2 a" style="--d:.5s">e o app <em>organiza</em></div>
+<div class="mic a pop" style="--d:.8s"><svg viewBox="0 0 24 24"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1A7 7 0 0 0 19 11z"/></svg></div>
+</div>
+<div class="beat" data-at=".12" style="justify-content:flex-start;padding-top:calc(var(--u)*22)">
+<div class="wave a"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+<div class="typer" data-from=".12" data-to=".52" data-text="“Hoje conversei com o controlador de pneus da Transportes Campo Grande, Sr. Rogério. Ele passou o resultado dos pneus Bridgestone R167 e R163 e da concorrência, o Michelin InCity.”"></div>
+</div>
+<div class="beat" data-at=".56">
+<div class="k a">Preenchido sozinho</div>
 <div class="fields">
-<div class="f glass r l" data-at=".58"><span>Cliente</span><b>Transportes Campo Grande</b></div>
-<div class="f glass r l" data-at=".64"><span>Falou com</span><b>Sr. Rogério · controlador</b></div>
-<div class="f glass r l" data-at=".70"><span>Produtos</span><b>Bridgestone R167 · R163</b></div>
-<div class="f glass r l" data-at=".76"><span>Concorrente</span><b>Michelin InCity</b></div>
-<div class="f glass r l" data-at=".82"><span>Próximo passo</span><b>Comparativo de CPK</b></div>
-</div>
-<div class="badge r s" data-at=".9">✓ JÁ FUNCIONA</div>
+<div class="fd a jump" style="--d:.1s"><span>Cliente</span><b>Transp. Campo Grande</b></div>
+<div class="fd a jump" style="--d:.9s"><span>Falou com</span><b>Sr. Rogério</b></div>
+<div class="fd a jump" style="--d:1.7s"><span>Produtos</span><b>R167 · R163</b></div>
+<div class="fd a jump" style="--d:2.5s"><span>Concorrente</span><b class="red">Michelin InCity</b></div>
+<div class="fd a jump" style="--d:3.3s"><span>Próximo passo</span><b>Comparativo de CPK</b></div>
 </div>
 </div>
+<div class="beat" data-at=".88"><div class="stamp a slam">✓ Já funciona</div><div class="lead a" style="--d:.4s">Fase 2 no ar desde novembro</div></div>
 </section>
-<section class="scene">
-<div class="wrap">
-<div class="col">
-<div class="kick">Argumento técnico no bolso</div>
-<h2>Os 5 ladrões de <em>quilometragem</em></h2>
-<div class="bar"><span>Desenho de banda inadequado</span><div data-w="40" data-at=".08">-40%</div></div>
-<div class="bar"><span>Alinhamento incorreto</span><div data-w="25" data-at=".18">-25%</div></div>
-<div class="bar"><span>Pressão inadequada</span><div data-w="25" data-at=".21">-25%</div></div>
-<div class="bar"><span>Emparelhamento inadequado</span><div data-w="25" data-at=".24">-25%</div></div>
-<div class="bar"><span>Balanceamento incorreto</span><div data-w="20" data-at=".27">-20%</div></div>
-</div>
-<div class="col">
-<div class="tires r" data-at=".4">
-<div><div class="tire"><em style="left:0;top:0;bottom:0;width:22%"></em><em style="right:0;top:0;bottom:0;width:22%"></em></div><div class="tlab">Lateral<small>baixa pressão</small></div></div>
-<div><div class="tire"><em style="left:28%;right:28%;top:0;bottom:0"></em></div><div class="tlab">Central<small>alta pressão</small></div></div>
-<div><div class="tire"><em style="left:5%;width:42%;top:8%;height:30%"></em><em style="right:5%;width:42%;top:55%;height:32%"></em></div><div class="tlab">Em partes<small>desbalanceado</small></div></div>
-<div><div class="tire"><em style="right:0;top:0;bottom:0;width:32%"></em></div><div class="tlab">Um lado<small>desalinhado</small></div></div>
-</div>
-<div class="cpk glass r" data-at=".66"><b>CPK</b>custo do pneu (novo + recapagens) ÷ km rodados</div>
-<div class="banner o r" data-at=".85">Evidência, não opinião.</div>
-</div>
-</div>
-</section>
-<section class="scene">
-<div class="wrap">
-<div class="browser r" data-at="0">
-<div class="top"><i></i><i></i><i></i>&nbsp;Painel da Gestão · Assistente Comercial</div>
-<div class="kpis">
-<div class="kpi r" data-at=".04"><b class="count" data-to="11">0</b><span>visitas hoje</span></div>
-<div class="kpi r" data-at=".07"><b class="count" data-to="23">0</b><span>cotações abertas</span></div>
-<div class="kpi red r" data-at=".11"><b class="count" data-to="14">0</b><span>sem recapar há 90+ dias</span></div>
-<div class="kpi red r" data-at=".15"><b class="count" data-to="5">0</b><span>retornos vencidos</span></div>
-</div>
-<div class="feed">
-<div class="r l" data-at=".2">11:05 · Cotação enviada · 12 pneus + recapagem</div>
-<div class="r l hot" data-at=".26">⚠ 11:42 · Michelin em teste · cliente de 160 ônibus</div>
-<div class="r l" data-at=".33">10:30 · Coleta pedida · 20 carcaças para recapar</div>
-</div>
-<div class="small" style="color:#6b7a88">Tela ilustrativa</div>
-</div>
-<div class="col">
-<div class="kick">Gestão</div>
-<h2>Tudo na tela, <em>no mesmo dia</em></h2>
-<ul class="ticks">
-<li class="r l" data-at=".48">Cobertura da carteira</li>
-<li class="r l" data-at=".53">Mapa da concorrência</li>
-<li class="r l" data-at=".58">Funil de cotações</li>
-<li class="r l" data-at=".64">Coletas para o setor de recapagem</li>
-</ul>
-<div class="banner o r" data-at=".8">O histórico de cada cliente, compartilhado com todo o time.</div>
-</div>
-</div>
-</section>
-<section class="scene">
-<div class="wrap">
-<div class="phone r" data-at="0"><div class="screen">
-<div class="apph">Minha frota</div>
-<div class="scr">
-<div class="row r" data-at=".1"><span>Km atual</span><b>84.300</b></div>
-<div class="row r" data-at=".14"><span>Sulco</span><b>6 mm</b></div>
-<div class="row r" data-at=".18"><span>Pressão</span><b>110 psi</b></div>
-<div class="r" data-at=".3" style="background:var(--navy);color:#fff;border-radius:12px;padding:1.3vmin"><small style="opacity:.8">CPK da frota</small><div class="cond" style="font-size:clamp(22px,3.8vmin,36px);font-weight:900;color:var(--orange)">R$ 0,015/km</div></div>
-<div class="r" data-at=".4" style="background:#fdecec;border-radius:12px;padding:1.2vmin;font-size:clamp(11px,1.8vmin,17px)"><b style="color:var(--red)">4 pneus perto do limite</b><br>Hora de recapar</div>
-<div class="ocard r" data-at=".48" style="text-align:center">Pedir coleta</div>
+<section class="scene" data-audio="cena12" data-semvoz="16">
+<div class="bg grad"></div><div class="grid"></div>
+<div class="beat" data-at="0"><div class="k a">E agora</div><div class="t1 a slam" style="--d:.2s">A <em>coleta</em> no mesmo app</div></div>
+<div class="beat" data-at=".14">
+<div class="ph a pop"><div class="sc"><div class="ah">Pedir coleta</div><div class="bd">
+<div class="ln">Medida <b>275/80R22.5</b></div>
+<div class="ln">Quantidade <b>20 pneus</b></div>
+<div class="ln">Local <b>Garagem Nova Iguaçu</b></div>
+<div class="btn a tap" style="--d:.8s">Pedir coleta</div>
 </div></div></div>
-<div class="col">
-<div class="kick">O próximo passo</div>
-<h2>O app chega ao <em>cliente</em></h2>
-<ul class="ticks">
-<li class="r l" data-at=".33">CPK real da frota</li>
-<li class="r l" data-at=".43">Recapagem na hora certa</li>
-<li class="r l" data-at=".53">Prova a favor de Bridgestone e Firestone</li>
-</ul>
-<div class="glass r" data-at=".74" style="display:flex;gap:2.4vmin;align-items:center;margin-top:3vmin;padding:2vmin 2.4vmin"><div class="shield"><svg viewBox="0 0 24 24"><path d="M12 2 4 5v6c0 5 3.4 9.6 8 11 4.6-1.4 8-6 8-11V5z"/></svg></div><div style="font-size:clamp(16px,2.6vmin,26px)"><b style="color:var(--orange)">LGPD</b> · só com consentimento do cliente</div></div>
+<div class="t3 a" style="--d:.3s">O cliente pede <em>pelo celular</em></div>
+</div>
+<div class="beat" data-at=".32">
+<div class="t3 a">Cai direto <em>na ficha</em></div>
+<div class="ficha a pop" style="--d:.2s">
+<div class="hd">Ficha do cliente<small>TRANSP. CAMPO GRANDE</small></div>
+<div class="rw a jump" style="--d:.7s;background:#fff6df"><i>R</i>Coleta pedida<b>20 pneus · hoje</b></div>
+<div class="rw"><i>V</i>Visitas<b>12 registros</b></div>
+<div class="rw"><i>$</i>Cotações<b>3 abertas</b></div>
+</div>
+</div>
+<div class="beat" data-at=".48">
+<div class="t2 a">Caminhão <em>programado</em></div>
+<div class="road">
+<svg class="truck" viewBox="0 0 200 90"><rect x="4" y="14" width="120" height="56" rx="5" fill="#0f3d5e"/><rect x="4" y="14" width="120" height="10" fill="#f5a300"/><text x="64" y="54" text-anchor="middle" font-family="Barlow Condensed,Arial Narrow,sans-serif" font-weight="900" font-style="italic" font-size="13" textLength="104" lengthAdjust="spacingAndGlyphs" fill="#fff">ALTA <tspan fill="#e3262f">PERFORMANCE</tspan></text><path d="M128 30h34l20 20v20h-54z" fill="#e8eef3"/><path d="M134 36h26l12 14h-38z" fill="#7fb3d5"/><rect x="128" y="62" width="58" height="8" fill="#c7d2db"/><g class="wh"><circle cx="34" cy="74" r="12" fill="#151b21"/><circle cx="34" cy="74" r="5" fill="#8a96a1"/></g><g class="wh"><circle cx="96" cy="74" r="12" fill="#151b21"/><circle cx="96" cy="74" r="5" fill="#8a96a1"/></g><g class="wh"><circle cx="162" cy="74" r="12" fill="#151b21"/><circle cx="162" cy="74" r="5" fill="#8a96a1"/></g></svg>
+</div>
+<div class="pill a pop" style="--d:1.6s">Qui · 8h · rota pronta</div>
+</div>
+<div class="beat" data-at=".64">
+<div class="k a">Setor de recapagem</div>
+<div class="t3 a" style="--d:.1s">Já sabe quantos vêm</div>
+<div class="num a pop" style="--d:.3s"><span class="count" data-to="20">0</span></div>
+<div class="t3 a" style="--d:.4s">pneus a caminho</div>
+<div class="stack" style="--d:.6s"><i style="--k:0"></i><i style="--k:1"></i><i style="--k:2"></i><i style="--k:3"></i><i style="--k:4"></i><i style="--k:5"></i><i style="--k:6"></i><i style="--k:7"></i><i style="--k:8"></i><i style="--k:9"></i><i style="--k:10"></i><i style="--k:11"></i><i style="--k:12"></i><i style="--k:13"></i><i style="--k:14"></i><i style="--k:15"></i><i style="--k:16"></i><i style="--k:17"></i><i style="--k:18"></i><i style="--k:19"></i></div>
+</div>
+<div class="beat" data-at=".84"><div class="t2 a">Ninguém liga para perguntar.</div><div class="t1 a slam" style="--d:.5s">Ninguém fica <em>esperando</em></div></div>
+</section>
+<section class="scene" data-audio="cena07">
+<div class="bg grad"></div><div class="grid"></div>
+<div class="beat" data-at="0">
+<div class="k a">Argumento técnico no bolso</div>
+<div class="t2 a" style="--d:.1s">Os 5 ladrões de <em>quilometragem</em></div>
+<div class="bars">
+<div class="br a" style="--d:.5s"><span>Desenho de banda inadequado</span><div><i style="--w:100%;--d:.7s">-40%</i></div></div>
+<div class="br a" style="--d:1.4s"><span>Alinhamento incorreto</span><div><i style="--w:62%;--d:1.6s">-25%</i></div></div>
+<div class="br a" style="--d:2.1s"><span>Pressão inadequada</span><div><i style="--w:62%;--d:2.3s">-25%</i></div></div>
+<div class="br a" style="--d:2.8s"><span>Emparelhamento inadequado</span><div><i style="--w:62%;--d:3s">-25%</i></div></div>
+<div class="br a" style="--d:3.5s"><span>Balanceamento incorreto</span><div><i style="--w:50%;--d:3.7s">-20%</i></div></div>
+</div>
+</div>
+<div class="beat" data-at=".4">
+<div class="t3 a">O desgaste <em>conta a história</em></div>
+<div class="tires">
+<div class="a pop" style="--d:.2s"><div class="tire"><em style="left:0;top:0;bottom:0;width:22%"></em><em style="right:0;top:0;bottom:0;width:22%"></em></div><div class="tl">Baixa pressão</div></div>
+<div class="a pop" style="--d:.4s"><div class="tire"><em style="left:28%;right:28%;top:0;bottom:0"></em></div><div class="tl">Alta pressão</div></div>
+<div class="a pop" style="--d:.6s"><div class="tire"><em style="left:5%;width:42%;top:8%;height:30%"></em><em style="right:5%;width:42%;top:55%;height:32%"></em></div><div class="tl">Desbalanceado</div></div>
+<div class="a pop" style="--d:.8s"><div class="tire"><em style="right:0;top:0;bottom:0;width:32%"></em></div><div class="tl">Desalinhado</div></div>
+</div>
+</div>
+<div class="beat" data-at=".64">
+<div class="mega a slam" style="font-size:calc(var(--u)*34)">CPK</div>
+<div class="card a" style="--d:.4s"><div class="t3">custo do pneu</div><div class="lead">novo + recapagens</div><div style="height:calc(var(--u)*.6);background:var(--orange);margin:calc(var(--u)*3) 0"></div><div class="t3">km rodados</div></div>
+</div>
+<div class="beat" data-at=".84"><div class="t1 a slam">Evidência,</div><div class="t1 a slam" style="--d:.4s"><em>não opinião</em></div></div>
+</section>
+<section class="scene" data-audio="cena08">
+<div class="bg grad"></div><div class="grid"></div>
+<div class="beat" data-at="0">
+<div class="k a">Gestão</div>
+<div class="t2 a" style="--d:.1s">Tudo na tela, <em>no mesmo dia</em></div>
+<div class="kpis">
+<div class="kp a pop" style="--d:.4s"><b class="count" data-to="11">0</b><span>visitas hoje</span></div>
+<div class="kp a pop" style="--d:.6s"><b class="count" data-to="23">0</b><span>cotações abertas</span></div>
+<div class="kp rd a pop" style="--d:.8s"><b class="count" data-to="14">0</b><span>sem recapar há 90+ dias</span></div>
+<div class="kp rd a pop" style="--d:1s"><b class="count" data-to="5">0</b><span>retornos vencidos</span></div>
+</div>
+</div>
+<div class="beat" data-at=".24">
+<div class="k a">Alerta</div>
+<div class="alert blink" style="--d:.2s"><i>⚠</i><div>Michelin em teste<br><span style="font-size:.7em;opacity:.9">cliente de 160 ônibus</span></div></div>
+<div class="t3 a" style="--d:.8s">A gestão sabe <em>antes</em></div>
+</div>
+<div class="beat" data-at=".46">
+<div class="list">
+<div class="a left" style="--d:.1s">Cobertura da carteira</div>
+<div class="a left" style="--d:.7s">Mapa da concorrência</div>
+<div class="a left" style="--d:1.3s">Funil de cotações</div>
+<div class="a left" style="--d:1.9s">Coletas para a recapagem</div>
+</div>
+</div>
+<div class="beat" data-at=".78"><div class="t2 a">O histórico de cada cliente</div><div class="t2 a" style="--d:.4s"><em>compartilhado com todo o time</em></div><div class="lead a" style="--d:.9s">Ninguém começa do zero.</div></div>
+</section>
+<section class="scene" data-audio="cena09">
+<div class="bg grad"></div><div class="grid"></div>
+<div class="beat" data-at="0">
+<div class="k a">O próximo passo</div>
+<div class="t2 a" style="--d:.1s">O app chega <em>ao cliente</em></div>
+<div class="ph a pop" style="--d:.4s"><div class="sc"><div class="ah">Minha frota</div><div class="bd">
+<div class="ln a left" style="--d:.8s">Km atual <b>84.300</b></div>
+<div class="ln a left" style="--d:1s">Sulco <b>6 mm</b></div>
+<div class="ln a left" style="--d:1.2s">CPK da frota <b style="color:var(--orange)">R$ 0,015/km</b></div>
+<div class="toast a pop" style="--d:1.6s;background:#fdecec;color:var(--red)">4 pneus perto do limite</div>
+</div></div></div>
+</div>
+<div class="beat" data-at=".33"><div class="t1 a slam">CPK <em>real</em></div><div class="t3 a" style="--d:.3s">da frota do cliente</div></div>
+<div class="beat" data-at=".43"><div class="t2 a">Recapagem</div><div class="t1 a slam" style="--d:.25s">na hora <em>certa</em></div></div>
+<div class="beat" data-at=".53"><div class="t3 a">Prova a favor de</div><div class="t1 a slam" style="--d:.25s">Bridgestone <em>e Firestone</em></div></div>
+<div class="beat" data-at=".74"><div class="t1 a pop" style="color:var(--orange)">LGPD</div><div class="t3 a" style="--d:.3s">só com consentimento do cliente</div></div>
+</section>
+<section class="scene" data-audio="cena10">
+<div class="bg" data-img="img/servico.jpg"></div><div class="shade"></div>
+<div class="beat" data-at="0"><div class="k a">O pedido</div><div class="t1 a slam" style="--d:.2s">Um piloto de <em>60 dias</em></div></div>
+<div class="beat" data-at=".08"><div class="mega a slam">2</div><div class="t3 a" style="--d:.3s">fases já no ar</div></div>
+<div class="beat" data-at=".22"><div class="mega a slam" style="font-size:calc(var(--u)*34)">3→30</div><div class="t3 a" style="--d:.3s">vendedores, sem refazer nada</div></div>
+<div class="beat" data-at=".42"><div class="mega a slam">60</div><div class="t3 a" style="--d:.3s">dias · 3 externos + 1 interno</div></div>
+<div class="beat" data-at=".66">
+<div class="k a">O que vamos medir</div>
+<div class="list">
+<div class="a left" style="--d:.2s">Visitas registradas</div>
+<div class="a left" style="--d:.8s">Retornos cumpridos</div>
+<div class="a left" style="--d:1.4s">Cotações enviadas</div>
+<div class="a left" style="--d:2s">Clientes que voltaram a recapar</div>
 </div>
 </div>
 </section>
-<section class="scene">
-<div class="wrap" style="flex-direction:column;align-items:stretch">
-<div><div class="kick">O pedido</div><h2>Um piloto de <em>60 dias</em></h2></div>
-<div class="bigrow">
-<div class="stat glass r" data-at=".03"><div class="big">2</div><p>fases já no ar</p></div>
-<div class="stat glass r" data-at=".2"><div class="big">3→30</div><p>vendedores, sem refazer nada</p></div>
-<div class="stat glass r" data-at=".42"><div class="big">60</div><p>dias · 3 externos + 1 interno</p></div>
-</div>
-<ul class="ticks" style="columns:2;column-gap:4vmin">
-<li class="r l" data-at=".68">Visitas registradas</li>
-<li class="r l" data-at=".74">Retornos cumpridos</li>
-<li class="r l" data-at=".8">Cotações enviadas</li>
-<li class="r l" data-at=".86">Clientes que voltaram a recapar</li>
-</ul>
+<section class="scene" data-audio="cena11">
+<div class="bg" data-img="img/recapagem.jpg"></div><div class="shade" style="background:rgba(7,27,43,.75)"></div>
+<div class="beat" data-at="0">
+<div class="logo a slam"><span>ALTA</span><span class="p">PERFORMANCE</span></div>
+<div class="under a" style="--d:.4s"></div>
+<div class="t1 a" style="--d:.7s;color:var(--orange)">Assistente Comercial</div>
+<div class="lead a" style="--d:1.4s">Gestão inteligente.<br>Previsibilidade e controle.</div>
 </div>
 </section>
-<section class="scene">
-<div>
-<div class="logo r z" data-at="0"><span>ALTA</span><span class="p">PERFORMANCE</span></div>
-<div class="bar-under r" data-at=".1"></div>
-<h1 class="r" data-at=".2" style="text-align:center;margin-top:4vmin;color:var(--orange)">Assistente Comercial</h1>
-<p class="lead r" data-at=".5" style="text-align:center;margin-top:2vmin">Gestão inteligente. Previsibilidade e controle.</p>
-</div>
-</section>
-</div>
 <div id="pz">❚❚</div>
 <div id="prog"></div>
 <div id="start">
+<div class="bg" data-img="img/recapagem.jpg"></div><div class="shade" style="background:rgba(7,27,43,.7)"></div>
 <div class="logo"><span>ALTA</span><span class="p">PERFORMANCE</span></div>
-<h1 style="font-size:clamp(34px,7vmin,80px)">Assistente <em>Comercial</em></h1>
+<div class="t2">Assistente <em>Comercial</em></div>
 <button id="go" disabled>Carregando…</button>
-<div id="load">Ligue o som</div>
+<div id="vol">🔊 Aumente o volume do celular</div>
+</div>
 </div>
 <script>
 {
-const N=11, GAP=0.35, MUSIC_VOL=0.14;
-const scenes=[...document.querySelectorAll('.scene')];
-const go=document.getElementById('go'), load=document.getElementById('load'), prog=document.getElementById('prog');
-const AC=window.AudioContext||window.webkitAudioContext;
-const ctx=new AC();
-const files=[...Array(N)].map((_,i)=>'audio/cena'+String(i+1).padStart(2,'0')+'.mp3');
+const VOICE_GAIN=1, MUSIC_LOW=0.35, MUSIC_HIGH=0.9, GAP=0.3, HOOK=5.2;
 const MUSIC_URL='https://iexsmqkxozajtpqtgxsv.supabase.co/storage/v1/object/public/apresentacao/musica.mp3';
-const bufs=[], trims=[];
-let done=0, music=null;
-function trim(b){const d=b.getChannelData(0),th=0.012,sr=b.sampleRate;let s=0,e=d.length-1;while(s<e&&Math.abs(d[s])<th)s++;while(e>s&&Math.abs(d[e])<th)e--;return{off:Math.max(0,s/sr-0.04),dur:Math.min(b.duration,e/sr+0.12)-Math.max(0,s/sr-0.04)}}
-Promise.all(files.map((u,i)=>fetch(u).then(r=>{if(!r.ok)throw u;return r.arrayBuffer()}).then(a=>new Promise((ok,ko)=>ctx.decodeAudioData(a,ok,ko))).then(b=>{done++;go.textContent='Carregando… '+Math.round(done/files.length*100)+'%';bufs[i]=b;trims[i]=trim(b)})).concat([fetch(MUSIC_URL).then(r=>r.ok?r.arrayBuffer():null).then(a=>a?new Promise((ok,ko)=>ctx.decodeAudioData(a,ok,ko)):null).then(b=>{music=b}).catch(()=>{})]))
-.then(()=>{go.disabled=false;go.textContent='▶ Iniciar apresentação'})
-.catch(e=>{go.disabled=false;go.textContent='▶ Iniciar';load.textContent='Falha ao carregar o áudio ('+e+'). Toque para tentar mesmo assim.'});
-let plan=[], srcs=[], gainM=null, cur=-1, total=0;
+const frameEl=document.getElementById('frame'), go=document.getElementById('go'), prog=document.getElementById('prog');
+const scenes=[...document.querySelectorAll('.scene')], N=scenes.length;
+const Q=new URLSearchParams(location.search);
+/* tamanho: celular em pé ocupa a tela; no computador vira um celular grande no centro */
+function fit(){const w=innerWidth,h=innerHeight;let W,H;
+ if(w/h<=0.72){W=w;H=h;document.body.classList.remove('desk')}
+ else{H=h*0.95;W=H*9/16;document.body.classList.add('desk')}
+ frameEl.style.width=W+'px';frameEl.style.height=H+'px';document.documentElement.style.setProperty('--u',(W/100)+'px')}
+addEventListener('resize',fit);fit();
+/* imagens */
+const imgs=[...new Set([...document.querySelectorAll('[data-img]')].map(e=>e.dataset.img))];
+document.querySelectorAll('[data-img]').forEach(e=>e.style.backgroundImage='url('+e.dataset.img+'),radial-gradient(120% 80% at 50% 0%,#164d74,#071b2b)');
+/* áudio */
+const AC=window.AudioContext||window.webkitAudioContext; const ctx=new AC();
+const bufs=[],trims=[],sfx={}; let music=null;
+function trim(b){const d=b.getChannelData(0),th=0.012,sr=b.sampleRate;let s=0,e=d.length-1;while(s<e&&Math.abs(d[s])<th)s++;while(e>s&&Math.abs(d[e])<th)e--;const off=Math.max(0,s/sr-0.04);return{off,dur:Math.min(b.duration,e/sr+0.12)-off}}
+const dec=a=>new Promise((ok,ko)=>ctx.decodeAudioData(a,ok,ko));
+const get=u=>fetch(u).then(r=>{if(!r.ok)throw u;return r.arrayBuffer()}).then(dec);
+let done=0; const jobs=[];
+scenes.forEach((s,i)=>{const a=s.dataset.audio;if(!a){trims[i]={off:0,dur:HOOK};return}
+ jobs.push(get('audio/'+a+'.mp3').then(b=>{bufs[i]=b;trims[i]=trim(b)}).catch(()=>{trims[i]={off:0,dur:+(s.dataset.semvoz||8)}}).finally(tick))});
+['whoosh','impacto'].forEach(n=>jobs.push(get('audio/'+n+'.mp3').then(b=>sfx[n]=b).catch(()=>{}).finally(tick)));
+jobs.push(get(MUSIC_URL).then(b=>music=b).catch(()=>{}).finally(tick));
+imgs.forEach(u=>jobs.push(new Promise(ok=>{const im=new Image();im.onload=im.onerror=ok;im.src=u}).finally(tick)));
+function tick(){done++;go.textContent='Carregando… '+Math.round(done/jobs.length*100)+'%'}
+Promise.all(jobs).then(()=>{go.disabled=false;go.textContent='▶ Começar'});
+let plan=[],srcs=[],cur=-1,total=0,t0=0;
 function stopAll(){srcs.forEach(s=>{try{s.stop()}catch(e){}});srcs=[]}
+function play(buf,t,gain,off,dur){if(!buf)return;const s=ctx.createBufferSource();s.buffer=buf;const g=ctx.createGain();g.gain.value=gain;s.connect(g).connect(ctx.destination);dur?s.start(t,off||0,dur):s.start(t,off||0);srcs.push(s)}
 function playFrom(k){
-stopAll(); const t0=ctx.currentTime+0.15; let t=t0; plan=[];
-for(let i=k;i<N;i++){const tr=trims[i]||{off:0,dur:6};plan.push({i,start:t,dur:tr.dur});
-if(bufs[i]){const s=ctx.createBufferSource();s.buffer=bufs[i];s.connect(ctx.destination);s.start(t,tr.off,tr.dur);srcs.push(s)}
-t+=tr.dur+(i===N-1?0:GAP)}
-total=t;
-if(music){const s=ctx.createBufferSource();s.buffer=music;s.loop=true;gainM=ctx.createGain();s.connect(gainM).connect(ctx.destination);
-let before=0;for(let i=0;i<k;i++)before+=(trims[i]?trims[i].dur:6)+GAP;
-gainM.gain.setValueAtTime(0,t0);gainM.gain.linearRampToValueAtTime(MUSIC_VOL,t0+1.2);
-gainM.gain.setValueAtTime(MUSIC_VOL,t-0.5);gainM.gain.linearRampToValueAtTime(0.42,t+0.8);gainM.gain.setValueAtTime(0.42,t+4);gainM.gain.linearRampToValueAtTime(0,t+8);
-s.start(t0,before%music.duration);s.stop(t+8.2);srcs.push(s)}
+ stopAll();t0=ctx.currentTime+0.12;let t=t0;plan=[];
+ for(let i=k;i<N;i++){const tr=trims[i]||{off:0,dur:8};plan.push({i,start:t,dur:tr.dur});
+  if(bufs[i])play(bufs[i],t,VOICE_GAIN,tr.off,tr.dur);
+  if(i>k&&i<N-1)play(sfx.whoosh,t-0.25,0.45);
+  t+=tr.dur+(i===N-1?0:GAP)}
+ total=t;
+ if(k===0)play(sfx.impacto,t0+0.35,0.9);
+ play(sfx.impacto,plan[plan.length-1].start,0.8);
+ if(music){const s=ctx.createBufferSource();s.buffer=music;const g=ctx.createGain();s.connect(g).connect(ctx.destination);
+  let before=0;for(let i=0;i<k;i++)before+=(trims[i]?trims[i].dur:8)+GAP;
+  /* trilha alta onde não há voz (abertura, cenas sem narração, fechamento) e ~35% sob a voz */
+  g.gain.setValueAtTime(k===0?MUSIC_HIGH:0,t0);if(k>0)g.gain.linearRampToValueAtTime(bufs[k]?MUSIC_LOW:MUSIC_HIGH,t0+0.8);
+  plan.forEach((p,j)=>{if(j===0)return;const lv=j===plan.length-1?0.6:(bufs[p.i]?MUSIC_LOW:MUSIC_HIGH);const pv=bufs[plan[j-1].i]?MUSIC_LOW:MUSIC_HIGH;
+   g.gain.setValueAtTime(j===1&&k===0?MUSIC_HIGH:pv,p.start-0.9);g.gain.linearRampToValueAtTime(lv,p.start+0.2)});
+  g.gain.setValueAtTime(0.6,total-0.3);g.gain.linearRampToValueAtTime(MUSIC_HIGH,total+0.8);
+  g.gain.setValueAtTime(MUSIC_HIGH,total+3);g.gain.linearRampToValueAtTime(0,total+9);
+  s.start(t0,before%music.duration);s.stop(total+9.2);srcs.push(s)}
 }
-function show(i){if(i===cur)return;cur=i;scenes.forEach((s,k)=>{s.classList.toggle('on',k===i);if(k!==i)reset(s)})}
-function reset(s){s.querySelectorAll('[data-at]').forEach(e=>{e.classList.remove('in');if(e.dataset.w)e.style.width='0'});s.querySelectorAll('.count').forEach(e=>e.textContent='0');const h=s.querySelector('.hub');if(h)h.classList.remove('go');const t=s.querySelector('#typer');if(t)t.textContent=''}
-function count(e){const to=+e.dataset.to,t0=performance.now();(function f(t){const k=Math.min(1,(t-t0)/900);e.textContent=Math.round(to*k);if(k<1)requestAnimationFrame(f)})(t0)}
-function frame(){
-const now=ctx.currentTime; let p=plan.find((p,j)=>now<(plan[j+1]?plan[j+1].start-GAP*0.4:Infinity))||plan[plan.length-1];
-if(p){show(p.i);const s=scenes[p.i],f=Math.max(0,Math.min(1,(now-p.start)/p.dur));
-s.querySelectorAll('[data-at]').forEach(e=>{if(!e.classList.contains('in')&&f>=+e.dataset.at){e.classList.add('in');if(e.dataset.w)e.style.width=(e.dataset.w*2)+'%';e.querySelectorAll('.count').forEach(count);if(e.classList.contains('count'))count(e)}});
-const h=s.querySelector('.hub');if(h&&f>=.1)h.classList.add('go');
-const ty=s.querySelector('#typer');if(ty){const full=ty.dataset.text;ty.textContent=full.slice(0,Math.round(full.length*Math.min(1,f/.52)))}
-const t0=plan[0].start;prog.style.width=Math.min(100,(now-t0)/(total-t0)*100)+'%'}
-requestAnimationFrame(frame)}
-go.onclick=()=>{const el=document.documentElement;try{(el.requestFullscreen||el.webkitRequestFullscreen).call(el).catch(()=>{})}catch(e){}
-try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})}catch(e){}
-ctx.resume();document.getElementById('start').remove();playFrom(0);requestAnimationFrame(frame)};
-function toggle(){if(ctx.state==='running'){ctx.suspend();document.body.classList.add('paused')}else{ctx.resume();document.body.classList.remove('paused')}}
-document.getElementById('stage').addEventListener('click',toggle);
-document.getElementById('pz').addEventListener('click',toggle);
+/* cenas e batidas */
+const beats=scenes.map(s=>[...s.querySelectorAll(':scope > .beat')]);
+const curBeat=scenes.map(()=>-1);
+function resetScene(i){beats[i].forEach(b=>b.classList.remove('on','out'));curBeat[i]=-1;
+ scenes[i].querySelectorAll('.count').forEach(e=>{e.textContent='0';e.dataset.run=''});
+ scenes[i].querySelectorAll('.typer').forEach(e=>e.textContent='')}
+function show(i,dur){if(i===cur)return;if(cur>=0){scenes[cur].classList.remove('on');resetScene(cur)}cur=i;
+ scenes[i].style.setProperty('--dur',(dur+1)+'s');scenes[i].classList.add('on');
+ document.getElementById('tag').style.display=(i===0||i===1||i===N-1)?'none':'block'}
+function count(e){if(e.dataset.run)return;e.dataset.run=1;const to=+e.dataset.to,s=performance.now()+250;(function f(t){const k=Math.max(0,Math.min(1,(t-s)/1100));e.textContent=Math.round(to*(1-Math.pow(1-k,3)));if(k<1)requestAnimationFrame(f)})(performance.now())}
+function setBeat(i,j){if(j===curBeat[i])return;const bs=beats[i];
+ bs.forEach((b,k)=>{b.classList.remove('out');if(k!==j)b.classList.remove('on')});
+ if(curBeat[i]>=0&&bs[curBeat[i]]){const o=bs[curBeat[i]];o.classList.remove('on');void o.offsetWidth;o.classList.add('out')}
+ curBeat[i]=j;const b=bs[j];void b.offsetWidth;b.classList.add('on');b.querySelectorAll('.count').forEach(count)}
+function render(i,f){const bs=beats[i];let j=0;bs.forEach((b,k)=>{if(f>=+b.dataset.at)j=k});setBeat(i,j);
+ scenes[i].querySelectorAll('.typer').forEach(e=>{const a=+e.dataset.from,b=+e.dataset.to,full=e.dataset.text;e.textContent=full.slice(0,Math.round(full.length*Math.max(0,Math.min(1,(f-a)/(b-a)))))})}
+function frame(){const now=ctx.currentTime;
+ let p=plan.find((p,j)=>now<(plan[j+1]?plan[j+1].start-0.15:Infinity))||plan[plan.length-1];
+ if(p){show(p.i,p.dur);render(p.i,Math.max(0,Math.min(1,(now-p.start)/p.dur)));prog.style.width=Math.min(100,(now-t0)/(total-t0)*100)+'%'}
+ requestAnimationFrame(frame)}
+/* letra grande, mas sem estourar a largura */
+function fitEl(e){if(!e.dataset.fs)e.dataset.fs=parseFloat(getComputedStyle(e).fontSize)/(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--u'))||4);
+ const u=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--u'));let k=1;e.style.fontSize=(e.dataset.fs*u)+'px';
+ while(e.scrollWidth>e.clientWidth+1&&k>0.45){k*=0.95;e.style.fontSize=(e.dataset.fs*u*k)+'px'}}
+function fitAll(){document.querySelectorAll('.t1,.t2,.t3,.mega,.logo').forEach(fitEl)}
+fitAll();(document.fonts&&document.fonts.ready||Promise.resolve()).then(fitAll);addEventListener('resize',()=>setTimeout(fitAll,50));
+/* modo de teste: ?cena=7&f=0.5 congela um quadro */
+if(Q.has('cena')){document.getElementById('start').remove();const i=+Q.get('cena'),f=+(Q.get('f')||0);show(i,20);render(i,f)}
+else{
+ const startEl=document.getElementById('start');
+ startEl.onclick=e=>{e.stopPropagation();if(go.disabled)return;const el=document.documentElement;
+  try{(el.requestFullscreen||el.webkitRequestFullscreen).call(el).catch(()=>{})}catch(e){}
+  try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('portrait').catch(()=>{})}catch(e){}
+  ctx.resume();startEl.remove();playFrom(0);requestAnimationFrame(frame)};
+}
+function toggle(){if(document.getElementById('start'))return;if(ctx.state==='running'){ctx.suspend();document.body.classList.add('paused')}else{ctx.resume();document.body.classList.remove('paused')}}
+frameEl.addEventListener('click',e=>{if(!document.getElementById('start'))toggle()});
+function idxNow(){const now=ctx.currentTime;const p=plan.filter(p=>p.start<=now).pop()||plan[0];return p?p.i:0}
 document.addEventListener('keydown',e=>{if(document.getElementById('start'))return;
-if(e.key===' '){e.preventDefault();toggle()}
-if(e.key==='ArrowRight'){const n=nextIdx(1);cur=-1;playFrom(n)}
-if(e.key==='ArrowLeft'){cur=-1;playFrom(Math.max(0,nextIdx(-1)))}});
-function nextIdx(d){const now=ctx.currentTime;const p=plan.filter(p=>p.start<=now).pop()||plan[0];return Math.min(N-1,Math.max(0,p.i+d))}
-scenes[0].classList.add('on');
+ if(e.key===' '){e.preventDefault();toggle()}
+ if(e.key==='ArrowRight'){playFrom(Math.min(N-1,idxNow()+1))}
+ if(e.key==='ArrowLeft'){playFrom(Math.max(0,idxNow()-1))}});
 }
 </script>
 </body>
