@@ -50,8 +50,9 @@ em{font-style:normal;color:var(--orange)}
 @keyframes jump{0%{opacity:0;transform:translateY(calc(var(--u)*-45)) scale(.4)}60%{opacity:1;transform:translateY(calc(var(--u)*2)) scale(1.05)}100%{opacity:1;transform:none}}
 .pop{--an:pop}.slam{--an:slam}.left{--an:left}.jump{--an:jump}
 /* logo */
-.logo{font:italic 900 calc(var(--u)*15.5)/.84 var(--cf);text-align:center;width:100%}
-.logo .p{display:block;color:var(--red);position:relative;overflow:hidden}
+.logo{font:italic 900 calc(var(--u)*14)/.84 var(--cf);text-align:center;width:100%}
+.logo .p{display:block;color:var(--red);position:relative;overflow:hidden;padding:0 .08em}
+.logo .p b{display:inline-block;font:inherit;padding-right:.06em}
 .logo .p:after{content:"";position:absolute;inset:0 auto 0 -40%;width:30%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.6),transparent);transform:skewX(-20deg);animation:shine 3s .8s infinite}
 @keyframes shine{to{left:130%}}
 .logo small{display:block;font:600 calc(var(--u)*3.6) Barlow;letter-spacing:.6em;margin-top:calc(var(--u)*3);font-style:normal;color:#dbe6ee}
@@ -182,7 +183,7 @@ body.paused #pz{display:flex}
 <section class="scene" data-audio="cena01">
 <div class="bg" data-img="img/fachada.jpg"></div><div class="shade"></div>
 <div class="beat" data-at="0">
-<div class="logo a slam"><span>ALTA</span><span class="p">PERFORMANCE</span><small>RECAUCHUTADORA</small></div>
+<div class="logo a slam"><span>ALTA</span><span class="p"><b>PERFORMANCE</b></span><small>RECAUCHUTADORA</small></div>
 <div class="under a" style="--d:.4s"></div>
 </div>
 <div class="beat" data-at=".42">
@@ -417,7 +418,7 @@ body.paused #pz{display:flex}
 <section class="scene" data-audio="cena11">
 <div class="bg" data-img="img/recapagem.jpg"></div><div class="shade" style="background:rgba(7,27,43,.75)"></div>
 <div class="beat" data-at="0">
-<div class="logo a slam"><span>ALTA</span><span class="p">PERFORMANCE</span></div>
+<div class="logo a slam"><span>ALTA</span><span class="p"><b>PERFORMANCE</b></span></div>
 <div class="under a" style="--d:.4s"></div>
 <div class="t1 a" style="--d:.7s;color:var(--orange)">Assistente Comercial</div>
 <div class="lead a" style="--d:1.4s">Gestão inteligente.<br>Previsibilidade e controle.</div>
@@ -427,7 +428,7 @@ body.paused #pz{display:flex}
 <div id="prog"></div>
 <div id="start">
 <div class="bg" data-img="img/recapagem.jpg"></div><div class="shade" style="background:rgba(7,27,43,.7)"></div>
-<div class="logo"><span>ALTA</span><span class="p">PERFORMANCE</span></div>
+<div class="logo"><span>ALTA</span><span class="p"><b>PERFORMANCE</b></span></div>
 <div class="t2">Assistente <em>Comercial</em></div>
 <button id="go" disabled>Carregando…</button>
 <div id="vol">🔊 Aumente o volume do celular</div>
@@ -507,8 +508,8 @@ function frame(){const now=ctx.currentTime;
  requestAnimationFrame(frame)}
 /* letra grande, mas sem estourar a largura */
 function fitEl(e){if(!e.dataset.fs)e.dataset.fs=parseFloat(getComputedStyle(e).fontSize)/(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--u'))||4);
- const u=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--u'));let k=1;e.style.fontSize=(e.dataset.fs*u)+'px';
- while(e.scrollWidth>e.clientWidth+1&&k>0.45){k*=0.95;e.style.fontSize=(e.dataset.fs*u*k)+'px'}}
+ const u=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--u'));let k=1;e.style.fontSize=(e.dataset.fs*u)+'px';const m=e.querySelector('.p b');const over=()=>m?m.offsetWidth>e.clientWidth:e.scrollWidth>e.clientWidth+1;
+ while(over()&&k>0.45){k*=0.95;e.style.fontSize=(e.dataset.fs*u*k)+'px'}}
 function fitAll(){document.querySelectorAll('.t1,.t2,.t3,.mega,.logo').forEach(fitEl)}
 fitAll();(document.fonts&&document.fonts.ready||Promise.resolve()).then(fitAll);addEventListener('resize',()=>setTimeout(fitAll,50));
 /* modo de teste: ?cena=7&f=0.5 congela um quadro */
