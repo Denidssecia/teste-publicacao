@@ -100,10 +100,9 @@ function cotImg(){
  const o2=document.createElement("canvas");o2.width=W;o2.height=Math.ceil(y);o2.getContext("2d").drawImage(c,0,0);
  o2.toBlob(b=>b?ok(b):no(new Error("sem imagem")),"image/jpeg",.9)}catch(e){no(e)}})}
 async function sendPdf(buf){
- const nm=fname("pdf"),pf=new File([buf],nm,{type:"application/pdf"});let files=[pf];
- if(store.get("ap_img")!==false){try{const b=await cotImg();if(b)files=[new File([b],fname("jpg"),{type:"image/jpeg"}),pf]}catch(e){}}
- try{if(navigator.canShare&&navigator.canShare({files})){await navigator.share({files,title:nm});return}}catch(e){if(e&&e.name==="AbortError")return}
- for(const f of files){const u=URL.createObjectURL(f),l=document.createElement("a");l.href=u;l.download=f.name;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}}
+ const nm=fname("pdf"),pf=new File([buf],nm,{type:"application/pdf"});
+ try{if(navigator.canShare&&navigator.canShare({files:[pf]})){await navigator.share({files:[pf],title:nm});say("Pronto para enviar");return}}catch(e){if(e&&e.name==="AbortError")return}
+ const u=URL.createObjectURL(pf),l=document.createElement("a");l.href=u;l.download=nm;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);say("Arquivo baixado no celular")}
 $("cfgImg").onchange=e=>store.set("ap_img",e.target.checked);
 
 // itens
@@ -170,8 +169,14 @@ function consulta(){const q=$("hs").value.trim().toLowerCase().split(/\s+/).filt
  const out=[];for(let i=0;i<CAT.length&&out.length<40;i++){const p=CAT[i];if(p.k==="SRV")continue;if(q.every(x=>IDX[i].includes(x)))out.push(p)}
  e.innerHTML=out.length?out.map(p=>{const pr=p.c==="Serviços"?null:APX.promo(p.ik,p.l[0],p.p[0]);
   const cols=p.p.map((v,i)=>v==null?"":esc(p.l[i]||"")+": <b>"+brl(v)+"</b>").filter(Boolean).join(" · ");
-  return `<div class="df"><span>${esc(limpa(p))}</span><small>${esc(p.g)}${p.sc?" · sucata "+brl(p.sc):""}</small><small>${cols}</small>${pr?`<div class="pmb">🏷 Promoção: ${brl(pr.v)}${pr.fim?" · até "+pr.fim.split("-").reverse().join("/"):""}</div>`:""}</div>`}).join("")+(out.length===40?'<div class="hint">Mostrando os 40 primeiros. Digite mais para afinar.</div>':""):'<div class="hint">Nada encontrado.</div>'}
+  return `<div class="df"><span>${esc(limpa(p))}</span><small>${esc(p.g)}${p.sc?" · sucata "+brl(p.sc):""}</small><small>${cols}</small>${pr?`<div class="pmb">🏷 Promoção: ${brl(pr.v)}${pr.fim?" · até "+pr.fim.split("-").reverse().join("/"):""}</div>`:""}<div class="row" style="margin-top:8px"><button data-cp="${esc(p.ik)}">Copiar</button><button class="p" data-ct="${esc(p.ik)}">Cotar</button></div></div>`}).join("")+(out.length===40?'<div class="hint">Mostrando os 40 primeiros. Digite mais para afinar.</div>':""):'<div class="hint">Nada encontrado.</div>'}
 $("hs").oninput=consulta;
+function copiaTxt(t){return(navigator.clipboard?navigator.clipboard.writeText(t).then(()=>true).catch(()=>false):Promise.resolve(false)).then(ok=>{if(ok)return true;try{const a=document.createElement("textarea");a.value=t;a.style.cssText="position:fixed;opacity:0";document.body.appendChild(a);a.select();const r=document.execCommand("copy");a.remove();return r}catch(_){return false}})}
+$("hsRes").onclick=e=>{const b=e.target.closest("button");if(!b)return;
+ if(b.dataset.ct){promoAdd(b.dataset.ct);return}
+ if(b.dataset.cp){const i=IKMAP[b.dataset.cp];if(i===undefined)return;const p=CAT[i];
+  const L=p.p.map((v,j)=>v==null?"":(p.l[j]?p.l[j]+": ":"")+brl(v)).filter(Boolean);
+  copiaTxt("*"+limpa(p)+"*\n"+L.join("\n")).then(ok=>say(ok?"Copiado. Cole no WhatsApp":"Não foi possível copiar"))}};
 function setTipo(t){if((Q.tp||"pneus")!==t){guarda();Q=blank(t)}cat=TP[t].def;$("q").value="";view="edit";draw();window.scrollTo({top:0})}
 $("home").onclick=e=>{const b=e.target.closest("[data-t]");if(b)setTipo(b.dataset.t)};
 $("cls").onchange=e=>{Q.cls=+e.target.value;let k=0;for(const o of items()){const p=P(o);if(p.c!=="Serviços"||p.k==="SRV"||o.man)continue;if(p.p[Q.cls]!=null){o.tier=Q.cls;o.price=p.p[Q.cls];o.ptab=o.price}else k++}draw();say(k?k+" serviço(s) não constam na tabela para esta categoria":"Categoria alterada")};
