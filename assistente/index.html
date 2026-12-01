@@ -150,10 +150,10 @@ table.pv{width:100%;border-collapse:collapse;font-size:13px}table.pv td,table.pv
 <script>
 (function(){
 "use strict";
-const VERSAO="Fase 2 · v1";
+const VERSAO="Fase 2 · v2";
 const CFG={url:"https://iexsmqkxozajtpqtgxsv.supabase.co",key:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlleHNtcWt4b3phanRwcXRneHN2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ1NzIxNDQsImV4cCI6MjExMDE0ODE0NH0.OMFYzxrXqKEFBDFCAu6K38c5rFlPtzVPjls1NYCj3Lc"};
 const $=id=>document.getElementById(id);
-let DEMO=!/netlify\.app$/.test(location.hostname);const MEM={};
+let DEMO=!/(netlify\.app|workers\.dev)$/.test(location.hostname);const MEM={};
 const LS={get(k){if(DEMO)return MEM[k]===undefined?null:JSON.parse(MEM[k]);try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){if(DEMO){MEM[k]=JSON.stringify(v);return}try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){if(DEMO){delete MEM[k];return}try{localStorage.removeItem(k)}catch(e){}}};
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const sem=s=>String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase();
@@ -622,15 +622,15 @@ function iniciarDemo(){DEMO=true;D=dadosDemo();SESS={uid:"u1"};EU={id:"u1",nome:
 function dAgo(n){const d=new Date();d.setDate(d.getDate()-n);d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)}
 function tAgo(n,h){const d=new Date();d.setDate(d.getDate()-n);d.setHours(h||10,0,0,0);return d.toISOString()}
 function dadosDemo(){
- const eq=[{id:"u1",nome:"Denilson Santos",email:"denilson@altaperformancerj.com.br",papel:"vendedor",ativo:true,interno:false},{id:"u2",nome:"Carlos Menezes",email:"carlos@exemplo.com.br",papel:"vendedor",ativo:true,interno:false},{id:"u3",nome:"Fernanda Lima",email:"fernanda@exemplo.com.br",papel:"vendedor",ativo:true,interno:true},{id:"u4",nome:"Ricardo Souza",email:"ricardo@exemplo.com.br",papel:"cliente",ativo:false,interno:false,tel:"(21) 98888-1234"},{id:"u5",nome:"Gestor Comercial",email:"gestor@exemplo.com.br",papel:"gestor",ativo:true,interno:false}];
+ const eq=[{id:"u1",nome:"Denilson Santos",email:"denilson@altaperformancerj.com.br",papel:"vendedor",ativo:true,interno:false},{id:"u2",nome:"Suzano",email:"suzano@exemplo.com.br",papel:"vendedor",ativo:true,interno:false},{id:"u3",nome:"Kiara",email:"kiara@exemplo.com.br",papel:"vendedor",ativo:true,interno:true},{id:"u4",nome:"João",email:"joao@exemplo.com.br",papel:"vendedor",ativo:true,interno:false},{id:"u5",nome:"Ricardo Souza",email:"ricardo@exemplo.com.br",papel:"cliente",ativo:false,interno:false,tel:"(21) 98888-1234"},{id:"u6",nome:"Gestor Comercial",email:"gestor@exemplo.com.br",papel:"gestor",ativo:true,interno:false}];
  const E=(id,nome,raz,cid,bai,seg,v,uc,extra)=>Object.assign({id,nome,razao_social:raz,cnpj:"",cidade:cid,bairro:bai,segmento:seg,vendedor_id:v,ult_compra:uc},extra||{});
  const emp=[E("d1","Expresso Baixada","Expresso Baixada Transportes Ltda","Nova Iguaçu","Centro","Transportadora","u1",dAgo(9),{frota_qtd:38,frota_tipos:"Truck e carreta",medidas_usadas:"295/80R22.5, 275/80R22.5",marcas:"Bridgestone, Firestone",faz_recapagem:"Sim",telefone:"(21) 2667-0000",whatsapp:"(21) 99999-0001",endereco:"Av. Governador Roberto Silveira, 1000",ult_compra_valor:18450,produtos:"Pneus 295/80R22.5 tração e recapagem"}),
   E("d2","Viação Serra Verde","Viação Serra Verde S/A","Belford Roxo","Areia Branca","Ônibus / fretamento","u1",dAgo(41),{frota_qtd:64,medidas_usadas:"275/80R22.5",marcas:"Continental",faz_recapagem:"Às vezes",motivo_sem_recap:"Diz que a carcaça volta reprovada demais",ult_compra_valor:9200}),
   E("d3","Limpa Rio Ambiental","Limpa Rio Serviços Ambientais Ltda","Duque de Caxias","Jardim Primavera","Coleta de lixo / limpeza urbana","u1",dAgo(97),{frota_qtd:22,frota_tipos:"Compactadores",faz_recapagem:"Parou",motivo_sem_recap:"Passou a comprar pneu chinês novo, mais barato"}),
-  E("d4","Construtora Pedra Forte","Pedra Forte Engenharia Ltda","Mesquita","Centro","Construção / mineração","u1",dAgo(18)),
-  E("d5","Distribuidora Real","Real Distribuição de Bebidas Ltda","São João de Meriti","Vilar dos Teles","Distribuidora / atacado","u1",dAgo(73),{frota_qtd:15}),
+  E("d4","Construtora Pedra Forte","Pedra Forte Engenharia Ltda","Mesquita","Centro","Construção / mineração","u4",dAgo(18)),
+  E("d5","Distribuidora Real","Real Distribuição de Bebidas Ltda","São João de Meriti","Vilar dos Teles","Distribuidora / atacado","u2",dAgo(73),{frota_qtd:15}),
   E("d6","Translog Queimados","Translog Logística Ltda","Queimados","Centro","Transportadora","u1",dAgo(3)),
-  E("d7","Auto Viação Japeri","Auto Viação Japeri Ltda","Japeri","Engenheiro Pedreira","Ônibus / fretamento","u1",null),
+  E("d7","Auto Viação Japeri","Auto Viação Japeri Ltda","Japeri","Engenheiro Pedreira","Ônibus / fretamento","u4",null),
   E("d8","Frigorífico Boa Carne","Boa Carne Alimentos Ltda","Nova Iguaçu","Austin","Frota própria (indústria/comércio)","u2",dAgo(25)),
   E("d9","Rodoviário Guandu","Rodoviário Guandu Transportes Ltda","Seropédica","Centro","Transportadora","u2",dAgo(130)),
   E("d10","Locadora Via Rio","Via Rio Locação de Veículos Ltda","Rio de Janeiro","Campo Grande","Locadora","u3",dAgo(52)),
@@ -646,7 +646,27 @@ function dadosDemo(){
   {id:"p3",empresa_id:"d2",num:132,status:"Devolvido",criado_em:tAgo(45),coleta_prevista:dAgo(44),coletado_em:dAgo(44),devolvido_em:dAgo(41),qtd:10,qtd_coletada:10,reprovados:3},
   {id:"p4",empresa_id:"d6",num:168,status:"Coletado",criado_em:tAgo(4),coleta_prevista:dAgo(3),coletado_em:dAgo(3),qtd:6,qtd_coletada:6}];
  const lc=[{id:"l1",empresa_id:"d1",nome:"Garagem principal",endereco:"Av. Governador Roberto Silveira, 1000",bairro:"Centro",cidade:"Nova Iguaçu"},{id:"l2",empresa_id:"d2",nome:"Garagem Areia Branca",endereco:"Estrada Manoel de Sá, 500",bairro:"Areia Branca",cidade:"Belford Roxo"}];
- return {eq,emp,ct,ev,pd,lc,n:100}}
+
+ // carga de teste: mais clientes, contatos, visitas e coletas, divididos entre Denilson, Suzano, Kiara e João
+ (function(){let sd=7;const r=n=>{sd=(sd*9301+49297)%233280;return Math.floor(sd/233280*n)};
+  const NM=["Transportes Iguaçu","Rápido Meriti","Viação Nilópolis","Coleta Verde Baixada","Translog Caxias","Expresso Mesquita","Logística Dutra","Areal Tinguá","Bebidas Fluminense","Frigorífico Serra","Transportadora Queimados","Ônibus Paracambi","Construtora Rio Novo","Locadora Baixada","Cargas Belford Roxo","Distribuidora Japeri","Transporte Seropédica","Mineração Morro Agudo","Viação Comendador","Fretamento Austin","Atacado Pavuna","Concreto Nova Era","Limpeza Urbana Magé","Transportes Cabuçu"];
+  const CI=[["Nova Iguaçu","Centro"],["Nova Iguaçu","Comendador Soares"],["Duque de Caxias","Centro"],["Duque de Caxias","Saracuruna"],["Belford Roxo","Centro"],["São João de Meriti","Vilar dos Teles"],["Mesquita","Banco de Areia"],["Nilópolis","Olinda"],["Queimados","Centro"],["Japeri","Engenheiro Pedreira"],["Seropédica","Centro"],["Rio de Janeiro","Pavuna"]];
+  const SG=["Transportadora","Ônibus / fretamento","Coleta de lixo / limpeza urbana","Construção / mineração","Distribuidora / atacado","Frota própria (indústria/comércio)","Locadora"];
+  const VD=["u1","u2","u3","u4"],TP=["visita","ligacao","whatsapp","visita"],RS=["Vendeu","Cotou","Retornar","Sem interesse","Retornar"];
+  const OB=[[],["Preço"],["Prazo de entrega"],["Já tem fornecedor"],["Recapagem não compensa"],["Preço","Pagamento / crédito"]];
+  const CC=["Recap Sul","Pneus Rio","Michelin","Recapadora Dutra",""];
+  const FR=["Faz recapagem","Sim","Não","Às vezes","Parou"];
+  NM.forEach((nm,i)=>{const id="g"+(i+1),c=CI[r(CI.length)],v=VD[i%4],u=[3,9,15,22,28,35,44,58,66,81,97,120,null][r(13)];
+   emp.push(E(id,nm,nm+" Ltda",c[0],c[1],SG[r(SG.length)],v,u==null?null:dAgo(u),{frota_qtd:8+r(60),medidas_usadas:["295/80R22.5","275/80R22.5","215/75R17.5","295/80R22.5, 275/80R22.5"][r(4)],marcas:["Bridgestone","Firestone","Continental","Michelin","Bridgestone, Firestone"][r(5)],faz_recapagem:FR[1+r(4)],ult_compra_valor:u==null?null:(2000+r(30)*650),telefone:"(21) 2"+(600+r(300))+"-"+(1000+r(8999))}));
+   ct.push({id:"gc"+i,empresa_id:id,nome:["Marcos","Paulo","Ana","Luiz","Roberto","Cláudia","Sérgio","Fábio"][r(8)]+" "+["Silva","Costa","Pereira","Ramos","Araújo","Mendes"][r(6)],cargo:["Chefe de manutenção","Comprador","Dono","Gerente de frota"][r(4)],telefone:"(21) 9"+(8000+r(1999))+"-"+(1000+r(8999))});
+   const ne=1+r(3);for(let k=0;k<ne;k++){const dd=1+r(40),t=TP[r(4)],ob=OB[r(OB.length)],res=RS[r(RS.length)],co=CC[r(CC.length)],d={contato:ct[ct.length-1].nome,resultado:res};
+    if(ob.length)d.objecoes=ob;if(co)d.concorrente=co;if(co&&r(2))d.preco_concorrente="R$ "+(320+r(12)*10);
+    if(res==="Retornar"||res==="Cotou"){d.proximo=["Levar cotação","Mostrar comparação de CPK","Voltar com o gerente","Ligar para fechar"][r(4)];d.retorno=dAgo(dd-[7,15,30][r(3)])}
+    if(t==="visita")d.checkin={lat:-22.75+r(100)/1000,lng:-43.45+r(100)/1000,prec:10+r(20),em:tAgo(dd,8+r(9))};
+    ev.push({id:"ge"+i+"_"+k,empresa_id:id,tipo:t,texto:resumoReg(t,d),em:tAgo(dd,8+r(9)),por:v,dados:d})}
+   if(r(3)){const dc=2+r(60),q=4+r(14),st=dc>6?"Devolvido":dc>2?"Coletado":"Confirmado";pd.push({id:"gp"+i,empresa_id:id,num:180+i,status:st,criado_em:tAgo(dc+1),coleta_prevista:dAgo(dc),coletado_em:st!=="Confirmado"?dAgo(dc):null,devolvido_em:st==="Devolvido"?dAgo(dc-3):null,qtd:q,qtd_coletada:st!=="Confirmado"?q:null,reprovados:st==="Devolvido"?r(3):0})}});
+ })();
+ return {eq,emp,ct,ev,pd,lc,n:1000}}
 const nomeU=id=>{const p=D.eq.find(x=>x.id===id);return p?p.nome:null};
 async function demo(path,o){
  await new Promise(r=>setTimeout(r,120));
