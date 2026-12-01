@@ -7,7 +7,7 @@
 <title>Alta Performance - Cotação</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/cotacao/app.css?v=9">
+<link rel="stylesheet" href="/cotacao/app.css?v=10">
 
 
 </head>
@@ -30,7 +30,7 @@
 <button id="bNew" class="or">+ Nova cotação</button>
 
 <div id="pCfg" class="card" hidden><h2>Dados do vendedor (saem no PDF)</h2><label for="sNome">Nome</label><input id="sNome"><label for="sCargo">Cargo</label><input id="sCargo"><label for="sTel">Telefone</label><input id="sTel" inputmode="tel"><button class="p" id="sSave" style="width:100%;margin-top:10px">Salvar dados</button>
-<h2 style="margin-top:18px">Backup</h2><div class="row"><button type="button" id="bExp">Exportar backup</button><button type="button" id="bImp">Importar backup</button></div><input type="file" id="fImp" accept=".json,application/json" hidden><div class="hint">Guarda o histórico e os dados do vendedor num arquivo. Ao importar, junta com o que já existe, sem apagar nada.</div><label class="ck" style="margin-top:14px"><input type="checkbox" id="cfgImg" checked> Enviar também a imagem da cotação junto com o PDF (ajuda a mostrar a prévia no WhatsApp)</label><h2 style="margin-top:18px">Conta</h2><div class="hint" id="cfgConta"></div><button id="bSair" style="width:100%;margin-top:6px">Sair da conta</button></div>
+<h2 style="margin-top:18px">Backup</h2><div class="row"><button type="button" id="bExp">Exportar backup</button><button type="button" id="bImp">Importar backup</button></div><input type="file" id="fImp" accept=".json,application/json" hidden><div class="hint">Guarda o histórico e os dados do vendedor num arquivo. Ao importar, junta com o que já existe, sem apagar nada.</div><label class="ck" style="margin-top:14px" hidden><input type="checkbox" id="cfgImg" checked> Enviar também a imagem da cotação junto com o PDF (ajuda a mostrar a prévia no WhatsApp)</label><h2 style="margin-top:18px">Conta</h2><div class="hint" id="cfgConta"></div><button id="bSair" style="width:100%;margin-top:6px">Sair da conta</button></div>
 
 <div id="pHist" hidden><h2>Cotações salvas</h2><input id="hq" placeholder="Buscar cliente ou contato" autocomplete="off" style="margin-bottom:8px"><div class="chips" id="hf" style="margin-bottom:8px"></div><div id="hList"></div></div>
 <div id="pAdm" hidden>
@@ -104,9 +104,9 @@
 <script>window.AP_CFG={url:"https://iexsmqkxozajtpqtgxsv.supabase.co",key:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlleHNtcWt4b3phanRwcXRneHN2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ1NzIxNDQsImV4cCI6MjExMDE0ODE0NH0.OMFYzxrXqKEFBDFCAu6K38c5rFlPtzVPjls1NYCj3Lc"};
 window.ask=m=>Promise.resolve(window.confirm(m));</script>
 
-<script src="/cotacao/parser.js?v=9"></script>
-<script src="/cotacao/lib.js?v=9"></script>
-<script src="/cotacao/app.js?v=9"></script>
+<script src="/cotacao/parser.js?v=10"></script>
+<script src="/cotacao/lib.js?v=10"></script>
+<script src="/cotacao/app.js?v=10"></script>
 
 
 
