@@ -106,7 +106,15 @@ table.pv{width:100%;border-collapse:collapse;font-size:13px}table.pv td,table.pv
 .dt{display:flex;flex-wrap:wrap;gap:4px;margin:5px 0 2px;white-space:normal}.dt .pill{font-size:14px;text-decoration:none;color:var(--tx)}.dt .rs{background:var(--az);color:#fff}.dt .ob{background:#fdecea;color:#8a1c14}
 .ths{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;white-space:normal}.th{width:72px;height:72px;object-fit:cover;border-radius:10px;border:1px solid var(--bd);background:var(--cl2);cursor:pointer}
 .thw{position:relative;display:inline-block}.thw button{position:absolute;top:-6px;right:-6px;width:24px;height:24px;border-radius:50%;border:0;background:var(--rd);color:#fff;font-size:13px;padding:0}
-.ck{font:600 17px var(--fn);color:var(--az);margin:4px 0}.ck .lk{display:inline;width:auto;padding:0 0 0 6px}
+.ck{font:600 17px var(--fn);color:var(--az);margin:4px 0}
+main.lg{max-width:1180px}
+.cgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;margin-bottom:12px}
+.cbx{display:flex;flex-direction:column;gap:6px}.cbx .ic{font-size:30px}.cbx b{font:700 21px var(--fn);color:var(--az)}
+.ctop{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}.ctop h2{flex:1;margin:0}
+table.ar{width:100%;border-collapse:collapse;font-size:14px}table.ar th,table.ar td{padding:8px 6px;border-bottom:1px solid var(--bd);text-align:left;vertical-align:middle}table.ar th{color:var(--mu);font-weight:600}
+table.ar select{padding:6px;width:auto}.lkb{border:0;background:transparent;color:var(--az);text-decoration:underline;padding:0;text-align:left;font-size:14px}
+.sti{display:inline-block;border-radius:99px;padding:2px 10px;font:600 14px var(--fn);background:var(--cl2)}.sti.ok{background:#e3f4ea;color:#1d7a46}.sti.re{background:#fff3cd;color:#664d03}
+@media (min-width:900px){.cf{display:grid;grid-template-columns:1fr 1fr 2fr;gap:0 12px}}.ck .lk{display:inline;width:auto;padding:0 0 0 6px}
 </style>
 </head>
 <body>
@@ -151,7 +159,7 @@ table.pv{width:100%;border-collapse:collapse;font-size:13px}table.pv td,table.pv
 <script>
 (function(){
 "use strict";
-const VERSAO="Fase 4 · v1";
+const VERSAO="Fase 4 · v2 · Central de dados";
 const CFG={url:"https://iexsmqkxozajtpqtgxsv.supabase.co",key:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlleHNtcWt4b3phanRwcXRneHN2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ1NzIxNDQsImV4cCI6MjExMDE0ODE0NH0.OMFYzxrXqKEFBDFCAu6K38c5rFlPtzVPjls1NYCj3Lc"};
 const $=id=>document.getElementById(id);
 let DEMO=!/(netlify\.app|workers\.dev)$/.test(location.hostname);const MEM={};
@@ -221,8 +229,8 @@ async function depoisDoLogin(){
  try{EU=await rpc("ac_eu");LS.set("ac_eu",EU)}catch(e){if(!e.net)throw e}
  if(!EU){amsg("Cadastro não encontrado. Fale com o gestor.");return authView("auLogin")}
  if(!EU.ativo||!EU.equipe){authView("auWait");return}
- abrirApp()}
-function sair(){if(DEMO){location.reload();return}SESS=null;EU=null;["ac_sess","ac_eu","ac_cli","ac_ret"].forEach(LS.del);location.hash="";authView("auLogin")}
+ SS.set("ac_viva","1");abrirApp()}
+function sair(){if(DEMO){location.reload();return}SESS=null;EU=null;SS.del("ac_viva");["ac_sess","ac_eu","ac_cli","ac_ret"].forEach(LS.del);location.hash="";authView("auLogin")}
 
 // ---------- dados ----------
 let CLI=LS.get("ac_cli")||[],EQUIPE=null;
@@ -255,17 +263,26 @@ document.querySelectorAll("#nav button").forEach(b=>b.onclick=()=>{ST.pilha=[];i
 $("hBack").onclick=()=>history.back();
 addEventListener("popstate",()=>{if($("cotV")&&!$("cotV").hidden){fecharCotacao();return}if(!$("sheet").hidden){fecharSheet();return}const p=ST.pilha.pop();if(p)ir(p.v,p.a,true);else ir(ST.base||"hoje",null,true)});
 function ir(v,a,voltando){
- const raiz=["hoje","clientes","mais"].includes(v);
+ const raiz=["hoje","clientes","mais"].includes(v)||(v==="central"&&OPER());
  if(!raiz&&!voltando){ST.pilha.push({v:ST.v,a:ST.a});history.pushState({},"")}
  if(raiz)ST.base=v;ST.v=v;ST.a=a;
  document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===(raiz?v:ST.base)));
- $("nav").hidden=!raiz;$("hBack").hidden=raiz;$("hLogo").hidden=!raiz;
- $("hTit").textContent=raiz?"Assistente Comercial":({ficha:"Ficha do cliente",editar:a?"Editar cliente":"Novo cliente",equipe:"Equipe",importar:"Importar carteira"}[v]||"");
+ $("nav").hidden=!raiz||OPER();$("hBack").hidden=raiz;$("hLogo").hidden=!raiz;$("v").classList.toggle("lg",v==="central"||v==="importar");
+ $("hTit").textContent=raiz?(OPER()?"Central de dados":"Assistente Comercial"):({ficha:"Ficha do cliente",editar:a?"Editar cliente":"Novo cliente",equipe:"Equipe",importar:"Importar carteira",central:"Central de dados"}[v]||"");
  $("hSub").textContent=raiz?"ALTA PERFORMANCE":"";
- scrollTo(0,0);({hoje:vHoje,clientes:vClientes,mais:vMais,ficha:vFicha,editar:vEditar,equipe:vEquipe,importar:vImportar}[v])(a)}
-function abrirApp(){$("auth").hidden=true;$("app").hidden=false;$("net").hidden=DEMO||navigator.onLine;$("demoBar").hidden=!DEMO;ir("hoje");
+ scrollTo(0,0);({hoje:vHoje,clientes:vClientes,mais:vMais,ficha:vFicha,editar:vEditar,equipe:vEquipe,importar:vImportar,central:vCentral}[v])(a)}
+function abrirApp(){$("auth").hidden=true;$("app").hidden=false;$("net").hidden=DEMO||navigator.onLine;$("demoBar").hidden=!DEMO;
+ if(OPER()){ULT_USO=Date.now();vigia();ir("central");return}
+ ir("hoje");
  carregarClientes().then(()=>{if(ST.v==="hoje"||ST.v==="clientes")ir(ST.v,ST.a,true)});enviarFila()}
 const V=html=>{$("v").innerHTML=html};
+const OPER=()=>!!(EU&&EU.papel==="operador");
+const SS={get(k){try{return sessionStorage.getItem(k)}catch(e){return null}},set(k,v){try{sessionStorage.setItem(k,v)}catch(e){}},del(k){try{sessionStorage.removeItem(k)}catch(e){}}};
+const LIM_INAT=15*60*1000;let ULT_USO=Date.now(),VIGIA=false;
+function sairInat(){sair();amsg("Você saiu automaticamente depois de 15 minutos sem uso. Entre de novo.")}
+function vigia(){if(VIGIA)return;VIGIA=true;
+ ["click","keydown","mousemove","touchstart","scroll"].forEach(ev=>addEventListener(ev,()=>{if(OPER()&&SESS&&Date.now()-ULT_USO>LIM_INAT){sairInat();return}ULT_USO=Date.now()},{passive:true}));
+ setInterval(()=>{if(OPER()&&SESS&&Date.now()-ULT_USO>LIM_INAT)sairInat()},30000)}
 
 // ---------- Hoje (tela inicial) ----------
 const MOD=[
@@ -280,7 +297,7 @@ const MOD=[
  {k:"documentos",ic:"📁",t:"Documentos",f:10,d:"apresentação, fichas técnicas e documentos da empresa para enviar em um toque"},
  {k:"painel",ic:"📈",t:"Painel do gestor",f:8,d:"indicadores da equipe, clientes parados, objeções, concorrentes e metas",g:1},
  {k:"equipe",ic:"🔑",t:"Equipe e acessos",ok:1,g:1},
- {k:"importar",ic:"📥",t:"Importar carteira",ok:1,g:1}];
+ {k:"central",ic:"🗂️",t:"Central de dados",ok:1,g:1}];
 function vHoje(){
  const minha=CLI.filter(meu),base=minha.length?minha:CLI;
  const cont={vd:0,am:0,vm:0,cz:0};base.forEach(c=>cont[semaforo(c).c]++);
@@ -308,7 +325,7 @@ async function pintaRetornos(){const desenha=()=>{const el=$("hRet");if(!el)retu
 function abrirModulo(m){
  if(m.k==="clientes"){ST.filtro="todos";ir("clientes");return}
  if(m.k==="visita"){escolherCliente(id=>anotar(id));return}
- if(m.k==="equipe"||m.k==="importar"){ir(m.k);return}
+ if(m.k==="equipe"||m.k==="importar"||m.k==="central"){ir(m.k);return}
  if(m.k==="cotacao"&&!DEMO){abrirCotacao(null);return}
  abrirSheet(`<div style="text-align:center;font-size:44px">${m.ic}</div><h2 style="text-align:center">${esc(m.t)}</h2><p style="text-align:center">Chega na <b>Fase ${m.f}</b>: ${esc(m.d)}.</p><button class="b p w" id="mFecha">Entendi</button>`);$("mFecha").onclick=()=>history.back()}
 function escolherCliente(cb){
@@ -582,21 +599,21 @@ function vMais(){
  V(`<div class="card"><b style="font:700 22px var(--fn);color:var(--az)">${esc(EU.nome||"")}</b><div class="hint">${esc(EU.email||"")}</div>
  <div style="margin-top:6px"><span class="pill">${esc(EU.papel==="adm"?"Administrador":EU.papel==="vendedor"?(EU.interno?"Vendedor interno":"Vendedor externo"):EU.papel)}</span>${EU.gestor?` <span class="pill">Gestor</span>`:""}</div></div>
  <button class="b w" id="mAtual">🔄 Atualizar dados</button><p class="hint">${em?"Última atualização: "+esc(dthm(em)):""}${fila().length?" · "+fila().length+" registro(s) aguardando sinal":""}</p>
- ${EU.gestor?`<h3>Gestor</h3><button class="b w" id="mEq" style="margin-bottom:8px">👥 Equipe e acessos</button><button class="b w" id="mImp">📥 Importar carteira (planilha)</button>`:""}
+ ${EU.gestor?`<h3>Gestor</h3><button class="b w" id="mEq" style="margin-bottom:8px">👥 Equipe e acessos</button><button class="b w" id="mImp">🗂️ Central de dados (planilhas e relatórios)</button>`:""}
  <h3>Instalar no celular</h3><p class="hint">No Chrome do Android: menu ⋮ › "Adicionar à tela inicial". O app abre em tela cheia, com o ícone da Alta Performance.</p>
  <button class="b w rd" id="mSair" style="margin-top:16px">Sair</button>
  <p class="hint" style="text-align:center;margin-top:16px">Assistente Comercial Alta Performance · ${VERSAO}</p>`);
  $("mAtual").onclick=async()=>{$("mAtual").disabled=true;EQUIPE=null;await enviarFila();await carregarClientes();try{EU=await rpc("ac_eu");LS.set("ac_eu",EU)}catch(e){}toast(CLI.length+" clientes atualizados");vMais()};
- if(EU.gestor){$("mEq").onclick=()=>ir("equipe");$("mImp").onclick=()=>ir("importar")}
+ if(EU.gestor){$("mEq").onclick=()=>ir("equipe");$("mImp").onclick=()=>ir("central")}
  $("mSair").onclick=async()=>{if(await perg(DEMO?"Sair da demonstração?":"Sair do app neste aparelho?","Sair"))sair()}}
 
 // ---------- Equipe (gestor) ----------
 async function vEquipe(){V(`<div class="empty">Carregando…</div>`);EQUIPE=null;const eq=await equipeLista();
- const PAP={vendedor:"Vendedor",gestor:"Gestor",logistica:"Logística",recebimento:"Recebimento",motorista:"Motorista",cliente:"Aguardando liberação",adm:"Administrador"};
+ const PAP={vendedor:"Vendedor",gestor:"Gestor",logistica:"Logística",recebimento:"Recebimento",motorista:"Motorista",cliente:"Aguardando liberação",adm:"Administrador",operador:"Operador de dados"};
  V(`<p class="hint">Quem cria conta pelo Assistente aparece aqui para você liberar. Clientes do app de Coleta não aparecem.</p>`+
  (eq.length?eq.map(p=>`<div class="card" data-u="${esc(p.id)}"><b>${esc(p.nome||p.email)}</b><div class="hint">${esc(p.email)}${p.tel?" · "+esc(p.tel):""}</div>
  ${p.papel==="adm"||p.id===EU.id?`<p class="hint">${esc(PAP[p.papel]||p.papel)}${p.id===EU.id?" (você)":""}</p>`:
- `<label>Cargo</label><select class="uPap">${["vendedor","gestor","logistica","recebimento","motorista"].map(o=>`<option value="${o}"${p.papel===o?" selected":""}>${PAP[o]}</option>`).join("")}</select>
+ `<label>Cargo</label><select class="uPap">${["vendedor","gestor","operador","logistica","recebimento","motorista"].map(o=>`<option value="${o}"${p.papel===o?" selected":""}>${PAP[o]}</option>`).join("")}</select>
  <label class="sw"><input type="checkbox" class="uInt"${p.interno?" checked":""}> Vendedor interno (home office)</label>
  <label class="sw"><input type="checkbox" class="uAt"${p.ativo?" checked":""}> Acesso liberado</label>
  <button class="b p w uOk">Salvar</button>`}</div>`).join(""):`<div class="empty">Ninguém na equipe ainda.</div>`));
@@ -633,6 +650,63 @@ async function importar(){const b=$("iOk");b.disabled=true;let tot={novos:0,atua
   $("iPrev").innerHTML=`<div class="card"><b>Importação concluída.</b><p>${tot.novos} cliente(s) novo(s) · ${tot.atualizados} atualizado(s)${tot.ignorados?" · "+tot.ignorados+" linha(s) sem nome ignorada(s)":""}.</p></div>`}
  catch(e){toast(errTxt(e));b.disabled=false;b.textContent="Tentar de novo"}}
 function carregaXLSX(){if(window.XLSX)return Promise.resolve();return new Promise((ok,no)=>{const s=document.createElement("script");s.src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";s.onload=ok;s.onerror=()=>no(new Error("Sem internet para ler a planilha."));document.head.appendChild(s)})}
+
+// ---------- Central de dados (gestor e operador, no computador) ----------
+const TIPOARQ={vendas:"Vendas",carteira:"Carteira",estoque:"Estoque",outro:"Outro"};
+let ARQ=[],ARQF="todos";
+function vCentral(){
+ V(`<div class="ctop"><h2>Central de dados</h2><span class="hint">${esc(EU.nome||EU.email||"")}</span>${OPER()?`<button class="b rd" id="cSair">Sair</button>`:""}</div>
+ <p class="hint" style="margin-top:0">Suba aqui os relatórios do sistema. Planilha de carteira em Excel entra direto no app. Vendas, estoque e arquivos em PDF ficam guardados na caixa abaixo até serem organizados.${OPER()?" Ao sair da sala, toque em <b>Sair</b>. Depois de 15 minutos sem uso, o app sai sozinho.":""}</p>
+ <div class="cgrid">
+  <div class="card cbx"><span class="ic">👥</span><b>Carteira de clientes</b><span class="hint">Excel ou CSV. Atualiza pelo CNPJ, sem duplicar.</span><button class="b p" id="cImp">Importar planilha da carteira</button></div>
+  <div class="card cbx"><span class="ic">🧾</span><b>Vendas</b><span class="hint">Importação direta em preparação. Por enquanto, envie o relatório para a caixa (tipo Vendas, com o vendedor do lote).</span><button class="b" data-t="vendas">Enviar relatório de vendas</button></div>
+  <div class="card cbx"><span class="ic">🛞</span><b>Estoque</b><span class="hint">Importação direta em preparação. Por enquanto, envie o relatório para a caixa (tipo Estoque).</span><button class="b" data-t="estoque">Enviar relatório de estoque</button></div>
+ </div>
+ <div class="card" id="cEnvio"><h3 style="margin-top:0">Enviar arquivo para a caixa</h3>
+  <div class="cf"><div><label for="cTipo">Tipo</label><select id="cTipo">${Object.keys(TIPOARQ).map(k=>`<option value="${k}">${TIPOARQ[k]}</option>`).join("")}</select></div>
+  <div><label for="cLote">Lote (vendedor)</label><input id="cLote" placeholder="Ex.: Denilson" maxlength="60"></div>
+  <div><label for="cObs">Observação (opcional)</label><input id="cObs" placeholder="Ex.: vendas de jan a dez/2026" maxlength="300"></div></div>
+  <label for="cArq">Arquivos (PDF, Excel ou CSV, até 50 MB cada)</label><input type="file" id="cArq" multiple accept=".pdf,.xlsx,.xls,.csv">
+  <button class="b p w" id="cEnviar" style="margin-top:12px">Enviar para a caixa</button></div>
+ <div class="card"><div class="ctop"><h3 style="margin:0;flex:1">Caixa de arquivos</h3><div class="chips" id="cFil" style="margin:0">${[["todos","Todos"],["recebido","Aguardando"],["importado","Já no app"]].map(x=>`<button data-f="${x[0]}"${ARQF===x[0]?' class="on"':""}>${x[1]}</button>`).join("")}</div></div>
+  <div id="cLista"><div class="empty">Carregando…</div></div></div>`);
+ if(OPER())$("cSair").onclick=async()=>{if(await perg("Sair da Central de dados neste computador?","Sair"))sair()};
+ $("cImp").onclick=()=>ir("importar");
+ $("v").querySelectorAll(".cbx [data-t]").forEach(b=>b.onclick=()=>{$("cTipo").value=b.dataset.t;$("cEnvio").scrollIntoView({behavior:"smooth"});setTimeout(()=>$("cLote").focus(),300)});
+ $("cFil").querySelectorAll("button").forEach(b=>b.onclick=()=>{ARQF=b.dataset.f;$("cFil").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));pintaArquivos()});
+ $("cEnviar").onclick=enviarArquivos;
+ carregaArquivos()}
+async function carregaArquivos(){try{ARQ=(DEMO?[]:await rpc("ac_arquivos"))||[]}catch(e){ARQ=[];toast(errTxt(e))}pintaArquivos()}
+function pintaArquivos(){const el=$("cLista");if(!el)return;const l=ARQ.filter(a=>ARQF==="todos"||a.status===ARQF);
+ if(!l.length){el.innerHTML=`<div class="empty">${ARQ.length?"Nenhum arquivo neste filtro.":"Nenhum arquivo enviado ainda."}</div>`;return}
+ el.innerHTML=`<div style="overflow:auto"><table class="ar"><tr><th>Enviado em</th><th>Tipo</th><th>Lote</th><th>Arquivo</th><th>Enviado por</th><th>Situação</th></tr>${l.map(a=>`<tr data-id="${esc(a.id)}">
+  <td>${esc(dthm(a.enviado_em))}</td><td>${esc(TIPOARQ[a.tipo]||a.tipo)}</td><td>${esc(a.lote||"")}</td>
+  <td><button class="lkb" data-b="${esc(a.id)}">${esc(a.nome)}</button><div class="hint" style="font-size:12px">${esc((a.formato||"").toUpperCase())}${a.tamanho?" · "+(a.tamanho/1048576).toFixed(1).replace(".",",")+" MB":""}${a.obs?" · "+esc(a.obs):""}</div></td>
+  <td>${esc(a.quem||"")}</td>
+  <td><select data-s="${esc(a.id)}">${[["recebido","Aguardando"],["importado","Já no app"],["descartado","Descartado"]].map(s=>`<option value="${s[0]}"${a.status===s[0]?" selected":""}>${s[1]}</option>`).join("")}</select>${a.processado_em?`<div class="hint" style="font-size:12px">${esc(a.quem_processou||"")} · ${esc(dthm(a.processado_em))}</div>`:""}</td></tr>`).join("")}</table></div>`;
+ el.querySelectorAll("[data-b]").forEach(b=>b.onclick=()=>baixarArquivo(ARQ.find(a=>a.id===b.dataset.b)));
+ el.querySelectorAll("[data-s]").forEach(s=>s.onchange=async()=>{s.disabled=true;
+  try{await rest("central_arquivos?id=eq."+encodeURIComponent(s.dataset.s),{method:"PATCH",body:{status:s.value,processado_por:EU.id,processado_em:new Date().toISOString()},prefer:"return=minimal"});toast("Situação atualizada");await carregaArquivos()}
+  catch(e){toast(errTxt(e));s.disabled=false}})}
+async function enviarArquivos(){const fl=[...($("cArq").files||[])],tipo=$("cTipo").value,lote=$("cLote").value.trim(),obs=$("cObs").value.trim();
+ if(!fl.length)return toast("Escolha pelo menos um arquivo.");
+ if((tipo==="vendas"||tipo==="carteira")&&!lote)return toast("Informe o lote (vendedor) deste relatório.");
+ if(DEMO)return toast("Na demonstração os arquivos não são enviados.");
+ const b=$("cEnviar");b.disabled=true;let ok=0;
+ try{for(const f of fl){if(f.size>52428800){toast(f.name+": maior que 50 MB, não enviado.");continue}
+   b.textContent="Enviando "+(ok+1)+" de "+fl.length+"…";
+   const limpo=sem(f.name).replace(/[^a-z0-9._-]+/g,"-").slice(-80)||"arquivo",cam=tipo+"/"+hojeISO()+"/"+Date.now()+"-"+Math.random().toString(36).slice(2,7)+"-"+limpo;
+   let r;try{r=await fetch(CFG.url+"/storage/v1/object/central/"+cam,{method:"POST",headers:{apikey:CFG.key,Authorization:"Bearer "+await token(),"Content-Type":f.type||"application/octet-stream"},body:f})}catch(e){throw Object.assign(new Error("Sem internet"),{net:true})}
+   if(!r.ok)throw new Error("Não consegui enviar "+f.name+" (erro "+r.status+").");
+   await rest("central_arquivos",{method:"POST",body:{tipo,lote:lote||null,nome:f.name.slice(0,200),caminho:cam,tamanho:f.size,formato:(f.name.split(".").pop()||"").toLowerCase().slice(0,8),obs:obs||null},prefer:"return=minimal"});ok++}
+  toast(ok+" arquivo(s) enviado(s) para a caixa.");$("cArq").value="";$("cObs").value="";await carregaArquivos()}
+ catch(e){toast(errTxt(e))}
+ b.disabled=false;b.textContent="Enviar para a caixa"}
+async function baixarArquivo(a){if(!a||DEMO)return;toast("Baixando "+a.nome+"…",2000);
+ try{const r=await fetch(CFG.url+"/storage/v1/object/authenticated/central/"+a.caminho,{headers:{apikey:CFG.key,Authorization:"Bearer "+await token()}});
+  if(!r.ok)throw new Error("Não consegui baixar o arquivo (erro "+r.status+").");
+  const u=URL.createObjectURL(await r.blob()),l=document.createElement("a");l.href=u;l.download=a.nome;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
+ catch(e){toast(errTxt(e))}}
 
 // ---------- modo demonstração (dados fictícios, nada vai para o banco) ----------
 let D=null;
@@ -719,6 +793,7 @@ async function demo(path,o){
 
 // ---------- início ----------
 if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("/assistente/sw.js",{scope:"/assistente/"}).catch(()=>{}));
+if(!DEMO&&EU&&EU.papel==="operador"&&!SS.get("ac_viva")){SESS=null;EU=null;["ac_sess","ac_eu"].forEach(LS.del)}
 if(DEMO)iniciarDemo();
 else if(SESS&&EU&&EU.ativo&&EU.equipe){abrirApp();rpc("ac_eu").then(e=>{if(e){EU=e;LS.set("ac_eu",e);if(!e.ativo)authView("auWait")}}).catch(()=>{})}
 else if(SESS){depoisDoLogin().catch(()=>authView("auLogin"))}
