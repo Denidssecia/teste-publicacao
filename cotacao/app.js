@@ -63,7 +63,7 @@ function setP(o,p,i){const t=p.p[i],r=p.c==="Serviços"?null:APX.promo(p.ik,p.l[
 const promoCond=()=>{const f=items().filter(o=>o.promo&&o.pfim).map(o=>o.pfim).sort()[0];return f?[["Preço promocional:","válido até "+fmtD(f)+"."]]:[]};
 function promoAdd(ik){const i=IKMAP[ik];if(i===undefined){say("Este item não está na tabela atual");return}
  const p=CAT[i],t=p.c==="Recapagem"?"rec":p.c==="Acessórios"?"acc":p.c==="Serviços"?"srv":"pneus";
- $("pPromo").hidden=true;$("pAvi").hidden=true;if((Q.tp||"pneus")!==t){guarda();Q=blank(t)}cat=TP[t].def;$("q").value="";view="edit";add(i);window.scrollTo({top:0})}
+ $("pPromo").hidden=true;$("pAvi").hidden=true;if((Q.tp||"pneus")!==t){const kc=Q.opts.every(o=>!o.length)?Q.cli:null;if(kc===null)guarda();Q=blank(t);if(kc)Q.cli=kc}cat=TP[t].def;$("q").value="";view="edit";add(i);window.scrollTo({top:0})}
 // ---- imagem da cotação (vai junto com o PDF; faz o WhatsApp mostrar a prévia) ----
 function cotImg(){
  return new Promise((ok,no)=>{try{
@@ -99,7 +99,7 @@ function cotImg(){
  g.font="21px "+F;g.fillStyle="#7f7f7f";g.textAlign="center";wrap(ENDER,W-2*M).forEach(l=>{g.fillText(l,W/2,y);y+=28});y+=M-28;
  const o2=document.createElement("canvas");o2.width=W;o2.height=Math.ceil(y);o2.getContext("2d").drawImage(c,0,0);
  o2.toBlob(b=>b?ok(b):no(new Error("sem imagem")),"image/jpeg",.9)}catch(e){no(e)}})}
-async function sendPdf(buf){
+async function sendPdf(buf){avisaAC("enviada");
  const nm=fname("pdf"),pf=new File([buf],nm,{type:"application/pdf"});
  try{if(navigator.canShare&&navigator.canShare({files:[pf]})){await navigator.share({files:[pf],title:nm});say("Pronto para enviar");return}}catch(e){if(e&&e.name==="AbortError")return}
  const u=URL.createObjectURL(pf),l=document.createElement("a");l.href=u;l.download=nm;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);say("Arquivo baixado no celular")}
@@ -145,10 +145,11 @@ $("items").onclick=e=>{const o=line(e),f=e.target.dataset.f;if(!o)return;
  else if(f==="m"||f==="a"){o.qty=Math.max(0,o.qty+(f==="a"?1:-1));e.target.parentNode.querySelector("input").value=o.qty;sums()}};
 const sig=q=>JSON.stringify([q.tp||"pneus",q.cls,q.cli,q.ct||"",q.dt,q.val,q.ent,q.par,q.pt,q.opts.map(o=>o.map(x=>[x.ik,x.name,x.sulco,x.qty,x.tier,x.price]))]);
 const vazia=q=>!q.cli&&q.opts.every(o=>!o.length);
+const avisaAC=a=>{try{if(window.parent!==window){const t=totals();window.parent.postMessage({ap:"cotacao",acao:a,id:Q.id,cli:Q.cli,ct:Q.ct,tp:Q.tp||"pneus",tit:tp().tit,q:t.q,t:t.t},location.origin)}}catch(e){}};
 function guarda(){if(vazia(Q))return"vazia";const h=store.get("cot_hist")||[],s=sig(Q);
  if(h.some(x=>sig(fix(x))===s))return"igual";
  const c=JSON.parse(JSON.stringify(Q));c.saved=Date.now();const i=h.findIndex(x=>x.id===Q.id);
- c.tabs=APX.tabsRef();if(i<0){h.unshift(c);store.set("cot_hist",h);APX.mark(c.id);return"nova"}h[i]=c;store.set("cot_hist",h);APX.mark(c.id);return"atualizada"}
+ c.tabs=APX.tabsRef();if(i<0){h.unshift(c);store.set("cot_hist",h);APX.mark(c.id);avisaAC("salva");return"nova"}h[i]=c;store.set("cot_hist",h);APX.mark(c.id);avisaAC("salva");return"atualizada"}
 const MSG={vazia:"Nada para salvar: a cotação está vazia",igual:"Já está no histórico, não salvei outra",nova:"Cotação salva no histórico",atualizada:"Cotação atualizada no histórico"};
 $("bNew").onclick=()=>{const r=guarda();Q=blank(Q.tp);draw();window.scrollTo({top:0});say(r==="nova"||r==="atualizada"?"Cotação anterior salva no histórico. Nova cotação em branco":r==="igual"?"Cotação anterior já estava no histórico. Nova cotação em branco":"Nova cotação em branco")};
 $("bSave").onclick=()=>{say(MSG[guarda()]);selCli();badge()};
@@ -177,7 +178,7 @@ $("hsRes").onclick=e=>{const b=e.target.closest("button");if(!b)return;
  if(b.dataset.cp){const i=IKMAP[b.dataset.cp];if(i===undefined)return;const p=CAT[i];
   const L=p.p.map((v,j)=>v==null?"":(p.l[j]?p.l[j]+": ":"")+brl(v)).filter(Boolean);
   copiaTxt("*"+limpa(p)+"*\n"+L.join("\n")).then(ok=>say(ok?"Copiado. Cole no WhatsApp":"Não foi possível copiar"))}};
-function setTipo(t){if((Q.tp||"pneus")!==t){guarda();Q=blank(t)}cat=TP[t].def;$("q").value="";view="edit";draw();window.scrollTo({top:0})}
+function setTipo(t){if((Q.tp||"pneus")!==t){const kc=Q.opts.every(o=>!o.length)?Q.cli:null;if(kc===null)guarda();Q=blank(t);if(kc)Q.cli=kc}cat=TP[t].def;$("q").value="";view="edit";draw();window.scrollTo({top:0})}
 $("home").onclick=e=>{const b=e.target.closest("[data-t]");if(b)setTipo(b.dataset.t)};
 $("cls").onchange=e=>{Q.cls=+e.target.value;let k=0;for(const o of items()){const p=P(o);if(p.c!=="Serviços"||p.k==="SRV"||o.man)continue;if(p.p[Q.cls]!=null){o.tier=Q.cls;o.price=p.p[Q.cls];o.ptab=o.price}else k++}draw();say(k?k+" serviço(s) não constam na tabela para esta categoria":"Categoria alterada")};
 $("bExp").onclick=()=>{const d=new Date();save("Backup_Cotacao_"+d.toISOString().slice(0,10)+".json",new TextEncoder().encode(JSON.stringify({app:"ap-cotacao",v:1,quando:d.toISOString(),vendedor:SELLER,hist:store.get("cot_hist")||[]})).buffer)};
@@ -279,5 +280,6 @@ $("bXls").onclick=()=>{
 };
 
 // início
-function startUI(){window.DL=true;window.UIREADY=true;const dr=store.get("cot_draft");if(dr&&dr.opts)Q=fix(dr);nid=Date.now()%1e6;view="home";$("cfgImg").checked=store.get("ap_img")!==false;chips();busca();draw()}
+function startUI(){window.DL=true;window.UIREADY=true;const dr=store.get("cot_draft");if(dr&&dr.opts)Q=fix(dr);
+ try{const qc=new URLSearchParams(location.search).get("cliente");if(qc){const so=Q.opts.every(o=>!o.length);if((Q.cli||"")!==qc){if(!so)guarda();if(!so||Q.cli)Q=blank(Q.tp);Q.cli=qc;Q.ct="";store.set("cot_draft",Q)}history.replaceState(null,"",location.pathname)}}catch(e){}nid=Date.now()%1e6;view="home";$("cfgImg").checked=store.get("ap_img")!==false;chips();busca();draw()}
 APX.boot();
