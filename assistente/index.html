@@ -67,7 +67,7 @@ button{font:inherit;cursor:pointer}
 .acts i{font-style:normal;font-size:22px;line-height:1}
 .acts .off{opacity:.4;pointer-events:none}
 .tabs{display:flex;gap:4px;overflow-x:auto;margin:4px 0 10px;border-bottom:2px solid var(--bd)}
-.tabs button{border:0;background:transparent;color:var(--mu);font:600 18px var(--fn);padding:8px 10px;white-space:nowrap;border-bottom:3px solid transparent;margin-bottom:-2px}
+.tabs button{border:0;background:transparent;color:var(--mu);font:600 17px var(--fn);padding:8px 7px;white-space:nowrap;border-bottom:3px solid transparent;margin-bottom:-2px}
 .tabs button.on{color:var(--az);border-color:var(--or)}
 .kv{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;font-size:15px}
 .kv dt{color:var(--mu)}.kv dd{margin:0;word-break:break-word}
@@ -150,7 +150,7 @@ table.pv{width:100%;border-collapse:collapse;font-size:13px}table.pv td,table.pv
 <script>
 (function(){
 "use strict";
-const VERSAO="Fase 2 · v2";
+const VERSAO="Fase 2 · v3";
 const CFG={url:"https://iexsmqkxozajtpqtgxsv.supabase.co",key:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlleHNtcWt4b3phanRwcXRneHN2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ1NzIxNDQsImV4cCI6MjExMDE0ODE0NH0.OMFYzxrXqKEFBDFCAu6K38c5rFlPtzVPjls1NYCj3Lc"};
 const $=id=>document.getElementById(id);
 let DEMO=!/(netlify\.app|workers\.dev)$/.test(location.hostname);const MEM={};
@@ -285,22 +285,23 @@ function vHoje(){
  const cont={vd:0,am:0,vm:0,cz:0};base.forEach(c=>cont[semaforo(c).c]++);
  const reat=base.filter(c=>semaforo(c).c==="vm").sort((a,b)=>semaforo(b).d-semaforo(a).d).slice(0,3);
  const h=new Date().getHours(),sd=h<12?"Bom dia":h<18?"Boa tarde":"Boa noite";
- const mods=MOD.filter(m=>!m.g||EU.gestor);
+ const mods=MOD.filter(m=>(!m.g||EU.gestor)&&(m.ok||(m.k==="cotacao"&&!DEMO)));
  V(`<h2>${sd}, ${esc((EU.nome||"").split(" ")[0])}!</h2>
  <button class="busca" id="hBusca">🔍 Buscar cliente por nome, CNPJ ou cidade</button>
  <div class="card" style="padding:10px"><div class="hint" style="margin:0 0 6px">${minha.length?"Minha carteira":"Carteira da empresa"} · ${base.length} clientes</div>
  <div class="kp"><button class="vd" data-f="vd"><b>${cont.vd}</b><span>Ativos</span></button><button class="am" data-f="am"><b>${cont.am}</b><span>Atenção</span></button><button class="vm" data-f="vm"><b>${cont.vm}</b><span>Parados</span></button><button class="cz" data-f="cz"><b>${cont.cz}</b><span>Sem dados</span></button></div></div>
- <div id="hRet"></div><div class="mods">${mods.map(m=>`<button class="mod${m.ok?"":" off"}" data-m="${m.k}"><i>${m.ic}</i><b>${esc(m.t)}</b>${m.ok?"":`<small>Em breve · Fase ${m.f}</small>`}</button>`).join("")}</div>
+ <div id="hRet"></div><div class="mods">${mods.map(m=>`<button class="mod${m.ok?"":" off"}" data-m="${m.k}"><i>${m.ic}</i><b>${esc(m.t)}</b>${m.ok?"":`<small>app atual</small>`}</button>`).join("")}</div>
  ${reat.length?`<h3>Para reativar</h3><div class="ls">${reat.map(liCli).join("")}</div>`:""}`);
  $("v").querySelectorAll(".kp button").forEach(b=>b.onclick=()=>{ST.filtro=b.dataset.f;ST.dono=minha.length?"meus":"todos";ir("clientes")});
  $("hBusca").onclick=()=>{ST.filtro="todos";ir("clientes");setTimeout(()=>$("q")&&$("q").focus(),50)};
  $("v").querySelectorAll(".mod").forEach(b=>b.onclick=()=>abrirModulo(MOD.find(m=>m.k===b.dataset.m)));
  ligarLista();pintaRetornos()}
-let RET=LS.get("ac_ret")||[];
+let RET=LS.get("ac_ret")||[],RET_TODOS=false;
 async function pintaRetornos(){const desenha=()=>{const el=$("hRet");if(!el)return;if(!RET.length){el.innerHTML="";return}
   const at=RET.filter(r=>dias(r.retorno)>0).length;
-  el.innerHTML=`<h3>Retornos combinados${at?` <span style="color:var(--rd)">· ${at} atrasado(s)</span>`:""}</h3><div class="ls" style="margin-bottom:12px">${RET.slice(0,8).map(r=>{const d=dias(r.retorno);const q=d>0?`<span style="color:var(--rd)">atrasado ${d}d</span>`:d===0?"<b>hoje</b>":"em "+(-d)+"d";
-   return `<div class="li" data-id="${esc(r.empresa_id)}"><span style="font-size:20px">${ICON[r.tipo]||"📌"}</span><div class="m"><b>${esc(r.nome)}</b><small>${esc(r.proximo||"Retornar")} · ${esc(dmy(r.retorno))}</small></div><div class="r">${q}</div></div>`}).join("")}</div>`;
+  el.innerHTML=`<h3>Retornos combinados${at?` <span style="color:var(--rd)">· ${at} atrasado(s)</span>`:""}</h3><div class="ls" style="margin-bottom:12px">${RET.slice(0,RET_TODOS?50:3).map(r=>{const d=dias(r.retorno);const q=d>0?`<span style="color:var(--rd)">atrasado ${d}d</span>`:d===0?"<b>hoje</b>":"em "+(-d)+"d";
+   return `<div class="li" data-id="${esc(r.empresa_id)}"><span style="font-size:20px">${ICON[r.tipo]||"📌"}</span><div class="m"><b>${esc(r.nome)}</b><small>${esc(r.proximo||"Retornar")} · ${esc(dmy(r.retorno))}</small></div><div class="r">${q}</div></div>`}).join("")}${RET.length>3?`<button class="b w" id="hRetMais" style="margin-top:6px">${RET_TODOS?"Mostrar só os 3 mais urgentes":"Ver todos os "+RET.length+" retornos"}</button>`:""}</div>`;
+  const mb=$("hRetMais");if(mb)mb.onclick=()=>{RET_TODOS=!RET_TODOS;desenha()};
   el.querySelectorAll(".li").forEach(e=>e.onclick=()=>ir("ficha",e.dataset.id))};
  desenha();try{RET=await rpc("ac_retornos")||[];LS.set("ac_ret",RET);if(ST.v==="hoje")desenha()}catch(e){}}
 function abrirModulo(m){
@@ -360,7 +361,7 @@ function pintaFicha(f){
  <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap"><span class="pill"><span class="dot ${s.c}"></span>${esc(s.t)}</span>${f.vendedor?`<span class="pill">👤 ${esc(f.vendedor)}</span>`:`<span class="pill">Sem vendedor</span>`}${pend?`<span class="pill" style="${dias(pend.dados.retorno)>0?"color:var(--rd)":""}">📌 Retorno ${esc(dmy(pend.dados.retorno))}</span>`:""}</div>
  <div class="acts"><a href="${fone?"tel:"+fone:"#"}" class="${fone?"":"off"}" data-reg="ligacao"><i>📞</i>Ligar</a><a href="${wa||"#"}" target="_blank" rel="noopener" class="${wa?"":"off"}" data-reg="whatsapp"><i>💬</i>WhatsApp</a><a href="${end?"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(end):"#"}" target="_blank" rel="noopener" class="${end?"":"off"}"><i>📍</i>Rota</a><button id="fEdit"><i>✏️</i>Editar</button></div>
  <button class="b p w" id="fAnotar" style="margin-top:10px">🎤 Registrar contato</button></div>
- <div class="tabs" id="fTabs"><button data-t="resumo">Resumo</button><button data-t="pessoas">Pessoas (${f.contatos.length})</button><button data-t="tempo">Linha do tempo</button><button data-t="coletas">Coletas (${f.pedidos.length})</button></div>
+ <div class="tabs" id="fTabs"><button data-t="resumo">Resumo</button><button data-t="pessoas">Pessoas (${f.contatos.length})</button><button data-t="tempo">Histórico</button><button data-t="coletas">Coletas (${f.pedidos.length})</button></div>
  <div id="fCorpo"></div>`);
  $("fEdit").onclick=()=>ir("editar",c.id);
  $("fAnotar").onclick=()=>anotar(c.id);
@@ -372,7 +373,7 @@ function kv(pares){const p=pares.filter(x=>x[1]!=null&&x[1]!=="");return p.lengt
 function abaResumo(f){const c=f.cliente,li=CLI.find(x=>x.id===c.id)||{};
  const rec=recap(f.pedidos);
  $("fCorpo").innerHTML=`<div class="card"><h3 style="margin-top:0">Cadastro</h3>${kv([["Segmento",c.segmento],["Telefone",c.telefone],["WhatsApp",c.whatsapp],["E-mail",c.email],["Site",c.site],["Endereço",[c.endereco,c.bairro,c.cidade].filter(Boolean).join(", ")]])}</div>
- <div class="card"><h3 style="margin-top:0">Compras e recapagem</h3>${kv([["Última compra",c.ult_compra?dmy(c.ult_compra)+(c.ult_compra_valor?" · "+brl(c.ult_compra_valor):""):"Aguardando importação diária"],["Costuma comprar",c.produtos],["Última coleta",li.ult_coleta?dmy(li.ult_coleta):"Nenhuma"],["Faz recapagem",c.faz_recapagem],["Por que não recapa",c.motivo_sem_recap],["Recapabilidade",rec?rec.txt:""]])}</div>
+ <div class="card"><h3 style="margin-top:0">Compras e recapagem</h3>${kv([["Última compra",c.ult_compra?dmy(c.ult_compra)+(c.ult_compra_valor?" · "+brl(c.ult_compra_valor):""):"Sem dado de compra ainda"],["Costuma comprar",c.produtos],["Última coleta",li.ult_coleta?dmy(li.ult_coleta):"Nenhuma"],["Faz recapagem",c.faz_recapagem],["Por que não recapa",c.motivo_sem_recap],["Recapabilidade",rec?rec.txt:""]])}</div>
  <div class="card"><h3 style="margin-top:0">Frota</h3>${kv([["Veículos",c.frota_qtd],["Tipos",c.frota_tipos],["Medidas usadas",c.medidas_usadas],["Marcas",c.marcas]])}</div>
  ${f.locais.length?`<div class="card"><h3 style="margin-top:0">Locais de coleta</h3>${f.locais.map(l=>`<div style="padding:4px 0"><b>${esc(l.nome)}</b><br><span class="hint">${esc([l.endereco,l.bairro,l.cidade].filter(Boolean).join(", "))}</span></div>`).join("")}</div>`:""}
  ${c.obs?`<div class="card"><h3 style="margin-top:0">Observações</h3><div style="white-space:pre-wrap">${esc(c.obs)}</div></div>`:""}
