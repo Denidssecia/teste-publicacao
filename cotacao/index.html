@@ -7,7 +7,7 @@
 <title>Alta Performance - Cotação</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/cotacao/app.css?v=10">
+<link rel="stylesheet" href="/cotacao/app.css?v=11">
 
 
 </head>
@@ -44,6 +44,7 @@
 <h2 style="margin-top:18px">Avisos aos vendedores</h2>
 <div id="admAvi"><textarea id="avT" rows="3" placeholder="Ex.: Tabela nova a partir de segunda-feira."></textarea>
 <div class="row" style="align-items:flex-end;margin-top:6px"><div><label>Mostrar até (opcional)</label><input type="date" id="avF"></div><button class="p" id="avPub">Publicar aviso</button></div></div><div id="avList"></div>
+<div id="admDono" hidden>
 <h2 style="margin-top:18px">Pessoas</h2><div id="admUsers"></div>
 <h2 style="margin-top:18px">Backup e Supabase ativo</h2>
 <button id="bkp" style="width:100%">Baixar backup (tabelas, promoções, avisos e pessoas)</button>
@@ -51,6 +52,7 @@
 <label>Endereço para manter o Supabase ativo (ping semanal)</label><input id="pingUrl" readonly>
 <div class="row" style="margin-top:6px"><button id="pingCopy">Copiar endereço</button><button id="pingTest">Testar agora</button></div>
 <div class="hint">Cole este endereço em um serviço gratuito de agendamento (ex.: cron-job.org) para abrir 1 vez por semana. Isso evita a pausa por inatividade.</div>
+</div>
 </div>
 <div id="pAvi" hidden><h2>Avisos</h2><div id="aviList"></div></div>
 <div id="pPromo" hidden><h2>Promoções</h2><div class="chips" id="pmChips"></div><div id="pmList"></div></div>
@@ -104,9 +106,9 @@
 <script>window.AP_CFG={url:"https://iexsmqkxozajtpqtgxsv.supabase.co",key:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlleHNtcWt4b3phanRwcXRneHN2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ1NzIxNDQsImV4cCI6MjExMDE0ODE0NH0.OMFYzxrXqKEFBDFCAu6K38c5rFlPtzVPjls1NYCj3Lc"};
 window.ask=m=>Promise.resolve(window.confirm(m));</script>
 
-<script src="/cotacao/parser.js?v=10"></script>
-<script src="/cotacao/lib.js?v=10"></script>
-<script src="/cotacao/app.js?v=10"></script>
+<script src="/cotacao/parser.js?v=11"></script>
+<script src="/cotacao/lib.js?v=11"></script>
+<script src="/cotacao/app.js?v=11"></script>
 
 
 
