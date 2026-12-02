@@ -158,7 +158,7 @@ async function run(force){
   await aviRefresh();
   if(legacyPending()){if(!TABS.length)throw Object.assign(new Error("Aguardando a tabela de preços"),{net:true});legacyAll()}
   await push();await pull();
-  state="ok";lastErr="";if(PROF.role==="admin")admUsers(true)}
+  state="ok";lastErr="";if(PROF.dono)admUsers(true)}
  catch(e){state=e.net?"off":"err";lastErr=e.message}
  finally{busy=false;paint();if(again){again=false;setTimeout(run,300)}}}
 const legacyPending=()=>(LS.get("cot_hist")||[]).some(lackIk);
@@ -183,6 +183,7 @@ async function enter(){
  startUI();paintTop();paint();paintPromo();run()}
 function roleUI(){const adm=PROF&&PROF.role==="admin";$("bAdm").hidden=!adm;
  if(!adm&&!$("pAdm").hidden){$("pAdm").hidden=true;nav()}
+ const dono=!!(PROF&&PROF.dono);$("admDono").hidden=!dono;$("pingUrl").value=dono?pingUrl():"";if(!dono)$("nAdm").textContent="";
  $("cfgConta").textContent=(SESS.email||"")+(PROF&&PROF.dono?" · dono":adm?" · administrador":"")}
 
 // ---------- administração ----------
@@ -259,7 +260,7 @@ async function admUsers(quiet){
    return `<div class="hl"><div class="hh"><b>${esc(u.nome||u.email)}</b><span class="pl">${rot[u.status]}${papel}</span></div><small>${esc(u.email)}${u.tel?" · "+esc(u.tel):""} · cadastro em ${dmy(u.criado_em)}${u.status==="ativo"&&u.id!==SESS.uid?" · "+ago(u.visto_em):""}</small>${nota?`<small>${nota}</small>`:""}${b?`<div class="row" style="margin-top:8px">${b}</div>`:""}</div>`}).join("")||'<div class="hint">Nenhum vendedor cadastrado.</div>'}
  catch(e){if(!quiet)$("admUsers").innerHTML=`<div class="hint">${e.net?"Sem internet para listar os vendedores.":esc(e.message)}</div>`}}
 function bindAdm(){
- $("bAdm").onclick=()=>{const p=$("pAdm");p.hidden=!p.hidden;if(!p.hidden){$("pAvi").hidden=true;$("pHist").hidden=true;$("pCfg").hidden=true;$("pPromo").hidden=true;admTabs();admPromoList();admAviList();admUsers()}nav()};
+ $("bAdm").onclick=()=>{const p=$("pAdm");p.hidden=!p.hidden;if(!p.hidden){$("pAvi").hidden=true;$("pHist").hidden=true;$("pCfg").hidden=true;$("pPromo").hidden=true;admTabs();admPromoList();admAviList();if(PROF&&PROF.dono)admUsers()}nav()};
  $("fPdf").onchange=onPdf;
  $("admUp").onclick=e=>{const id=e.target.id;if(id==="upCan"){UP=null;$("admUp").innerHTML=""}else if(id==="upPub")publish()};
  $("admUp").onchange=e=>{if(!UP)return;if(e.target.id==="upF"){UP.F=A.FONTES.find(f=>f.id===e.target.value);UP.refTouched=false;UP.ref=undefined;upRender()}else if(e.target.id==="upDt")UP.dt=e.target.value};
@@ -441,10 +442,9 @@ function bindF3(){
   $("avPub").disabled=false};
  $("avList").onclick=async e=>{const id=e.target.dataset.ad;if(!id||!await ask("Excluir este aviso?"))return;
   try{await rest("avisos?id=eq."+id,{method:"DELETE",prefer:"return=minimal"});await aviRefresh();admAviList()}catch(x){say(x.net?"Sem internet":"Erro: "+x.message)}};
- $("bkp").onclick=backup;
- $("pingUrl").value=pingUrl();
- $("pingCopy").onclick=async()=>{try{await navigator.clipboard.writeText(pingUrl());say("Endereço copiado")}catch(e){$("pingUrl").select();say("Selecione e copie o endereço")}};
- $("pingTest").onclick=async()=>{try{const r=await fetch(pingUrl());say(r.ok?"Respondeu normalmente ("+r.status+")":"O Supabase respondeu "+r.status)}catch(e){say("Sem resposta (internet ou projeto pausado)")}}}
+ $("bkp").onclick=()=>{if(PROF&&PROF.dono)backup()};
+ $("pingCopy").onclick=async()=>{if(!(PROF&&PROF.dono))return;try{await navigator.clipboard.writeText(pingUrl());say("Endereço copiado")}catch(e){$("pingUrl").select();say("Selecione e copie o endereço")}};
+ $("pingTest").onclick=async()=>{if(!(PROF&&PROF.dono))return;try{const r=await fetch(pingUrl());say(r.ok?"Respondeu normalmente ("+r.status+")":"O Supabase respondeu "+r.status)}catch(e){say("Sem resposta (internet ou projeto pausado)")}}}
 
 function boot(){
  bindAuth();bindAdm();bindPromo();bindF3();
