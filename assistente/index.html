@@ -81,6 +81,7 @@ button{font:inherit;cursor:pointer}
 .empty{text-align:center;color:var(--mu);padding:24px 12px}
 .toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#1b2430;color:#fff;padding:12px 16px;border-radius:12px;z-index:90;max-width:92vw;box-shadow:0 6px 20px rgba(0,0,0,.3);font-size:15px}
 .fab{position:fixed;right:16px;bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:40;border:0;border-radius:99px;background:var(--or);color:var(--ort);font:700 20px var(--fn);padding:14px 20px;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.cotv{position:fixed;inset:0;z-index:55;background:#f3f5f8;display:flex;flex-direction:column}.cotv[hidden]{display:none}.cotH{display:flex;align-items:center;gap:10px;background:#0f3d5e;color:#fff;padding:calc(6px + env(safe-area-inset-top,0px)) 10px 6px;min-height:48px}.cotH button{background:transparent;border:0;color:#fff;font:600 19px var(--fn);padding:6px 8px}.cotH b{font:600 19px var(--fn);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cotv iframe{flex:1;width:100%;border:0;background:#fff}
 .sheet{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center}
 .sheet .in{background:var(--card);width:100%;max-width:760px;border-radius:18px 18px 0 0;padding:16px 14px calc(16px + env(safe-area-inset-bottom,0px));max-height:92vh;overflow:auto}
 .mic{border:0;width:60px;height:60px;border-radius:50%;background:var(--az);color:#fff;font-size:26px;flex:none}
@@ -150,7 +151,7 @@ table.pv{width:100%;border-collapse:collapse;font-size:13px}table.pv td,table.pv
 <script>
 (function(){
 "use strict";
-const VERSAO="Fase 2 · v3";
+const VERSAO="Fase 4 · v1";
 const CFG={url:"https://iexsmqkxozajtpqtgxsv.supabase.co",key:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlleHNtcWt4b3phanRwcXRneHN2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ1NzIxNDQsImV4cCI6MjExMDE0ODE0NH0.OMFYzxrXqKEFBDFCAu6K38c5rFlPtzVPjls1NYCj3Lc"};
 const $=id=>document.getElementById(id);
 let DEMO=!/(netlify\.app|workers\.dev)$/.test(location.hostname);const MEM={};
@@ -252,7 +253,7 @@ async function subirFoto(emp,u){if(DEMO)return u;
 const ST={v:"hoje",filtro:"todos",dono:"meus",q:"",ficha:null,fTab:"resumo",pilha:[]};
 document.querySelectorAll("#nav button").forEach(b=>b.onclick=()=>{ST.pilha=[];ir(b.dataset.v)});
 $("hBack").onclick=()=>history.back();
-addEventListener("popstate",()=>{if(!$("sheet").hidden){fecharSheet();return}const p=ST.pilha.pop();if(p)ir(p.v,p.a,true);else ir(ST.base||"hoje",null,true)});
+addEventListener("popstate",()=>{if($("cotV")&&!$("cotV").hidden){fecharCotacao();return}if(!$("sheet").hidden){fecharSheet();return}const p=ST.pilha.pop();if(p)ir(p.v,p.a,true);else ir(ST.base||"hoje",null,true)});
 function ir(v,a,voltando){
  const raiz=["hoje","clientes","mais"].includes(v);
  if(!raiz&&!voltando){ST.pilha.push({v:ST.v,a:ST.a});history.pushState({},"")}
@@ -270,7 +271,7 @@ const V=html=>{$("v").innerHTML=html};
 const MOD=[
  {k:"clientes",ic:"👥",t:"Clientes",ok:1},
  {k:"visita",ic:"🎤",t:"Registrar visita",ok:1},
- {k:"cotacao",ic:"💲",t:"Cotação",f:4,d:"cotação ligada à ficha, com ganha ou perdida e lembrete de retorno"},
+ {k:"cotacao",ic:"💲",t:"Cotação",ok:1,f:4,d:"cotação ligada à ficha, com ganha ou perdida e lembrete de retorno"},
  {k:"coleta",ic:"🚚",t:"Pedido de coleta",f:5,d:"pedido de coleta aberto pelo vendedor em nome do cliente"},
  {k:"agenda",ic:"📅",t:"Agenda",f:3,d:"visitas do dia agrupadas por região, rota no Waze e lembretes"},
  {k:"cpk",ic:"📊",t:"CPK e recapabilidade",f:7,d:"cálculo de CPK na frente do cliente e índice de recapabilidade por marca e medida"},
@@ -285,12 +286,12 @@ function vHoje(){
  const cont={vd:0,am:0,vm:0,cz:0};base.forEach(c=>cont[semaforo(c).c]++);
  const reat=base.filter(c=>semaforo(c).c==="vm").sort((a,b)=>semaforo(b).d-semaforo(a).d).slice(0,3);
  const h=new Date().getHours(),sd=h<12?"Bom dia":h<18?"Boa tarde":"Boa noite";
- const mods=MOD.filter(m=>(!m.g||EU.gestor)&&(m.ok||(m.k==="cotacao"&&!DEMO)));
+ const mods=MOD.filter(m=>(!m.g||EU.gestor)&&m.ok&&(m.k!=="cotacao"||!DEMO));
  V(`<h2>${sd}, ${esc((EU.nome||"").split(" ")[0])}!</h2>
  <button class="busca" id="hBusca">🔍 Buscar cliente por nome, CNPJ ou cidade</button>
  <div class="card" style="padding:10px"><div class="hint" style="margin:0 0 6px">${minha.length?"Minha carteira":"Carteira da empresa"} · ${base.length} clientes</div>
  <div class="kp"><button class="vd" data-f="vd"><b>${cont.vd}</b><span>Ativos</span></button><button class="am" data-f="am"><b>${cont.am}</b><span>Atenção</span></button><button class="vm" data-f="vm"><b>${cont.vm}</b><span>Parados</span></button><button class="cz" data-f="cz"><b>${cont.cz}</b><span>Sem dados</span></button></div></div>
- <div id="hRet"></div><div class="mods">${mods.map(m=>`<button class="mod${m.ok?"":" off"}" data-m="${m.k}"><i>${m.ic}</i><b>${esc(m.t)}</b>${m.ok?"":`<small>app atual</small>`}</button>`).join("")}</div>
+ <div id="hRet"></div><div class="mods">${mods.map(m=>`<button class="mod${m.ok?"":" off"}" data-m="${m.k}"><i>${m.ic}</i><b>${esc(m.t)}</b>${m.ok?"":`<small>Em breve</small>`}</button>`).join("")}</div>
  ${reat.length?`<h3>Para reativar</h3><div class="ls">${reat.map(liCli).join("")}</div>`:""}`);
  $("v").querySelectorAll(".kp button").forEach(b=>b.onclick=()=>{ST.filtro=b.dataset.f;ST.dono=minha.length?"meus":"todos";ir("clientes")});
  $("hBusca").onclick=()=>{ST.filtro="todos";ir("clientes");setTimeout(()=>$("q")&&$("q").focus(),50)};
@@ -308,7 +309,7 @@ function abrirModulo(m){
  if(m.k==="clientes"){ST.filtro="todos";ir("clientes");return}
  if(m.k==="visita"){escolherCliente(id=>anotar(id));return}
  if(m.k==="equipe"||m.k==="importar"){ir(m.k);return}
- if(m.k==="cotacao"&&!DEMO){abrirSheet(`<h2>Cotação</h2><p>O módulo de cotação entra no Assistente na Fase 4, ligado à ficha do cliente.</p><p class="hint">Enquanto isso, o app de Cotação atual continua funcionando.</p><a class="b p w" href="/cotacao/" style="text-decoration:none">Abrir o app de Cotação</a><button class="b w" style="margin-top:8px" id="mFecha">Voltar</button>`);$("mFecha").onclick=()=>history.back();return}
+ if(m.k==="cotacao"&&!DEMO){abrirCotacao(null);return}
  abrirSheet(`<div style="text-align:center;font-size:44px">${m.ic}</div><h2 style="text-align:center">${esc(m.t)}</h2><p style="text-align:center">Chega na <b>Fase ${m.f}</b>: ${esc(m.d)}.</p><button class="b p w" id="mFecha">Entendi</button>`);$("mFecha").onclick=()=>history.back()}
 function escolherCliente(cb){
  abrirSheet(`<h2>Qual cliente?</h2><input id="ecQ" type="search" placeholder="Buscar por nome, cidade ou CNPJ" autocomplete="off"><div id="ecR" style="margin-top:10px"></div>`);
@@ -360,11 +361,11 @@ function pintaFicha(f){
  <div class="sub">${esc(c.razao_social||"")}${c.cnpj?" · "+esc(c.cnpj):""}</div>
  <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap"><span class="pill"><span class="dot ${s.c}"></span>${esc(s.t)}</span>${f.vendedor?`<span class="pill">👤 ${esc(f.vendedor)}</span>`:`<span class="pill">Sem vendedor</span>`}${pend?`<span class="pill" style="${dias(pend.dados.retorno)>0?"color:var(--rd)":""}">📌 Retorno ${esc(dmy(pend.dados.retorno))}</span>`:""}</div>
  <div class="acts"><a href="${fone?"tel:"+fone:"#"}" class="${fone?"":"off"}" data-reg="ligacao"><i>📞</i>Ligar</a><a href="${wa||"#"}" target="_blank" rel="noopener" class="${wa?"":"off"}" data-reg="whatsapp"><i>💬</i>WhatsApp</a><a href="${end?"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(end):"#"}" target="_blank" rel="noopener" class="${end?"":"off"}"><i>📍</i>Rota</a><button id="fEdit"><i>✏️</i>Editar</button></div>
- <button class="b p w" id="fAnotar" style="margin-top:10px">🎤 Registrar contato</button></div>
+ <button class="b p w" id="fAnotar" style="margin-top:10px">🎤 Registrar contato</button>${DEMO?"":`<button class="b w" id="fCot" style="margin-top:8px">💲 Fazer cotação</button>`}</div>
  <div class="tabs" id="fTabs"><button data-t="resumo">Resumo</button><button data-t="pessoas">Pessoas (${f.contatos.length})</button><button data-t="tempo">Histórico</button><button data-t="coletas">Coletas (${f.pedidos.length})</button></div>
  <div id="fCorpo"></div>`);
  $("fEdit").onclick=()=>ir("editar",c.id);
- $("fAnotar").onclick=()=>anotar(c.id);
+ $("fAnotar").onclick=()=>anotar(c.id);if($("fCot"))$("fCot").onclick=()=>abrirCotacao({id:c.id,nome:c.nome});
  $("v").querySelectorAll("[data-reg]").forEach(a=>a.addEventListener("click",()=>{if(!a.classList.contains("off"))setTimeout(()=>anotar(c.id,a.dataset.reg),800)}));
  $("fTabs").onclick=e=>{const b=e.target.closest("button");if(b){ST.fTab=b.dataset.t;aba()}};aba()}
 function aba(){const f=ST.ficha;$("fTabs").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.t===ST.fTab));
@@ -403,6 +404,22 @@ function abaColetas(f){const rec=recap(f.pedidos);
  `<p class="hint">Abrir pedido de coleta pelo Assistente chega na Fase 5. Por enquanto, use o app de Coleta.</p>`}
 
 // ---------- registrar contato ----------
+// ---------- Fase 4 (parte 1): Cotação dentro do Assistente ----------
+const COT={emp:null,sujo:false};
+function abrirCotacao(emp){let v=$("cotV");
+ if(!v){v=document.createElement("div");v.id="cotV";v.className="cotv";v.hidden=true;v.innerHTML=`<div class="cotH"><button id="cotVolta">‹ Voltar</button><b id="cotT">Cotação</b></div><iframe id="cotF" title="Cotação" allow="web-share; clipboard-write"></iframe>`;document.body.appendChild(v);$("cotVolta").onclick=()=>history.back()}
+ const f=$("cotF");COT.emp=emp||null;$("cotT").textContent=emp?"Cotação · "+emp.nome:"Cotação";
+ if(emp)f.src="/cotacao/?cliente="+encodeURIComponent(emp.nome);else if(!f.getAttribute("src"))f.src="/cotacao/";
+ v.hidden=false;history.pushState({c:1},"")}
+function fecharCotacao(){const v=$("cotV");if(v)v.hidden=true;if(COT.sujo&&ST.v==="ficha"&&ST.ficha){COT.sujo=false;vFicha(ST.ficha.cliente.id)}}
+addEventListener("message",e=>{if(e.origin!==location.origin)return;const m=e.data;if(m&&m.ap==="cotacao")registrarCotacao(m)});
+async function registrarCotacao(m){if(DEMO||!EU||!m.cli)return;const nm=sem(m.cli).trim();
+ let emp=COT.emp&&sem(COT.emp.nome).trim()===nm?COT.emp:null;
+ if(!emp){const c=CLI.find(x=>sem(x.nome||"").trim()===nm||sem(x.razao_social||"").trim()===nm);if(c)emp={id:c.id,nome:c.nome}}
+ if(!emp)return;const ok=LS.get("ac_cot_reg")||[],k=m.id+"|"+m.acao;if(ok.includes(k))return;LS.set("ac_cot_reg",ok.concat([k]).slice(-300));
+ const tx=(m.acao==="enviada"?"Cotação enviada":"Cotação salva")+": "+(m.tit||"Cotação")+" · "+m.q+" "+(m.q===1?"item":"itens")+" · "+brl(m.t||0)+(m.ct?" · contato "+m.ct:"");
+ const reg={empresa_id:emp.id,tipo:"cotacao",texto:tx.slice(0,4000),dados:{cotacao_id:m.id,acao:m.acao,total:m.t,itens:m.q,tipo_cotacao:m.tp},por:EU.id,em:new Date().toISOString()};
+ try{await gravarRegistro(reg);COT.sujo=true;toast("Cotação registrada na ficha de "+emp.nome)}catch(e){if(e.net){guardaFila(fila().concat([reg]));toast("Sem internet: a cotação entra na ficha quando o sinal voltar")}}}
 function abrirSheet(html){$("sheetIn").innerHTML=html;$("sheet").hidden=false;history.pushState({s:1},"")}
 function fecharSheet(){paraMic();$("sheet").hidden=true;$("sheetIn").innerHTML=""}
 $("sheet").onclick=e=>{if(e.target===$("sheet"))history.back()};
