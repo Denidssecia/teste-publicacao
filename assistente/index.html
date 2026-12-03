@@ -115,6 +115,18 @@ table.ar{width:100%;border-collapse:collapse;font-size:14px}table.ar th,table.ar
 table.ar select{padding:6px;width:auto}.lkb{border:0;background:transparent;color:var(--az);text-decoration:underline;padding:0;text-align:left;font-size:14px}
 .sti{display:inline-block;border-radius:99px;padding:2px 10px;font:600 14px var(--fn);background:var(--cl2)}.sti.ok{background:#e3f4ea;color:#1d7a46}.sti.re{background:#fff3cd;color:#664d03}
 @media (min-width:900px){.cf{display:grid;grid-template-columns:1fr 1fr 2fr;gap:0 12px}}.ck .lk{display:inline;width:auto;padding:0 0 0 6px}
+.sit{display:inline-block;border-radius:99px;padding:2px 10px;font:700 14px var(--fn);white-space:nowrap}.sit.ab{background:#fff3cd;color:#664d03}.sit.gn{background:#e3f4ea;color:#1d7a46}.sit.pd{background:#fdecea;color:#8a1c14}
+.cq .acq{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.cq .acq .b{flex:1;min-height:42px;font-size:16px;padding:6px 8px}
+.ptop{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}.ptop .chips{margin:0}.ptop select{width:auto;flex:1;min-width:150px}
+.pk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.pk .k{background:var(--card);border:1px solid var(--bd);border-top:4px solid var(--az);border-radius:12px;padding:10px}
+.pk .k b{display:block;font:700 28px/1.05 var(--fn);color:var(--az)}.pk .k span{display:block;font:600 15px var(--fn);color:var(--tx)}.pk .k small{display:block;font-size:12px;color:var(--mu);margin-top:2px}
+.pk .k.rd{border-top-color:var(--rd)}.pk .k.rd b{color:var(--rd)}.pk .k.ok{border-top-color:var(--ok)}.pk .k.ok b{color:var(--ok)}.pk .k.or{border-top-color:var(--or)}
+.pc .pk{grid-template-columns:repeat(4,minmax(0,1fr))}.pc .pk .k b{font-size:34px}
+.pc .pg{display:grid;grid-template-columns:1fr 1fr;gap:0 12px;align-items:start}.pc .pg .full{grid-column:1/-1}
+.br{display:grid;grid-template-columns:minmax(90px,40%) 1fr 34px;gap:8px;align-items:center;font-size:14px;margin:7px 0}.br .t{height:12px;background:var(--cl2);border-radius:6px;overflow:hidden}.br .t i{display:block;height:100%;background:var(--az);border-radius:6px}.br b{text-align:right}
+details.card>summary{cursor:pointer;list-style:none}details.card>summary::-webkit-details-marker{display:none}details.card>summary h3{display:inline;margin:0}details.card>summary:after{content:" ▾";color:var(--mu)}details.card[open]>summary{margin-bottom:6px}
+table.ar tr[data-id]{cursor:pointer}table.ar tr[data-id]:hover{background:var(--cl2)}table.ar td.n{text-align:right;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -158,7 +170,7 @@ table.ar select{padding:6px;width:auto}.lkb{border:0;background:transparent;colo
 <script>
 (function(){
 "use strict";
-const VERSAO="Fase 4 · v2 · Central de dados";
+const VERSAO="Fase 4 · v3 · Cotações e painel do gestor";
 const CFG={url:"https://iexsmqkxozajtpqtgxsv.supabase.co",key:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlleHNtcWt4b3phanRwcXRneHN2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ1NzIxNDQsImV4cCI6MjExMDE0ODE0NH0.OMFYzxrXqKEFBDFCAu6K38c5rFlPtzVPjls1NYCj3Lc"};
 const $=id=>document.getElementById(id);
 let DEMO=!/(netlify\.app|workers\.dev)$/.test(location.hostname);const MEM={};
@@ -266,10 +278,10 @@ function ir(v,a,voltando){
  if(!raiz&&!voltando){ST.pilha.push({v:ST.v,a:ST.a});history.pushState({},"")}
  if(raiz)ST.base=v;ST.v=v;ST.a=a;
  document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===(raiz?v:ST.base)));
- $("nav").hidden=!raiz||OPER();$("hBack").hidden=raiz;$("hLogo").hidden=!raiz;$("v").classList.toggle("lg",v==="central"||v==="importar");
- $("hTit").textContent=raiz?(OPER()?"Central de dados":"Assistente Comercial"):({ficha:"Ficha do cliente",editar:a?"Editar cliente":"Novo cliente",equipe:"Equipe",importar:"Importar carteira",central:"Central de dados"}[v]||"");
+ $("nav").hidden=!raiz||OPER();$("hBack").hidden=raiz;$("hLogo").hidden=!raiz;$("v").classList.toggle("lg",v==="central"||v==="importar");$("v").classList.remove("pc");
+ $("hTit").textContent=raiz?(OPER()?"Central de dados":"Assistente Comercial"):({ficha:"Ficha do cliente",editar:a?"Editar cliente":"Novo cliente",equipe:"Equipe",importar:"Importar carteira",central:"Central de dados",painel:"Painel do gestor"}[v]||"");
  $("hSub").textContent=raiz?"ALTA PERFORMANCE":"";
- scrollTo(0,0);({hoje:vHoje,clientes:vClientes,mais:vMais,ficha:vFicha,editar:vEditar,equipe:vEquipe,importar:vImportar,central:vCentral}[v])(a)}
+ scrollTo(0,0);({hoje:vHoje,clientes:vClientes,mais:vMais,ficha:vFicha,editar:vEditar,equipe:vEquipe,importar:vImportar,central:vCentral,painel:vPainel}[v])(a)}
 function abrirApp(){$("auth").hidden=true;$("app").hidden=false;$("net").hidden=DEMO||navigator.onLine;$("demoBar").hidden=!DEMO;
  if(OPER()){ULT_USO=Date.now();vigia();ir("central");return}
  ir("hoje");
@@ -294,7 +306,7 @@ const MOD=[
  {k:"catalogo",ic:"🛞",t:"Catálogo e estoque",f:6,d:"pneus, recapagem, baterias, óleos e serviços, com ficha técnica e estoque do dia"},
  {k:"prospeccao",ic:"🎯",t:"Prospecção",f:9,d:"busca de empresas por região com inteligência artificial e funil de vendas"},
  {k:"documentos",ic:"📁",t:"Documentos",f:10,d:"apresentação, fichas técnicas e documentos da empresa para enviar em um toque"},
- {k:"painel",ic:"📈",t:"Painel do gestor",f:8,d:"indicadores da equipe, clientes parados, objeções, concorrentes e metas",g:1},
+ {k:"painel",ic:"📈",t:"Painel do gestor",ok:1,g:1},
  {k:"equipe",ic:"🔑",t:"Equipe e acessos",ok:1,g:1},
  {k:"central",ic:"🗂️",t:"Central de dados",ok:1,g:1}];
 function vHoje(){
@@ -324,7 +336,7 @@ async function pintaRetornos(){const desenha=()=>{const el=$("hRet");if(!el)retu
 function abrirModulo(m){
  if(m.k==="clientes"){ST.filtro="todos";ir("clientes");return}
  if(m.k==="visita"){escolherCliente(id=>anotar(id));return}
- if(m.k==="equipe"||m.k==="importar"||m.k==="central"){ir(m.k);return}
+ if(m.k==="equipe"||m.k==="importar"||m.k==="central"||m.k==="painel"){ir(m.k);return}
  if(m.k==="cotacao"&&!DEMO){abrirCotacao(null);return}
  abrirSheet(`<div style="text-align:center;font-size:44px">${m.ic}</div><h2 style="text-align:center">${esc(m.t)}</h2><p style="text-align:center">Chega na <b>Fase ${m.f}</b>: ${esc(m.d)}.</p><button class="b p w" id="mFecha">Entendi</button>`);$("mFecha").onclick=()=>history.back()}
 function escolherCliente(cb){
@@ -377,15 +389,15 @@ function pintaFicha(f){
  <div class="sub">${esc(c.razao_social||"")}${c.cnpj?" · "+esc(c.cnpj):""}</div>
  <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap"><span class="pill"><span class="dot ${s.c}"></span>${esc(s.t)}</span>${f.vendedor?`<span class="pill">👤 ${esc(f.vendedor)}</span>`:`<span class="pill">Sem vendedor</span>`}${pend?`<span class="pill" style="${dias(pend.dados.retorno)>0?"color:var(--rd)":""}">📌 Retorno ${esc(dmy(pend.dados.retorno))}</span>`:""}</div>
  <div class="acts"><a href="${fone?"tel:"+fone:"#"}" class="${fone?"":"off"}" data-reg="ligacao"><i>📞</i>Ligar</a><a href="${wa||"#"}" target="_blank" rel="noopener" class="${wa?"":"off"}" data-reg="whatsapp"><i>💬</i>WhatsApp</a><a href="${end?"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(end):"#"}" target="_blank" rel="noopener" class="${end?"":"off"}"><i>📍</i>Rota</a><button id="fEdit"><i>✏️</i>Editar</button></div>
- <button class="b p w" id="fAnotar" style="margin-top:10px">🎤 Registrar contato</button>${DEMO?"":`<button class="b w" id="fCot" style="margin-top:8px">💲 Fazer cotação</button>`}</div>
- <div class="tabs" id="fTabs"><button data-t="resumo">Resumo</button><button data-t="pessoas">Pessoas (${f.contatos.length})</button><button data-t="tempo">Histórico</button><button data-t="coletas">Coletas (${f.pedidos.length})</button></div>
+ <button class="b p w" id="fAnotar" style="margin-top:10px">🎤 Registrar contato</button><button class="b w" id="fCot" style="margin-top:8px">💲 ${DEMO?"Registrar cotação":"Fazer cotação"}</button></div>
+ <div class="tabs" id="fTabs"><button data-t="resumo">Resumo</button><button data-t="pessoas">Pessoas (${f.contatos.length})</button><button data-t="tempo">Histórico</button><button data-t="cotacoes">Cotações (${cotacoes(f.eventos).length})</button><button data-t="coletas">Coletas (${f.pedidos.length})</button></div>
  <div id="fCorpo"></div>`);
  $("fEdit").onclick=()=>ir("editar",c.id);
- $("fAnotar").onclick=()=>anotar(c.id);if($("fCot"))$("fCot").onclick=()=>abrirCotacao({id:c.id,nome:c.nome});
+ $("fAnotar").onclick=()=>anotar(c.id);$("fCot").onclick=()=>DEMO?cotManual(c.id):abrirCotacao({id:c.id,nome:c.nome});
  $("v").querySelectorAll("[data-reg]").forEach(a=>a.addEventListener("click",()=>{if(!a.classList.contains("off"))setTimeout(()=>anotar(c.id,a.dataset.reg),800)}));
  $("fTabs").onclick=e=>{const b=e.target.closest("button");if(b){ST.fTab=b.dataset.t;aba()}};aba()}
 function aba(){const f=ST.ficha;$("fTabs").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.t===ST.fTab));
- ({resumo:abaResumo,pessoas:abaPessoas,tempo:abaTempo,coletas:abaColetas}[ST.fTab])(f)}
+ ({resumo:abaResumo,pessoas:abaPessoas,tempo:abaTempo,cotacoes:abaCotacoes,coletas:abaColetas}[ST.fTab])(f)}
 function kv(pares){const p=pares.filter(x=>x[1]!=null&&x[1]!=="");return p.length?`<dl class="kv">${p.map(x=>`<dt>${esc(x[0])}</dt><dd>${x[2]?x[1]:esc(x[1])}</dd>`).join("")}</dl>`:`<p class="hint">Nada preenchido ainda. Toque em Editar.</p>`}
 function abaResumo(f){const c=f.cliente,li=CLI.find(x=>x.id===c.id)||{};
  const rec=recap(f.pedidos);
@@ -434,8 +446,83 @@ async function registrarCotacao(m){if(DEMO||!EU||!m.cli)return;const nm=sem(m.cl
  if(!emp){const c=CLI.find(x=>sem(x.nome||"").trim()===nm||sem(x.razao_social||"").trim()===nm);if(c)emp={id:c.id,nome:c.nome}}
  if(!emp)return;const ok=LS.get("ac_cot_reg")||[],k=m.id+"|"+m.acao;if(ok.includes(k))return;LS.set("ac_cot_reg",ok.concat([k]).slice(-300));
  const tx=(m.acao==="enviada"?"Cotação enviada":"Cotação salva")+": "+(m.tit||"Cotação")+" · "+m.q+" "+(m.q===1?"item":"itens")+" · "+brl(m.t||0)+(m.ct?" · contato "+m.ct:"");
- const reg={empresa_id:emp.id,tipo:"cotacao",texto:tx.slice(0,4000),dados:{cotacao_id:m.id,acao:m.acao,total:m.t,itens:m.q,tipo_cotacao:m.tp},por:EU.id,em:new Date().toISOString()};
- try{await gravarRegistro(reg);COT.sujo=true;toast("Cotação registrada na ficha de "+emp.nome)}catch(e){if(e.net){guardaFila(fila().concat([reg]));toast("Sem internet: a cotação entra na ficha quando o sinal voltar")}}}
+ const dd={cotacao_id:m.id,acao:m.acao,titulo:m.tit||null,total:m.t,itens:m.q,tipo_cotacao:m.tp,situacao:"aberta"};
+ if(m.acao==="enviada"){dd.retorno=somaDias(3);dd.proximo="Acompanhar a cotação"}
+ const reg={empresa_id:emp.id,tipo:"cotacao",texto:tx.slice(0,4000),dados:dd,por:EU.id,em:new Date().toISOString()};
+ try{await gravarRegistro(reg);COT.sujo=true;toast("Cotação registrada na ficha de "+emp.nome+(dd.retorno?" · lembrete em 3 dias":""))}catch(e){if(e.net){guardaFila(fila().concat([reg]));toast("Sem internet: a cotação entra na ficha quando o sinal voltar")}}}
+
+// ---------- Fase 4 (parte 2): cotação ganha / perdida e lembrete de retorno ----------
+const SIT={aberta:["Aberta","ab"],ganha:["Ganha","gn"],perdida:["Perdida","pd"]};
+const MOTPERDA=["Preço","Prazo de entrega","Comprou do concorrente","Desistiu / adiou","Sem estoque","Pagamento / crédito","Outro"];
+const valorBR=s=>{s=String(s||"").replace(/[^\d,.-]/g,"");if(!s)return null;if(s.includes(","))s=s.replace(/\./g,"").replace(",",".");const n=parseFloat(s);return isNaN(n)?null:n};
+// junta os registros da mesma cotação (salva + enviada) e guarda a situação decidida
+function cotacoes(evs){const g={};
+ (evs||[]).filter(e=>e.tipo==="cotacao").slice().sort((a,b)=>String(a.em).localeCompare(String(b.em))).forEach(e=>{const d=e.dados||{},k=d.cotacao_id||e.id,x=g[k];
+  const dec=x&&x.dados.situacao&&x.dados.situacao!=="aberta"&&(!d.situacao||d.situacao==="aberta")?x.dados:null;
+  g[k]={...e,ids:(x?x.ids:[]).concat(e.id),dados:{...(x?x.dados:{}),...d,...(dec?{situacao:dec.situacao,motivo_perda:dec.motivo_perda,fechada_em:dec.fechada_em,retorno_ok:dec.retorno_ok,concorrente:dec.concorrente,preco_concorrente:dec.preco_concorrente,obs_fechamento:dec.obs_fechamento}:{})}}});
+ return Object.values(g).map(c=>({...c,sit:SIT[c.dados.situacao]?c.dados.situacao:"aberta"})).sort((a,b)=>String(b.em).localeCompare(String(a.em)))}
+const cotTit=c=>c.dados.titulo||String(c.texto||"Cotação").replace(/^Cotaç[aã]o (enviada|salva|registrada):\s*/i,"").split(" · ")[0]||"Cotação";
+function cardCot(c){const d=c.dados,s=SIT[c.sit],ab=c.sit==="aberta",dd=dias(c.em),pode=c.meu||EU.gestor,rt=ab&&d.retorno&&!d.retorno_ok?dias(d.retorno):null;
+ return `<div class="card cq" data-q="${esc(c.id)}"><div class="ctop" style="margin:0 0 2px"><b style="flex:1;font:700 19px/1.15 var(--fn);color:var(--az)">${esc(cotTit(c))}</b><span class="sit ${s[1]}">${s[0]}</span></div>
+ <div style="font:700 24px var(--fn)">${d.total!=null?esc(brl(d.total)):"Sem valor"}${d.itens?` <span class="hint" style="font-size:14px">· ${esc(d.itens)} ${d.itens==1?"item":"itens"}</span>`:""}</div>
+ <div class="hint">${esc(dmy(c.em))}${c.quem?" · "+esc(c.quem):""}${ab&&dd>0?" · aberta há "+dd+" dia"+(dd===1?"":"s"):""}${!ab&&d.fechada_em?" · fechada em "+esc(dmy(d.fechada_em)):""}</div>
+ ${rt!=null?`<div class="pill" style="margin-top:6px;${rt>0?"color:var(--rd)":""}">📌 ${esc(d.proximo||"Retornar")} · ${esc(dmy(d.retorno))}${rt>0?" (atrasado "+rt+"d)":rt===0?" (hoje)":""}</div>`:""}
+ ${c.sit==="perdida"?`<div class="dt">${d.motivo_perda?`<span class="pill ob">⚠️ ${esc(d.motivo_perda)}</span>`:""}${d.concorrente?`<span class="pill">🏁 ${esc(d.concorrente)}${d.preco_concorrente?" · "+esc(d.preco_concorrente):""}</span>`:""}</div>`:""}
+ ${d.obs_fechamento?`<div class="hint" style="margin-top:4px">${esc(d.obs_fechamento)}</div>`:""}
+ ${pode?(ab?`<div class="acq"><button class="b" data-g="${esc(c.id)}">✅ Ganhou</button><button class="b" data-p="${esc(c.id)}">❌ Perdeu</button><button class="b" data-l="${esc(c.id)}">📌 Lembrete</button></div>`:`<div class="acq"><button class="b" data-r="${esc(c.id)}">↩️ Reabrir</button></div>`):""}</div>`}
+function ligarCot(el,cs,depois){const ach=id=>cs.find(c=>c.id===id);
+ el.querySelectorAll("[data-g]").forEach(b=>b.onclick=()=>cotGanha(ach(b.dataset.g),depois));
+ el.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>cotPerdida(ach(b.dataset.p),depois));
+ el.querySelectorAll("[data-l]").forEach(b=>b.onclick=()=>cotLembrete(ach(b.dataset.l),depois));
+ el.querySelectorAll("[data-r]").forEach(b=>b.onclick=async()=>{if(await perg("Reabrir esta cotação?","Reabrir"))salvaCot(ach(b.dataset.r),{situacao:"aberta",motivo_perda:null,fechada_em:null,retorno_ok:null,obs_fechamento:null},"Cotação reaberta",depois)})}
+function abaCotacoes(f){const cs=cotacoes(f.eventos),ab=cs.filter(c=>c.sit==="aberta"),gn=cs.filter(c=>c.sit==="ganha"),pd=cs.filter(c=>c.sit==="perdida");
+ const soma=a=>a.reduce((s,c)=>s+(+c.dados.total||0),0),conv=gn.length+pd.length?Math.round(gn.length/(gn.length+pd.length)*100):null;
+ $("fCorpo").innerHTML=(cs.length?`<div class="pk"><div class="k or"><b>${ab.length}</b><span>Abertas</span><small>${esc(brl(soma(ab)))}</small></div><div class="k ok"><b>${gn.length}</b><span>Ganhas</span><small>${esc(brl(soma(gn)))}</small></div><div class="k rd"><b>${pd.length}</b><span>Perdidas</span><small>${esc(brl(soma(pd)))}</small></div><div class="k"><b>${conv==null?"–":conv+"%"}</b><span>Conversão</span><small>ganhas ÷ decididas</small></div></div>`+cs.map(cardCot).join(""):`<div class="empty">Nenhuma cotação registrada para este cliente.</div>`)+
+ `<button class="b w" id="qNova">+ Registrar cotação feita fora do app</button>`+(DEMO?`<p class="hint">Na demonstração a tela de cotação não abre: use o botão acima para testar ganha, perdida e lembrete.</p>`:`<p class="hint">Cotações feitas pelo botão 💲 Fazer cotação entram aqui sozinhas, com lembrete de retorno em 3 dias quando enviadas.</p>`);
+ ligarCot($("fCorpo"),cs,()=>{ST.fTab="cotacoes";vFicha(f.cliente.id)});
+ $("qNova").onclick=()=>cotManual(f.cliente.id)}
+async function salvaCot(c,extra,msg,depois){if(!c)return;const dados={...c.dados,...extra};Object.keys(dados).forEach(k=>{if(dados[k]==null)delete dados[k]});
+ try{for(const id of c.ids)await rest("eventos?id=eq."+encodeURIComponent(id),{method:"PATCH",body:{dados},prefer:"return=minimal"});
+  toast(msg);RET=RET.filter(r=>!c.ids.includes(r.id));LS.set("ac_ret",RET);if(depois)depois()}catch(e){toast(errTxt(e))}}
+async function cotGanha(c,depois){if(!c||!await perg("Marcar \""+cotTit(c)+"\" como GANHA?","✅ Ganhou"))return;
+ const ag=new Date().toISOString();salvaCot(c,{situacao:"ganha",fechada_em:ag,retorno_ok:ag,motivo_perda:null},"Cotação ganha! 🎉",depois)}
+function cotPerdida(c,depois){if(!c)return;let mot="";
+ abrirSheet(`<h2 style="margin-bottom:0">Cotação perdida</h2><div class="hint">${esc(cotTit(c))}${c.dados.total!=null?" · "+esc(brl(c.dados.total)):""}</div>
+ <label>Por que perdeu?</label><div class="chips" id="qMot">${MOTPERDA.map(m=>`<button data-m="${esc(m)}">${esc(m)}</button>`).join("")}</div>
+ <div class="g2"><div><label for="qConc">Concorrente (se souber)</label><input id="qConc" placeholder="Nome ou marca"></div><div><label for="qPc">Preço do concorrente</label><input id="qPc" placeholder="R$"></div></div>
+ <label for="qObs">Observação</label><input id="qObs" placeholder="Ex.: fechou com prazo de 60 dias">
+ <div class="row" style="margin-top:14px"><button class="b" id="qC">Cancelar</button><button class="b p" id="qOk">Salvar</button></div>`);
+ $("qMot").onclick=e=>{const b=e.target.closest("button");if(!b)return;mot=b.dataset.m;$("qMot").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b))};
+ $("qC").onclick=()=>history.back();
+ $("qOk").onclick=()=>{if(!mot)return toast("Escolha o motivo da perda.");const ag=new Date().toISOString(),x={situacao:"perdida",motivo_perda:mot,fechada_em:ag,retorno_ok:ag,concorrente:$("qConc").value.trim()||null,preco_concorrente:$("qPc").value.trim()||null,obs_fechamento:$("qObs").value.trim()||null};
+  history.back();setTimeout(()=>salvaCot(c,x,"Cotação marcada como perdida",depois),80)}}
+function cotLembrete(c,depois){if(!c)return;let rd=null;
+ abrirSheet(`<h2 style="margin-bottom:0">Lembrete de retorno</h2><div class="hint">${esc(cotTit(c))}</div>
+ <label>Retornar em</label><div class="chips" id="qRet">${[["1","Amanhã"],["3","3 dias"],["7","7 dias"],["15","15 dias"]].map(x=>`<button data-d="${x[0]}">${x[1]}</button>`).join("")}</div>
+ <input id="qRetD" type="date" aria-label="Data do retorno" value="${esc(c.dados.retorno&&!c.dados.retorno_ok?c.dados.retorno:"")}">
+ <label for="qProx">O que fazer</label><input id="qProx" value="${esc(c.dados.proximo||"Acompanhar a cotação")}">
+ <p class="hint">O lembrete aparece em Hoje › Retornos combinados.</p>
+ <div class="row" style="margin-top:10px"><button class="b" id="qC">Cancelar</button><button class="b p" id="qOk">Salvar lembrete</button></div>`);
+ $("qRet").onclick=e=>{const b=e.target.closest("button");if(!b)return;rd=b.dataset.d;$("qRetD").value=somaDias(+rd);$("qRet").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b))};
+ $("qC").onclick=()=>history.back();
+ $("qOk").onclick=()=>{const dt=$("qRetD").value;if(!dt)return toast("Escolha quando retornar.");const x={retorno:dt,retorno_ok:null,proximo:$("qProx").value.trim()||"Acompanhar a cotação"};
+  history.back();setTimeout(()=>salvaCot(c,x,"Lembrete marcado para "+dmy(dt),depois),80)}}
+function cotManual(empId){const cli=CLI.find(x=>x.id===empId)||(ST.ficha&&ST.ficha.cliente)||{};let rd="3";
+ abrirSheet(`<h2 style="margin-bottom:0">Registrar cotação</h2><div class="hint">${esc(cli.nome||"")} · para cotação enviada por WhatsApp, e-mail ou papel</div>
+ <label for="qDesc">O que foi cotado</label><input id="qDesc" placeholder="Ex.: 8 pneus 295/80R22.5 + 2 baterias 150Ah">
+ <div class="g2"><div><label for="qVal">Valor total</label><input id="qVal" inputmode="decimal" placeholder="R$"></div><div><label for="qIt">Nº de itens</label><input id="qIt" inputmode="numeric"></div></div>
+ <label>Lembrete de retorno</label><div class="chips" id="qRet">${[["1","Amanhã"],["3","3 dias"],["7","7 dias"],["15","15 dias"],["0","Sem lembrete"]].map(x=>`<button data-d="${x[0]}"${x[0]===rd?' class="on"':""}>${x[1]}</button>`).join("")}</div>
+ <div class="row" style="margin-top:14px"><button class="b" id="qC">Cancelar</button><button class="b p" id="qOk">Salvar</button></div>`);
+ $("qRet").onclick=e=>{const b=e.target.closest("button");if(!b)return;rd=b.dataset.d;$("qRet").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b))};
+ $("qC").onclick=()=>history.back();
+ $("qOk").onclick=async()=>{const ds=$("qDesc").value.trim(),v=valorBR($("qVal").value),it=parseInt(dig($("qIt").value))||null;
+  if(!ds)return toast("Descreva o que foi cotado.");
+  const d={cotacao_id:"m"+Date.now().toString(36),acao:"manual",titulo:ds.slice(0,200),total:v,itens:it,situacao:"aberta"};if(+rd){d.retorno=somaDias(+rd);d.proximo="Acompanhar a cotação"}
+  const reg={empresa_id:empId,tipo:"cotacao",texto:("Cotação registrada: "+ds+(v!=null?" · "+brl(v):"")).slice(0,4000),dados:d,por:EU.id,em:new Date().toISOString()};
+  $("qOk").disabled=true;
+  try{await gravarRegistro(reg);toast("Cotação registrada"+(d.retorno?" · lembrete em "+dmy(d.retorno):""))}
+  catch(e){if(e.net){guardaFila(fila().concat([reg]));toast("Sem sinal: a cotação entra na ficha quando a internet voltar")}else{toast(errTxt(e));$("qOk").disabled=false;return}}
+  history.back();ST.fTab="cotacoes";setTimeout(()=>vFicha(empId),60)}}
 function abrirSheet(html){$("sheetIn").innerHTML=html;$("sheet").hidden=false;history.pushState({s:1},"")}
 function fecharSheet(){paraMic();$("sheet").hidden=true;$("sheetIn").innerHTML=""}
 $("sheet").onclick=e=>{if(e.target===$("sheet"))history.back()};
@@ -468,6 +555,8 @@ function extrair(t){t=String(t||"");const s=sem(t),x={objecoes:[]};if(!s.trim())
  return x}
 function resumoReg(tipo,d){return [TIPO[tipo],d.contato&&"com "+d.contato,d.resultado,d.objecoes&&"objeção: "+d.objecoes.join(", "),d.proximo].filter(Boolean).join(" · ")}
 function detalhe(d){if(!d||typeof d!=="object")return "";const p=[];
+ if(d.cotacao_id&&SIT[d.situacao||"aberta"]){const s=SIT[d.situacao||"aberta"];p.push(`<span class="sit ${s[1]}">${s[0]}</span>`)}
+ if(d.motivo_perda)p.push(`<span class="pill ob">Perdida: ${esc(d.motivo_perda)}</span>`);
  if(d.resultado)p.push(`<span class="pill rs">${esc(d.resultado)}</span>`);
  if(d.contato)p.push(`<span class="pill">👤 ${esc(d.contato)}</span>`);
  (d.objecoes||[]).forEach(o=>p.push(`<span class="pill ob">⚠️ ${esc(o)}</span>`));
@@ -598,13 +687,84 @@ function vMais(){
  V(`<div class="card"><b style="font:700 22px var(--fn);color:var(--az)">${esc(EU.nome||"")}</b><div class="hint">${esc(EU.email||"")}</div>
  <div style="margin-top:6px"><span class="pill">${esc(EU.papel==="adm"?"Administrador":EU.papel==="vendedor"?(EU.interno?"Vendedor interno":"Vendedor externo"):EU.papel)}</span>${EU.gestor?` <span class="pill">Gestor</span>`:""}</div></div>
  <button class="b w" id="mAtual">🔄 Atualizar dados</button><p class="hint">${em?"Última atualização: "+esc(dthm(em)):""}${fila().length?" · "+fila().length+" registro(s) aguardando sinal":""}</p>
- ${EU.gestor?`<h3>Gestor</h3><button class="b w" id="mEq" style="margin-bottom:8px">👥 Equipe e acessos</button><button class="b w" id="mImp">🗂️ Central de dados (planilhas e relatórios)</button>`:""}
+ ${EU.gestor?`<h3>Gestor</h3><button class="b w" id="mPn" style="margin-bottom:8px">📈 Painel do gestor</button><button class="b w" id="mEq" style="margin-bottom:8px">👥 Equipe e acessos</button><button class="b w" id="mImp">🗂️ Central de dados (planilhas e relatórios)</button>`:""}
  <h3>Instalar no celular</h3><p class="hint">No Chrome do Android: menu ⋮ › "Adicionar à tela inicial". O app abre em tela cheia, com o ícone da Alta Performance.</p>
  <button class="b w rd" id="mSair" style="margin-top:16px">Sair</button>
  <p class="hint" style="text-align:center;margin-top:16px">Assistente Comercial Alta Performance · ${VERSAO}</p>`);
  $("mAtual").onclick=async()=>{$("mAtual").disabled=true;EQUIPE=null;await enviarFila();await carregarClientes();try{EU=await rpc("ac_eu");LS.set("ac_eu",EU)}catch(e){}toast(CLI.length+" clientes atualizados");vMais()};
- if(EU.gestor){$("mEq").onclick=()=>ir("equipe");$("mImp").onclick=()=>ir("central")}
+ if(EU.gestor){$("mPn").onclick=()=>ir("painel");$("mEq").onclick=()=>ir("equipe");$("mImp").onclick=()=>ir("central")}
  $("mSair").onclick=async()=>{if(await perg(DEMO?"Sair da demonstração?":"Sair do app neste aparelho?","Sair"))sair()}}
+
+// ---------- Fase 4 (parte 3): Painel do gestor — versão computador e versão celular ----------
+const PN={dias:30,vend:"",modo:LS.get("ac_pmodo")||"auto",dados:null,ult:null};
+const pcTela=()=>PN.modo==="pc"||(PN.modo==="auto"&&matchMedia("(min-width:900px)").matches);
+addEventListener("resize",()=>{if(ST.v==="painel"&&PN.modo==="auto"&&pcTela()!==PN.ult)pintaPainel()});
+async function vPainel(){if(!EU.gestor){V(`<div class="empty">Só o gestor vê o painel.</div>`);return}
+ V(`<div class="empty">Montando o painel…</div>`);
+ const busca=DEMO?rpc("ac_painel_dados",{p_dias:PN.dias}):rest("eventos?select=id,empresa_id,tipo,em,por,dados&or=(em.gte."+somaDias(-PN.dias)+",tipo.eq.cotacao,dados->>retorno.not.is.null)&order=em.desc&limit=5000").then(ev=>({eventos:ev||[]}));
+ try{const r=await Promise.all([busca,equipeLista(),CLI.length?null:carregarClientes()]);PN.dados=r[0]||{eventos:[]}}
+ catch(e){V(`<div class="empty">${esc(e.net?"Sem internet para montar o painel.":errTxt(e))}</div>`);return}
+ pintaPainel()}
+function pintaPainel(){if(ST.v!=="painel")return;const pc=pcTela();PN.ult=pc;
+ $("v").classList.toggle("lg",pc);$("v").classList.toggle("pc",pc);
+ const hj=hojeISO(),ini=somaDias(-PN.dias),VD=PN.vend,dia=s=>String(s||"").slice(0,10);
+ const eq=(EQUIPE||[]).filter(p=>p.papel==="vendedor"&&p.ativo),nomeV=id=>{const p=(EQUIPE||[]).find(x=>x.id===id);return p?(p.nome||p.email):"Sem vendedor"};
+ const nomeC=id=>(CLI.find(c=>c.id===id)||{}).nome;
+ const evT=((PN.dados&&PN.dados.eventos)||[]).filter(e=>!VD||e.por===VD).map(e=>({...e,meu:e.por===EU.id,quem:e.quem||nomeV(e.por),cliente:e.cliente||nomeC(e.empresa_id)}));
+ const evP=evT.filter(e=>dia(e.em)>=ini),cli=CLI.filter(c=>!VD||c.vendedor_id===VD);
+ const car={vd:0,am:0,vm:0,cz:0};cli.forEach(c=>car[semaforo(c).c]++);
+ const CT=["visita","ligacao","whatsapp","email"],ctt=evP.filter(e=>CT.includes(e.tipo)),vis=ctt.filter(e=>e.tipo==="visita").length;
+ const cs=cotacoes(evT),fech=c=>dia(c.dados.fechada_em||c.em)>=ini;
+ const cAb=cs.filter(c=>c.sit==="aberta").sort((a,b)=>String(a.em).localeCompare(String(b.em))),cG=cs.filter(c=>c.sit==="ganha"&&fech(c)),cP=cs.filter(c=>c.sit==="perdida"&&fech(c)),cN=cs.filter(c=>dia(c.em)>=ini);
+ const soma=a=>a.reduce((s,c)=>s+(+c.dados.total||0),0),pct=(g,p)=>g+p?Math.round(g/(g+p)*100):null,conv=pct(cG.length,cP.length);
+ const vistoRet={},atr=evT.filter(e=>{const d=e.dados||{};if(!d.retorno||d.retorno_ok||d.retorno>=hj)return false;const k=d.cotacao_id||e.id;if(vistoRet[k])return false;return vistoRet[k]=1});
+ const com=new Set(evP.filter(e=>CT.includes(e.tipo)).map(e=>e.empresa_id)),parSem=cli.filter(c=>semaforo(c).c==="vm"&&!com.has(c.id)).sort((a,b)=>semaforo(b).d-semaforo(a).d);
+ const conta=(arr,f)=>{const o={};arr.forEach(e=>[].concat(f(e)||[]).forEach(k=>{k=String(k||"").trim();if(k)o[k]=(o[k]||0)+1}));return o};
+ const obj=conta(evP,e=>(e.dados||{}).objecoes),conc=conta(evP.concat(cP),e=>{const c=(e.dados||{}).concorrente;return c?cap1(String(c).trim()):null}),mot=conta(cP,c=>c.dados.motivo_perda);
+ const lim=pc?15:5;
+ const barras=o=>{const a=Object.entries(o).sort((x,y)=>y[1]-x[1]).slice(0,pc?8:4),mx=a.length?a[0][1]:1;return a.length?a.map(([k,n])=>`<div class="br"><span>${esc(k)}</span><span class="t"><i style="width:${Math.max(6,Math.round(n/mx*100))}%"></i></span><b>${n}</b></div>`).join(""):`<p class="hint">Nada registrado no período.</p>`};
+ const sec=(t,corpo,o)=>{o=o||{};return pc||!o.fecha?`<div class="card${o.full?" full":""}"><h3 style="margin-top:0">${t}</h3>${corpo}</div>`:`<details class="card"><summary><h3>${t}</h3></summary>${corpo}</details>`};
+ const rv=eq.filter(p=>!VD||p.id===VD).map(p=>{const cl=CLI.filter(c=>c.vendedor_id===p.id),ev=evP.filter(e=>e.por===p.id),cc=cs.filter(c=>c.por===p.id),g=cc.filter(c=>c.sit==="ganha"&&fech(c)),pd=cc.filter(c=>c.sit==="perdida"&&fech(c));
+  const ul=evT.filter(e=>e.por===p.id&&CT.includes(e.tipo)).map(e=>e.em).sort().pop();
+  return {p,cl:cl.length,at:cl.filter(c=>semaforo(c).c==="vd").length,pa:cl.filter(c=>semaforo(c).c==="vm").length,ct:ev.filter(e=>CT.includes(e.tipo)).length,vi:ev.filter(e=>e.tipo==="visita").length,ab:cc.filter(c=>c.sit==="aberta").length,abv:soma(cc.filter(c=>c.sit==="aberta")),gv:soma(g),cv:pct(g.length,pd.length),ar:atr.filter(e=>e.por===p.id).length,ul}});
+ const tVend=pc?`<div style="overflow:auto"><table class="ar"><tr><th>Vendedor</th><th>Clientes</th><th>Ativos</th><th>Parados</th><th>Contatos</th><th>Visitas</th><th>Cot. abertas</th><th>Ganho</th><th>Conversão</th><th>Retornos atrasados</th><th>Último contato</th></tr>${rv.map(r=>`<tr><td><b>${esc(r.p.nome||r.p.email)}</b>${r.p.interno?' <span class="hint">(interno)</span>':""}</td><td class="n">${r.cl}</td><td class="n">${r.at}</td><td class="n"${r.pa?' style="color:var(--rd)"':""}>${r.pa}</td><td class="n">${r.ct}</td><td class="n">${r.vi}</td><td class="n">${r.ab}${r.abv?" · "+esc(brl(r.abv)):""}</td><td class="n">${esc(brl(r.gv))}</td><td class="n">${r.cv==null?"–":r.cv+"%"}</td><td class="n"${r.ar?' style="color:var(--rd)"':""}>${r.ar}</td><td>${r.ul?esc(dmy(r.ul))+" ("+dias(r.ul)+"d)":"–"}</td></tr>`).join("")}</table></div>`
+  :`<div class="ls">${rv.map(r=>`<div class="li" style="cursor:default"><div class="m"><b>${esc(r.p.nome||r.p.email)}</b><small>${r.ct} contatos · ${r.vi} visitas · ${r.ab} cot. abertas</small><small>Ganho ${esc(brl(r.gv))}${r.cv!=null?" · conversão "+r.cv+"%":""}${r.pa?" · "+r.pa+" parados":""}</small></div><div class="r"${r.ar?' style="color:var(--rd)"':""}>${r.ar?r.ar+" atras.":""}</div></div>`).join("")}</div>`;
+ const tAb=cAb.length?(pc?`<div style="overflow:auto"><table class="ar"><tr><th>Cliente</th><th>O que foi cotado</th><th>Vendedor</th><th>Valor</th><th>Aberta há</th><th>Retorno</th></tr>${cAb.slice(0,lim).map(c=>{const r=c.dados.retorno&&!c.dados.retorno_ok?c.dados.retorno:null;return `<tr data-id="${esc(c.empresa_id)}"><td><b>${esc(c.cliente||"")}</b></td><td>${esc(cotTit(c))}</td><td>${esc(c.quem)}</td><td class="n">${esc(brl(c.dados.total))}</td><td class="n">${dias(c.em)}d</td><td${r&&r<hj?' style="color:var(--rd)"':""}>${r?esc(dmy(r)):"–"}</td></tr>`}).join("")}</table></div>`
+  :`<div class="ls">${cAb.slice(0,lim).map(c=>`<div class="li" data-id="${esc(c.empresa_id)}"><div class="m"><b>${esc(c.cliente||"")}</b><small>${esc(cotTit(c))}</small><small>${esc(c.quem)} · aberta há ${dias(c.em)}d</small></div><div class="r"><b>${esc(brl(c.dados.total))}</b></div></div>`).join("")}</div>`)+(cAb.length>lim?`<p class="hint">Mostrando as ${lim} mais antigas de ${cAb.length}.</p>`:""):`<p class="hint">Nenhuma cotação aberta.</p>`;
+ const fechadas=cG.concat(cP).sort((a,b)=>String(b.dados.fechada_em||b.em).localeCompare(String(a.dados.fechada_em||a.em)));
+ const tFe=fechadas.length?`<div class="ls">${fechadas.slice(0,lim).map(c=>`<div class="li" data-id="${esc(c.empresa_id)}"><div class="m"><b>${esc(c.cliente||"")}</b><small>${esc(cotTit(c))} · ${esc(c.quem)}</small>${c.sit==="perdida"&&c.dados.motivo_perda?`<small>Motivo: ${esc(c.dados.motivo_perda)}${c.dados.concorrente?" · "+esc(c.dados.concorrente):""}</small>`:""}</div><div class="r"><span class="sit ${SIT[c.sit][1]}">${SIT[c.sit][0]}</span><br>${esc(brl(c.dados.total))}</div></div>`).join("")}</div>`:`<p class="hint">Nenhuma cotação ganha ou perdida no período.</p>`;
+ const tPar=parSem.length?`<div class="ls">${parSem.slice(0,lim).map(liCli).join("")}</div>${parSem.length>lim?`<p class="hint">Mais ${parSem.length-lim} cliente(s) na lista de Clientes › Parados.</p>`:""}`:`<p class="hint">Todos os clientes parados receberam contato no período.</p>`;
+ const tAtr=atr.length?`<div class="ls">${atr.sort((a,b)=>a.dados.retorno.localeCompare(b.dados.retorno)).slice(0,lim).map(e=>`<div class="li" data-id="${esc(e.empresa_id)}"><span style="font-size:20px">${ICON[e.tipo]||"📌"}</span><div class="m"><b>${esc(e.cliente||"")}</b><small>${esc(e.dados.proximo||"Retornar")} · ${esc(e.quem)}</small></div><div class="r" style="color:var(--rd)">${dias(e.dados.retorno)}d</div></div>`).join("")}</div>`:`<p class="hint">Nenhum retorno atrasado.</p>`;
+ V(`<div class="ptop"><div class="chips" id="pDias">${[7,30,90].map(n=>`<button data-d="${n}"${PN.dias===n?' class="on"':""}>${n} dias</button>`).join("")}</div>
+ <select id="pVend" aria-label="Vendedor"><option value="">Toda a equipe</option>${eq.map(p=>`<option value="${esc(p.id)}"${PN.vend===p.id?" selected":""}>${esc(p.nome||p.email)}</option>`).join("")}</select>
+ <button class="b" id="pModo" style="min-height:40px;font-size:16px">${pc?"📱 Ver versão celular":"🖥️ Ver versão computador"}</button></div>
+ <p class="hint" style="margin:-4px 0 10px">${pc?"Versão computador":"Versão celular"} · ${PN.modo==="auto"?"escolhida pelo tamanho da tela":`escolhida por você <button class="lk" id="pAuto" style="display:inline;width:auto;padding:0">voltar ao automático</button>`}</p>
+ <div class="pk">
+  <div class="k"><b>${cli.length}</b><span>Clientes na carteira</span><small>${car.vd} ativos · ${car.am} atenção · ${car.vm} parados</small></div>
+  <div class="k"><b>${ctt.length}</b><span>Contatos em ${PN.dias} dias</span><small>${vis} visitas · ${ctt.length-vis} ligações/WhatsApp</small></div>
+  <div class="k or"><b>${cAb.length}</b><span>Cotações abertas</span><small>${esc(brl(soma(cAb)))} em negociação</small></div>
+  <div class="k ok"><b>${esc(brl(soma(cG)))}</b><span>Cotações ganhas</span><small>${cG.length} em ${PN.dias} dias</small></div>
+  <div class="k"><b>${conv==null?"–":conv+"%"}</b><span>Conversão</span><small>${cG.length} ganhas de ${cG.length+cP.length} decididas</small></div>
+  <div class="k${atr.length?" rd":""}"><b>${atr.length}</b><span>Retornos atrasados</span><small>visitas e cotações sem retorno</small></div>
+  ${pc?`<div class="k rd"><b>${cP.length}</b><span>Cotações perdidas</span><small>${esc(brl(soma(cP)))} em ${PN.dias} dias</small></div>
+  <div class="k${parSem.length?" rd":""}"><b>${parSem.length}</b><span>Parados sem contato</span><small>nenhum contato em ${PN.dias} dias</small></div>`:""}
+ </div>
+ <div class="pg">
+  ${sec("Equipe",tVend,{full:1})}
+  ${sec("Cotações abertas ("+cAb.length+")",tAb,{full:1})}
+  ${sec("Retornos atrasados ("+atr.length+")",tAtr,{fecha:1})}
+  ${sec("Ganhas e perdidas",tFe,{fecha:1})}
+  ${sec("Por que perdemos",barras(mot),{fecha:1})}
+  ${sec("Objeções mais ouvidas",barras(obj),{fecha:1})}
+  ${sec("Concorrentes citados",barras(conc),{fecha:1})}
+  ${sec("Parados sem contato ("+parSem.length+")",tPar,{fecha:1})}
+ </div>
+ <p class="hint" style="text-align:center">Toque num cliente para abrir a ficha. Cotações são marcadas como ganhas ou perdidas na ficha do cliente.</p>`);
+ $("pDias").onclick=e=>{const b=e.target.closest("button");if(b){PN.dias=+b.dataset.d;vPainel()}};
+ $("pVend").onchange=()=>{PN.vend=$("pVend").value;pintaPainel()};
+ $("pModo").onclick=()=>{PN.modo=pc?"cel":"pc";LS.set("ac_pmodo",PN.modo);pintaPainel();scrollTo(0,0)};
+ if($("pAuto"))$("pAuto").onclick=()=>{PN.modo="auto";LS.set("ac_pmodo","auto");pintaPainel()};
+ $("v").querySelectorAll("[data-id]").forEach(e=>e.onclick=()=>ir("ficha",e.dataset.id))}
 
 // ---------- Equipe (gestor) ----------
 async function vEquipe(){V(`<div class="empty">Carregando…</div>`);EQUIPE=null;const eq=await equipeLista();
@@ -757,6 +917,14 @@ function dadosDemo(){
     ev.push({id:"ge"+i+"_"+k,empresa_id:id,tipo:t,texto:resumoReg(t,d),em:tAgo(dd,8+r(9)),por:v,dados:d})}
    if(r(3)){const dc=2+r(60),q=4+r(14),st=dc>6?"Devolvido":dc>2?"Coletado":"Confirmado";pd.push({id:"gp"+i,empresa_id:id,num:180+i,status:st,criado_em:tAgo(dc+1),coleta_prevista:dAgo(dc),coletado_em:st!=="Confirmado"?dAgo(dc):null,devolvido_em:st==="Devolvido"?dAgo(dc-3):null,qtd:q,qtd_coletada:st!=="Confirmado"?q:null,reprovados:st==="Devolvido"?r(3):0})}});
  })();
+ // cotações de exemplo (Fase 4): abertas, ganhas e perdidas, com lembretes
+ (function(){let sd=11;const r=n=>{sd=(sd*9301+49297)%233280;return Math.floor(sd/233280*n)};
+  const IT=["8 pneus 295/80R22.5 Bridgestone R268","Recapagem de 12 pneus 295/80R22.5","6 pneus 275/80R22.5 Firestone FS591","4 baterias 150Ah + 20 L de óleo 15W40","10 pneus 215/75R17.5 Continental","Recapagem de 20 pneus 275/80R22.5","2 pneus 295/80R22.5 + alinhamento e balanceamento","4 pneus 295/80R22.5 Eudemon + 2 baterias"];
+  emp.slice(0,26).forEach((e,i)=>{if(i%4===3)return;const dd=1+r(50),tot=1800+r(40)*475,it=IT[r(IT.length)],sit=dd<6?"aberta":["aberta","ganha","ganha","perdida","perdida"][r(5)];
+   const d={cotacao_id:"dq"+i,acao:"enviada",titulo:it,total:tot,itens:2+r(14),situacao:sit};
+   if(sit==="aberta"){d.proximo="Acompanhar a cotação";d.retorno=dAgo(dd-3)}
+   else{d.fechada_em=tAgo(Math.max(0,dd-2-r(6)),15);d.retorno_ok=d.fechada_em;if(sit==="perdida"){d.motivo_perda=MOTPERDA[r(MOTPERDA.length)];if(r(2))d.concorrente=["Recap Sul","Pneus Rio","Recapadora Dutra"][r(3)]}}
+   ev.push({id:"dq"+i,empresa_id:e.id,tipo:"cotacao",texto:"Cotação enviada: "+it+" · "+brl(tot),em:tAgo(dd,9+r(8)),por:e.vendedor_id||"u1",dados:d})})})();
  return {eq,emp,ct,ev,pd,lc,n:1000}}
 const nomeU=id=>{const p=D.eq.find(x=>x.id===id);return p?p.nome:null};
 async function demo(path,o){
@@ -774,6 +942,7 @@ async function demo(path,o){
    for(const k in p)if(k!=="id")e[k]=k==="frota_qtd"?(parseInt(String(p[k]).replace(/\D/g,""))||null):(String(p[k]||"").trim()||null);return e.id}
   case "ac_trocar_vendedor":{const e=D.emp.find(x=>x.id===a.p_empresa);e.vendedor_id=a.p_vendedor;D.ev.push({id:"e"+(D.n++),empresa_id:e.id,tipo:"sistema",texto:"Vendedor responsável: "+(nomeU(a.p_vendedor)||"nenhum"),em:new Date().toISOString(),por:EU.id});return null}
   case "ac_retornos":{const lim=somaDias(7);return D.ev.filter(v=>v.por===EU.id&&v.dados&&v.dados.retorno&&!v.dados.retorno_ok&&v.dados.retorno<=lim).map(v=>{const e=D.emp.find(x=>x.id===v.empresa_id)||{};return {id:v.id,empresa_id:v.empresa_id,nome:e.nome,cidade:e.cidade,bairro:e.bairro,retorno:v.dados.retorno,proximo:v.dados.proximo||null,tipo:v.tipo}}).sort((a,b)=>a.retorno.localeCompare(b.retorno))}
+  case "ac_painel_dados":{const ini=somaDias(-(a.p_dias||30));return {eventos:D.ev.filter(v=>String(v.em).slice(0,10)>=ini||v.tipo==="cotacao"||(v.dados&&v.dados.retorno&&!v.dados.retorno_ok)).map(v=>({id:v.id,empresa_id:v.empresa_id,tipo:v.tipo,em:v.em,por:v.por,quem:nomeU(v.por),cliente:(D.emp.find(e=>e.id===v.empresa_id)||{}).nome,dados:{...(v.dados||{})}}))}}
   case "ac_equipe_lista":return D.eq.map(x=>({...x}));
   case "ac_definir_equipe":{const u=D.eq.find(x=>x.id===a.p_usuario);u.papel=a.p_papel;u.interno=a.p_interno&&a.p_papel==="vendedor";u.ativo=a.p_ativo;return null}
   case "ac_importar":{let novos=0,atual=0,ign=0;for(const l of a.p_linhas){if(!l.nome){ign++;continue}const dg=String(l.cnpj||"").replace(/\D/g,"");
