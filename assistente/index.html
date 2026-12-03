@@ -127,7 +127,6 @@ table.ar select{padding:6px;width:auto}.lkb{border:0;background:transparent;colo
   <label for="aSenha">Senha</label><input id="aSenha" type="password" autocomplete="current-password">
   <button class="b p w" id="aEntrar" style="margin-top:16px">Entrar</button>
   <button class="lk" id="aVaiCad">Primeiro acesso? Criar conta</button>
-  <button class="b w" id="aDemo" style="margin-top:14px">Ver demonstração (dados de exemplo)</button>
  </div>
  <div id="auCad" hidden>
   <label for="cNome">Nome completo</label><input id="cNome" autocomplete="name">
@@ -224,7 +223,7 @@ $("cCriar").onclick=async()=>{const nome=$("cNome").value.trim(),tel=$("cTel").v
   if(j&&j.access_token){saveSess(j);await depoisDoLogin()}else{authView("auLogin");$("aEmail").value=em;amsg("Conta criada. Confirme o e-mail que chegou na sua caixa de entrada e depois entre.")}}
  catch(e){amsg(errTxt(e))}finally{$("cCriar").disabled=false}};
 $("wTenta").onclick=()=>depoisDoLogin();
-$("aDemo").onclick=()=>iniciarDemo();$("wSair").onclick=()=>sair();
+$("wSair").onclick=()=>sair();
 async function depoisDoLogin(){
  try{EU=await rpc("ac_eu");LS.set("ac_eu",EU)}catch(e){if(!e.net)throw e}
  if(!EU){amsg("Cadastro não encontrado. Fale com o gestor.");return authView("auLogin")}
