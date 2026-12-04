@@ -1,6 +1,6 @@
 // Service worker — guarda o app no celular para abrir mesmo com internet fraca.
 // Ao publicar versão nova, troque o número abaixo (ap-v3 → ap-v4...).
-const CACHE = "ap-coleta-v12";
+const CACHE = "ap-coleta-v13";
 const ARQUIVOS = ["./", "index.html", "style.css", "config.js", "regras.js", "api.js", "app.js", "manifest.webmanifest",
   "icons/icon.svg", "icons/maskable.svg", "icons/logo-cor.svg",
   "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"];
