@@ -170,7 +170,7 @@ table.ar tr[data-id]{cursor:pointer}table.ar tr[data-id]:hover{background:var(--
 <script>
 (function(){
 "use strict";
-const VERSAO="Fase 4 · v3 · Cotações e painel do gestor";
+const VERSAO="Fase 4 · v4 · Cotação completa";
 const CFG={url:"https://iexsmqkxozajtpqtgxsv.supabase.co",key:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlleHNtcWt4b3phanRwcXRneHN2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ1NzIxNDQsImV4cCI6MjExMDE0ODE0NH0.OMFYzxrXqKEFBDFCAu6K38c5rFlPtzVPjls1NYCj3Lc"};
 const $=id=>document.getElementById(id);
 let DEMO=!/(netlify\.app|workers\.dev)$/.test(location.hostname);const MEM={};
@@ -279,9 +279,9 @@ function ir(v,a,voltando){
  if(raiz)ST.base=v;ST.v=v;ST.a=a;
  document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===(raiz?v:ST.base)));
  $("nav").hidden=!raiz||OPER();$("hBack").hidden=raiz;$("hLogo").hidden=!raiz;$("v").classList.toggle("lg",v==="central"||v==="importar");$("v").classList.remove("pc");
- $("hTit").textContent=raiz?(OPER()?"Central de dados":"Assistente Comercial"):({ficha:"Ficha do cliente",editar:a?"Editar cliente":"Novo cliente",equipe:"Equipe",importar:"Importar carteira",central:"Central de dados",painel:"Painel do gestor"}[v]||"");
+ $("hTit").textContent=raiz?(OPER()?"Central de dados":"Assistente Comercial"):({ficha:"Ficha do cliente",editar:a?"Editar cliente":"Novo cliente",equipe:"Equipe",importar:"Importar carteira",central:"Central de dados",painel:"Painel do gestor",cotar:"Cotação completa"}[v]||"");
  $("hSub").textContent=raiz?"ALTA PERFORMANCE":"";
- scrollTo(0,0);({hoje:vHoje,clientes:vClientes,mais:vMais,ficha:vFicha,editar:vEditar,equipe:vEquipe,importar:vImportar,central:vCentral,painel:vPainel}[v])(a)}
+ scrollTo(0,0);({hoje:vHoje,clientes:vClientes,mais:vMais,ficha:vFicha,editar:vEditar,equipe:vEquipe,importar:vImportar,central:vCentral,painel:vPainel,cotar:vCotar}[v])(a)}
 function abrirApp(){$("auth").hidden=true;$("app").hidden=false;$("net").hidden=DEMO||navigator.onLine;$("demoBar").hidden=!DEMO;
  if(OPER()){ULT_USO=Date.now();vigia();ir("central");return}
  ir("hoje");
@@ -314,7 +314,7 @@ function vHoje(){
  const cont={vd:0,am:0,vm:0,cz:0};base.forEach(c=>cont[semaforo(c).c]++);
  const reat=base.filter(c=>semaforo(c).c==="vm").sort((a,b)=>semaforo(b).d-semaforo(a).d).slice(0,3);
  const h=new Date().getHours(),sd=h<12?"Bom dia":h<18?"Boa tarde":"Boa noite";
- const mods=MOD.filter(m=>(!m.g||EU.gestor)&&m.ok&&(m.k!=="cotacao"||!DEMO));
+ const mods=MOD.filter(m=>(!m.g||EU.gestor)&&m.ok);
  V(`<h2>${sd}, ${esc((EU.nome||"").split(" ")[0])}!</h2>
  <button class="busca" id="hBusca">🔍 Buscar cliente por nome, CNPJ ou cidade</button>
  <div class="card" style="padding:10px"><div class="hint" style="margin:0 0 6px">${minha.length?"Minha carteira":"Carteira da empresa"} · ${base.length} clientes</div>
@@ -337,7 +337,7 @@ function abrirModulo(m){
  if(m.k==="clientes"){ST.filtro="todos";ir("clientes");return}
  if(m.k==="visita"){escolherCliente(id=>anotar(id));return}
  if(m.k==="equipe"||m.k==="importar"||m.k==="central"||m.k==="painel"){ir(m.k);return}
- if(m.k==="cotacao"&&!DEMO){abrirCotacao(null);return}
+ if(m.k==="cotacao"){cqEscolha(null);return}
  abrirSheet(`<div style="text-align:center;font-size:44px">${m.ic}</div><h2 style="text-align:center">${esc(m.t)}</h2><p style="text-align:center">Chega na <b>Fase ${m.f}</b>: ${esc(m.d)}.</p><button class="b p w" id="mFecha">Entendi</button>`);$("mFecha").onclick=()=>history.back()}
 function escolherCliente(cb){
  abrirSheet(`<h2>Qual cliente?</h2><input id="ecQ" type="search" placeholder="Buscar por nome, cidade ou CNPJ" autocomplete="off"><div id="ecR" style="margin-top:10px"></div>`);
@@ -389,11 +389,11 @@ function pintaFicha(f){
  <div class="sub">${esc(c.razao_social||"")}${c.cnpj?" · "+esc(c.cnpj):""}</div>
  <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap"><span class="pill"><span class="dot ${s.c}"></span>${esc(s.t)}</span>${f.vendedor?`<span class="pill">👤 ${esc(f.vendedor)}</span>`:`<span class="pill">Sem vendedor</span>`}${pend?`<span class="pill" style="${dias(pend.dados.retorno)>0?"color:var(--rd)":""}">📌 Retorno ${esc(dmy(pend.dados.retorno))}</span>`:""}</div>
  <div class="acts"><a href="${fone?"tel:"+fone:"#"}" class="${fone?"":"off"}" data-reg="ligacao"><i>📞</i>Ligar</a><a href="${wa||"#"}" target="_blank" rel="noopener" class="${wa?"":"off"}" data-reg="whatsapp"><i>💬</i>WhatsApp</a><a href="${end?"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(end):"#"}" target="_blank" rel="noopener" class="${end?"":"off"}"><i>📍</i>Rota</a><button id="fEdit"><i>✏️</i>Editar</button></div>
- <button class="b p w" id="fAnotar" style="margin-top:10px">🎤 Registrar contato</button><button class="b w" id="fCot" style="margin-top:8px">💲 ${DEMO?"Registrar cotação":"Fazer cotação"}</button></div>
+ <button class="b p w" id="fAnotar" style="margin-top:10px">🎤 Registrar contato</button><button class="b w" id="fCot" style="margin-top:8px">💲 Fazer cotação</button></div>
  <div class="tabs" id="fTabs"><button data-t="resumo">Resumo</button><button data-t="pessoas">Pessoas (${f.contatos.length})</button><button data-t="tempo">Histórico</button><button data-t="cotacoes">Cotações (${cotacoes(f.eventos).length})</button><button data-t="coletas">Coletas (${f.pedidos.length})</button></div>
  <div id="fCorpo"></div>`);
  $("fEdit").onclick=()=>ir("editar",c.id);
- $("fAnotar").onclick=()=>anotar(c.id);$("fCot").onclick=()=>DEMO?cotManual(c.id):abrirCotacao({id:c.id,nome:c.nome});
+ $("fAnotar").onclick=()=>anotar(c.id);$("fCot").onclick=()=>cqEscolha({id:c.id,nome:c.nome});
  $("v").querySelectorAll("[data-reg]").forEach(a=>a.addEventListener("click",()=>{if(!a.classList.contains("off"))setTimeout(()=>anotar(c.id,a.dataset.reg),800)}));
  $("fTabs").onclick=e=>{const b=e.target.closest("button");if(b){ST.fTab=b.dataset.t;aba()}};aba()}
 function aba(){const f=ST.ficha;$("fTabs").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.t===ST.fTab));
@@ -469,6 +469,7 @@ function cardCot(c){const d=c.dados,s=SIT[c.sit],ab=c.sit==="aberta",dd=dias(c.e
  ${rt!=null?`<div class="pill" style="margin-top:6px;${rt>0?"color:var(--rd)":""}">📌 ${esc(d.proximo||"Retornar")} · ${esc(dmy(d.retorno))}${rt>0?" (atrasado "+rt+"d)":rt===0?" (hoje)":""}</div>`:""}
  ${c.sit==="perdida"?`<div class="dt">${d.motivo_perda?`<span class="pill ob">⚠️ ${esc(d.motivo_perda)}</span>`:""}${d.concorrente?`<span class="pill">🏁 ${esc(d.concorrente)}${d.preco_concorrente?" · "+esc(d.preco_concorrente):""}</span>`:""}</div>`:""}
  ${d.obs_fechamento?`<div class="hint" style="margin-top:4px">${esc(d.obs_fechamento)}</div>`:""}
+ ${Array.isArray(d.linhas)&&d.linhas.length?`<details style="margin-top:6px"><summary class="hint" style="margin:0;cursor:pointer">Ver os ${d.linhas.length} itens${d.pagamento?" · pagamento "+esc(d.pagamento):""}</summary><div style="margin-top:4px;font-size:14px">${d.linhas.map((l,i)=>`${i&&l.g!==d.linhas[i-1].g||!i?`<div style="font-weight:700;color:var(--az);margin-top:4px">${esc(l.g||"")}</div>`:""}<div style="display:flex;justify-content:space-between;gap:8px"><span>${esc(l.q)}x ${esc(l.n)}</span><span style="white-space:nowrap">${esc(brl(l.q*l.v))}</span></div>`).join("")}</div></details>`:""}
  ${pode?(ab?`<div class="acq"><button class="b" data-g="${esc(c.id)}">✅ Ganhou</button><button class="b" data-p="${esc(c.id)}">❌ Perdeu</button><button class="b" data-l="${esc(c.id)}">📌 Lembrete</button></div>`:`<div class="acq"><button class="b" data-r="${esc(c.id)}">↩️ Reabrir</button></div>`):""}</div>`}
 function ligarCot(el,cs,depois){const ach=id=>cs.find(c=>c.id===id);
  el.querySelectorAll("[data-g]").forEach(b=>b.onclick=()=>cotGanha(ach(b.dataset.g),depois));
@@ -478,7 +479,7 @@ function ligarCot(el,cs,depois){const ach=id=>cs.find(c=>c.id===id);
 function abaCotacoes(f){const cs=cotacoes(f.eventos),ab=cs.filter(c=>c.sit==="aberta"),gn=cs.filter(c=>c.sit==="ganha"),pd=cs.filter(c=>c.sit==="perdida");
  const soma=a=>a.reduce((s,c)=>s+(+c.dados.total||0),0),conv=gn.length+pd.length?Math.round(gn.length/(gn.length+pd.length)*100):null;
  $("fCorpo").innerHTML=(cs.length?`<div class="pk"><div class="k or"><b>${ab.length}</b><span>Abertas</span><small>${esc(brl(soma(ab)))}</small></div><div class="k ok"><b>${gn.length}</b><span>Ganhas</span><small>${esc(brl(soma(gn)))}</small></div><div class="k rd"><b>${pd.length}</b><span>Perdidas</span><small>${esc(brl(soma(pd)))}</small></div><div class="k"><b>${conv==null?"–":conv+"%"}</b><span>Conversão</span><small>ganhas ÷ decididas</small></div></div>`+cs.map(cardCot).join(""):`<div class="empty">Nenhuma cotação registrada para este cliente.</div>`)+
- `<button class="b w" id="qNova">+ Registrar cotação feita fora do app</button>`+(DEMO?`<p class="hint">Na demonstração a tela de cotação não abre: use o botão acima para testar ganha, perdida e lembrete.</p>`:`<p class="hint">Cotações feitas pelo botão 💲 Fazer cotação entram aqui sozinhas, com lembrete de retorno em 3 dias quando enviadas.</p>`);
+ `<button class="b w" id="qNova">+ Registrar cotação feita fora do app</button>`+(DEMO?`<p class="hint">Para cotar pneus, recapagem, serviços e acessórios juntos, use 💲 Fazer cotação › Cotação completa.</p>`:`<p class="hint">Cotações feitas pelo botão 💲 Fazer cotação (completa ou pelo app de Cotação) entram aqui sozinhas, com lembrete de retorno em 3 dias quando enviadas.</p>`);
  ligarCot($("fCorpo"),cs,()=>{ST.fTab="cotacoes";vFicha(f.cliente.id)});
  $("qNova").onclick=()=>cotManual(f.cliente.id)}
 async function salvaCot(c,extra,msg,depois){if(!c)return;const dados={...c.dados,...extra};Object.keys(dados).forEach(k=>{if(dados[k]==null)delete dados[k]});
@@ -835,7 +836,6 @@ function cqItens(){const el=$("cqI");if(!el)return;const G=cqGrupos(),n=G.length
   else if(f==="m"||f==="a"){o.qty=Math.max(0,(+o.qty||0)+(f==="a"?1:-1));cqSalva();cqItens()}};
  const cb=$("cqClsB");if(cb)cb.style.opacity=CQ.itens.some(o=>o.c==="Serviços")?1:.6;
  cqTotais()}
-
 function cqTotais(){const t=$("cqTt"),q=$("cqQt");if(!t)return;const pn=CQ.itens.filter(o=>o.c==="Carga"||o.c==="Passeio").reduce((a,o)=>a+(+o.qty||0),0);
  t.textContent=brl(cqTot());q.textContent=CQ.itens.length+(CQ.itens.length===1?" item":" itens")+(pn?" · "+pn+(pn===1?" pneu":" pneus"):"")}
 function cqPronta(){if(!CQ.itens.length){toast("Adicione pelo menos um item.");return false}
@@ -846,7 +846,7 @@ function cqPapel(v){const G=cqGrupos(),n=G.length;let k=0;
  <div style="font:700 20px var(--fn);color:#1f4e79">ALTA PERFORMANCE RECAUCHUTADORA</div><div style="color:#595959;font:600 14px var(--fn)">COTAÇÃO${n>1?" · "+esc(G.map(g=>g.n.toUpperCase()).join(" + ")):" DE "+esc((G[0]?G[0].n:"").toUpperCase())}</div>
  <div style="border-top:2px solid #1f4e79;margin:6px 0 8px"></div>
  <div><b>Cliente:</b> ${esc(CQ.emp.nome)}</div>${CQ.ct.trim()?`<div><b>Contato:</b> ${esc(CQ.ct)}</div>`:""}<div><b>Data da cotação:</b> ${esc(dmy(CQ.dt))}</div>
- <div style="overflow-x:auto;margin-top:8px"><table style="width:100%;border-collapse:collapse;font-size:13px"><thead><tr style="background:#1f4e79;color:#fff"><th style="padding:4px">Item</th><th style="text-align:left;padding:4px">Descrição</th><th style="padding:4px">Qtd.</th><th style="text-align:right;padding:4px">Unit.</th><th style="text-align:right;padding:4px">Total</th></tr></thead><tbody>
+ <div style="overflow-x:auto;margin-top:8px"><table style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr style="background:#1f4e79;color:#fff"><th style="padding:4px">Item</th><th style="text-align:left;padding:4px">Descrição</th><th style="padding:4px">Qtd.</th><th style="text-align:right;padding:4px">Unit.</th><th style="text-align:right;padding:4px">Total</th></tr></thead><tbody>
  ${G.map(g=>`<tr><td colspan="5" style="background:#e8eef6;color:#1f4e79;font-weight:700;padding:4px 6px">${esc(g.n)}</td></tr>`+g.its.map(o=>{k++;return `<tr style="border-bottom:1px solid #c9d5e3"><td style="text-align:center;padding:4px">${k}</td><td style="padding:4px">${esc(o.name)}</td><td style="text-align:center;padding:4px">${esc(o.qty)}</td><td style="text-align:right;padding:4px;white-space:nowrap">${esc(brl(o.price))}</td><td style="text-align:right;padding:4px;white-space:nowrap">${esc(brl(o.qty*o.price))}</td></tr>`}).join("")+(n>1?`<tr><td colspan="4" style="text-align:right;padding:4px;color:#595959">Subtotal ${esc(g.n.toLowerCase())}</td><td style="text-align:right;padding:4px;font-weight:700;white-space:nowrap">${esc(brl(g.its.reduce((a,o)=>a+o.qty*o.price,0)))}</td></tr>`:"")).join("")}
  </tbody><tfoot><tr style="background:#1f4e79;color:#fff;font-weight:700"><td colspan="4" style="padding:6px">TOTAL GERAL</td><td style="text-align:right;padding:6px;white-space:nowrap">${esc(brl(cqTot()))}</td></tr></tfoot></table></div>
  <div style="font:700 15px var(--fn);color:#1f4e79;margin-top:10px">Condições comerciais</div>${cqCond().map(([a,b])=>`<div>• <b>${esc(a)}</b> ${esc(b)}</div>`).join("")}
@@ -1138,6 +1138,15 @@ function dadosDemo(){
    ev.push({id:"dq"+i,empresa_id:e.id,tipo:"cotacao",texto:"Cotação enviada: "+it+" · "+brl(tot),em:tAgo(dd,9+r(8)),por:e.vendedor_id||"u1",dados:d})})})();
  return {eq,emp,ct,ev,pd,lc,n:1000}}
 const nomeU=id=>{const p=D.eq.find(x=>x.id===id);return p?p.nome:null};
+const DEMO_TAB=(function(){const L4=["À vista","1x a 4x","5x a 6x","Cartão até 10x"],L3=["À vista","Até 3x","Até 6x"],LI=["À vista","Até 6x","Cartão 7x a 10x"],LS6=["Até 6x"],LA=["Até 4x s/ juros"],LC=["Passeio","Leve / Van / Caminhonete / SUV","Meia carga","Linha pesada"];
+ const t=(fonte,itens)=>({fonte,ref:"EXEMPLO",vigencia:hojeISO(),itens:itens.map((x,i)=>({...x,ik:fonte+"|"+(x.k||i)}))});
+ return [t("carga_bs",[{c:"Carga",g:"Carga Bridgestone",k:"D1",n:"PNEU 295/80R22.5 R268 ECOPIA BRIDGESTONE 152/148M",l:L4,p:[2890,2976.7,3065.99,3157.97]},{c:"Carga",g:"Carga Bridgestone",k:"D2",n:"PNEU 275/80R22.5 M729 BRIDGESTONE 149/146L",l:L4,p:[2650,2729.5,2811.39,2895.73]},{c:"Carga",g:"Carga Bridgestone",k:"D3",n:"PNEU 275/80R22.5 FS591 FIRESTONE 149/146L",l:L4,p:[2390,2461.7,2535.55,2611.62]},{c:"Carga",g:"Carga Bridgestone",k:"D4",n:"PNEU 215/75R17.5 D300 DAYTON 126/124L",l:L4,p:[1099,1131.97,1165.93,1200.91]}]),
+  t("carga_outras",[{c:"Carga",g:"Carga importados",k:"I1",n:"PNEU 295/80R22.5 GALLANT GL111",l:LI,p:[1690,1690,1774.5]}]),
+  t("passeio_bs",[{c:"Passeio",g:"Passeio Bridgestone/Firestone",k:"P1",n:"PNEU 175/65R14 F-700 82T",l:L3,p:[331.17,341.11,351.34]},{c:"Passeio",g:"Passeio Bridgestone/Firestone",k:"P2",n:"PNEU 205/55R16 TURANZA 91V",l:L3,p:[689,709.67,730.96]}]),
+  t("recapagem",[{c:"Recapagem",g:"Direcional",k:"BDV2",n:"295/80R22,5 · Direcional BDV2",l:LS6,p:[905.5]},{c:"Recapagem",g:"Tração",k:"BDL2",n:"295/80R22,5 · Tração BDL2",l:LS6,p:[949.9]},{c:"Recapagem",g:"Direcional",k:"BTL-9",n:"275/80R22,5 · Direcional BTL-9",l:LS6,p:[832.81]},{c:"Recapagem",g:"Tração",k:"D4300",n:"275/80R22,5 · Tração D4300",l:LS6,p:[889]},{c:"Recapagem",g:"Conserto",k:"CONS",n:"Conserto – todas as medidas",l:LS6,p:[190]}]),
+  t("servicos",[{c:"Serviços",g:"Alinhamento e geometria",k:"S01",n:"Alinhamento (dianteiro) – por eixo",l:LC,p:[100,150,270,290]},{c:"Serviços",g:"Montagem e balanceamento",k:"S03",n:"Montagem / desmontagem – por roda",l:LC,p:[20,30,60,60]},{c:"Serviços",g:"Montagem e balanceamento",k:"S06",n:"Balanceamento – por roda",l:LC,p:[30,65,65,65]},{c:"Serviços",g:"Montagem e balanceamento",k:"S13",n:"Rodízio – por ponta de eixo",l:LC,p:[20,25,35,35]},{c:"Serviços",g:"Mecânica pesada",k:"S14",n:"Engraxamento – por veículo",l:LC,p:[null,90,100,110]}]),
+  t("acessorios",[{c:"Acessórios",g:"Bateria Moura",k:"A1",n:"BATERIA M40SD MGE2 SLI",l:LA,p:[480],sc:160},{c:"Acessórios",g:"Bateria Moura",k:"A2",n:"BATERIA M150BD 150AH",l:LA,p:[1390],sc:420},{c:"Acessórios",g:"Óleos",k:"A3",n:"ÓLEO 15W40 CI-4 BALDE 20L",l:LA,p:[689]},{c:"Acessórios",g:"Rodas",k:"A4",n:"RODA DE AÇO 22,5 X 8,25",l:LA,p:[890]}])]})();
+const DEMO_PROMO=[{id:"pm1",titulo:"R268 de dezembro (exemplo)",inicio:hojeISO(),fim:somaDias(10),ativa:true,itens:[{ik:"carga_bs|D1",nome:"295/80 R22.5 R268",vista:2790,ate6:2950}]}];
 async function demo(path,o){
  await new Promise(r=>setTimeout(r,120));
  const m=path.match(/^rpc\/(\w+)/),a=o.body||{},id=(path.match(/id=eq\.([\w-]+)/)||[])[1];
@@ -1164,6 +1173,8 @@ async function demo(path,o){
    return {novos,atualizados:atual,ignorados:ign}}
  }
  const tab=path.split("?")[0],meth=o.method||"GET";
+ if(tab==="price_tables")return JSON.parse(JSON.stringify(DEMO_TAB));
+ if(tab==="promocoes")return JSON.parse(JSON.stringify(DEMO_PROMO));
  const T={eventos:D.ev,contatos:D.ct}[tab];
  if(T){if(meth==="POST"){const n={...a,id:"x"+(D.n++),em:a.em||new Date().toISOString(),por:EU.id};if(tab==="eventos"){n.dados=a.dados||{};if(["visita","ligacao","whatsapp","email"].includes(n.tipo))T.forEach(v=>{if(v.empresa_id===n.empresa_id&&v.dados&&v.dados.retorno&&!v.dados.retorno_ok)v.dados.retorno_ok=n.em})}T.push(n);return null}
   if(meth==="DELETE"){const i=T.findIndex(x=>x.id===id);if(i>=0)T.splice(i,1);return null}
