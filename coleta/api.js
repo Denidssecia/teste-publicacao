@@ -91,6 +91,15 @@
         const oc = [ocorrencia, obs].filter(Boolean).join(" · ").slice(0, 300) || null;
         return ok(await sb.rpc("registrar_coleta", { p_pedido: id, p_qtd: +qtd || 0, p_ocorrencia: oc }));
       },
+      // Tarefa avulsa (pneu novo etc.) e conferência do recebimento — regras no servidor (atualização 007)
+      async tarefas() {
+        const desde = window.Regras.addDias(window.Regras.agoraSP().data, -30);
+        return todas(() => sb.from("tarefas").select("*").or(`status.eq.Pendente,data.gte.${desde}`).order("data").order("num"));
+      },
+      async salvarTarefa(id, t) { return ok(await sb.rpc("salvar_tarefa", { p_id: id || null, p: t })); },
+      async concluirTarefa(id, feita, oc) { return ok(await sb.rpc("concluir_tarefa", { p_id: id, p_feita: !!feita, p_ocorrencia: oc || null })); },
+      async cancelarTarefa(id) { return ok(await sb.rpc("cancelar_tarefa", { p_id: id })); },
+      async receber(id, qtd, obs) { return ok(await sb.rpc("registrar_recebimento", { p_pedido: id, p_qtd: +qtd || 0, p_obs: obs || null })); },
       async cadastrosPendentes() { return ok(await sb.from("perfis").select("*").eq("ativo", false).eq("papel", "cliente").is("empresa_id", null)); },
       async vendedores() { return ok(await sb.from("perfis").select("id, email, cadastro").eq("papel", "vendedor").eq("ativo", true)); },
       async usuarios() { return todas(() => sb.from("perfis").select("id, email, papel, ativo, empresa_id, cadastro").order("email")); },
@@ -123,11 +132,13 @@
         t.medidas = await todas(() => sb.from("medidas").select("*").order("ordem"));
         t.bandas = await todas(() => sb.from("bandas").select("*").order("tipo"));
         t.medida_bandas = await todas(() => sb.from("medida_bandas").select("*").order("medida"));
+        try { t.tarefas = await todas(() => sb.from("tarefas").select("*").order("num")); } catch (e) { t.tarefas = []; }
         return t;
       },
       ouvir(cb) {
         return sb.channel("ap-pedidos")
           .on("postgres_changes", { event: "*", schema: "public", table: "pedidos" }, (p) => cb(p))
+          .on("postgres_changes", { event: "*", schema: "public", table: "tarefas" }, (p) => cb(p))
           .subscribe();
       },
       ouvirPerfis(cb) {
@@ -245,6 +256,20 @@
     // um pedido confirmado já com a banda definida pelo vendedor (exemplo)
     S.itens.filter((i) => i.pedido_id === S.pedidos.find((p) => p.status === "Confirmado" && p.empresa_id === "e5").id).forEach((i) => { const b = bandaPara(i.medida_exata, i.banda); i.banda_exata = b.codigo; });
 
+    // pedidos coletados: um já conferido pelo recebimento (exemplo)
+    S.perfis.push({ id: "u-rec", email: "recebimento@demo", papel: "recebimento", ativo: true, empresa_id: null, cadastro: { nome: "Recebimento" } });
+    addExtra();
+    function addExtra() {
+      const c = S.pedidos.filter((p) => p.status === "Coletado");
+      if (c[1]) Object.assign(c[1], { qtd_recebida: S.itens.filter((i) => i.pedido_id === c[1].id).reduce((s, i) => s + i.qtd, 0), recebido_em: new Date().toISOString() });
+    }
+    // tarefas avulsas de exemplo (pneu novo)
+    S.tarefas = [];
+    const tar = (o) => S.tarefas.push(Object.assign({ id: nid(), num: S.tarefas.length + 1, tipo: "Entregar", status: "Pendente", ocorrencia: null, criado_em: new Date().toISOString(), feita_em: null, empresa_id: null, local_id: null, contato: null, bairro: null }, o));
+    tar({ descricao: "4 pneus novos 295/80R22.5 (nota 1234)", empresa_id: "e5", local_id: "l6", cliente: "TransCarga Rio", endereco: S.locais.find((l) => l.id === "l6").endereco, bairro: "Campo Grande", cidade: "Rio de Janeiro", data: hoje });
+    tar({ descricao: "2 pneus novos 215/75R17.5", cliente: "Auto Peças Exemplo", endereco: "Av. de Exemplo, 500", bairro: "Centro", cidade: "Nilópolis", contato: "Paulo (21) 97777-0000", data: hoje });
+    tar({ tipo: "Coletar", descricao: "Buscar 1 pneu em garantia", cliente: "Transportadora Teste", endereco: "Estrada de Exemplo, 80", bairro: "", cidade: "Itaguaí", data: R.maisUteis(hoje, 1, S.feriados) });
+
     let eu = null; const ouvintes = [];
     const avisar = (ev) => setTimeout(() => ouvintes.forEach((f) => f(ev)), 50);
     // ADM vale como gestor nas permissões (igual à função papel() do banco)
@@ -277,7 +302,7 @@
 
     return {
       demo: true,
-      usuariosDemo: [["Cliente", "cliente@demo"], ["Logística", "logistica@demo"], ["ADM", "adm@demo"], ["Gestor", "gestor@demo"], ["Vendedor", "vendedor@demo"], ["Motorista", "motorista@demo"]],
+      usuariosDemo: [["Cliente", "cliente@demo"], ["Logística", "logistica@demo"], ["ADM", "adm@demo"], ["Gestor", "gestor@demo"], ["Vendedor", "vendedor@demo"], ["Motorista", "motorista@demo"], ["Recebimento", "recebimento@demo"]],
       async sessao() { return eu ? { id: eu } : null; },
       async entrar(email) { const u = S.perfis.find((p) => p.email === email.trim().toLowerCase()); if (!u) falha("E-mail ou senha incorretos."); eu = u.id; return espera({ id: u.id }); },
       async cadastrar(email, senha, dados) {
@@ -418,6 +443,45 @@
       async delFeriado(d) { S.feriados = S.feriados.filter((x) => x !== d); },
       async backup() { return { pedidos: clone(S.pedidos), itens: clone(S.itens), empresas: clone(S.empresas), locais: clone(S.locais), usuarios: clone(S.perfis), historico: [], feriados: S.feriados.map((d) => ({ data: d })), config: Object.entries(S.config).map(([chave, valor]) => ({ chave, valor })),
         medidas: clone(S.medidas), bandas: clone(S.bandas), medida_bandas: S.mb.map(([medida, banda]) => ({ medida, banda })) }; },
+      async tarefas() {
+        const u = per(); if (!u || !["logistica", "gestor", "recebimento", "motorista"].includes(u.papel)) return [];
+        return espera(clone(S.tarefas).sort((a, b) => a.data.localeCompare(b.data) || a.num - b.num));
+      },
+      async salvarTarefa(id, t) {
+        const u = per(); if (!u || !["logistica", "gestor"].includes(u.papel)) falha("Só a logística ou o gestor criam tarefa avulsa");
+        if (!t.data || t.data < hoje) falha("Escolha a data da tarefa (hoje ou depois)");
+        if (!R.ehUtil(t.data, S.feriados)) falha("A tarefa só pode ser em dia útil");
+        const l = t.local_id ? S.locais.find((x) => x.id === t.local_id) : null; const e = l ? S.empresas.find((x) => x.id === l.empresa_id) : null;
+        const d = { tipo: t.tipo || "Entregar", descricao: (t.descricao || "").trim(), empresa_id: e ? e.id : null, local_id: l ? l.id : null,
+          cliente: e ? e.nome : (t.cliente || "").trim(), endereco: l ? l.endereco : (t.endereco || "").trim(), bairro: l ? l.bairro : (t.bairro || "").trim() || null,
+          cidade: l ? l.cidade : (t.cidade || "").trim(), contato: (t.contato || "").trim() || null, data: t.data };
+        if (d.descricao.length < 3) falha("Descreva a tarefa");
+        if (d.cliente.length < 2 || d.endereco.length < 5 || d.cidade.length < 2) falha("Informe cliente, endereço e cidade");
+        if (id) { const x = S.tarefas.find((y) => y.id === id); if (x.status !== "Pendente") falha("Tarefa encerrada não pode mais ser alterada"); Object.assign(x, d); }
+        else { id = nid(); S.tarefas.push(Object.assign({ id, num: S.tarefas.length + 1, status: "Pendente", ocorrencia: null, criado_em: new Date().toISOString(), feita_em: null }, d)); }
+        avisar({ table: "tarefas", eventType: "INSERT", new: {} }); return id;
+      },
+      async concluirTarefa(id, feita, oc) {
+        const u = per(); if (!u || !["motorista", "logistica", "gestor"].includes(u.papel)) falha("Sem permissão");
+        const x = S.tarefas.find((y) => y.id === id); if (x.status !== "Pendente") falha("Esta tarefa já foi encerrada");
+        if (feita) Object.assign(x, { status: "Feita", feita_em: new Date().toISOString(), ocorrencia: oc || null });
+        else { if (!oc) falha("Informe o motivo de não ter feito"); x.ocorrencia = oc; }
+        avisar({ table: "tarefas", eventType: "UPDATE", new: {} });
+      },
+      async cancelarTarefa(id) {
+        const u = per(); if (!u || !["logistica", "gestor"].includes(u.papel)) falha("Sem permissão");
+        const x = S.tarefas.find((y) => y.id === id); if (x.status !== "Pendente") falha("Só dá para cancelar tarefa pendente"); x.status = "Cancelada";
+        avisar({ table: "tarefas", eventType: "UPDATE", new: {} });
+      },
+      async receber(id, qtd, obs) {
+        const u = per(); if (!u || !["recebimento", "logistica", "gestor"].includes(u.papel)) falha("Sem permissão");
+        const p = S.pedidos.find((x) => x.id === id); if (p.status !== "Coletado") falha("Só dá para conferir pedido que já foi coletado e ainda não saiu para entrega");
+        qtd = +qtd; if (!(qtd >= 0 && qtd <= 999)) falha("Quantidade inválida");
+        const ref = p.qtd_coletada != null ? p.qtd_coletada : S.itens.filter((i) => i.pedido_id === id).reduce((s, i) => s + i.qtd, 0);
+        if (qtd !== ref && !obs) falha(`A quantidade é diferente da coletada (${ref}): escreva o motivo na observação`);
+        Object.assign(p, { qtd_recebida: qtd, recebido_em: new Date().toISOString(), obs_recebimento: obs || null });
+        avisar({ table: "pedidos", eventType: "UPDATE", new: clone(p) });
+      },
       ouvir(cb) { ouvintes.push(cb); },
       ouvirPerfis() {}
     };
