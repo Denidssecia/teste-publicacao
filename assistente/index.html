@@ -470,12 +470,22 @@ function cardCot(c){const d=c.dados,s=SIT[c.sit],ab=c.sit==="aberta",dd=dias(c.e
  ${c.sit==="perdida"?`<div class="dt">${d.motivo_perda?`<span class="pill ob">⚠️ ${esc(d.motivo_perda)}</span>`:""}${d.concorrente?`<span class="pill">🏁 ${esc(d.concorrente)}${d.preco_concorrente?" · "+esc(d.preco_concorrente):""}</span>`:""}</div>`:""}
  ${d.obs_fechamento?`<div class="hint" style="margin-top:4px">${esc(d.obs_fechamento)}</div>`:""}
  ${Array.isArray(d.linhas)&&d.linhas.length?`<details style="margin-top:6px"><summary class="hint" style="margin:0;cursor:pointer">Ver os ${d.linhas.length} itens${d.pagamento?" · pagamento "+esc(d.pagamento):""}</summary><div style="margin-top:4px;font-size:14px">${d.linhas.map((l,i)=>`${i&&l.g!==d.linhas[i-1].g||!i?`<div style="font-weight:700;color:var(--az);margin-top:4px">${esc(l.g||"")}</div>`:""}<div style="display:flex;justify-content:space-between;gap:8px"><span>${esc(l.q)}x ${esc(l.n)}</span><span style="white-space:nowrap">${esc(brl(l.q*l.v))}</span></div>`).join("")}</div></details>`:""}
- ${pode?(ab?`<div class="acq"><button class="b" data-g="${esc(c.id)}">✅ Ganhou</button><button class="b" data-p="${esc(c.id)}">❌ Perdeu</button><button class="b" data-l="${esc(c.id)}">📌 Lembrete</button></div>`:`<div class="acq"><button class="b" data-r="${esc(c.id)}">↩️ Reabrir</button></div>`):""}</div>`}
+ ${pode?(ab?`<div class="acq"><button class="b" data-e="${esc(c.id)}">${Array.isArray(d.linhas)&&d.linhas.length?"✏️ Abrir e editar":"🧾 Refazer na completa"}</button><button class="b" data-g="${esc(c.id)}">✅ Ganhou</button><button class="b" data-p="${esc(c.id)}">❌ Perdeu</button><button class="b" data-l="${esc(c.id)}">📌 Lembrete</button></div>`:`<div class="acq"><button class="b" data-r="${esc(c.id)}">↩️ Reabrir</button></div>`):""}</div>`}
 function ligarCot(el,cs,depois){const ach=id=>cs.find(c=>c.id===id);
+ el.querySelectorAll("[data-e]").forEach(b=>b.onclick=()=>cotEditar(ach(b.dataset.e)));
  el.querySelectorAll("[data-g]").forEach(b=>b.onclick=()=>cotGanha(ach(b.dataset.g),depois));
  el.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>cotPerdida(ach(b.dataset.p),depois));
  el.querySelectorAll("[data-l]").forEach(b=>b.onclick=()=>cotLembrete(ach(b.dataset.l),depois));
  el.querySelectorAll("[data-r]").forEach(b=>b.onclick=async()=>{if(await perg("Reabrir esta cotação?","Reabrir"))salvaCot(ach(b.dataset.r),{situacao:"aberta",motivo_perda:null,fechada_em:null,retorno_ok:null,obs_fechamento:null},"Cotação reaberta",depois)})}
+// abre uma cotação já feita na cotação completa (editar a completa ou refazer a do app separado)
+async function cotEditar(c){if(!c)return;const d=c.dados||{},emp=c.empresa_id;
+ const cli=CLI.find(x=>x.id===emp)||(ST.ficha&&ST.ficha.cliente&&ST.ficha.cliente.id===emp?ST.ficha.cliente:{id:emp,nome:c.cliente||""});
+ const tem=Array.isArray(d.linhas)&&d.linhas.length,r=LS.get(cqChave(emp));
+ if(r&&!r.enviada&&r.itens&&r.itens.length&&r.id!==d.cotacao_id&&!await perg("Há uma cotação de "+cli.nome+" em andamento, ainda não enviada. Trocar por esta?","Trocar"))return;
+ const q=cqNovo({id:emp,nome:cli.nome});q.ct=((String(c.texto||"").match(/· contato (.+)$/)||[])[1]||"").trim();
+ if(tem){q.id=d.cotacao_id;q.edit=1;const pg=String(d.pagamento||""),m=pg.match(/(\d+)/);q.par=/vista/i.test(pg)?0:m?+m[1]:3;q.pt=pg||cqAuto(q.par);
+  q.itens=d.linhas.map((l,i)=>({id:i+1,ik:null,c:(CQ_GR.find(g=>g[1]===l.g)||["Livre"])[0],name:String(l.n||""),qty:+l.q||1,price:+l.v||0,man:1}))}
+ LS.set(cqChave(emp),q);ir("cotar",emp);if(!tem)toast("Cotação nova com o mesmo cliente e contato. Coloque os itens.",4000)}
 function abaCotacoes(f){const cs=cotacoes(f.eventos),ab=cs.filter(c=>c.sit==="aberta"),gn=cs.filter(c=>c.sit==="ganha"),pd=cs.filter(c=>c.sit==="perdida");
  const soma=a=>a.reduce((s,c)=>s+(+c.dados.total||0),0),conv=gn.length+pd.length?Math.round(gn.length/(gn.length+pd.length)*100):null;
  $("fCorpo").innerHTML=(cs.length?`<div class="pk"><div class="k or"><b>${ab.length}</b><span>Abertas</span><small>${esc(brl(soma(ab)))}</small></div><div class="k ok"><b>${gn.length}</b><span>Ganhas</span><small>${esc(brl(soma(gn)))}</small></div><div class="k rd"><b>${pd.length}</b><span>Perdidas</span><small>${esc(brl(soma(pd)))}</small></div><div class="k"><b>${conv==null?"–":conv+"%"}</b><span>Conversão</span><small>ganhas ÷ decididas</small></div></div>`+cs.map(cardCot).join(""):`<div class="empty">Nenhuma cotação registrada para este cliente.</div>`)+
@@ -754,23 +764,25 @@ function cqEscolha(emp){
 async function vCotar(empId){
  const cli=CLI.find(x=>x.id===empId)||(ST.ficha&&ST.ficha.cliente&&ST.ficha.cliente.id===empId?ST.ficha.cliente:null);
  if(!cli){V(`<div class="empty">Cliente não encontrado.</div>`);return}
- CQ=LS.get(cqChave(empId))||cqNovo(cli);CQ.emp.nome=cli.nome;CQN=Date.now()%1e6;
+ let rq=LS.get(cqChave(empId));if(rq&&rq.enviada){LS.set("ac_cq_ult_"+empId,rq);LS.del(cqChave(empId));rq=null}
+ CQ=rq||cqNovo(cli);CQ.emp.nome=cli.nome;CQN=Date.now()%1e6;
  V(`<div class="empty">Carregando as tabelas de preço…</div>`);
  try{await cqTabelas()}catch(e){V(`<div class="empty">${esc(e.net?"Sem internet e as tabelas de preço ainda não foram baixadas neste aparelho.":errTxt(e))}</div>`);return}
  if(ST.v!=="cotar")return;
  if(!CQCAT||!CQCAT.length){V(`<div class="empty">Sua conta não tem acesso às tabelas de preço.<br>Peça para liberar seu acesso no app de Cotação (o mesmo e-mail do Assistente).</div>`);return}
+ CQ.itens.forEach(o=>{if(o.ik||o.c==="Livre")return;const p=CQCAT.find(x=>x.c===o.c&&cqLimpa(x)===o.name);if(p)o.ik=p.ik});
  cqPinta()}
 
 function cqPinta(){
  const pars=[[0,"À vista"],...[1,2,3,4,5,6].map(n=>[n,n+"x boleto"]),...[7,8,9,10].map(n=>[n,n+"x cartão"])];
- V(`<div class="card"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><div><div class="hint" style="margin:0">Cotação completa para</div><b style="font:700 22px/1.15 var(--fn);color:var(--az)">${esc(CQ.emp.nome)}</b></div><button class="b" id="cqNova" style="flex:none;min-height:38px;font-size:15px">🗑 Nova</button></div>
+ V(`<div class="card"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><div><div class="hint" style="margin:0">${CQ.edit?"Editando a cotação enviada · para":"Cotação completa para"}</div><b style="font:700 22px/1.15 var(--fn);color:var(--az)">${esc(CQ.emp.nome)}</b></div><button class="b" id="cqNova" style="flex:none;min-height:38px;font-size:15px">🗑 Nova</button></div>
  <div class="g2" style="margin-top:6px"><div><label for="cqCt">Contato (opcional)</label><input id="cqCt" value="${esc(CQ.ct)}" placeholder="Com quem falou"></div><div><label for="cqDt">Data</label><input id="cqDt" type="date" value="${esc(CQ.dt)}"></div></div>
  <div class="hint" style="margin-top:6px">Tabelas ${esc(CQREF||"vigentes")} · os preços vêm das mesmas tabelas do app de Cotação.</div></div>
  <div class="card"><h3 style="margin-top:0">Adicionar itens</h3>
  <div class="chips" id="cqG">${["Tudo",...CQ_GR.filter(g=>g[0]!=="Livre").map(g=>g[0])].map(k=>`<button data-g="${esc(k)}"${CQF.g===k?' class="on"':""}>${esc(k==="Tudo"?"Tudo":(CQ_GR.find(g=>g[0]===k)||[k,k])[1])}</button>`).join("")}</div>
  <input id="cqQ" type="search" autocomplete="off" placeholder="Medida, marca, banda, serviço… (ex.: 295 R268, BDV2, alinhamento, Moura)" value="${esc(CQF.q)}">
  <div id="cqR" class="ls" style="margin-top:8px"></div>
- <button class="b w" id="cqLivre" style="margin-top:8px">+ Item livre (digitar descrição e valor)</button></div>
+ <button class="b w" id="cqLivre" style="margin-top:8px">+ Item livre (digitar descrição e valor)</button>${!CQ.itens.length&&LS.get("ac_cq_ult_"+CQ.emp.id)?`<button class="b w" id="cqCop" style="margin-top:8px">📋 Copiar os itens da última cotação</button>`:""}</div>
  <div class="card"><h3 style="margin-top:0">Itens da cotação</h3><div id="cqI"></div></div>
  <div class="card"><h3 style="margin-top:0">Condições</h3>
  <div class="g2"><div><label for="cqPar">Pagamento</label><select id="cqPar">${pars.map(([n,t])=>`<option value="${n}"${CQ.par===n?" selected":""}>${t}</option>`).join("")}</select></div>
@@ -793,7 +805,8 @@ function cqPinta(){
  $("cqCls").onchange=e=>{CQ.cls=+e.target.value;let k=0;CQ.itens.forEach(o=>{const p=CQMAP[o.ik];if(!p||o.c!=="Serviços"||o.man)return;const v=p.p[CQ.cls];if(v==null){k++;return}o.tier=CQ.cls;o.price=v;o.ptab=v});
   cqSalva();cqItens();cqBusca();toast(k?k+" serviço(s) não constam na tabela para esta categoria":"Categoria do veículo: "+CQ_CLS[CQ.cls])};
  $("cqNova").onclick=async()=>{if(CQ.itens.length&&!await perg("Começar uma cotação nova para "+CQ.emp.nome+"? Os itens desta saem da tela (o que já foi enviado continua na ficha).","Nova cotação"))return;
-  const cli={id:CQ.emp.id,nome:CQ.emp.nome};CQ=cqNovo(cli);cqSalva();cqPinta()};
+  if(CQ.itens.length)LS.set("ac_cq_ult_"+CQ.emp.id,CQ);const cli={id:CQ.emp.id,nome:CQ.emp.nome};CQ=cqNovo(cli);cqSalva();cqPinta()};
+ if($("cqCop"))$("cqCop").onclick=()=>{const u=LS.get("ac_cq_ult_"+CQ.emp.id);if(!u||!u.itens)return;CQ.itens=u.itens.map(o=>({...o,id:CQN++}));if(!CQ.ct)CQ.ct=u.ct||"";if(u.par!=null){CQ.par=u.par;CQ.pt=u.pt}if(u.cls!=null)CQ.cls=u.cls;cqSalva();cqPinta();toast(CQ.itens.length+" item(ns) copiado(s). Ajuste e envie.")};
  $("cqPrev").onclick=cqPrevia;$("cqPdf").onclick=cqPdf;$("cqWa").onclick=cqWhats;
  $("cqSalvar").onclick=async()=>{if(!cqPronta())return;await cqRegistra("salva");toast("Cotação salva na ficha")};
  cqBusca();cqItens()}
