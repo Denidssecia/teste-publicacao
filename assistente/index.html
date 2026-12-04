@@ -489,7 +489,7 @@ async function cotEditar(c){if(!c)return;const d=c.dados||{},emp=c.empresa_id;
 function abaCotacoes(f){const cs=cotacoes(f.eventos),ab=cs.filter(c=>c.sit==="aberta"),gn=cs.filter(c=>c.sit==="ganha"),pd=cs.filter(c=>c.sit==="perdida");
  const soma=a=>a.reduce((s,c)=>s+(+c.dados.total||0),0),conv=gn.length+pd.length?Math.round(gn.length/(gn.length+pd.length)*100):null;
  $("fCorpo").innerHTML=(cs.length?`<div class="pk"><div class="k or"><b>${ab.length}</b><span>Abertas</span><small>${esc(brl(soma(ab)))}</small></div><div class="k ok"><b>${gn.length}</b><span>Ganhas</span><small>${esc(brl(soma(gn)))}</small></div><div class="k rd"><b>${pd.length}</b><span>Perdidas</span><small>${esc(brl(soma(pd)))}</small></div><div class="k"><b>${conv==null?"–":conv+"%"}</b><span>Conversão</span><small>ganhas ÷ decididas</small></div></div>`+cs.map(cardCot).join(""):`<div class="empty">Nenhuma cotação registrada para este cliente.</div>`)+
- `<button class="b w" id="qNova">+ Registrar cotação feita fora do app</button>`+(DEMO?`<p class="hint">Para cotar pneus, recapagem, serviços e acessórios juntos, use 💲 Fazer cotação › Cotação completa.</p>`:`<p class="hint">Cotações feitas pelo botão 💲 Fazer cotação (completa ou pelo app de Cotação) entram aqui sozinhas, com lembrete de retorno em 3 dias quando enviadas.</p>`);
+ `<button class="b w" id="qNova">+ Registrar cotação feita fora do app</button>`+(DEMO?`<p class="hint">Para cotar pneus, recapagem, serviços e acessórios juntos, use 💲 Fazer cotação › Cotação completa.</p>`:`<p class="hint">Cotações feitas pelo botão 💲 Fazer cotação entram aqui sozinhas, com lembrete de retorno em 3 dias quando enviadas.</p>`);
  ligarCot($("fCorpo"),cs,()=>{ST.fTab="cotacoes";vFicha(f.cliente.id)});
  $("qNova").onclick=()=>cotManual(f.cliente.id)}
 async function salvaCot(c,extra,msg,depois){if(!c)return;const dados={...c.dados,...extra};Object.keys(dados).forEach(k=>{if(dados[k]==null)delete dados[k]});
@@ -752,7 +752,7 @@ async function cqVendedor(){let v=LS.get("ac_cq_vend");
  return v}
 
 // abre a escolha: cotação completa (dentro do Assistente) ou o app de Cotação separado
-function cqEscolha(emp){
+function cqEscolha(emp){if(emp)return ir("cotar",emp.id);return escolherCliente(id=>ir("cotar",id));
  abrirSheet(`<h2 style="margin-bottom:4px">Fazer cotação</h2>${emp?`<div class="hint">${esc(emp.nome)}</div>`:""}
  <button class="b p w" id="cqA" style="margin-top:12px;text-align:left;justify-content:flex-start;padding:12px 14px;line-height:1.25">🧾 Cotação completa<br><small style="font-weight:400">pneus, recapagem, serviços e acessórios na mesma cotação</small></button>
  ${DEMO?`<p class="hint">O app de Cotação separado (um tipo por vez) só abre no app real.</p>`:`<button class="b w" id="cqB" style="margin-top:8px;text-align:left;justify-content:flex-start;padding:12px 14px;line-height:1.25">📱 App de Cotação<br><small style="font-weight:400">o app separado de sempre, um tipo por cotação</small></button>`}
