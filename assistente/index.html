@@ -170,7 +170,7 @@ table.ar tr[data-id]{cursor:pointer}table.ar tr[data-id]:hover{background:var(--
 <script>
 (function(){
 "use strict";
-const VERSAO="Fase 4 · v5 · Cotação direta e edição";
+const VERSAO="Fase 5 · v6 · Coleta pelo vendedor";
 const CFG={url:"https://iexsmqkxozajtpqtgxsv.supabase.co",key:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlleHNtcWt4b3phanRwcXRneHN2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ1NzIxNDQsImV4cCI6MjExMDE0ODE0NH0.OMFYzxrXqKEFBDFCAu6K38c5rFlPtzVPjls1NYCj3Lc"};
 const $=id=>document.getElementById(id);
 let DEMO=!/(netlify\.app|workers\.dev)$/.test(location.hostname);const MEM={};
@@ -241,7 +241,7 @@ async function depoisDoLogin(){
  if(!EU){amsg("Cadastro não encontrado. Fale com o gestor.");return authView("auLogin")}
  if(!EU.ativo||!EU.equipe){authView("auWait");return}
  SS.set("ac_viva","1");abrirApp()}
-function sair(){if(DEMO){location.reload();return}SESS=null;EU=null;SS.del("ac_viva");["ac_sess","ac_eu","ac_cli","ac_ret"].forEach(LS.del);location.hash="";authView("auLogin")}
+function sair(){if(DEMO){location.reload();return}SESS=null;EU=null;SS.del("ac_viva");["ac_sess","ac_eu","ac_cli","ac_ret","ac_cola","ac_colb"].forEach(LS.del);location.hash="";authView("auLogin")}
 
 // ---------- dados ----------
 let CLI=LS.get("ac_cli")||[],EQUIPE=null;
@@ -300,7 +300,7 @@ const MOD=[
  {k:"clientes",ic:"👥",t:"Clientes",ok:1},
  {k:"visita",ic:"🎤",t:"Registrar visita",ok:1},
  {k:"cotacao",ic:"💲",t:"Cotação",ok:1,f:4,d:"cotação ligada à ficha, com ganha ou perdida e lembrete de retorno"},
- {k:"coleta",ic:"🚚",t:"Pedido de coleta",f:5,d:"pedido de coleta aberto pelo vendedor em nome do cliente"},
+ {k:"coleta",ic:"🚚",t:"Pedido de coleta",ok:1},
  {k:"agenda",ic:"📅",t:"Agenda",f:3,d:"visitas do dia agrupadas por região, rota no Waze e lembretes"},
  {k:"cpk",ic:"📊",t:"CPK e recapabilidade",f:7,d:"cálculo de CPK na frente do cliente e índice de recapabilidade por marca e medida"},
  {k:"catalogo",ic:"🛞",t:"Catálogo e estoque",f:6,d:"pneus, recapagem, baterias, óleos e serviços, com ficha técnica e estoque do dia"},
@@ -319,12 +319,12 @@ function vHoje(){
  <button class="busca" id="hBusca">🔍 Buscar cliente por nome, CNPJ ou cidade</button>
  <div class="card" style="padding:10px"><div class="hint" style="margin:0 0 6px">${minha.length?"Minha carteira":"Carteira da empresa"} · ${base.length} clientes</div>
  <div class="kp"><button class="vd" data-f="vd"><b>${cont.vd}</b><span>Ativos</span></button><button class="am" data-f="am"><b>${cont.am}</b><span>Atenção</span></button><button class="vm" data-f="vm"><b>${cont.vm}</b><span>Parados</span></button><button class="cz" data-f="cz"><b>${cont.cz}</b><span>Sem dados</span></button></div></div>
- <div id="hRet"></div><div class="mods">${mods.map(m=>`<button class="mod${m.ok?"":" off"}" data-m="${m.k}"><i>${m.ic}</i><b>${esc(m.t)}</b>${m.ok?"":`<small>Em breve</small>`}</button>`).join("")}</div>
+ <div id="hRet"></div><div id="hCol"></div><div class="mods">${mods.map(m=>`<button class="mod${m.ok?"":" off"}" data-m="${m.k}"><i>${m.ic}</i><b>${esc(m.t)}</b>${m.ok?"":`<small>Em breve</small>`}</button>`).join("")}</div>
  ${reat.length?`<h3>Para reativar</h3><div class="ls">${reat.map(liCli).join("")}</div>`:""}`);
  $("v").querySelectorAll(".kp button").forEach(b=>b.onclick=()=>{ST.filtro=b.dataset.f;ST.dono=minha.length?"meus":"todos";ir("clientes")});
  $("hBusca").onclick=()=>{ST.filtro="todos";ir("clientes");setTimeout(()=>$("q")&&$("q").focus(),50)};
  $("v").querySelectorAll(".mod").forEach(b=>b.onclick=()=>abrirModulo(MOD.find(m=>m.k===b.dataset.m)));
- ligarLista();pintaRetornos()}
+ ligarLista();pintaRetornos();pintaColetas()}
 let RET=LS.get("ac_ret")||[],RET_TODOS=false;
 async function pintaRetornos(){const desenha=()=>{const el=$("hRet");if(!el)return;if(!RET.length){el.innerHTML="";return}
   const at=RET.filter(r=>dias(r.retorno)>0).length;
@@ -338,6 +338,7 @@ function abrirModulo(m){
  if(m.k==="visita"){escolherCliente(id=>anotar(id));return}
  if(m.k==="equipe"||m.k==="importar"||m.k==="central"||m.k==="painel"){ir(m.k);return}
  if(m.k==="cotacao"){cqEscolha(null);return}
+ if(m.k==="coleta"){escolherCliente(id=>novaColeta(id));return}
  abrirSheet(`<div style="text-align:center;font-size:44px">${m.ic}</div><h2 style="text-align:center">${esc(m.t)}</h2><p style="text-align:center">Chega na <b>Fase ${m.f}</b>: ${esc(m.d)}.</p><button class="b p w" id="mFecha">Entendi</button>`);$("mFecha").onclick=()=>history.back()}
 function escolherCliente(cb){
  abrirSheet(`<h2>Qual cliente?</h2><input id="ecQ" type="search" placeholder="Buscar por nome, cidade ou CNPJ" autocomplete="off"><div id="ecR" style="margin-top:10px"></div>`);
@@ -426,10 +427,101 @@ function abaTempo(f){
  $("tNovo").onclick=()=>anotar(f.cliente.id);carregaFotos($("fCorpo"));
  $("fCorpo").querySelectorAll("[data-del]").forEach(b=>b.onclick=async()=>{if(!await perg("Apagar este registro da linha do tempo?","Apagar"))return;
   try{await rest("eventos?id=eq."+b.dataset.del,{method:"DELETE"});toast("Apagado");vFicha(f.cliente.id)}catch(e){toast(errTxt(e))}})}
-function abaColetas(f){const rec=recap(f.pedidos);
+function abaColetasV5(f){const rec=recap(f.pedidos);
  $("fCorpo").innerHTML=(rec?`<div class="card"><b>Índice de recapabilidade:</b> ${esc(rec.txt)}</div>`:"")+
  (f.pedidos.length?`<div class="ls">${f.pedidos.map(p=>`<div class="li" style="cursor:default"><div class="m"><b>Ped. Coleta nº ${esc(p.num)} · ${esc(p.status)}</b><small>Pedido ${esc(dmy(p.criado_em))} · coleta ${esc(dmy(p.coletado_em||p.coleta_prevista))}${p.devolvido_em?" · devolvido "+esc(dmy(p.devolvido_em)):""}</small></div><div class="r"><b>${esc(p.qtd)}</b> pneus${p.reprovados?`<br>${esc(p.reprovados)} reprov.`:""}</div></div>`).join("")}</div>`:`<div class="empty">Nenhum pedido de coleta deste cliente.</div>`)+
- `<p class="hint">Abrir pedido de coleta pelo Assistente chega na Fase 5. Por enquanto, use o app de Coleta.</p>`}
+ ""}
+// ---------- Fase 5: Pedido de coleta pelo vendedor ----------
+const BANDAS=["Tração","Direcional","Mista","Arrasto","Definir pela Alta Performance"];
+const COL_ST=["Solicitado","Confirmado","Coletado","Em rota de devolução","Devolvido"];
+const COL_IC={"Solicitado":"🕓","Confirmado":"✅","Coletado":"🚚","Em rota de devolução":"↩️","Devolvido":"🏁","Cancelado":"✖️"};
+let COLB=LS.get("ac_colb"),COLA=LS.get("ac_cola")||[];
+async function colBase(){try{COLB=await rpc("ac_coleta_base");LS.set("ac_colb",COLB)}catch(e){if(!COLB)throw e}return COLB}
+const locTxt=l=>[l.endereco,l.bairro,l.cidade].filter(Boolean).join(", ");
+function sheetTroca(html){if($("sheet").hidden)abrirSheet(html);else{$("sheetIn").innerHTML=html;$("sheetIn").scrollTop=0}}
+function colLi(p){const ab=COL_ST.slice(0,4).includes(p.status);
+ const q=p.status==="Devolvido"?"Devolvido "+dmy(p.devolvido_em):p.status==="Cancelado"?"Pedido de "+dmy(p.criado_em):(p.status==="Solicitado"||p.status==="Confirmado"?"Coleta "+dmy(p.coleta_prevista):"Coletado "+dmy(p.coletado_em))+(p.devolucao_prevista&&p.status!=="Solicitado"?" · volta "+dmy(p.devolucao_prevista):"");
+ return `<div class="li" data-ped="${esc(p.id||"")}"><span style="font-size:20px">${COL_IC[p.status]||"🚚"}</span><div class="m"><b>Nº ${esc(p.num)} · ${esc(p.status)}</b><small>${esc(q)}${p.local?" · "+esc(p.local):""}</small>${ab&&p.ocorrencia?`<small style="color:var(--rd)">⚠️ ${esc(p.ocorrencia)}</small>`:""}${ab&&p.pendente?`<small style="color:var(--rd)">Abaixo do mínimo de pneus: a logística avalia</small>`:""}</div><div class="r"><b>${esc(p.qtd)}</b> pneus${p.reprovados?`<br>${esc(p.reprovados)} reprov.`:""}</div></div>`}
+function abaColetas(f){const rec=recap(f.pedidos),pode=f.pode_coleta!==false;
+ const ab=f.pedidos.filter(p=>COL_ST.slice(0,4).includes(p.status)),fe=f.pedidos.filter(p=>!COL_ST.slice(0,4).includes(p.status));
+ $("fCorpo").innerHTML=(pode?`<button class="b p w" id="kNovo">🚚 Pedir coleta</button>`:`<p class="hint">Só o vendedor deste cliente ou o gestor abre pedido de coleta.</p>`)+
+ (rec?`<div class="card" style="margin-top:12px"><b>Índice de recapabilidade:</b> ${esc(rec.txt)}</div>`:"")+
+ (ab.length?`<h3>Em andamento</h3><div class="ls">${ab.map(colLi).join("")}</div>`:"")+
+ (fe.length?`<h3>Anteriores</h3><div class="ls">${fe.slice(0,40).map(colLi).join("")}</div>`:"")+
+ (f.pedidos.length?"":`<div class="empty">Nenhum pedido de coleta deste cliente.</div>`)+
+ `<div class="card" style="margin-top:12px"><h3 style="margin-top:0">Locais de coleta</h3>${f.locais.length?`<div class="ls">${f.locais.map(l=>`<div class="li" ${pode?`data-loc="${esc(l.id)}"`:`style="cursor:default"`}><span style="font-size:20px">📍</span><div class="m"><b>${esc(l.nome)}</b><small>${esc(locTxt(l))}</small></div>${pode?`<div class="r">✏️</div>`:""}</div>`).join("")}</div>`:`<p class="hint">Nenhum local cadastrado.</p>`}${pode?`<button class="b w" id="kLoc" style="margin-top:8px">+ Novo local de coleta</button>`:""}</div>`;
+ if(pode){$("kNovo").onclick=()=>colForm(f,null);$("kLoc").onclick=()=>locForm(f,null)}
+ $("fCorpo").querySelectorAll("[data-loc]").forEach(e=>e.onclick=()=>locForm(f,f.locais.find(l=>l.id===e.dataset.loc)));
+ $("fCorpo").querySelectorAll("[data-ped]").forEach(e=>e.onclick=()=>{const p=f.pedidos.find(x=>String(x.id)===e.dataset.ped);if(p)colDetalhe(f,p)})}
+function colDetalhe(f,p){const H=p.hist||[],quando=s=>{const h=H.filter(x=>x.status===s).pop();return h?dthm(h.em):""};
+ const passos=p.status==="Cancelado"?[["Solicitado",quando("Solicitado")||dthm(p.criado_em),1],["Cancelado",quando("Cancelado"),1]]
+  :COL_ST.map((s,i)=>[s,quando(s)||(s==="Solicitado"?dthm(p.criado_em):s==="Coletado"&&p.coletado_em?dmy(p.coletado_em):s==="Devolvido"&&p.devolvido_em?dmy(p.devolvido_em):""),i<=COL_ST.indexOf(p.status)]);
+ const prev={Confirmado:"",Coletado:"previsto "+dmy(p.coleta_prevista),"Em rota de devolução":"","Devolvido":p.devolucao_prevista?"previsto "+dmy(p.devolucao_prevista):""};
+ sheetTroca(`<h2>Pedido de coleta nº ${esc(p.num)}</h2><p class="hint" style="margin-top:-6px">${esc(f.cliente.nome)}${p.local?" · "+esc(p.local):""}${p.lancado?" · aberto por "+esc(p.lancado):""}</p>
+ <div class="card">${passos.map(x=>`<div class="ev" style="${x[2]?"":"opacity:.45"}"><div class="ic">${x[2]?(COL_IC[x[0]]||"•"):"○"}</div><div class="tx"><b>${esc(x[0])}</b><small>${esc(x[1]||(x[2]?"":prev[x[0]]||""))}</small></div></div>`).join("")}</div>
+ ${p.ocorrencia?`<div class="card" style="border-left:4px solid var(--rd)"><b>Ocorrência:</b> ${esc(p.ocorrencia)}</div>`:""}
+ ${p.alterado?`<p class="hint">Pedido alterado depois de confirmado: a logística confere de novo.</p>`:""}
+ <div class="card"><h3 style="margin-top:0">Pneus · ${esc(p.qtd)}</h3>${(p.itens||[]).length?(p.itens||[]).map(i=>`<div style="padding:3px 0"><b>${esc(i.qtd)}×</b> ${esc(i.medida)} · ${esc(i.banda)}${i.banda_exata?" ("+esc(i.banda_exata)+")":""}</div>`).join(""):`<p class="hint">Sem detalhe dos pneus.</p>`}
+ ${p.qtd_coletada!=null?`<p class="hint">Coletados: ${esc(p.qtd_coletada)}${p.qtd_recebida!=null?" · conferidos na recapagem: "+esc(p.qtd_recebida):""}${p.reprovados?" · sem recapagem: "+esc(p.reprovados):""}</p>`:""}</div>
+ ${p.pode?`<button class="b p w" id="kAlt">✏️ Alterar pedido</button><button class="b w" id="kCan" style="margin-top:8px;color:var(--rd)">✖️ Cancelar pedido</button>`:COL_ST.slice(0,2).includes(p.status)?`<p class="hint">Prazo para alterar ou cancelar encerrado (até ${esc((COLB&&COLB.corte)||17)}h do dia útil anterior à coleta). Fale com a logística.</p>`:""}
+ <button class="b w" id="kFecha" style="margin-top:8px">Fechar</button>`);
+ $("kFecha").onclick=()=>history.back();
+ if(p.pode){$("kAlt").onclick=()=>colForm(f,p);
+  $("kCan").onclick=async()=>{if(!await perg("Cancelar o pedido de coleta nº "+p.num+"?","Cancelar pedido"))return;
+   try{await rpc("ac_coleta_cancelar",{p_id:p.id});toast("Pedido cancelado");colDepois(f)}catch(e){toast(errTxt(e))}}}}
+function colDepois(f){history.back();ST.fTab="coletas";setTimeout(()=>{if(ST.v==="ficha"&&ST.a===f.cliente.id)vFicha(f.cliente.id)},150);COLA=[];pintaColetas()}
+async function colForm(f,p){let B;try{B=await colBase()}catch(e){return toast(errTxt(e))}
+ if(!f.locais.length){toast("Cadastre primeiro o local onde o motorista vai buscar os pneus");return locForm(f,null,nf=>colForm(nf,null))}
+ const its=p&&(p.itens||[]).length?p.itens.map(i=>({qtd:i.qtd,medida:i.medida,banda:i.banda})):[{qtd:"",medida:"",banda:"Tração"}];
+ const dIni=p?p.coleta_prevista:B.minimo,minD=p&&p.coleta_prevista<B.minimo?p.coleta_prevista:B.minimo;
+ sheetTroca(`<h2>${p?"Alterar pedido nº "+esc(p.num):"🚚 Pedir coleta"}</h2><p class="hint" style="margin-top:-6px">${esc(f.cliente.nome)}</p>
+ <div class="hint" style="margin:10px 0 4px">Local de coleta</div><select id="kL">${f.locais.map(l=>`<option value="${esc(l.id)}">${esc(l.nome)} · ${esc(locTxt(l))}</option>`).join("")}</select>
+ <div class="hint" style="margin:10px 0 4px">Data da coleta</div><input type="date" id="kD" min="${esc(minD)}" value="${esc(dIni)}">
+ <p class="hint" id="kDh">Primeira data possível: ${esc(dmy(B.minimo))}. Pedido até ${esc(B.corte)}h do dia útil anterior. Só dias úteis.</p>
+ <div class="hint" style="margin:10px 0 4px">Pneus</div><div id="kI"></div><button class="b w" id="kAdd">+ Outra medida</button>
+ <p class="hint" id="kTot" style="text-align:center"></p>
+ <button class="b p w" id="kOk">${p?"Salvar alteração":"Enviar pedido"}</button><button class="b w" id="kVolta" style="margin-top:8px">Voltar</button>`);
+ if(p&&p.local_id)$("kL").value=p.local_id;
+ const desenha=()=>{$("kI").innerHTML=its.map((it,i)=>`<div class="card" style="padding:8px;margin:0 0 8px"><div class="row" style="gap:6px"><input type="number" inputmode="numeric" min="1" max="999" placeholder="Qtd" data-k="qtd" data-i="${i}" value="${esc(it.qtd)}" style="flex:0 0 72px"><select data-k="medida" data-i="${i}"><option value="">Medida…</option>${B.medidas.map(m=>`<option${m===it.medida?" selected":""}>${esc(m)}</option>`).join("")}</select></div>
+  <div class="row" style="gap:6px;margin-top:6px"><select data-k="banda" data-i="${i}">${BANDAS.map(b=>`<option${b===it.banda?" selected":""}>${esc(b)}</option>`).join("")}</select>${its.length>1?`<button class="b" data-x="${i}" style="flex:0 0 auto" aria-label="Tirar">✕</button>`:""}</div></div>`).join("");
+  $("kI").querySelectorAll("[data-k]").forEach(e=>e.oninput=e.onchange=()=>{its[+e.dataset.i][e.dataset.k]=e.value;tot()});
+  $("kI").querySelectorAll("[data-x]").forEach(b=>b.onclick=()=>{its.splice(+b.dataset.x,1);desenha()});tot()};
+ const tot=()=>{const t=its.reduce((s,i)=>s+(parseInt(i.qtd)||0),0);$("kTot").textContent=t?t+" pneu(s) no pedido"+(t<B.min_pneus?" · abaixo do mínimo de "+B.min_pneus+": a logística avalia":""):""};
+ const util=d=>{const w=new Date(d+"T12:00:00").getDay();return w>0&&w<6&&!(B.feriados||[]).includes(d)};
+ $("kD").onchange=()=>{const d=$("kD").value;$("kDh").style.color=d&&!util(d)?"var(--rd)":"";if(d&&!util(d))$("kDh").textContent="Essa data não é dia útil. Escolha de segunda a sexta, fora de feriado."};
+ $("kAdd").onclick=()=>{its.push({qtd:"",medida:its[its.length-1].medida,banda:"Tração"});desenha()};
+ $("kVolta").onclick=()=>p?colDetalhe(f,p):history.back();
+ $("kOk").onclick=async()=>{const d=$("kD").value,li=its.filter(i=>parseInt(i.qtd)>0||i.medida);
+  if(!d)return toast("Escolha a data da coleta");if(!util(d))return toast("A coleta só pode ser em dia útil");if(d<minD)return toast("A primeira data possível é "+dmy(B.minimo));
+  if(!li.length)return toast("Informe os pneus");if(li.some(i=>!(parseInt(i.qtd)>0)))return toast("Informe a quantidade de cada medida");if(li.some(i=>!i.medida))return toast("Escolha a medida de cada linha");
+  const t=li.reduce((s,i)=>s+parseInt(i.qtd),0);
+  if(t<B.min_pneus&&!await perg("Pedido com menos de "+B.min_pneus+" pneus fica pendente para a logística avaliar. Enviar assim?","Enviar"))return;
+  $("kOk").disabled=true;
+  try{await rpc("ac_coleta_salvar",{p_id:p?p.id:null,p_local:$("kL").value,p_coleta:d,p_itens:li.map(i=>({qtd:parseInt(i.qtd),medida:i.medida,banda:i.banda}))});
+   toast(p?"Pedido alterado":"Pedido enviado. A logística vai confirmar.",4000);colDepois(f)}
+  catch(e){$("kOk").disabled=false;toast(e.net?"Sem internet: o pedido NÃO foi enviado. Tente de novo quando tiver sinal.":errTxt(e),5000)}};
+ desenha()}
+function locForm(f,l,depois){const c=f.cliente,n=!l&&!f.locais.length;
+ sheetTroca(`<h2>${l?"Editar local de coleta":"Novo local de coleta"}</h2><p class="hint" style="margin-top:-6px">${esc(c.nome)}</p>
+ <input id="lN" placeholder="Nome do local (ex.: Garagem Centro)" value="${esc(l?l.nome:n?"Sede":"")}" style="margin-top:8px">
+ <input id="lE" placeholder="Endereço (rua e número)" value="${esc(l?l.endereco:n?c.endereco||"":"")}" style="margin-top:8px">
+ <input id="lB" placeholder="Bairro" value="${esc(l?l.bairro:n?c.bairro||"":"")}" style="margin-top:8px">
+ <input id="lC" placeholder="Cidade" value="${esc(l?l.cidade:n?c.cidade||"":"")}" style="margin-top:8px">
+ <button class="b p w" id="lOk" style="margin-top:12px">Salvar local</button><button class="b w" id="lVolta" style="margin-top:8px">Voltar</button>`);
+ $("lVolta").onclick=()=>history.back();
+ $("lOk").onclick=async()=>{const v=k=>$(k).value.trim();if(!v("lN")||!v("lE")||!v("lC"))return toast("Informe nome do local, endereço e cidade");
+  $("lOk").disabled=true;
+  try{await rpc("ac_salvar_local",{p_id:l?l.id:null,p_empresa:c.id,p_nome:v("lN"),p_endereco:v("lE"),p_bairro:v("lB"),p_cidade:v("lC")});toast("Local salvo");
+   if(depois){const nf=await rpc("ac_ficha",{p_id:c.id});LS.set("ac_f_"+c.id,nf);ST.ficha=nf;depois(nf)}else{history.back();ST.fTab="coletas";setTimeout(()=>vFicha(c.id),150)}}
+  catch(e){$("lOk").disabled=false;toast(errTxt(e))}}}
+async function novaColeta(id){let f=ST.ficha&&ST.ficha.cliente.id===id?ST.ficha:null;
+ if(!f){try{f=await rpc("ac_ficha",{p_id:id})}catch(e){return toast(errTxt(e))}}
+ if(ST.v==="ficha"&&ST.a===id){ST.fTab="coletas";aba()}
+ if(f.pode_coleta===false)return toast("Só o vendedor deste cliente ou o gestor abre pedido de coleta");colForm(f,null)}
+async function pintaColetas(){const desenha=()=>{const el=$("hCol");if(!el)return;if(!COLA.length){el.innerHTML="";return}
+  el.innerHTML=`<h3>Coletas em andamento · ${COLA.length}</h3><div class="ls" style="margin-bottom:12px">${COLA.slice(0,5).map(p=>`<div class="li" data-id="${esc(p.empresa_id)}"><span style="font-size:20px">${COL_IC[p.status]||"🚚"}</span><div class="m"><b>${esc(p.nome)}</b><small>Nº ${esc(p.num)} · ${esc(p.status)} · ${esc(p.qtd)} pneus</small>${p.ocorrencia?`<small style="color:var(--rd)">⚠️ ${esc(p.ocorrencia)}</small>`:""}</div><div class="r">${esc(dmy(["Solicitado","Confirmado"].includes(p.status)?p.coleta_prevista:p.devolucao_prevista).slice(0,5))}</div></div>`).join("")}${COLA.length>5?`<p class="hint" style="text-align:center">+ ${COLA.length-5} na ficha de cada cliente</p>`:""}</div>`;
+  el.querySelectorAll(".li").forEach(e=>e.onclick=()=>{ST.fTab="coletas";ir("ficha",e.dataset.id)})};
+ desenha();try{COLA=await rpc("ac_coletas_abertas")||[];LS.set("ac_cola",COLA);if(ST.v==="hoje")desenha()}catch(e){}}
 
 // ---------- registrar contato ----------
 // ---------- Fase 4 (parte 1): Cotação dentro do Assistente ----------
@@ -1165,10 +1257,20 @@ async function demo(path,o){
  const m=path.match(/^rpc\/(\w+)/),a=o.body||{},id=(path.match(/id=eq\.([\w-]+)/)||[])[1];
  if(m)switch(m[1]){
   case "ac_eu":return EU;
+  case "ac_coleta_base":{const d=new Date();do{d.setDate(d.getDate()+1)}while([0,6].includes(d.getDay()));d.setMinutes(d.getMinutes()-d.getTimezoneOffset());
+   return {minimo:d.toISOString().slice(0,10),min_pneus:2,corte:17,feriados:[],medidas:["275/80R22.5","295/80R22.5","215/75R17.5","235/75R17.5","750-16","900-20","1000-20","1100-22"]}}
+  case "ac_coletas_abertas":return D.pd.filter(p=>COL_ST.slice(0,4).includes(p.status)).map(p=>{const e=D.emp.find(x=>x.id===p.empresa_id)||{};return e.vendedor_id===EU.id?{...p,nome:e.nome}:null}).filter(Boolean);
+  case "ac_coleta_salvar":{const its=a.p_itens||[],l=D.lc.find(x=>x.id===a.p_local);if(!its.length)throw new Error("Informe ao menos um item");if(!l)throw new Error("Local de coleta inválido");
+   const q=its.reduce((s,i)=>s+(+i.qtd||0),0),agora=new Date().toISOString();let p=a.p_id&&D.pd.find(x=>x.id===a.p_id);
+   if(!p){p={id:"np"+(D.n++),empresa_id:l.empresa_id,num:300+D.n,status:"Solicitado",criado_em:agora,lancado:EU.nome,hist:[{status:"Solicitado",em:agora}]};D.pd.push(p)}
+   Object.assign(p,{local_id:l.id,local:l.nome,coleta_prevista:a.p_coleta,itens:its.map(i=>({...i,qtd:+i.qtd})),qtd:q,pendente:q<2,pode:true});return p.id}
+  case "ac_coleta_cancelar":{const p=D.pd.find(x=>x.id===a.p_id);p.status="Cancelado";p.pode=false;(p.hist=p.hist||[]).push({status:"Cancelado",em:new Date().toISOString()});return null}
+  case "ac_salvar_local":{if(!a.p_nome||!a.p_endereco||!a.p_cidade)throw new Error("Informe nome do local, endereço e cidade");let l=a.p_id&&D.lc.find(x=>x.id===a.p_id);
+   if(!l){l={id:"nl"+(D.n++),empresa_id:a.p_empresa};D.lc.push(l)}Object.assign(l,{nome:a.p_nome,endereco:a.p_endereco,bairro:a.p_bairro||null,cidade:a.p_cidade});return l.id}
   case "ac_clientes":return D.emp.map(e=>{const ps=D.pd.filter(p=>p.empresa_id===e.id&&(p.coletado_em||p.devolvido_em)).map(p=>p.devolvido_em||p.coletado_em).sort();const es=D.ev.filter(v=>v.empresa_id===e.id).map(v=>v.em).sort();
    return {...e,vendedor:nomeU(e.vendedor_id)||e.vendedor_nome||null,ult_coleta:ps.pop()||null,ult_contato:es.pop()||null}}).sort((x,y)=>x.nome.localeCompare(y.nome));
   case "ac_ficha":{const e=D.emp.find(x=>x.id===a.p_id);if(!e)throw new Error("Cliente não encontrado");
-   return {cliente:{...e},vendedor:nomeU(e.vendedor_id)||e.vendedor_nome||null,locais:D.lc.filter(l=>l.empresa_id===e.id),contatos:D.ct.filter(c=>c.empresa_id===e.id).sort((x,y)=>x.nome.localeCompare(y.nome)),
+   return {cliente:{...e},vendedor:nomeU(e.vendedor_id)||e.vendedor_nome||null,pode_coleta:true,locais:D.lc.filter(l=>l.empresa_id===e.id),contatos:D.ct.filter(c=>c.empresa_id===e.id).sort((x,y)=>x.nome.localeCompare(y.nome)),
     eventos:D.ev.filter(v=>v.empresa_id===e.id).sort((x,y)=>y.em.localeCompare(x.em)).map(v=>({...v,quem:nomeU(v.por),meu:v.por===EU.id})),pedidos:D.pd.filter(p=>p.empresa_id===e.id).sort((x,y)=>y.criado_em.localeCompare(x.criado_em))}}
   case "ac_salvar_cliente":{const p=a.p;if(!String(p.nome||"").trim())throw new Error("Informe o nome do cliente");let e=p.id&&D.emp.find(x=>x.id===p.id);
    if(!e){e={id:"n"+(D.n++),vendedor_id:EU.id};D.emp.push(e);D.ev.push({id:"e"+(D.n++),empresa_id:e.id,tipo:"sistema",texto:"Cliente cadastrado",em:new Date().toISOString(),por:EU.id})}
