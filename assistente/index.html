@@ -12,6 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
+.vcb{display:block;width:100%;border:0;background:var(--or);color:var(--ort);font:700 16px var(--fn);padding:7px 10px;text-align:center;cursor:pointer}
 :root{--bg:#f4f6fa;--card:#fff;--tx:#1b2430;--mu:#5d6b7c;--bd:#cfd8e3;--az:#0f3d5e;--cl:#dce6f1;--cl2:#eef4fa;--ok:#1d7a46;--am:#c98a00;--rd:#b3261e;--cz:#8a96a3;--hd:#0f3d5e;--or:#f5a300;--ort:#111;--fn:"Barlow Condensed","Arial Narrow",Roboto,system-ui,sans-serif}
 @media (prefers-color-scheme:dark){:root{--bg:#10161d;--card:#18212b;--tx:#e8edf3;--mu:#9aa8b7;--bd:#2f3d4c;--az:#7fb2e0;--cl:#22364b;--cl2:#1c2b3a;--ok:#4cc58a;--am:#f0b429;--rd:#ff8a80;--cz:#6d7a88;--hd:#0b2a42}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -162,6 +163,7 @@ table.ar tr[data-id]{cursor:pointer}table.ar tr[data-id]:hover{background:var(--
   <nav class="nv" id="nav"><button data-v="hoje" class="on">Hoje</button><button data-v="clientes">Clientes</button><button data-v="mais">Mais</button></nav>
  </header>
  <div class="net" id="demoBar" hidden>Demonstração · clientes e dados de exemplo</div>
+ <button class="net vcb" id="vcBar" hidden></button>
  <div class="net" id="net" hidden>Sem internet — mostrando os dados guardados no aparelho</div>
  <main id="v"></main>
 </div>
@@ -170,7 +172,7 @@ table.ar tr[data-id]{cursor:pointer}table.ar tr[data-id]:hover{background:var(--
 <script>
 (function(){
 "use strict";
-const VERSAO="Fase 5 · v6 · Coleta pelo vendedor";
+const VERSAO="Fase 5 · v7 · Ver como (teste de perfis)";
 const CFG={url:"https://iexsmqkxozajtpqtgxsv.supabase.co",key:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlleHNtcWt4b3phanRwcXRneHN2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ1NzIxNDQsImV4cCI6MjExMDE0ODE0NH0.OMFYzxrXqKEFBDFCAu6K38c5rFlPtzVPjls1NYCj3Lc"};
 const $=id=>document.getElementById(id);
 let DEMO=!/(netlify\.app|workers\.dev)$/.test(location.hostname);const MEM={};
@@ -239,7 +241,7 @@ $("wSair").onclick=()=>sair();
 async function depoisDoLogin(){
  try{EU=await rpc("ac_eu");LS.set("ac_eu",EU)}catch(e){if(!e.net)throw e}
  if(!EU){amsg("Cadastro não encontrado. Fale com o gestor.");return authView("auLogin")}
- if(!EU.ativo||!EU.equipe){authView("auWait");return}
+ if(!EU.ativo||(!EU.equipe&&!EU.ver_como)){authView("auWait");return}
  SS.set("ac_viva","1");abrirApp()}
 function sair(){if(DEMO){location.reload();return}SESS=null;EU=null;SS.del("ac_viva");["ac_sess","ac_eu","ac_cli","ac_ret","ac_cola","ac_colb"].forEach(LS.del);location.hash="";authView("auLogin")}
 
@@ -283,6 +285,7 @@ function ir(v,a,voltando){
  $("hSub").textContent=raiz?"ALTA PERFORMANCE":"";
  scrollTo(0,0);({hoje:vHoje,clientes:vClientes,mais:vMais,ficha:vFicha,editar:vEditar,equipe:vEquipe,importar:vImportar,central:vCentral,painel:vPainel,cotar:vCotar}[v])(a)}
 function abrirApp(){$("auth").hidden=true;$("app").hidden=false;$("net").hidden=DEMO||navigator.onLine;$("demoBar").hidden=!DEMO;
+ vcMostrar();if(vcColeta()){vcTelaColeta();return}
  if(OPER()){ULT_USO=Date.now();vigia();ir("central");return}
  ir("hoje");
  carregarClientes().then(()=>{if(ST.v==="hoje"||ST.v==="clientes")ir(ST.v,ST.a,true)});enviarFila()}
@@ -784,6 +787,32 @@ async function vEditar(id){
    if(id){history.back()}else{ST.pilha.pop();ST.v="clientes";ir("ficha",nid)}}
   catch(e){toast(errTxt(e));$("eOk").disabled=false}}}
 
+// ---------- Ver como (modo teste do administrador) ----------
+const VC_PAP=[["adm","Administrador","Volta ao seu perfil normal"],["gestor","Gestor","Painel, equipe e carteira de todos"],["vendedor","Vendedor","Ficha, cotação e coleta da carteira"],["operador","Operador de dados","Central de dados (planilhas)"],["cliente","Cliente","Pede coleta pelo app de Coleta (cliente de teste)"],["logistica","Logística","Confirma pedidos e monta a rota"],["motorista","Motorista","Rota do dia, coleta e entrega"],["recebimento","Recebimento","Confere os pneus que chegaram"]];
+const VC_COLETA=["cliente","logistica","motorista","recebimento"];
+const vcNome=p=>(VC_PAP.find(x=>x[0]===p)||[p,p])[1];
+const vcColeta=()=>!!(EU&&EU.ver_como&&VC_COLETA.includes(EU.papel));
+function vcMostrar(){const b=$("vcBar");if(!b)return;b.hidden=!(EU&&EU.ver_como)||DEMO;
+ if(!b.hidden){b.textContent="🎭 Vendo como: "+vcNome(EU.papel)+(EU.empresa_teste?" ("+EU.empresa_teste+")":"")+" · toque para trocar";b.onclick=vcEscolher}}
+function vcEscolher(){if(DEMO)return toast("Na demonstração não há troca de perfil.");
+ const at=EU.ver_como?EU.papel:"adm";
+ abrirSheet(`<h2 style="margin-bottom:0">Ver como</h2><div class="hint">Só para teste. O que você fizer fica registrado no seu nome. O perfil Cliente usa o cliente de teste Login.</div>
+ ${VC_PAP.map(([v,n,d])=>`<button class="b w${at===v?" p":""}" data-vc="${v}" style="margin-top:8px;text-align:left"><b>${esc(n)}${at===v?" · atual":""}</b><br><small>${esc(d)}</small></button>`).join("")}<div style="height:20px"></div>`);
+ document.querySelectorAll("[data-vc]").forEach(b=>b.onclick=()=>vcTrocar(b.dataset.vc))}
+async function vcTrocar(p){const sh=!$("sheet").hidden;if((EU.ver_como?EU.papel:"adm")===p){if(sh)history.back();return}
+ document.querySelectorAll("[data-vc]").forEach(b=>b.disabled=true);
+ try{EU=await rpc("ac_ver_como",{p_papel:p});LS.set("ac_eu",EU);SS.set("ac_viva","1");EQUIPE=null;CLI=[];RET=[];["ac_cli","ac_ret","ac_cola","ac_colb"].forEach(LS.del);
+  if(sh)history.back();ST.pilha=[];toast(p==="adm"?"Você voltou a ser Administrador.":"Agora você está vendo como "+vcNome(p)+".");setTimeout(abrirApp,60)}
+ catch(e){toast(errTxt(e));document.querySelectorAll("[data-vc]").forEach(b=>b.disabled=false)}}
+function vcTelaColeta(){$("nav").hidden=true;$("hBack").hidden=true;$("hLogo").hidden=false;$("hTit").textContent="Modo teste";
+ V(`<div class="card"><b style="font:700 22px var(--fn);color:var(--az)">Vendo como ${esc(vcNome(EU.papel))}</b>
+ <p>${EU.papel==="cliente"?"O cliente pede e acompanha a coleta no <b>app de Coleta</b>, como a empresa <b>"+esc(EU.empresa_teste||"")+"</b>.":"Esse perfil trabalha no <b>app de Coleta</b>."} Entre lá com o mesmo e-mail. Se o app de Coleta já estiver aberto, feche e abra de novo para ele pegar o perfil novo.</p>
+ <a class="b p w" href="/coleta/" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none">🚚 Abrir o app de Coleta</a></div>
+ <button class="b w" id="vcTr" style="margin-top:8px">🎭 Trocar de perfil</button>
+ <button class="b w" id="vcAdm" style="margin-top:8px">↩️ Voltar a ser Administrador</button>
+ <p class="hint" style="text-align:center;margin-top:16px">Assistente Comercial Alta Performance · ${VERSAO}</p>`);
+ $("vcTr").onclick=vcEscolher;$("vcAdm").onclick=()=>vcTrocar("adm")}
+
 // ---------- Mais ----------
 function vMais(){
  const em=LS.get("ac_cli_em");
@@ -791,10 +820,13 @@ function vMais(){
  <div style="margin-top:6px"><span class="pill">${esc(EU.papel==="adm"?"Administrador":EU.papel==="vendedor"?(EU.interno?"Vendedor interno":"Vendedor externo"):EU.papel)}</span>${EU.gestor?` <span class="pill">Gestor</span>`:""}</div></div>
  <button class="b w" id="mAtual">🔄 Atualizar dados</button><p class="hint">${em?"Última atualização: "+esc(dthm(em)):""}${fila().length?" · "+fila().length+" registro(s) aguardando sinal":""}</p>
  ${EU.gestor?`<h3>Gestor</h3><button class="b w" id="mPn" style="margin-bottom:8px">📈 Painel do gestor</button><button class="b w" id="mEq" style="margin-bottom:8px">👥 Equipe e acessos</button><button class="b w" id="mImp">🗂️ Central de dados (planilhas e relatórios)</button>`:""}
+ ${EU.papel==="adm"||EU.ver_como?`<h3>Modo teste</h3><button class="b w" id="mVc">🎭 Ver como outro perfil</button><p class="hint">Troque de perfil para testar o fluxo completo: cliente, logística, motorista, recebimento, vendedor, gestor e operador.</p>`:""}
  <h3>Instalar no celular</h3><p class="hint">No Chrome do Android: menu ⋮ › "Adicionar à tela inicial". O app abre em tela cheia, com o ícone da Alta Performance.</p>
  <button class="b w rd" id="mSair" style="margin-top:16px">Sair</button>
  <p class="hint" style="text-align:center;margin-top:16px">Assistente Comercial Alta Performance · ${VERSAO}</p>`);
  $("mAtual").onclick=async()=>{$("mAtual").disabled=true;EQUIPE=null;await enviarFila();await carregarClientes();try{EU=await rpc("ac_eu");LS.set("ac_eu",EU)}catch(e){}toast(CLI.length+" clientes atualizados");vMais()};
+
+ if($("mVc"))$("mVc").onclick=vcEscolher;
  if(EU.gestor){$("mPn").onclick=()=>ir("painel");$("mEq").onclick=()=>ir("equipe");$("mImp").onclick=()=>ir("central")}
  $("mSair").onclick=async()=>{if(await perg(DEMO?"Sair da demonstração?":"Sair do app neste aparelho?","Sair"))sair()}}
 
@@ -1298,9 +1330,9 @@ async function demo(path,o){
 
 // ---------- início ----------
 if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("/assistente/sw.js",{scope:"/assistente/"}).catch(()=>{}));
-if(!DEMO&&EU&&EU.papel==="operador"&&!SS.get("ac_viva")){SESS=null;EU=null;["ac_sess","ac_eu"].forEach(LS.del)}
+if(!DEMO&&EU&&EU.papel==="operador"&&!EU.ver_como&&!SS.get("ac_viva")){SESS=null;EU=null;["ac_sess","ac_eu"].forEach(LS.del)}
 if(DEMO)iniciarDemo();
-else if(SESS&&EU&&EU.ativo&&EU.equipe){abrirApp();rpc("ac_eu").then(e=>{if(e){EU=e;LS.set("ac_eu",e);if(!e.ativo)authView("auWait")}}).catch(()=>{})}
+else if(SESS&&EU&&EU.ativo&&(EU.equipe||EU.ver_como)){abrirApp();rpc("ac_eu").then(e=>{if(e){EU=e;LS.set("ac_eu",e);if(!e.ativo)authView("auWait")}}).catch(()=>{})}
 else if(SESS){depoisDoLogin().catch(()=>authView("auLogin"))}
 else authView("auLogin");
 })();
