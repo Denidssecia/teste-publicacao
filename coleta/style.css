@@ -427,3 +427,15 @@ label.check input{width:20px;height:20px;min-height:0}
 .login .cab{color:var(--azul)}
 .login .cab img{filter:none}
 .login .cab div{font-weight:600}
+/* v13: tarefas avulsas, paradas do motorista, recebimento */
+.tag.tar{background:#EDE7FB;color:#5B3BA8}
+.hoje-dois.tres{grid-template-columns:1fr 1fr 1fr}
+.hoje-dois.tres .hoje-lado b{font-size:1.25rem}
+.ordem-box{margin:4px 0 10px}
+.ordem-box .seg{margin-top:4px}
+.rota-dia{display:grid;gap:8px;margin:0 0 12px}
+.rota-dia .btn{display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}
+.rota-dia .btn svg{width:18px;height:18px}
+.par-res{margin:2px 0 4px;font-weight:600;color:#0F3D5E}
+.card.tarefa{border-left:4px solid #7B5CCF}
+.card.tarefa.fim{opacity:.65}
