@@ -836,6 +836,76 @@ function cqItens(){const el=$("cqI");if(!el)return;const G=cqGrupos(),n=G.length
  const cb=$("cqClsB");if(cb)cb.style.opacity=CQ.itens.some(o=>o.c==="Serviços")?1:.6;
  cqTotais()}
 
+function cqTotais(){const t=$("cqTt"),q=$("cqQt");if(!t)return;const pn=CQ.itens.filter(o=>o.c==="Carga"||o.c==="Passeio").reduce((a,o)=>a+(+o.qty||0),0);
+ t.textContent=brl(cqTot());q.textContent=CQ.itens.length+(CQ.itens.length===1?" item":" itens")+(pn?" · "+pn+(pn===1?" pneu":" pneus"):"")}
+function cqPronta(){if(!CQ.itens.length){toast("Adicione pelo menos um item.");return false}
+ const z=CQ.itens.filter(o=>!(+o.qty)||!(+o.price)||!String(o.name).trim());if(z.length){toast("Há item sem descrição, quantidade ou preço.");return false}return true}
+
+function cqPapel(v){const G=cqGrupos(),n=G.length;let k=0;
+ return `<div style="background:#fff;color:#1b2430;padding:16px;border-radius:8px;font-size:14px">
+ <div style="font:700 20px var(--fn);color:#1f4e79">ALTA PERFORMANCE RECAUCHUTADORA</div><div style="color:#595959;font:600 14px var(--fn)">COTAÇÃO${n>1?" · "+esc(G.map(g=>g.n.toUpperCase()).join(" + ")):" DE "+esc((G[0]?G[0].n:"").toUpperCase())}</div>
+ <div style="border-top:2px solid #1f4e79;margin:6px 0 8px"></div>
+ <div><b>Cliente:</b> ${esc(CQ.emp.nome)}</div>${CQ.ct.trim()?`<div><b>Contato:</b> ${esc(CQ.ct)}</div>`:""}<div><b>Data da cotação:</b> ${esc(dmy(CQ.dt))}</div>
+ <div style="overflow-x:auto;margin-top:8px"><table style="width:100%;border-collapse:collapse;font-size:13px"><thead><tr style="background:#1f4e79;color:#fff"><th style="padding:4px">Item</th><th style="text-align:left;padding:4px">Descrição</th><th style="padding:4px">Qtd.</th><th style="text-align:right;padding:4px">Unit.</th><th style="text-align:right;padding:4px">Total</th></tr></thead><tbody>
+ ${G.map(g=>`<tr><td colspan="5" style="background:#e8eef6;color:#1f4e79;font-weight:700;padding:4px 6px">${esc(g.n)}</td></tr>`+g.its.map(o=>{k++;return `<tr style="border-bottom:1px solid #c9d5e3"><td style="text-align:center;padding:4px">${k}</td><td style="padding:4px">${esc(o.name)}</td><td style="text-align:center;padding:4px">${esc(o.qty)}</td><td style="text-align:right;padding:4px;white-space:nowrap">${esc(brl(o.price))}</td><td style="text-align:right;padding:4px;white-space:nowrap">${esc(brl(o.qty*o.price))}</td></tr>`}).join("")+(n>1?`<tr><td colspan="4" style="text-align:right;padding:4px;color:#595959">Subtotal ${esc(g.n.toLowerCase())}</td><td style="text-align:right;padding:4px;font-weight:700;white-space:nowrap">${esc(brl(g.its.reduce((a,o)=>a+o.qty*o.price,0)))}</td></tr>`:"")).join("")}
+ </tbody><tfoot><tr style="background:#1f4e79;color:#fff;font-weight:700"><td colspan="4" style="padding:6px">TOTAL GERAL</td><td style="text-align:right;padding:6px;white-space:nowrap">${esc(brl(cqTot()))}</td></tr></tfoot></table></div>
+ <div style="font:700 15px var(--fn);color:#1f4e79;margin-top:10px">Condições comerciais</div>${cqCond().map(([a,b])=>`<div>• <b>${esc(a)}</b> ${esc(b)}</div>`).join("")}
+ <p style="margin-top:10px">Atenciosamente,<br><b>${esc(v.nome)}</b><br>${esc(v.cargo)}${v.tel?" · "+esc(v.tel):""}</p><div style="color:#7f7f7f;font-size:11px;text-align:center">${esc(CQ_END)}</div></div>`}
+async function cqPrevia(){if(!cqPronta())return;const v=await cqVendedor();
+ abrirSheet(`<h2 style="margin-bottom:8px">Prévia da cotação</h2>${cqPapel(v)}<div class="row" style="margin-top:12px"><button class="b" id="pvV">Voltar</button><button class="b p" id="pvE">📄 Enviar PDF</button></div>`);
+ $("pvV").onclick=()=>history.back();$("pvE").onclick=()=>{history.back();setTimeout(cqPdf,80)}}
+
+function cqLibs(){if(window.jspdf&&window.jspdf.jsPDF&&window.jspdf.jsPDF.API&&window.jspdf.jsPDF.API.autoTable)return Promise.resolve();
+ const um=src=>new Promise((ok,no)=>{const s=document.createElement("script");s.src=src;s.onload=ok;s.onerror=()=>no(new Error("Sem internet para gerar o PDF."));document.head.appendChild(s)});
+ return (window.jspdf?Promise.resolve():um("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js")).then(()=>um("https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"))}
+const cqArq=()=>"Cotacao_"+(sem(CQ.emp.nome).replace(/[^\w ]/g,"").trim().replace(/\s+/g,"_")||"cliente")+"_"+dmy(CQ.dt).replace(/\//g,"-")+".pdf";
+async function cqPdf(){if(!cqPronta())return;const bt=$("cqPdf");if(bt)bt.disabled=true;
+ try{await cqLibs();const v=await cqVendedor();
+  const{jsPDF}=window.jspdf,d=new jsPDF({unit:"mm",format:"a4"}),W=210,AZ=[31,78,121],G=cqGrupos(),n=G.length,wh=[255,255,255];
+  d.setFont("helvetica","bold").setFontSize(18).setTextColor(...AZ).text("ALTA PERFORMANCE RECAUCHUTADORA",18,22);
+  d.setFontSize(10.5).setTextColor(89,89,89).text(n>1?"COTAÇÃO · "+G.map(g=>g.n.toUpperCase()).join(" + "):"COTAÇÃO DE "+G[0].n.toUpperCase(),18,28,{maxWidth:W-36});
+  d.setDrawColor(...AZ).setLineWidth(.6).line(18,31,W-18,31);
+  const kv=(k,x,y)=>{d.setFontSize(10.5).setTextColor(0).setFont("helvetica","bold").text(k,18,y);const w=d.getTextWidth(k);d.setFont("helvetica","normal").text(x,18+w+1.5,y)};
+  let hy=39;kv("Cliente:",CQ.emp.nome,hy);if(CQ.ct.trim()){hy+=6;kv("Contato:",CQ.ct,hy)}hy+=6;kv("Data da cotação:",dmy(CQ.dt),hy);
+  d.setFont("helvetica","bold").setFontSize(12).setTextColor(...AZ).text("Relação de produtos e serviços",18,hy+11);
+  const tc={fillColor:AZ,textColor:wh,fontStyle:"bold",fontSize:11},body=[];let k=0;
+  G.forEach(g=>{body.push([{content:g.n,colSpan:5,styles:{fillColor:[232,238,246],textColor:AZ,fontStyle:"bold"}}]);
+   g.its.forEach(o=>{k++;body.push([k,o.name,o.qty,brl(o.price),brl(o.qty*o.price)])});
+   if(n>1)body.push([{content:"Subtotal "+g.n.toLowerCase(),colSpan:4,styles:{halign:"right",textColor:[89,89,89]}},{content:brl(g.its.reduce((a,o)=>a+o.qty*o.price,0)),styles:{halign:"right",fontStyle:"bold"}}])});
+  body.push([{content:"TOTAL GERAL",colSpan:4,styles:tc},{content:brl(cqTot()),styles:{...tc,halign:"right"}}]);
+  d.autoTable({startY:hy+15,theme:"grid",margin:{left:18,right:18,bottom:24},head:[["Item","Descrição","Qtd.","Valor unitário","Total"]],body,
+   styles:{fontSize:9.5,cellPadding:2.4,lineColor:[155,175,199],lineWidth:.2,textColor:[27,36,48],valign:"middle"},headStyles:{fillColor:AZ,textColor:wh,fontStyle:"bold"},
+   columnStyles:{0:{cellWidth:12,halign:"center"},2:{cellWidth:16,halign:"center"},3:{cellWidth:32,halign:"right"},4:{cellWidth:34,halign:"right"}},
+   didParseCell:h=>{if(h.section==="head")h.cell.styles.halign=[0,2].includes(h.column.index)?"center":h.column.index>2?"right":"left"},
+   didDrawPage:()=>{d.setFont("helvetica","normal").setFontSize(8).setTextColor(127,127,127).text(CQ_END,W/2,284,{align:"center"}).text("Página "+d.internal.getCurrentPageInfo().pageNumber,W/2,289,{align:"center"})}});
+  let y=d.lastAutoTable.finalY+12;const C=cqCond();if(y>297-24-(C.length*6+30)){d.addPage();y=24}
+  d.setFont("helvetica","bold").setFontSize(12).setTextColor(...AZ).text("Condições comerciais",18,y);y+=7;
+  for(const[a,b]of C){d.setFontSize(10).setTextColor(0).setFont("helvetica","bold").text("• "+a,18,y);const x=18+d.getTextWidth("• "+a)+2;const ls=d.setFont("helvetica","normal").splitTextToSize(String(b),W-18-x);d.text(ls,x,y);y+=6*ls.length}
+  y+=7;d.setFont("helvetica","normal").text("Atenciosamente,",18,y);d.setFont("helvetica","bold").text(v.nome||"",18,y+6);d.setFont("helvetica","normal").text(v.cargo+(v.tel?" · "+v.tel:""),18,y+12);
+  const buf=d.output("arraybuffer"),nm=cqArq();
+  await cqRegistra("enviada");
+  if(DEMO){toast("PDF gerado. Na demonstração o envio fica desligado; a cotação entrou na ficha.",4500);return}
+  const pf=new File([buf],nm,{type:"application/pdf"});
+  try{if(navigator.canShare&&navigator.canShare({files:[pf]})){await navigator.share({files:[pf],title:nm});toast("Cotação enviada e registrada na ficha");return}}catch(e){if(e&&e.name==="AbortError"){toast("Envio cancelado. A cotação ficou registrada na ficha.");return}}
+  const u=URL.createObjectURL(pf),l=document.createElement("a");l.href=u;l.download=nm;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast("PDF baixado e cotação registrada na ficha")}
+ catch(e){toast(e.message||"Não consegui gerar o PDF.")}
+ finally{if($("cqPdf"))$("cqPdf").disabled=false}}
+function cqTexto(v){const G=cqGrupos(),L=["*ALTA PERFORMANCE RECAUCHUTADORA*","Cotação para *"+CQ.emp.nome+"* · "+dmy(CQ.dt),""];
+ G.forEach(g=>{L.push("*"+g.n+"*");g.its.forEach(o=>L.push("• "+o.qty+"x "+o.name+" — "+brl(o.price)+(o.qty>1?" (= "+brl(o.qty*o.price)+")":"")));if(G.length>1)L.push("_Subtotal: "+brl(g.its.reduce((a,o)=>a+o.qty*o.price,0))+"_");L.push("")});
+ L.push("*TOTAL GERAL: "+brl(cqTot())+"*","");cqCond().forEach(([a,b])=>L.push(a+" "+b));L.push("",v.nome+(v.tel?" · "+v.tel:""));return L.join("\n")}
+async function cqWhats(){if(!cqPronta())return;const v=await cqVendedor(),tx=cqTexto(v);
+ const cli=CLI.find(x=>x.id===CQ.emp.id)||{},tel=dig(cli.whatsapp||cli.telefone);
+ await cqRegistra("enviada");
+ if(DEMO){abrirSheet(`<h2>Texto para o WhatsApp</h2><textarea style="width:100%;min-height:300px;font-size:14px">${esc(tx)}</textarea><p class="hint">Na demonstração o WhatsApp não abre. A cotação entrou na ficha.</p><button class="b p w" id="wxF">Fechar</button>`);$("wxF").onclick=()=>history.back();return}
+ window.open("https://wa.me/"+(tel?(tel.length<=11?"55":"")+tel:"")+"?text="+encodeURIComponent(tx),"_blank");toast("Cotação registrada na ficha")}
+async function cqRegistra(acao){const G=cqGrupos(),tot=cqTot(),tit=cqTitulo();
+ const dd={cotacao_id:CQ.id,acao,origem:"completa",titulo:tit,total:Math.round(tot*100)/100,itens:CQ.itens.length,situacao:"aberta",pagamento:CQ.pt,
+  linhas:CQ.itens.map(o=>({g:(CQ_GR.find(g=>g[0]===cqGr(o))||[0,""])[1],n:String(o.name).slice(0,160),q:+o.qty||0,v:+o.price||0}))};
+ if(acao==="enviada"){dd.retorno=somaDias(3);dd.proximo="Acompanhar a cotação"}
+ const reg={empresa_id:CQ.emp.id,tipo:"cotacao",texto:((acao==="enviada"?"Cotação enviada: ":"Cotação salva: ")+tit+" · "+CQ.itens.length+(CQ.itens.length===1?" item":" itens")+" · "+brl(tot)+(CQ.ct.trim()?" · contato "+CQ.ct.trim():"")).slice(0,4000),dados:dd,por:EU.id,em:new Date().toISOString()};
+ try{await gravarRegistro(reg)}catch(e){if(e.net){guardaFila(fila().concat([reg]));toast("Sem internet: a cotação entra na ficha quando o sinal voltar")}else toast(errTxt(e))}
+ CQ.enviada=acao==="enviada"||CQ.enviada;cqSalva();LS.del("ac_f_"+CQ.emp.id)}
+
 // ---------- Fase 4 (parte 3): Painel do gestor — versão computador e versão celular ----------
 const PN={dias:30,vend:"",modo:LS.get("ac_pmodo")||"auto",dados:null,ult:null};
 const pcTela=()=>PN.modo==="pc"||(PN.modo==="auto"&&matchMedia("(min-width:900px)").matches);
