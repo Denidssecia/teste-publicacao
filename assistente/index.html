@@ -695,6 +695,147 @@ function vMais(){
  if(EU.gestor){$("mPn").onclick=()=>ir("painel");$("mEq").onclick=()=>ir("equipe");$("mImp").onclick=()=>ir("central")}
  $("mSair").onclick=async()=>{if(await perg(DEMO?"Sair da demonstração?":"Sair do app neste aparelho?","Sair"))sair()}}
 
+// ---------- Fase 4 (parte 4): Cotação completa — pneus, recapagem, serviços e acessórios na mesma cotação ----------
+// Lê as tabelas de preço e as promoções do app de Cotação (só leitura). O app de Cotação continua separado e não é alterado.
+const CQ_GR=[["Carga","Pneus de carga"],["Passeio","Pneus de passeio"],["Recapagem","Recapagem"],["Serviços","Serviços"],["Acessórios","Acessórios"],["Livre","Outros itens"]];
+const CQ_CLS=["Passeio","Leve / Van / Caminhonete / SUV","Meia carga","Linha pesada"];
+const CQ_END="Alta Performance Recauchutadora — Rua Oliveiros Rodrigues Alves, nº 991, Posse, Nova Iguaçu — RJ  |  Tel.: (21) 98265-1148";
+let CQ=null,CQCAT=null,CQMAP={},CQPROMO=[],CQREF="",CQF={g:"Tudo",q:""},CQN=1;
+const cqAuto=n=>n===0?"à vista.":n<=6?`em ${n} parcelas no boleto bancário.`:`em ${n}x no cartão de crédito.`;
+const cqRng=l=>{let m;l=String(l||"");if(/vista/i.test(l))return[0,0];if(m=l.match(/(\d+)x a (\d+)x/))return[+m[1],+m[2]];if(/cart/i.test(l)&&(m=l.match(/(\d+)x/)))return[7,+m[1]];if(m=l.match(/at[eé]\s*(\d+)x/i))return[1,+m[1]];return[0,99]};
+function cqPick(p,n){const R=(p.l||[""]).map(cqRng);let b=-1;R.forEach((r,i)=>{if(n>=r[0]&&n<=r[1]&&(b<0||r[1]<R[b][1]))b=i});if(b>=0)return b;let c=0,dm=1e9;R.forEach((r,i)=>{const d=n<r[0]?r[0]-n:n-r[1];if(d<dm){dm=d;c=i}});return c}
+const cqLimpa=p=>{const s=String(p.n||"").replace(/^PNEU\s+/i,"");if(p.c!=="Carga"&&p.c!=="Passeio")return s;
+ return s.replace(/(\d{3}\/\d{2})\s?R\s?(\d{2}(?:\.\d)?)/,"$1 R$2").replace(/\s+[MK]?\d{3}\/\d{2,3}[A-Z]?(?=\s|$)/g,"").replace(/\s+\d{6}[A-Z](?=\s|$)/g,"").replace(/\s+\d{2,3}[A-Z](?=\s|$)/g,"").replace(/\s+/g," ").trim()};
+const cqNorm=s=>sem(s).replace(/,/g,".").replace(/[\s\/\-]/g,"");
+function cqPromo(ik,label,ptab){if(!ik||label==null)return null;const r=cqRng(label);if(r[1]>6)return null;const d=hojeISO();
+ for(const p of CQPROMO){if(!p.ativa||String(p.inicio||"").slice(0,10)>d||(p.fim&&String(p.fim).slice(0,10)<d))continue;const it=(p.itens||[]).find(x=>x.ik===ik);if(!it)continue;
+  const v=+it.vista||0,s=+it.ate6||0,pr=r[1]===0?(v||s):(s||v);if(!pr||(ptab!=null&&pr>=ptab))continue;return{v:pr,fim:p.fim?String(p.fim).slice(0,10):""}}
+ return null}
+function cqIndexa(){CQMAP={};(CQCAT||[]).forEach(p=>{p._i=p._i||cqNorm(p.n+" "+p.k+" "+p.g);CQMAP[p.ik]=p})}
+async function cqTabelas(){
+ if(!CQCAT){const c=LS.get("ac_cq_tab");if(c&&c.itens&&c.itens.length){CQCAT=c.itens;CQREF=c.ref||"";CQPROMO=c.promo||[];cqIndexa()}}
+ try{const [t,pm]=await Promise.all([rest("price_tables?ativa=eq.true&select=fonte,ref,vigencia,itens"),rest("promocoes?ativa=eq.true&select=id,titulo,inicio,fim,ativa,itens").catch(()=>[])]);
+  if(Array.isArray(t)&&t.length){const it=[];t.forEach(x=>(x.itens||[]).forEach(p=>{if(p&&p.ik&&p.k!=="SRV")it.push(p)}));
+   CQCAT=it;CQREF=[...new Set(t.filter(x=>x.fonte!=="recapagem"&&x.fonte!=="servicos").map(x=>x.ref))].join(" / ");CQPROMO=Array.isArray(pm)?pm:[];cqIndexa();
+   LS.set("ac_cq_tab",{itens:CQCAT.map(p=>{const o={...p};delete o._i;return o}),ref:CQREF,promo:CQPROMO})}}
+ catch(e){if(!CQCAT)throw e}
+ return CQCAT}
+const cqChave=id=>"ac_cq_"+id;
+function cqNovo(cli){return {id:"cq"+Date.now().toString(36),emp:{id:cli.id,nome:cli.nome},ct:"",dt:hojeISO(),cls:3,par:3,pt:cqAuto(3),val:"7 dias.",ent:"de segunda a sexta-feira.",itens:[]}}
+const cqSalva=()=>{if(CQ)LS.set(cqChave(CQ.emp.id),CQ)};
+const cqTot=()=>CQ.itens.reduce((a,o)=>a+(+o.qty||0)*(+o.price||0),0);
+const cqGr=o=>o.c&&CQ_GR.some(g=>g[0]===o.c)?o.c:"Livre";
+const cqGrupos=()=>CQ_GR.map(([k,n])=>({k,n,its:CQ.itens.filter(o=>cqGr(o)===k)})).filter(g=>g.its.length);
+const cqTitulo=()=>cqGrupos().map(g=>g.n).join(" + ")||"Cotação";
+function cqPreco(o,p,i){const t=p.p[i],r=cqPromo(p.ik,p.l[i],t);o.tier=i;o.price=r?r.v:(t==null?0:t);o.ptab=t;if(r)o.pfim=r.fim||"vigente";else delete o.pfim}
+function cqCond(){const L=[["Validade da proposta:",CQ.val]];if(CQ.pt)L.push(["Pagamento:",CQ.pt]);
+ const tem=c=>CQ.itens.some(o=>o.c===c);
+ if(tem("Recapagem")){const cs=(CQCAT||[]).find(p=>p.c==="Recapagem"&&p.k==="CONS");if(cs&&cs.p&&cs.p[0]!=null)L.push(["Conserto:",brl(cs.p[0])+", todas as medidas."])}
+ if(tem("Serviços"))L.push(["Categoria do veículo:",CQ_CLS[CQ.cls]+"."]);
+ const f=CQ.itens.filter(o=>o.pfim&&o.pfim!=="vigente").map(o=>o.pfim).sort()[0];if(f)L.push(["Preço promocional:","válido até "+dmy(f)+"."]);
+ L.push([(tem("Recapagem")?"Entrega/Coleta":"Entregas")+":",CQ.ent]);return L}
+async function cqVendedor(){let v=LS.get("ac_cq_vend");
+ if(!v||v.id!==EU.id){v={id:EU.id,nome:EU.nome||"",cargo:"Vendedor Externo",tel:""};
+  try{const r=DEMO?[]:await rest("profiles?id=eq."+EU.id+"&select=nome,cargo,tel");if(r&&r[0])v={id:EU.id,nome:r[0].nome||v.nome,cargo:r[0].cargo||v.cargo,tel:r[0].tel||""}}catch(e){}
+  LS.set("ac_cq_vend",v)}
+ return v}
+
+// abre a escolha: cotação completa (dentro do Assistente) ou o app de Cotação separado
+function cqEscolha(emp){
+ abrirSheet(`<h2 style="margin-bottom:4px">Fazer cotação</h2>${emp?`<div class="hint">${esc(emp.nome)}</div>`:""}
+ <button class="b p w" id="cqA" style="margin-top:12px;text-align:left;justify-content:flex-start;padding:12px 14px;line-height:1.25">🧾 Cotação completa<br><small style="font-weight:400">pneus, recapagem, serviços e acessórios na mesma cotação</small></button>
+ ${DEMO?`<p class="hint">O app de Cotação separado (um tipo por vez) só abre no app real.</p>`:`<button class="b w" id="cqB" style="margin-top:8px;text-align:left;justify-content:flex-start;padding:12px 14px;line-height:1.25">📱 App de Cotação<br><small style="font-weight:400">o app separado de sempre, um tipo por cotação</small></button>`}
+ <button class="lk" id="cqX" style="margin-top:6px">Cancelar</button>`);
+ $("cqX").onclick=()=>history.back();
+ $("cqA").onclick=()=>{history.back();setTimeout(()=>{if(emp)ir("cotar",emp.id);else escolherCliente(id=>ir("cotar",id))},60)};
+ if($("cqB"))$("cqB").onclick=()=>{history.back();setTimeout(()=>abrirCotacao(emp),60)}}
+
+async function vCotar(empId){
+ const cli=CLI.find(x=>x.id===empId)||(ST.ficha&&ST.ficha.cliente&&ST.ficha.cliente.id===empId?ST.ficha.cliente:null);
+ if(!cli){V(`<div class="empty">Cliente não encontrado.</div>`);return}
+ CQ=LS.get(cqChave(empId))||cqNovo(cli);CQ.emp.nome=cli.nome;CQN=Date.now()%1e6;
+ V(`<div class="empty">Carregando as tabelas de preço…</div>`);
+ try{await cqTabelas()}catch(e){V(`<div class="empty">${esc(e.net?"Sem internet e as tabelas de preço ainda não foram baixadas neste aparelho.":errTxt(e))}</div>`);return}
+ if(ST.v!=="cotar")return;
+ if(!CQCAT||!CQCAT.length){V(`<div class="empty">Sua conta não tem acesso às tabelas de preço.<br>Peça para liberar seu acesso no app de Cotação (o mesmo e-mail do Assistente).</div>`);return}
+ cqPinta()}
+
+function cqPinta(){
+ const pars=[[0,"À vista"],...[1,2,3,4,5,6].map(n=>[n,n+"x boleto"]),...[7,8,9,10].map(n=>[n,n+"x cartão"])];
+ V(`<div class="card"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><div><div class="hint" style="margin:0">Cotação completa para</div><b style="font:700 22px/1.15 var(--fn);color:var(--az)">${esc(CQ.emp.nome)}</b></div><button class="b" id="cqNova" style="flex:none;min-height:38px;font-size:15px">🗑 Nova</button></div>
+ <div class="g2" style="margin-top:6px"><div><label for="cqCt">Contato (opcional)</label><input id="cqCt" value="${esc(CQ.ct)}" placeholder="Com quem falou"></div><div><label for="cqDt">Data</label><input id="cqDt" type="date" value="${esc(CQ.dt)}"></div></div>
+ <div class="hint" style="margin-top:6px">Tabelas ${esc(CQREF||"vigentes")} · os preços vêm das mesmas tabelas do app de Cotação.</div></div>
+ <div class="card"><h3 style="margin-top:0">Adicionar itens</h3>
+ <div class="chips" id="cqG">${["Tudo",...CQ_GR.filter(g=>g[0]!=="Livre").map(g=>g[0])].map(k=>`<button data-g="${esc(k)}"${CQF.g===k?' class="on"':""}>${esc(k==="Tudo"?"Tudo":(CQ_GR.find(g=>g[0]===k)||[k,k])[1])}</button>`).join("")}</div>
+ <input id="cqQ" type="search" autocomplete="off" placeholder="Medida, marca, banda, serviço… (ex.: 295 R268, BDV2, alinhamento, Moura)" value="${esc(CQF.q)}">
+ <div id="cqR" class="ls" style="margin-top:8px"></div>
+ <button class="b w" id="cqLivre" style="margin-top:8px">+ Item livre (digitar descrição e valor)</button></div>
+ <div class="card"><h3 style="margin-top:0">Itens da cotação</h3><div id="cqI"></div></div>
+ <div class="card"><h3 style="margin-top:0">Condições</h3>
+ <div class="g2"><div><label for="cqPar">Pagamento</label><select id="cqPar">${pars.map(([n,t])=>`<option value="${n}"${CQ.par===n?" selected":""}>${t}</option>`).join("")}</select></div>
+ <div id="cqClsB"><label for="cqCls">Categoria do veículo (serviços)</label><select id="cqCls">${CQ_CLS.map((t,i)=>`<option value="${i}"${CQ.cls===i?" selected":""}>${esc(t)}</option>`).join("")}</select></div></div>
+ <label for="cqPt">Texto do pagamento</label><input id="cqPt" value="${esc(CQ.pt)}">
+ <div class="g2"><div><label for="cqVal">Validade</label><input id="cqVal" value="${esc(CQ.val)}"></div><div><label for="cqEnt">Entregas</label><input id="cqEnt" value="${esc(CQ.ent)}"></div></div></div>
+ <div class="card" style="position:sticky;bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:5;box-shadow:0 4px 18px rgba(0,0,0,.15)">
+ <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><span class="hint" id="cqQt" style="margin:0"></span><b id="cqTt" style="font:700 26px var(--fn);color:var(--az)"></b></div>
+ <div class="row" style="margin-top:8px"><button class="b" id="cqPrev">👁 Prévia</button><button class="b" id="cqWa">💬 WhatsApp</button><button class="b p" id="cqPdf">📄 Enviar PDF</button></div>
+ <button class="lk" id="cqSalvar" style="margin-top:4px">Salvar na ficha sem enviar</button></div>`);
+ const lig=(id,k,f)=>$(id).oninput=e=>{CQ[k]=f?f(e.target.value):e.target.value;cqSalva()};
+ lig("cqCt","ct");lig("cqDt","dt");lig("cqPt","pt");lig("cqVal","val");lig("cqEnt","ent");
+ $("cqG").onclick=e=>{const b=e.target.closest("button");if(!b)return;CQF.g=b.dataset.g;$("cqG").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));cqBusca()};
+ $("cqQ").oninput=e=>{CQF.q=e.target.value;cqBusca()};
+ $("cqR").onclick=e=>{const d=e.target.closest("[data-ik]");if(d)cqAdd(CQMAP[d.dataset.ik])};
+ $("cqLivre").onclick=()=>{CQ.itens.push({id:CQN++,ik:null,c:"Livre",name:"",qty:1,price:0,man:1});cqSalva();cqItens();const ins=$("cqI").querySelectorAll('[data-f="name"]');if(ins.length)ins[ins.length-1].focus()};
+ $("cqPar").onchange=e=>{CQ.par=+e.target.value;CQ.pt=cqAuto(CQ.par);$("cqPt").value=CQ.pt;let m=0;
+  CQ.itens.forEach(o=>{const p=CQMAP[o.ik];if(!p||o.c==="Serviços")return;if(o.man){m++;return}cqPreco(o,p,cqPick(p,CQ.par))});
+  cqSalva();cqItens();cqBusca();if(m)toast(m+" item(ns) com preço digitado à mão não mudaram")};
+ $("cqCls").onchange=e=>{CQ.cls=+e.target.value;let k=0;CQ.itens.forEach(o=>{const p=CQMAP[o.ik];if(!p||o.c!=="Serviços"||o.man)return;const v=p.p[CQ.cls];if(v==null){k++;return}o.tier=CQ.cls;o.price=v;o.ptab=v});
+  cqSalva();cqItens();cqBusca();toast(k?k+" serviço(s) não constam na tabela para esta categoria":"Categoria do veículo: "+CQ_CLS[CQ.cls])};
+ $("cqNova").onclick=async()=>{if(CQ.itens.length&&!await perg("Começar uma cotação nova para "+CQ.emp.nome+"? Os itens desta saem da tela (o que já foi enviado continua na ficha).","Nova cotação"))return;
+  const cli={id:CQ.emp.id,nome:CQ.emp.nome};CQ=cqNovo(cli);cqSalva();cqPinta()};
+ $("cqPrev").onclick=cqPrevia;$("cqPdf").onclick=cqPdf;$("cqWa").onclick=cqWhats;
+ $("cqSalvar").onclick=async()=>{if(!cqPronta())return;await cqRegistra("salva");toast("Cotação salva na ficha")};
+ cqBusca();cqItens()}
+
+function cqBusca(){const el=$("cqR");if(!el)return;const q=CQF.q.trim().split(/\s+/).filter(Boolean).map(cqNorm);
+ if(!q.length&&CQF.g==="Tudo"){el.innerHTML=`<div class="hint" style="margin:4px 0">Escolha um grupo acima ou digite para buscar.</div>`;return}
+ const out=[];for(const p of CQCAT){if(out.length>=40)break;if(CQF.g!=="Tudo"&&p.c!==CQF.g)continue;if(q.every(x=>p._i.includes(x)))out.push(p)}
+ el.innerHTML=out.length?out.map(p=>{let pr,tag="";
+  if(p.c==="Serviços"){const v=p.p[CQ.cls];pr=v==null?`<span class="hint" style="margin:0">não faz p/ ${esc(CQ_CLS[CQ.cls].split(" /")[0])}</span>`:esc(brl(v))}
+  else{const i=cqPick(p,CQ.par),t=p.p[i],r=cqPromo(p.ik,p.l[i],t);pr=esc(brl(r?r.v:t));if(r)tag=` <span class="pill" style="font-size:12px;padding:1px 6px">🏷 promo</span>`}
+  return `<div class="li" data-ik="${esc(p.ik)}"><div class="m"><b>${esc(cqLimpa(p))}</b><small>${esc(p.g)}${p.sc?" · sucata "+esc(brl(p.sc)):""}${tag}</small></div><div class="r"><b>${pr}</b><br><span style="font-size:22px;color:var(--or)">＋</span></div></div>`}).join("")+(out.length>=40?`<div class="hint">Mostrando os 40 primeiros. Digite mais para afinar.</div>`:"")
+  :`<div class="hint" style="margin:4px 0">Nada encontrado.</div>`}
+
+function cqAdd(p){if(!p)return;const o={id:CQN++,ik:p.ik,c:p.c,name:cqLimpa(p),qty:1};
+ if(p.c==="Serviços"){const v=p.p[CQ.cls];if(v==null)return toast("Não consta na tabela para "+CQ_CLS[CQ.cls]);o.tier=CQ.cls;o.price=v;o.ptab=v}
+ else cqPreco(o,p,cqPick(p,CQ.par));
+ const ja=CQ.itens.find(x=>x.ik===o.ik&&!x.man&&x.tier===o.tier&&x.price===o.price);
+ if(ja)ja.qty=(+ja.qty||0)+1;else CQ.itens.push(o);
+ cqSalva();cqItens();toast((ja?"Mais 1: ":"Adicionado: ")+o.name)}
+
+function cqItens(){const el=$("cqI");if(!el)return;const G=cqGrupos(),n=G.length;let k=0;
+ el.innerHTML=CQ.itens.length?G.map(g=>{const st=g.its.reduce((a,o)=>a+(+o.qty||0)*(+o.price||0),0);
+  return `<div style="display:flex;justify-content:space-between;align-items:baseline;margin:10px 0 4px;border-bottom:2px solid var(--az)"><b style="font:700 17px var(--fn);color:var(--az);text-transform:uppercase">${esc(g.n)}</b>${n>1?`<span class="hint" style="margin:0">subtotal <b>${esc(brl(st))}</b></span>`:""}</div>`+
+  g.its.map(o=>{k++;const p=CQMAP[o.ik],cols=p&&o.c!=="Serviços"&&p.l&&p.l.length>1;
+   return `<div class="it" data-id="${o.id}" style="border:1px solid var(--bd);border-radius:10px;padding:8px;margin:6px 0;background:var(--card)">
+   <div class="row" style="align-items:center"><b style="flex:none;color:var(--mu)">${k}</b><input data-f="name" placeholder="Descrição" value="${esc(o.name)}"><button class="b" data-f="rm" aria-label="Remover" style="flex:none;min-height:38px;padding:4px 10px">✕</button></div>
+   ${o.pfim?`<div class="hint" style="margin:4px 0 0;color:var(--ok)">🏷 Preço promocional${o.pfim!=="vigente"?" até "+esc(dmy(o.pfim)):""} · tabela ${esc(brl(o.ptab))}</div>`:""}
+   ${cols?`<select data-f="tier" style="margin-top:6px" aria-label="Coluna da tabela">${p.l.map((l,j)=>`<option value="${j}"${j===o.tier?" selected":""}>${esc(l)} · ${esc(brl(p.p[j]))}</option>`).join("")}</select>`:""}
+   <div class="row" style="margin-top:6px;align-items:center"><div style="display:flex;flex:none;align-items:center;gap:4px"><button class="b" data-f="m" style="min-height:38px;padding:4px 12px">−</button><input data-f="qty" inputmode="numeric" value="${esc(o.qty)}" style="width:54px;text-align:center" aria-label="Quantidade"><button class="b" data-f="a" style="min-height:38px;padding:4px 12px">+</button></div>
+   <input data-f="price" inputmode="decimal" value="${esc((+o.price||0).toFixed(2).replace(".",","))}" aria-label="Preço unitário"><b data-s="${o.id}" style="flex:none;min-width:92px;text-align:right">${esc(brl((+o.qty||0)*(+o.price||0)))}</b></div></div>`}).join("")}).join("")
+  :`<div class="hint">Nenhum item ainda. Busque acima e toque no item para adicionar. Pode misturar pneus, recapagem, serviços e acessórios.</div>`;
+ const ach=e=>{const r=e.target.closest("[data-id]");return r&&CQ.itens.find(o=>String(o.id)===r.dataset.id)};
+ el.oninput=e=>{const o=ach(e),f=e.target.dataset.f;if(!o)return;
+  if(f==="name")o.name=e.target.value;else if(f==="qty")o.qty=Math.max(0,parseInt(e.target.value)||0);else if(f==="price"){o.price=valorBR(e.target.value)||0;o.man=1;delete o.pfim}
+  const s=el.querySelector(`[data-s="${o.id}"]`);if(s)s.textContent=brl((+o.qty||0)*(+o.price||0));cqSalva();cqTotais()};
+ el.onchange=e=>{const o=ach(e);if(o&&e.target.dataset.f==="tier"){cqPreco(o,CQMAP[o.ik],+e.target.value);o.man=1;cqSalva();cqItens()}
+  else if(o&&e.target.dataset.f==="price")cqItens()};
+ el.onclick=e=>{const o=ach(e),f=e.target.dataset.f;if(!o||!f)return;
+  if(f==="rm"){CQ.itens=CQ.itens.filter(x=>x!==o);cqSalva();cqItens()}
+  else if(f==="m"||f==="a"){o.qty=Math.max(0,(+o.qty||0)+(f==="a"?1:-1));cqSalva();cqItens()}};
+ const cb=$("cqClsB");if(cb)cb.style.opacity=CQ.itens.some(o=>o.c==="Serviços")?1:.6;
+ cqTotais()}
+
 // ---------- Fase 4 (parte 3): Painel do gestor — versão computador e versão celular ----------
 const PN={dias:30,vend:"",modo:LS.get("ac_pmodo")||"auto",dados:null,ult:null};
 const pcTela=()=>PN.modo==="pc"||(PN.modo==="auto"&&matchMedia("(min-width:900px)").matches);
