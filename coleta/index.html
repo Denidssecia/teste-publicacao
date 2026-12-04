@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0F3D5E">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Pedido de Coleta">
+<meta name="description" content="Pedido de coleta e acompanhamento de pneus para recapagem — Alta Performance">
+<title>Pedido de Coleta · Alta Performance</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+<link rel="apple-touch-icon" href="icons/icon.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="splash" class="splash">
+  <div class="splash-in">
+    <img src="icons/logo-cor.svg" alt="Alta Performance" class="splash-logo">
+    <div class="splash-marca">Recapagem · Pedido de Coleta</div>
+    <div class="barra"><i id="splash-barra"></i></div>
+  </div>
+</div>
+<div id="app"></div>
+<div id="modal" class="modal" hidden></div>
+<div id="toast" class="toast" hidden></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+
+<script src="regras.js"></script>
+<script src="api.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
