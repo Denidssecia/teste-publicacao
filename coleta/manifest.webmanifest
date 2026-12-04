@@ -1,0 +1,16 @@
+{
+  "name": "Pedido de Coleta · Alta Performance",
+  "short_name": "Pedido Coleta",
+  "description": "Pedido de coleta e acompanhamento de pneus para recapagem",
+  "lang": "pt-BR",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#FFFFFF",
+  "theme_color": "#0F3D5E",
+  "icons": [
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "icons/maskable.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}
