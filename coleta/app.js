@@ -13,6 +13,7 @@
 
   const st = { perfil: null, cfg: { corte: 17, dias_devolucao: 2, min_pneus: 2, ultimo_backup: "" }, feriados: [], empresa: null,
     pedidos: [], pendentes: [], pendEquipe: [], empresas: [], vendedores: [], usuarios: null, cat: { medidas: [], bandas: [], mb: [] }, aba: null, sub: null, filtro: "andamento", busca: "", canais: false, timer: null, ajuda: false,
+    tarefas: [], empresasLog: null, ordem: (() => { try { return localStorage.getItem("ap-ordem") || "perto"; } catch (e) { return "perto"; } })(),
     per: "30", agenda: "coleta", aberto: {}, cliFiltro: "todos", dia: null, cliPer: "ano", cartFiltro: "todos",
     acc: (() => { try { return JSON.parse(localStorage.getItem("ap-acc")) || { att: true }; } catch (e) { return { att: true }; } })() };
 
@@ -152,12 +153,17 @@
     await carregarPedidos();
     if (ehGestor()) await carregarGestor();
     if (st.perfil.papel === "vendedor") st.empresas = await API.empresas();
-    st.aba = st.perfil.papel === "cliente" ? "andamento" : st.perfil.papel === "vendedor" ? "carteira" : st.perfil.papel === "gestor" ? "painel" : "hoje";
+    if (st.perfil.papel === "logistica") { try { st.empresasLog = await API.empresas(); } catch (e) { st.empresasLog = []; } }
+    st.aba = st.perfil.papel === "recebimento" ? "receber" : st.perfil.papel === "cliente" ? "andamento" : st.perfil.papel === "vendedor" ? "carteira" : st.perfil.papel === "gestor" ? "painel" : "hoje";
     ligarTempoReal();
     render();
   }
 
-  async function carregarPedidos() { st.pedidos = await API.pedidos(); }
+  async function carregarPedidos() {
+    const eqp = st.perfil && ["logistica", "gestor", "motorista", "recebimento"].includes(st.perfil.papel);
+    const [ps, ts] = await Promise.all([API.pedidos(), eqp && API.tarefas ? API.tarefas().catch(() => []) : []]);
+    st.pedidos = ps; st.tarefas = ts || [];
+  }
   async function carregarGestor() {
     const [p, v, e] = await Promise.all([API.cadastrosPendentes(), API.vendedores(), API.empresas()]);
     st.pendentes = p.filter((x) => !ehCadEquipe(x)); st.pendEquipe = p.filter(ehCadEquipe); st.vendedores = v; st.empresas = e;
@@ -170,9 +176,9 @@
     const ant = {}; st.pedidos.forEach((p) => (ant[p.id] = p.status));
     API.ouvir((ev) => {
       const n = ev.new || {};
-      if (ev.eventType === "INSERT" && ehEquipe()) { bip(); toast("Novo pedido de coleta recebido"); }
-      if (ev.eventType === "UPDATE" && st.perfil.papel === "cliente" && n.status === "Em rota de devolução" && ant[n.id] !== n.status) { bip(); toast(`Seus pneus estão a caminho (Ped. nº ${num(n.num)})`); }
-      if (n.id) ant[n.id] = n.status;
+      if (ev.eventType === "INSERT" && ev.table !== "tarefas" && ehEquipe()) { bip(); toast("Novo pedido de coleta recebido"); }
+      if (ev.table !== "tarefas" && ev.eventType === "UPDATE" && st.perfil.papel === "cliente" && n.status === "Em rota de devolução" && ant[n.id] !== n.status) { bip(); toast(`Seus pneus estão a caminho (Ped. nº ${num(n.num)})`); }
+      if (n.id && ev.table !== "tarefas") ant[n.id] = n.status;
       clearTimeout(st.timer); st.timer = setTimeout(recarregar, 400);
     });
     if (ehGestor()) API.ouvirPerfis((ev) => {
@@ -310,6 +316,7 @@
     if (st.ajuda) { $app.innerHTML = telaAjuda(); window.scrollTo(0, 0); return; }
     if (p === "cliente") $app.innerHTML = telaCliente();
     else if (p === "motorista") $app.innerHTML = telaMotorista();
+    else if (p === "recebimento") $app.innerHTML = telaRecebimento();
     else if (["logistica", "gestor", "vendedor"].includes(p)) $app.innerHTML = telaEquipe();
     else $app.innerHTML = topo(NOME_PAPEL[p] || p) + `<main><div class="card">Este perfil ainda não tem tela nesta etapa.</div></main>`;
     window.scrollTo(0, sy);
@@ -394,6 +401,7 @@
       <div class="ped-meta"><span class="pill ${atr ? "ruim" : quando[1] ? "hoje" : ""}">${ICO.agenda}${esc(quando[0])}${atr ? " · atrasado" : quando[1] ? " · hoje" : ""}</span><span class="pill">${ICO.pneu}${totalPneus(p)} pneus</span></div>
       ${p.pendente && p.status === "Solicitado" ? `<div class="aviso">Abaixo do mínimo de pneus: confirme se a coleta vale a viagem.</div>` : ""}
       ${p.ocorrencia || (p.qtd_coletada != null && p.qtd_coletada !== totalPneus(p)) ? `<div class="aviso">${ICO.alerta} Motorista: ${p.qtd_coletada != null ? `coletou ${p.qtd_coletada} de ${totalPneus(p)} pneus` : "não conseguiu coletar"}${p.ocorrencia ? ` · ${esc(p.ocorrencia)}` : ""}</div>` : ""}
+      ${p.qtd_recebida != null ? `<div class="${p.qtd_recebida !== (p.qtd_coletada != null ? p.qtd_coletada : totalPneus(p)) ? "aviso" : "sub mini"}">${ICO.ok} Recebimento conferiu ${plural(p.qtd_recebida, "pneu", "pneus")}${p.obs_recebimento ? ` · ${esc(p.obs_recebimento)}` : ""}</div>` : p.status === "Coletado" ? `<div class="sub mini">Aguardando conferência do recebimento${ehEquipe() ? ` · <button class="link mini-link" data-acao="receber" data-id="${p.id}">Conferir</button>` : ""}</div>` : ""}
       ${falta && ["Solicitado", "Confirmado", "Coletado"].includes(p.status) ? `<div class="falta-linha">${ICO.alerta} Banda exata a definir em ${plural(falta, "pneu", "pneus")}</div>` : ""}
       ${ab ? `${passos(p)}<div class="sub mini">Enviado em ${fDH(p.criado_em)}</div>${blocoDatas(p)}${tabelaItens(p)}${podeDefinir(p) && !falta ? `<button class="link mini-link" data-acao="definir" data-id="${p.id}">${ICO.lapis} Alterar medida ou banda exata</button>` : ""}` : ""}
       <div class="linha" style="margin-top:10px;flex-wrap:nowrap"><button class="btn sec" style="flex:1" data-acao="abrir" data-id="${p.id}">${ab ? "Fechar" : "Detalhes"}</button>${btnDef}${btnAv}</div></div>`;
@@ -541,51 +549,212 @@
   const enderecoMapa = (l) => [l.endereco, l.bairro, l.cidade, "RJ"].filter(Boolean).join(", ");
   const urlWaze = (l) => `https://waze.com/ul?q=${encodeURIComponent(enderecoMapa(l))}&navigate=yes`;
   const urlMaps = (l) => `https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=${encodeURIComponent(enderecoMapa(l))}`;
-  // Motorista só vê o que já está pronto para ele: coleta confirmada e devolução em rota
+  // Motorista só vê o que já está pronto para ele: coleta confirmada, entrega em rota e tarefa avulsa pendente
   function rotaMot(dia) {
-    const h = hoje();
-    const col = st.pedidos.filter((p) => p.status === "Confirmado" && (dia === "atr" ? p.coleta_prevista < h : p.coleta_prevista === dia));
-    const dev = st.pedidos.filter((p) => p.status === "Em rota de devolução" && (dia === "atr" ? p.devolucao_prevista < h : p.devolucao_prevista === dia));
-    return { col, dev };
+    const h = hoje(); const em = (d) => (dia === "atr" ? d < h : d === dia);
+    const col = st.pedidos.filter((p) => p.status === "Confirmado" && em(p.coleta_prevista));
+    const dev = st.pedidos.filter((p) => p.status === "Em rota de devolução" && em(p.devolucao_prevista));
+    const tar = st.tarefas.filter((t) => t.status === "Pendente" && em(t.data));
+    return { col, dev, tar };
   }
-  function blocoParadas(ps, tipo) {
-    const m = {}; ps.forEach((p) => { (m[p.local_id] = m[p.local_id] || []).push(p); });
-    const grupos = Object.values(m).sort((a, b) => ((a[0].locais || {}).cidade || "").localeCompare((b[0].locais || {}).cidade || "") || ((a[0].locais || {}).bairro || "").localeCompare((b[0].locais || {}).bairro || ""));
-    return grupos.map((g, i) => {
-      const l = g[0].locais || {}; const tot = g.reduce((s, p) => s + totalPneus(p), 0);
-      return `<div class="card end">
-        <div class="end-cab"><span class="end-n">${i + 1}</span><div style="flex:1;min-width:0"><div class="ped-emp" style="margin:0">${esc(g[0].empresas && g[0].empresas.nome)}</div>
-          <div class="sub">${esc(l.nome)}${l.endereco ? " · " + esc(l.endereco) : ""}</div><div class="sub mini">${esc([l.bairro, l.cidade].filter(Boolean).join(" · "))}</div></div>
-          <div class="end-tot"><b>${tot}</b><span>pneus</span></div></div>
-        ${g.map((p) => { const falta = tipo === "col" && faltaDefinir(p);
-          return `<div class="end-ped"><div style="flex:1;min-width:0"><b>nº ${num(p.num)}</b> · ${totalPneus(p)} pneus
-            <div class="sub mini">${esc((p.itens || []).map((x) => `${x.qtd}× ${x.medida_exata || x.medida} ${x.banda_exata || x.banda}`).join(" · "))}</div>
-            ${p.ocorrencia ? `<div class="sub mini perigo-txt">${ICO.alerta} Tentativa anterior: ${esc(p.ocorrencia)}</div>` : ""}</div>
-            ${falta ? `<span class="tag pend">Banda a definir</span>` : tipo === "col"
-              ? `<button class="btn mini-btn" data-acao="coletei" data-id="${p.id}">Coletei</button>`
-              : `<button class="btn mini-btn ok" data-acao="avancar" data-id="${p.id}">Entreguei</button>`}</div>`; }).join("")}
-        ${l.endereco ? `<div class="rota-btns"><a class="btn-nav" href="${urlWaze(l)}" target="_blank" rel="noopener">${ICO.pino} Waze</a><a class="btn-nav" href="${urlMaps(l)}" target="_blank" rel="noopener">${ICO.pino} Google Maps</a></div>` : ""}
-        ${tipo === "col" && g.some((p) => faltaDefinir(p)) ? `<div class="sub mini" style="margin-top:6px">Banda a definir: a logística precisa completar antes de você coletar.</div>` : ""}</div>`;
-    }).join("");
+  // ---- ordem sugerida das paradas (sem serviço pago): posição aproximada da cidade/bairro, saindo e voltando para a empresa
+  const sem = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+  const GEO = { "nova iguacu": [-22.759, -43.451], "belford roxo": [-22.764, -43.399], "duque de caxias": [-22.786, -43.311], "queimados": [-22.716, -43.555],
+    "sao joao de meriti": [-22.804, -43.372], "mesquita": [-22.783, -43.432], "nilopolis": [-22.807, -43.414], "seropedica": [-22.744, -43.707], "japeri": [-22.643, -43.653],
+    "paracambi": [-22.611, -43.708], "itaguai": [-22.852, -43.775], "mage": [-22.653, -43.040], "guapimirim": [-22.537, -42.982], "niteroi": [-22.883, -43.103],
+    "sao goncalo": [-22.827, -43.054], "itaborai": [-22.744, -42.859], "marica": [-22.919, -42.818], "rio bonito": [-22.709, -42.609], "tangua": [-22.730, -42.714],
+    "petropolis": [-22.505, -43.178], "teresopolis": [-22.412, -42.966], "volta redonda": [-22.523, -44.104], "barra mansa": [-22.544, -44.171], "resende": [-22.469, -44.447],
+    "pirai": [-22.629, -43.898], "mangaratiba": [-22.960, -44.041], "cabo frio": [-22.879, -42.019], "macae": [-22.371, -41.786], "campos dos goytacazes": [-21.754, -41.324],
+    "rio de janeiro": [-22.906, -43.200] };
+  const GEO_RIO = { "campo grande": [-22.902, -43.561], "santa cruz": [-22.917, -43.684], "bangu": [-22.875, -43.465], "realengo": [-22.879, -43.430], "padre miguel": [-22.875, -43.448],
+    "guaratiba": [-22.990, -43.590], "sepetiba": [-22.968, -43.700], "paciencia": [-22.890, -43.640], "cosmos": [-22.910, -43.610], "inhoaiba": [-22.900, -43.590], "senador camara": [-22.865, -43.500],
+    "deodoro": [-22.855, -43.385], "marechal hermes": [-22.860, -43.370], "jacarepagua": [-22.950, -43.350], "taquara": [-22.920, -43.370], "barra da tijuca": [-23.000, -43.365],
+    "recreio dos bandeirantes": [-23.020, -43.460], "madureira": [-22.873, -43.338], "pavuna": [-22.810, -43.360], "iraja": [-22.830, -43.330], "penha": [-22.840, -43.280],
+    "bonsucesso": [-22.865, -43.255], "ilha do governador": [-22.800, -43.200], "centro": [-22.906, -43.180], "caju": [-22.880, -43.220], "sao cristovao": [-22.900, -43.222],
+    "benfica": [-22.890, -43.240], "tijuca": [-22.925, -43.235], "meier": [-22.902, -43.280], "guadalupe": [-22.840, -43.375], "anchieta": [-22.825, -43.400], "costa barros": [-22.825, -43.370] };
+  const BASE = GEO["nova iguacu"]; // ponto de partida e de volta: a Alta Performance (Nova Iguaçu)
+  const posDe = (l) => { const c = sem(l.cidade); if (c === "rio de janeiro" || c === "rio") return GEO_RIO[sem(l.bairro)] || GEO["rio de janeiro"]; return GEO[c] || null; };
+  const dist = (a, b) => { const dx = (a[1] - b[1]) * Math.cos((a[0] * Math.PI) / 180), dy = a[0] - b[0]; return Math.sqrt(dx * dx + dy * dy); };
+  function ordenarParadas(ps, modo) {
+    const com = ps.filter((p) => p.pos), sem0 = ps.filter((p) => !p.pos).sort((a, b) => sem(a.l.cidade).localeCompare(sem(b.l.cidade)) || sem(a.l.bairro).localeCompare(sem(b.l.bairro)));
+    const out = []; const rest = com.slice(); let at = BASE;
+    if (modo === "longe" && rest.length) { rest.sort((a, b) => dist(BASE, b.pos) - dist(BASE, a.pos)); at = rest[0].pos; out.push(rest.shift()); }
+    while (rest.length) { let k = 0; rest.forEach((p, i) => { const d = dist(at, p.pos) - dist(at, rest[k].pos); if (d < -1e-9 || (Math.abs(d) < 1e-9 && sem(p.l.bairro) < sem(rest[k].l.bairro))) k = i; }); at = rest[k].pos; out.push(rest.splice(k, 1)[0]); }
+    return out.concat(sem0);
+  }
+  // Junta coletas, entregas e tarefas do mesmo endereço numa parada só
+  function montarParadas(r) {
+    const m = {}; const chave = (l, id) => id || "e:" + sem([l.endereco, l.cidade].join("|"));
+    const add = (k, l, emp) => (m[k] = m[k] || { l, emp, col: [], dev: [], tar: [] });
+    r.col.forEach((p) => add(chave(p.locais || {}, p.local_id), p.locais || {}, p.empresas && p.empresas.nome).col.push(p));
+    r.dev.forEach((p) => add(chave(p.locais || {}, p.local_id), p.locais || {}, p.empresas && p.empresas.nome).dev.push(p));
+    r.tar.forEach((t) => { const l = { nome: t.local_id ? "" : "", endereco: t.endereco, bairro: t.bairro, cidade: t.cidade }; add(chave(l, t.local_id), l, t.cliente).tar.push(t); });
+    return Object.values(m).map((x) => Object.assign(x, { pos: posDe(x.l) }));
+  }
+  const linhaTarefa = (t, botoes) => `<div class="end-ped"><div style="flex:1;min-width:0"><b>${esc(t.tipo === "Outro" ? "Tarefa" : t.tipo)}</b> · ${esc(t.descricao)} <span class="tag tar">Avulsa</span>
+      ${t.contato ? `<div class="sub mini">Contato: ${esc(t.contato)}</div>` : ""}
+      ${t.ocorrencia ? `<div class="sub mini perigo-txt">${ICO.alerta} ${t.status === "Feita" ? "Obs.:" : "Tentativa anterior:"} ${esc(t.ocorrencia)}</div>` : ""}</div>${botoes}</div>`;
+  function cartaoParada(x, i) {
+    const l = x.l; const pc = x.col.reduce((s, p) => s + totalPneus(p), 0), pd = x.dev.reduce((s, p) => s + totalPneus(p), 0);
+    const resumo = [pc ? `Coletar ${pc}` : "", pd ? `Entregar ${pd}` : "", x.tar.length ? plural(x.tar.length, "tarefa", "tarefas") : ""].filter(Boolean).join(" · ");
+    const linhaPed = (p, tipo) => { const falta = tipo === "col" && faltaDefinir(p);
+      return `<div class="end-ped"><div style="flex:1;min-width:0"><b>${tipo === "col" ? "Coletar" : "Entregar"}</b> · nº ${num(p.num)} · ${totalPneus(p)} pneus
+        <div class="sub mini">${esc((p.itens || []).map((y) => `${y.qtd}× ${y.medida_exata || y.medida} ${y.banda_exata || y.banda}`).join(" · "))}</div>
+        ${p.ocorrencia && tipo === "col" ? `<div class="sub mini perigo-txt">${ICO.alerta} Tentativa anterior: ${esc(p.ocorrencia)}</div>` : ""}</div>
+        ${falta ? `<span class="tag pend">Banda a definir</span>` : tipo === "col" ? `<button class="btn mini-btn" data-acao="coletei" data-id="${p.id}">Coletei</button>`
+          : `<button class="btn mini-btn ok" data-acao="avancar" data-id="${p.id}">Entreguei</button>`}</div>`; };
+    return `<div class="card end">
+      <div class="end-cab"><span class="end-n">${i + 1}</span><div style="flex:1;min-width:0"><div class="ped-emp" style="margin:0">${esc(x.emp || l.nome || "—")}</div>
+        <div class="sub">${l.nome ? esc(l.nome) + " · " : ""}${esc(l.endereco || "")}</div><div class="sub mini">${esc([l.bairro, l.cidade].filter(Boolean).join(" · "))}${x.pos ? "" : " · fora do mapa da ordem"}</div></div>
+        <div class="end-tot">${pc + pd ? `<b>${pc + pd}</b><span>pneus</span>` : `<b>${x.tar.length}</b><span>${x.tar.length === 1 ? "tarefa" : "tarefas"}</span>`}</div></div>
+      <div class="sub mini par-res">${esc(resumo)}</div>
+      ${x.col.map((p) => linhaPed(p, "col")).join("")}${x.dev.map((p) => linhaPed(p, "dev")).join("")}
+      ${x.tar.map((t) => linhaTarefa(t, `<button class="btn mini-btn ok" data-acao="tarefa-feita" data-id="${t.id}">Feito</button>`)).join("")}
+      ${l.endereco ? `<div class="rota-btns"><a class="btn-nav" href="${urlWaze(l)}" target="_blank" rel="noopener">${ICO.pino} Waze</a><a class="btn-nav" href="${urlMaps(l)}" target="_blank" rel="noopener">${ICO.pino} Google Maps</a></div>` : ""}
+      ${x.col.some((p) => faltaDefinir(p)) ? `<div class="sub mini" style="margin-top:6px">Banda a definir: a logística precisa completar antes de você coletar.</div>` : ""}</div>`;
+  }
+  // Google Maps aceita cerca de 10 pontos por link: divide a rota em partes
+  function linksRota(ps) {
+    const pts = ps.filter((x) => x.l.endereco).map((x) => enderecoMapa(x.l)); const out = [];
+    for (let i = 0; i < pts.length; i += 9) {
+      const parte = pts.slice(i, i + 9); const dest = parte[parte.length - 1]; const meio = parte.slice(0, -1);
+      out.push([`${i + 1}${parte.length > 1 ? "–" + (i + parte.length) : ""}`, `https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=${encodeURIComponent(dest)}${meio.length ? "&waypoints=" + encodeURIComponent(meio.join("|")) : ""}`]);
+    }
+    return out;
   }
   function telaMotorista() {
     const h = hoje(); const dias = diasHoje();
-    const atr = rotaMot("atr"); const nAtr = atr.col.length + atr.dev.length;
+    const atr = rotaMot("atr"); const nAtr = atr.col.length + atr.dev.length + atr.tar.length;
     if (st.dia !== "atr" && !dias.includes(st.dia)) st.dia = h;
     const sel = st.dia; const r = rotaMot(sel);
-    const conta = (d) => { const x = rotaMot(d); return x.col.length + x.dev.length; };
+    const conta = (d) => { const x = rotaMot(d); return montarParadas(x).length; };
     const chip = (id, top, mid, bot, n, cls) => `<button class="chip ${sel === id ? "on" : ""} ${cls || ""}" data-acao="dia" data-d="${id}"><small>${top}</small><b>${mid}</b><small>${bot}</small>${n ? `<i>${n}</i>` : ""}</button>`;
     const titulo = sel === "atr" ? "Atrasados" : sel === h ? "Hoje" : fDS(sel);
-    const lado = (rot, ps, ico) => `<div class="hoje-lado"><span class="rot">${ico}${rot}</span><b>${fmt(pneusDe(ps))} <i>pneus</i></b><span class="det">${plural(nEnd(ps), "parada", "paradas")}</span></div>`;
+    const modo = st.ordem || "perto";
+    const pars = ordenarParadas(montarParadas(r), modo);
+    const lado = (rot, n, det, ico) => `<div class="hoje-lado"><span class="rot">${ico}${rot}</span><b>${n}</b><span class="det">${det}</span></div>`;
     const nome = ((st.perfil.cadastro && st.perfil.cadastro.nome) || "").split(" ")[0];
-    return topo("Sua rota") + `<main class="com-barra"><div class="ola"><div><h2>Olá${nome ? ", " + esc(nome) : ""}!</h2><div class="sub">${fDS(h)}/${h.slice(0, 4)} · Só aparecem coletas confirmadas e entregas em rota</div></div></div>
-      <div class="chips dias">${nAtr ? chip("atr", "atrasados", nAtr, "paradas", 0, "chip-atr") : ""}${dias.map((d, k) => chip(d, k === 0 ? "hoje" : SEM[R.diaSemana(d)], d.slice(8, 10), MES[+d.slice(5, 7) - 1], conta(d))).join("")}</div>
-      <div class="hoje-hero ${sel === "atr" ? "atr" : ""}"><div class="hoje-tit">${esc(titulo)}${sel === h ? ` · ${fDS(h)}` : ""}</div>
-        <div class="hoje-dois">${lado("Coletar", r.col, ICO.subir)}${lado("Entregar", r.dev, ICO.descer)}</div></div>
-      <div class="sec-t">Coletas · ${plural(nEnd(r.col), "parada", "paradas")}</div>
-      ${r.col.length ? blocoParadas(r.col, "col") : vazio(sel === "atr" ? "Nenhuma coleta atrasada." : "Nenhuma coleta neste dia.")}
-      <div class="sec-t">Entregas · ${plural(nEnd(r.dev), "parada", "paradas")}</div>
-      ${r.dev.length ? blocoParadas(r.dev, "dev") : vazio(sel === "atr" ? "Nenhuma entrega atrasada." : "Nenhuma entrega neste dia.")}</main>`;
+    const links = linksRota(pars);
+    return topo("Sua rota") + `<main class="com-barra"><div class="ola"><div><h2>Olá${nome ? ", " + esc(nome) : ""}!</h2><div class="sub">${fDS(h)}/${h.slice(0, 4)} · Coletas confirmadas, entregas em rota e tarefas avulsas</div></div></div>
+      <div class="chips dias">${nAtr ? chip("atr", "atrasados", montarParadas(atr).length, "paradas", 0, "chip-atr") : ""}${dias.map((d, k) => chip(d, k === 0 ? "hoje" : SEM[R.diaSemana(d)], d.slice(8, 10), MES[+d.slice(5, 7) - 1], conta(d))).join("")}</div>
+      <div class="hoje-hero ${sel === "atr" ? "atr" : ""}"><div class="hoje-tit">${esc(titulo)}${sel === h ? ` · ${fDS(h)}` : ""} · ${plural(pars.length, "parada", "paradas")}</div>
+        <div class="hoje-dois tres">${lado("Coletar", `${fmt(pneusDe(r.col))} <i>pneus</i>`, plural(r.col.length, "pedido", "pedidos"), ICO.subir)}${lado("Entregar", `${fmt(pneusDe(r.dev))} <i>pneus</i>`, plural(r.dev.length, "pedido", "pedidos"), ICO.descer)}${lado("Tarefas", r.tar.length, "avulsas", ICO.lista)}</div></div>
+      ${pars.length > 1 ? `<div class="ordem-box"><div class="sub mini">Ordem sugerida, saindo da empresa (você pode mudar):</div>
+        <div class="seg"><button class="${modo === "perto" ? "on" : ""}" data-acao="ordem" data-o="perto">Mais perto primeiro</button><button class="${modo === "longe" ? "on" : ""}" data-acao="ordem" data-o="longe">Mais longe primeiro</button></div></div>` : ""}
+      ${links.length ? `<div class="rota-dia">${links.map(([rot, u]) => `<a class="btn cheio" href="${u}" target="_blank" rel="noopener">${ICO.pino} Abrir rota no Google Maps${links.length > 1 ? ` (paradas ${rot})` : ""}</a>`).join("")}</div>` : ""}
+      <div class="sec-t">Paradas · ${plural(pars.length, "endereço", "endereços")}</div>
+      ${pars.length ? pars.map(cartaoParada).join("") : vazio(sel === "atr" ? "Nada atrasado." : "Nenhuma parada neste dia.")}</main>`;
+  }
+  function formTarefaFeita(id) {
+    const t = st.tarefas.find((x) => x.id === id); if (!t) return;
+    abrirModal(`<h2>${esc(t.tipo === "Outro" ? "Tarefa" : t.tipo)} · tarefa avulsa</h2><div class="sub">${esc(t.cliente)} · ${esc(t.descricao)}</div>
+      <label for="tf-o">Observação (opcional)</label><input id="tf-o" maxlength="120" placeholder="Ex.: entregue ao Paulo, portaria">
+      <div id="tf-erro"></div>
+      <div class="acoes"><button class="btn sec" id="m-nao">Voltar</button><button class="btn ok" id="m-sim">Confirmar: feito</button></div>
+      <button class="link perigo-txt" id="m-falha" style="width:100%;text-align:center">Não consegui fazer</button>`);
+    const lerO = () => document.getElementById("tf-o").value.trim();
+    document.getElementById("m-nao").onclick = fecharModal;
+    document.getElementById("m-sim").onclick = async (ev) => { await ocupado(ev.currentTarget, async () => { await API.concluirTarefa(id, true, lerO()); fecharModal(); toast("Tarefa concluída."); await recarregar(); }); };
+    document.getElementById("m-falha").onclick = async (ev) => {
+      if (!lerO()) { document.getElementById("tf-erro").innerHTML = `<div class="erro">Escreva o motivo na observação.</div>`; return; }
+      await ocupado(ev.currentTarget, async () => { await API.concluirTarefa(id, false, lerO()); fecharModal(); toast("Ocorrência registrada. A logística foi avisada."); await recarregar(); });
+    };
+  }
+
+  // ------------------------------------------------------------ RECEBIMENTO: conferência dos pneus que chegaram
+  const refColeta = (p) => (p.qtd_coletada != null ? p.qtd_coletada : totalPneus(p));
+  function telaRecebimento() {
+    const h = hoje(); const aba = st.aba === "conferidos" ? "conferidos" : "receber";
+    const fila = st.pedidos.filter((p) => p.status === "Coletado" && p.qtd_recebida == null).sort((a, b) => (a.coletado_em || "").localeCompare(b.coletado_em || "") || a.num - b.num);
+    const lim = R.addDias(h, -7);
+    const feitos = st.pedidos.filter((p) => p.qtd_recebida != null && p.recebido_em && R.agoraSP(new Date(p.recebido_em)).data >= lim).sort((a, b) => b.recebido_em.localeCompare(a.recebido_em));
+    const hojeRec = feitos.filter((p) => R.agoraSP(new Date(p.recebido_em)).data === h);
+    const nome = ((st.perfil.cadastro && st.perfil.cadastro.nome) || "").split(" ")[0];
+    const lista = aba === "receber" ? fila : feitos;
+    const cart = (p) => { const ref = refColeta(p); const dif = p.qtd_recebida != null && p.qtd_recebida !== ref;
+      return `<div class="card ped ${dif ? "atr" : ""}"><div class="linha entre" style="flex-wrap:nowrap"><div class="ped-n">nº ${num(p.num)}</div>${p.qtd_recebida != null ? `<span class="tag ${dif ? "pend" : "st-Confirmado"}">${dif ? "Diferença" : "Conferido"}</span>` : `<span class="tag st-Coletado">A conferir</span>`}</div>
+        <div class="ped-emp">${esc(p.empresas && p.empresas.nome)}</div>
+        <div class="sub mini">Coletado em ${fD(p.coletado_em)} · ${esc((p.locais || {}).nome || "")}</div>
+        <div class="ped-meta"><span class="pill">${ICO.caminhao}Motorista trouxe ${ref}</span>${p.qtd_recebida != null ? `<span class="pill ${dif ? "ruim" : ""}">${ICO.ok}Conferido ${p.qtd_recebida}</span>` : ""}</div>
+        <div class="sub mini">${esc((p.itens || []).map((y) => `${y.qtd}× ${y.medida_exata || y.medida} ${y.banda_exata || y.banda}`).join(" · "))}</div>
+        ${p.obs_recebimento ? `<div class="aviso">${esc(p.obs_recebimento)}</div>` : ""}
+        ${p.status === "Coletado" ? `<button class="btn ${p.qtd_recebida != null ? "sec" : ""} cheio" style="margin-top:10px" data-acao="receber" data-id="${p.id}">${p.qtd_recebida != null ? `${ICO.lapis} Corrigir conferência` : `${ICO.ok} Conferir chegada`}</button>` : ""}</div>`; };
+    return topo("Recebimento") + `<main><div class="ola"><div><h2>Olá${nome ? ", " + esc(nome) : ""}!</h2><div class="sub">${fDS(h)}/${h.slice(0, 4)} · Conferência dos pneus que chegaram</div></div></div>
+      <div class="hoje-hero"><div class="hoje-tit">Pneus na empresa</div><div class="hoje-dois">
+        <div class="hoje-lado"><span class="rot">${ICO.descer}A conferir</span><b>${fmt(fila.reduce((s, p) => s + refColeta(p), 0))} <i>pneus</i></b><span class="det">${plural(fila.length, "pedido", "pedidos")}</span></div>
+        <div class="hoje-lado"><span class="rot">${ICO.ok}Conferidos hoje</span><b>${fmt(hojeRec.reduce((s, p) => s + p.qtd_recebida, 0))} <i>pneus</i></b><span class="det">${plural(hojeRec.length, "pedido", "pedidos")}</span></div></div></div>
+      <div class="seg"><button class="${aba === "receber" ? "on" : ""}" data-acao="ir" data-aba="receber">A conferir ${fila.length ? `(${fila.length})` : ""}</button><button class="${aba === "conferidos" ? "on" : ""}" data-acao="ir" data-aba="conferidos">Conferidos (7 dias)</button></div>
+      ${lista.length ? lista.map(cart).join("") : vazio(aba === "receber" ? "Nenhum pneu aguardando conferência." : "Nenhuma conferência nos últimos 7 dias.")}</main>`;
+  }
+  function formReceber(id) {
+    const p = st.pedidos.find((x) => x.id === id); if (!p) return; const ref = refColeta(p);
+    abrirModal(`<h2>Conferir · Ped. nº ${num(p.num)}</h2><div class="sub">${esc(p.empresas && p.empresas.nome)} · o motorista trouxe ${plural(ref, "pneu", "pneus")}</div>
+      <label for="rc-q">Quantos pneus chegaram?</label><input id="rc-q" type="number" inputmode="numeric" min="0" max="999" value="${p.qtd_recebida != null ? p.qtd_recebida : ref}">
+      <label for="rc-o">Observação</label><input id="rc-o" maxlength="200" value="${esc(p.obs_recebimento || "")}" placeholder="Obrigatória se a quantidade for diferente">
+      <div id="rc-erro"></div>
+      <div class="acoes"><button class="btn sec" id="m-nao">Voltar</button><button class="btn ok" id="m-sim">Confirmar conferência</button></div>`);
+    const erro = (m) => { document.getElementById("rc-erro").innerHTML = `<div class="erro">${esc(m)}</div>`; };
+    document.getElementById("m-nao").onclick = fecharModal;
+    document.getElementById("m-sim").onclick = async (ev) => {
+      const q = parseInt(document.getElementById("rc-q").value || "-1", 10), o = document.getElementById("rc-o").value.trim();
+      if (!(q >= 0 && q <= 999)) return erro("Informe de 0 a 999 pneus.");
+      if (q !== ref && !o) return erro(`É diferente do que o motorista trouxe (${ref}): escreva o motivo.`);
+      await ocupado(ev.currentTarget, async () => { await API.receber(id, q, o); fecharModal(); toast(`Ped. nº ${num(p.num)} conferido: ${plural(q, "pneu", "pneus")}.`); await recarregar(); });
+    };
+  }
+
+  // ------------------------------------------------------------ LOGÍSTICA: tarefa avulsa (pneu novo etc.)
+  function formTarefa(id) {
+    const t0 = id ? st.tarefas.find((x) => x.id === id) : null;
+    const emps = st.empresasLog || st.empresas || [];
+    const datas = (() => { const out = []; let d = hoje(); while (out.length < 8) { if (R.ehUtil(d, st.feriados)) out.push(d); d = R.addDias(d, 1); } return out; })();
+    const f = t0 ? { tipo: t0.tipo, descricao: t0.descricao, cad: !!t0.local_id, local: t0.local_id, cliente: t0.cliente, endereco: t0.endereco, bairro: t0.bairro || "", cidade: t0.cidade, contato: t0.contato || "", data: t0.data }
+      : { tipo: "Entregar", descricao: "", cad: !!emps.length, local: null, cliente: "", endereco: "", bairro: "", cidade: "", contato: "", data: datas[0] };
+    if (f.data && !datas.includes(f.data)) datas.unshift(f.data);
+    const locs = []; emps.forEach((e) => (e.locais || []).forEach((l) => locs.push({ id: l.id, rot: `${e.nome} · ${l.nome}${l.cidade ? " · " + l.cidade : ""}` })));
+    locs.sort((a, b) => a.rot.localeCompare(b.rot)); if (!f.local && locs[0]) f.local = locs[0].id;
+    function desenhar(erro) {
+      const c = (k, rot, extra) => `<label for="tf-${k}">${rot}</label><input id="tf-${k}" value="${esc(f[k] || "")}" ${extra || ""}>`;
+      abrirModal(`<h2>${t0 ? `Tarefa avulsa nº ${num(t0.num)}` : "Nova tarefa avulsa"}</h2>
+        <div class="sub mini">Para pneu novo ou outro produto. Não tem ligação com cotação nem estoque. O motorista vê na rota do dia.</div>
+        <label>O que fazer</label><div class="seg">${["Entregar", "Coletar", "Outro"].map((x) => `<button type="button" class="${f.tipo === x ? "on" : ""}" data-tp="${x}">${x}</button>`).join("")}</div>
+        ${c("descricao", "Descrição *", 'maxlength="200" placeholder="Ex.: 4 pneus novos 295/80R22.5 (nota 1234)"')}
+        <label>Onde</label><div class="seg"><button type="button" class="${f.cad ? "on" : ""}" data-cad="1" ${locs.length ? "" : "disabled"}>Cliente cadastrado</button><button type="button" class="${!f.cad ? "on" : ""}" data-cad="0">Outro endereço</button></div>
+        ${f.cad ? `<select id="tf-local">${locs.map((l) => `<option value="${l.id}" ${l.id === f.local ? "selected" : ""}>${esc(l.rot)}</option>`).join("")}</select>`
+          : `${c("cliente", "Cliente *", 'maxlength="120"')}${c("endereco", "Endereço completo *", 'maxlength="160" placeholder="Rua, número"')}
+            <div class="dupla"><div>${c("bairro", "Bairro", 'maxlength="80"')}</div><div>${c("cidade", "Cidade *", 'maxlength="80"')}</div></div>
+            <div class="sub mini">Confira o endereço: é por ele que o motorista chega.</div>`}
+        ${c("contato", "Contato no local", 'maxlength="80" placeholder="Nome e telefone (opcional)"')}
+        <label>Dia</label><div class="chips">${datas.map((d) => `<button type="button" class="chip ${d === f.data ? "on" : ""}" data-data="${d}"><small>${SEM[R.diaSemana(d)]}</small><b>${d.slice(8, 10)}</b><small>${MES[+d.slice(5, 7) - 1]}</small></button>`).join("")}</div>
+        ${erro ? `<div class="erro">${esc(erro)}</div>` : ""}
+        <div class="acoes fixas"><button class="btn sec" id="tf-v">Voltar</button><button class="btn" id="tf-s">${t0 ? "Salvar" : "Criar tarefa"}</button></div>`);
+      const fol = $modal.querySelector(".folha");
+      const ler = () => { ["descricao", "cliente", "endereco", "bairro", "cidade", "contato"].forEach((k) => { const el = document.getElementById("tf-" + k); if (el) f[k] = el.value; }); const s = document.getElementById("tf-local"); if (s) f.local = s.value; };
+      fol.querySelectorAll("[data-tp]").forEach((b) => (b.onclick = () => { ler(); f.tipo = b.dataset.tp; desenhar(); }));
+      fol.querySelectorAll("[data-cad]").forEach((b) => (b.onclick = () => { ler(); f.cad = b.dataset.cad === "1"; desenhar(); }));
+      fol.querySelectorAll("[data-data]").forEach((b) => (b.onclick = () => { ler(); f.data = b.dataset.data; desenhar(); }));
+      document.getElementById("tf-v").onclick = fecharModal;
+      document.getElementById("tf-s").onclick = async (ev) => {
+        ler();
+        if (f.descricao.trim().length < 3) return desenhar("Descreva a tarefa.");
+        if (f.cad && !f.local) return desenhar("Escolha o cliente.");
+        if (!f.cad && (f.cliente.trim().length < 2 || f.endereco.trim().length < 5 || f.cidade.trim().length < 2)) return desenhar("Informe cliente, endereço e cidade.");
+        const b = ev.currentTarget; b.disabled = true; b.textContent = "Salvando…";
+        try {
+          await API.salvarTarefa(t0 ? t0.id : null, { tipo: f.tipo, descricao: f.descricao.trim(), local_id: f.cad ? f.local : "", cliente: f.cliente, endereco: f.endereco, bairro: f.bairro, cidade: f.cidade, contato: f.contato, data: f.data });
+          fecharModal(); toast(t0 ? "Tarefa salva." : "Tarefa criada. Já aparece na rota do motorista."); await recarregar();
+        } catch (e) { desenhar(window.erroAmigavel(e)); }
+      };
+    }
+    desenhar();
+  }
+  function blocoTarefas(ts) {
+    return ts.map((t) => `<div class="card end tarefa ${t.status !== "Pendente" ? "fim" : ""}">
+      <div class="linha entre" style="flex-wrap:nowrap"><div><b>${esc(t.tipo === "Outro" ? "Tarefa" : t.tipo)}</b> <span class="tag tar">Avulsa nº ${num(t.num)}</span></div><span class="tag ${t.status === "Feita" ? "st-Devolvido" : t.status === "Cancelada" ? "st-Cancelado" : "st-Confirmado"}">${esc(t.status)}</span></div>
+      <div class="ped-emp">${esc(t.cliente)}</div><div>${esc(t.descricao)}</div>
+      <div class="sub mini">${esc([t.endereco, t.bairro, t.cidade].filter(Boolean).join(" · "))}${t.contato ? " · " + esc(t.contato) : ""} · ${fDS(t.data)}</div>
+      ${t.ocorrencia ? `<div class="aviso">${ICO.alerta} Motorista: ${esc(t.ocorrencia)}</div>` : ""}
+      ${t.status === "Pendente" ? `<div class="linha" style="margin-top:8px;flex-wrap:nowrap"><button class="btn sec" style="flex:1" data-acao="tarefa-editar" data-id="${t.id}">${ICO.lapis} Editar</button><button class="btn perigo" style="flex:1" data-acao="tarefa-cancelar" data-id="${t.id}">Cancelar</button><button class="btn ok" style="flex:1" data-acao="tarefa-feita" data-id="${t.id}">Feita</button></div>` : ""}</div>`).join("");
   }
   function formColeta(id) {
     const p = st.pedidos.find((x) => x.id === id); if (!p) return; const tot = totalPneus(p);
@@ -628,15 +797,19 @@
         { t: "O que não é com você", itens: ["Lançar pedido ou ver dados de cliente de outro vendedor: o app não permite.", "Aprovar cadastro, mudar status do pedido, regras e feriados: é do gestor e da logística."] },
         { t: "Regras", itens: [`O pedido lançado por você segue as mesmas regras do cliente e fica marcado como lançado pelo vendedor. ${REGRAS}`] }] },
       logistica: { titulo: "Organizar coletas e entregas", resumo: "Você recebe os pedidos, confirma, agrupa por rota e acompanha até a entrega.", secoes: [
-        { t: "O que você vê", itens: ["<b>Hoje</b>: coletas e entregas do dia e dos próximos, por endereço, sempre com pneus <b>e</b> número de endereços e empresas.", "<b>Pedidos</b>: lista com filtros (a confirmar, hoje, atrasados) e busca.", "Ocorrências registradas pelo motorista aparecem no pedido."] },
-        { t: "O que você faz", passos: ["Confirme os pedidos <b>Solicitado</b>. Pedido abaixo do mínimo de pneus: decida se vale a viagem.", "Complete a <b>banda exata</b> antes da coleta (sem ela o pneu não pode ser coletado).", "Marque <b>Em rota</b> quando os pneus saírem para a entrega.", "Acompanhe os atrasados e as ocorrências; fale com o cliente ou o vendedor."] },
+        { t: "O que você vê", itens: ["<b>Hoje</b>: coletas e entregas do dia e dos próximos, por endereço, sempre com pneus <b>e</b> número de endereços e empresas.", "<b>Pedidos</b>: lista com filtros (a confirmar, hoje, atrasados) e busca.", "Ocorrências registradas pelo motorista aparecem no pedido.", "A conferência do <b>recebimento</b> aparece no pedido coletado."] },
+        { t: "O que você faz", passos: ["Confirme os pedidos <b>Solicitado</b>. Pedido abaixo do mínimo de pneus: decida se vale a viagem.", "Complete a <b>banda exata</b> antes da coleta (sem ela o pneu não pode ser coletado).", "Marque <b>Em rota</b> quando os pneus saírem para a entrega.", "Pneu novo ou outro produto: em <b>Hoje</b>, toque em <b>Nova tarefa avulsa</b>, informe o endereço com cuidado e o dia. O motorista vê na rota.", "Acompanhe os atrasados e as ocorrências; fale com o cliente ou o vendedor."] },
         { t: "O que não é com você", itens: ["Aprovar cadastro de cliente, regras, feriados, medidas e backup: é do gestor."] },
         { t: "Regras", itens: [REGRAS, "Pneus sem recapagem só são informados na entrega e nunca passam do total do pedido."] }] },
       motorista: { titulo: "Sua rota de coleta e entrega", resumo: "Abra o app, veja as paradas do dia, navegue pelo Waze ou Google Maps e registre cada coleta ou entrega.", secoes: [
-        { t: "O que você vê", itens: ["Só as <b>coletas confirmadas</b> e as <b>entregas em rota</b>, por dia e agrupadas por endereço.", "Cada parada mostra empresa, endereço, quantos pneus e as medidas.", "Parada com <b>Banda a definir</b>: a logística ainda vai completar. Avise se precisar."] },
-        { t: "Em cada parada", passos: ["Toque em <b>Waze</b> ou <b>Google Maps</b>: o navegador abre já com o endereço.", "Na coleta, toque em <b>Coletei</b>, confira quantos pneus recolheu e, se for diferente do pedido, escolha a ocorrência.", "Não conseguiu coletar? Toque em <b>Não consegui coletar</b> e escolha o motivo. A logística é avisada.", "Na entrega, toque em <b>Entreguei</b> e informe quantos pneus voltaram sem recapagem, se houver."] },
+        { t: "O que você vê", itens: ["As <b>paradas do dia</b>: coletas confirmadas, entregas em rota e <b>tarefas avulsas</b> (ex.: pneu novo), juntas por endereço.", "Uma <b>ordem sugerida</b> saindo da empresa: escolha <b>mais perto primeiro</b> ou <b>mais longe primeiro</b>. É só um norte; você decide.", "<b>Abrir rota no Google Maps</b> abre todas as paradas na ordem.", "Cada parada mostra empresa, endereço, quantos pneus e as medidas.", "Parada com <b>Banda a definir</b>: a logística ainda vai completar. Avise se precisar."] },
+        { t: "Em cada parada", passos: ["Toque em <b>Waze</b> ou <b>Google Maps</b>: o navegador abre já com o endereço.", "Na coleta, toque em <b>Coletei</b>, confira quantos pneus recolheu e, se for diferente do pedido, escolha a ocorrência.", "Não conseguiu coletar? Toque em <b>Não consegui coletar</b> e escolha o motivo. A logística é avisada.", "Na entrega, toque em <b>Entreguei</b> e informe quantos pneus voltaram sem recapagem, se houver.", "Na tarefa avulsa, toque em <b>Feito</b>. Não conseguiu? Escreva o motivo e toque em <b>Não consegui fazer</b>."] },
         { t: "O que não é com você", itens: ["Criar ou alterar pedidos, definir banda, ver preços ou relatórios.", "O app <b>não rastreia</b> a sua posição: o GPS é só o do Waze ou Google Maps."] },
         { t: "Regras", itens: ["Coleta de segunda a sexta, pela manhã.", `Entrega em ${c.dias_devolucao} dias úteis após a coleta.`] }] },
+      recebimento: { titulo: "Conferir os pneus que chegaram", resumo: "Quando o motorista chega, você confere quantos pneus vieram de cada pedido.", secoes: [
+        { t: "O que você vê", itens: ["<b>A conferir</b>: pedidos coletados que ainda não foram conferidos, com quantos pneus o motorista trouxe e as medidas.", "<b>Conferidos</b>: o que foi conferido nos últimos 7 dias."] },
+        { t: "O que você faz", passos: ["Conte os pneus do pedido.", "Toque em <b>Conferir chegada</b> e confirme a quantidade.", "Se for diferente do que o motorista trouxe, escreva o motivo. A logística vê no pedido.", "Acondicione os pneus para subir à recapagem."] },
+        { t: "O que não é com você", itens: ["Reprovar pneu: é da produção (inspeção). A logística registra os reprovados na entrega.", "Criar ou alterar pedidos e mudar status."] }] },
       gestor: { titulo: "Acompanhar a operação e decidir", resumo: "O painel mostra como a operação está. Algumas ações só você ou o ADM podem fazer.", secoes: [
         { t: "O que você vê", itens: ["<b>Painel</b>: pedidos, pneus, prazos de entrega, atrasos e clientes parados.", "<b>Hoje</b> e <b>Pedidos</b>: a mesma visão da logística, com tudo em andamento.", "<b>Clientes</b>: quem pede, quem esfriou, quem está sem vendedor."] },
         { t: "Ações que dependem de você", passos: ["<b>Aprovar cadastros</b> de clientes novos e ligar ao vendedor responsável (Mais › Cadastros).", "<b>Medidas e bandas</b>: manter o cadastro atualizado.", "<b>Regras, feriados e backup</b> (Mais): o plano gratuito não tem backup automático, faça e confira a data do último.", "Cadastro de <b>equipe nova</b>: quem escolhe o cargo é o ADM."] },
@@ -672,7 +845,8 @@
     const h = hoje();
     const col = st.pedidos.filter((p) => ["Solicitado", "Confirmado"].includes(p.status) && (dia === "atr" ? p.coleta_prevista < h : p.coleta_prevista === dia));
     const dev = st.pedidos.filter((p) => ["Coletado", "Em rota de devolução"].includes(p.status) && (dia === "atr" ? p.devolucao_prevista < h : p.devolucao_prevista === dia));
-    return { col, dev };
+    const tar = st.tarefas.filter((t) => (t.status === "Pendente" && (dia === "atr" ? t.data < h : t.data === dia)) || (dia !== "atr" && t.status === "Feita" && t.data === dia));
+    return { col, dev, tar };
   }
   function blocoEnderecos(ps, tipo) {
     const m = {}; ps.forEach((p) => { (m[p.local_id] = m[p.local_id] || []).push(p); });
@@ -693,15 +867,15 @@
   }
   function telaHoje() {
     const h = hoje(); const dias = diasHoje();
-    const atr = rotaDoDia("atr"); const nAtr = atr.col.length + atr.dev.length;
+    const atr = rotaDoDia("atr"); const nAtr = atr.col.length + atr.dev.length + atr.tar.length;
     if (st.dia !== "atr" && !dias.includes(st.dia)) st.dia = h;
     const sel = st.dia; const r = rotaDoDia(sel);
     const chip = (id, top, mid, bot, n, cls) => `<button class="chip ${sel === id ? "on" : ""} ${cls || ""}" data-acao="dia" data-d="${id}"><small>${top}</small><b>${mid}</b><small>${bot}</small>${n ? `<i>${n}</i>` : ""}</button>`;
-    const conta = (d) => { const x = rotaDoDia(d); return x.col.length + x.dev.length; };
+    const conta = (d) => { const x = rotaDoDia(d); return x.col.length + x.dev.length + x.tar.filter((t) => t.status === "Pendente").length; };
     const titulo = sel === "atr" ? "Atrasados" : sel === h ? "Hoje" : fDS(sel);
     const lado = (rot, ps, ico) => `<div class="hoje-lado"><span class="rot">${ico}${rot}</span><b>${fmt(ps.reduce((s, p) => s + totalPneus(p), 0))} <i>pneus</i></b>
       <span class="det">${plural(nEnd(ps), "endereço", "endereços")}<br>${plural(nEmp(ps), "empresa", "empresas")}</span></div>`;
-    return `<div class="sub mini" style="margin:0 2px 4px">Número no dia = pedidos</div><div class="chips dias">${nAtr ? chip("atr", "atrasados", nAtr, "pedidos", 0, "chip-atr") : ""}
+    return `<div class="sub mini" style="margin:0 2px 4px">Número no dia = pedidos e tarefas</div><div class="chips dias">${nAtr ? chip("atr", "atrasados", nAtr, "pedidos", 0, "chip-atr") : ""}
         ${dias.map((d, k) => chip(d, k === 0 ? "hoje" : SEM[R.diaSemana(d)], d.slice(8, 10), MES[+d.slice(5, 7) - 1], conta(d))).join("")}</div>
       <div class="hoje-hero ${sel === "atr" ? "atr" : ""}"><div class="hoje-tit">${esc(titulo)}${sel === h ? ` · ${fDS(h)}` : ""}</div>
         <div class="hoje-dois">${lado("Coletar", r.col, ICO.subir)}${lado("Entregar", r.dev, ICO.descer)}</div>
@@ -709,7 +883,10 @@
       <div class="sec-t">Coletas · ${resumoRota(r.col)}</div>
       ${r.col.length ? blocoEnderecos(r.col, "col") : vazio(sel === "atr" ? "Nenhuma coleta atrasada." : "Nenhuma coleta neste dia.")}
       <div class="sec-t">Entregas · ${resumoRota(r.dev)}</div>
-      ${r.dev.length ? blocoEnderecos(r.dev, "dev") : vazio(sel === "atr" ? "Nenhuma entrega atrasada." : "Nenhuma entrega neste dia.")}`;
+      ${r.dev.length ? blocoEnderecos(r.dev, "dev") : vazio(sel === "atr" ? "Nenhuma entrega atrasada." : "Nenhuma entrega neste dia.")}
+      <div class="sec-t">Tarefas avulsas · ${plural(r.tar.filter((t) => t.status === "Pendente").length, "pendente", "pendentes")}</div>
+      ${r.tar.length ? blocoTarefas(r.tar) : `<div class="sub mini" style="margin:0 2px 8px">Nenhuma tarefa avulsa ${sel === "atr" ? "atrasada" : "neste dia"}.</div>`}
+      <button class="btn sec cheio" data-acao="nova-tarefa">${ICO.mais} Nova tarefa avulsa (pneu novo, outros)</button>`;
   }
 
   // ------------------------------------------------------------ VENDEDOR: pedido pelo cliente
@@ -1346,7 +1523,7 @@
   }
   async function sair() {
     fecharModal(); clearInterval(st.poll); await API.sair();
-    Object.assign(st, { ajuda: false, perfil: null, empresa: null, pedidos: [], pendentes: [], pendEquipe: [], empresas: [], vendedores: [], usuarios: null, canais: false, busca: "", filtro: "andamento", sub: null, aberto: {}, cliFiltro: "todos", adm: false });
+    Object.assign(st, { ajuda: false, perfil: null, empresa: null, pedidos: [], pendentes: [], pendEquipe: [], empresas: [], vendedores: [], usuarios: null, tarefas: [], empresasLog: null, canais: false, busca: "", filtro: "andamento", sub: null, aberto: {}, cliFiltro: "todos", adm: false });
     $app.innerHTML = ""; telaLogin();
   }
 
@@ -1357,6 +1534,16 @@
     ajuda: () => { st.ajuda = true; render(); },
     imprimir: () => { if (API.demo) return toast("Na prévia a impressão não abre. No app instalado, este botão gera o PDF."); try { window.print(); } catch (e) { toast("Não foi possível abrir a impressão.", true); } },
     coletei: (d) => formColeta(d.id),
+    receber: (d) => formReceber(d.id),
+    ordem: (d) => { st.ordem = d.o; try { localStorage.setItem("ap-ordem", d.o); } catch (e) {} render(); },
+    "nova-tarefa": () => formTarefa(null),
+    "tarefa-editar": (d) => formTarefa(d.id),
+    "tarefa-feita": (d) => formTarefaFeita(d.id),
+    "tarefa-cancelar": async (d, el) => {
+      const t = st.tarefas.find((x) => x.id === d.id); if (!t) return;
+      if (!(await confirmar(`Cancelar tarefa nº ${num(t.num)}?`, `<p>${esc(t.cliente)} · ${esc(t.descricao)}</p><p>Ela sai da rota do motorista.</p>`, "Cancelar tarefa", true))) return;
+      await ocupado(el, async () => { await API.cancelarTarefa(d.id); toast("Tarefa cancelada."); await recarregar(); });
+    },
     login: () => telaLogin(),
     demo: async (d) => { await API.entrar(d.email); await entrarNoApp(); },
     conta: () => abrirConta(),
