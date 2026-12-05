@@ -141,6 +141,18 @@ table.ar tr[data-id]{cursor:pointer}table.ar tr[data-id]:hover{background:var(--
 a.b{text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
 .bar{height:8px;border-radius:99px;background:var(--cl2);margin-top:6px;overflow:hidden}
 .bar i{display:block;height:100%;background:var(--ok)}
+.aj{flex:none;width:42px;height:42px;border-radius:50%;border:2px solid rgba(255,255,255,.35);background:rgba(255,255,255,.12);color:#fff;font-size:20px;line-height:1;padding:0}
+.aj.on{background:var(--or);border-color:var(--or)}
+#gOv{position:fixed;inset:0;z-index:85;pointer-events:none}
+#gRing{position:fixed;border:3px solid var(--or);border-radius:12px;box-shadow:0 0 0 9999px rgba(0,0,0,.5);transition:all .2s;pointer-events:none}
+#gBal{position:fixed;pointer-events:auto;background:#fff;color:#1b2430;border-radius:14px;padding:12px 14px;box-shadow:0 8px 28px rgba(0,0,0,.35);font-size:16px;line-height:1.35;z-index:86;max-width:340px}
+#gBal small{display:block;color:#5d6b7c;font-size:12px;margin-top:6px}
+#gBal .b{color:#1b2430;background:#fff}#gBal .b.p{background:var(--or)}
+#gBal.cima:before,#gBal.baixo:after{content:"";position:absolute;left:calc(var(--ax,50%) - 9px);border:9px solid transparent}
+#gBal.cima:before{top:-18px;border-bottom-color:#fff}#gBal.baixo:after{bottom:-18px;border-top-color:#fff}
+#gBal.meio{left:50%!important;top:40%!important;transform:translateX(-50%);width:min(340px,92vw)!important}
+#gOferta{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:70;width:min(380px,94vw);background:#fff;color:#1b2430;border:2px solid var(--or);border-radius:16px;padding:14px;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+#gOferta .b{color:#1b2430;background:#fff}#gOferta .b.p{background:var(--or)}
 </style>
 </head>
 <body>
@@ -172,7 +184,7 @@ a.b{text-decoration:none;display:inline-flex;align-items:center;justify-content:
 
 <div id="app" hidden>
  <header class="hd">
-  <div class="hdt"><button class="bk" id="hBack" hidden aria-label="Voltar">‹</button><img src="icon.svg" alt="" id="hLogo"><div class="tt"><b id="hTit">Assistente Comercial</b><small id="hSub">ALTA PERFORMANCE</small></div></div>
+  <div class="hdt"><button class="bk" id="hBack" hidden aria-label="Voltar">‹</button><img src="icon.svg" alt="" id="hLogo"><div class="tt"><b id="hTit">Assistente Comercial</b><small id="hSub">ALTA PERFORMANCE</small></div><button class="aj" id="hAj" aria-label="Me mostra como">❓</button></div>
   <nav class="nv" id="nav"><button data-v="hoje" class="on">Hoje</button><button data-v="agenda">Agenda</button><button data-v="clientes">Clientes</button><button data-v="mais">Mais</button></nav>
  </header>
  <div class="net" id="demoBar" hidden>Demonstração · clientes e dados de exemplo</div>
@@ -185,7 +197,7 @@ a.b{text-decoration:none;display:inline-flex;align-items:center;justify-content:
 <script>
 (function(){
 "use strict";
-const VERSAO="Fase 3 · v8.1 · Agenda seg a sex, sem feriados";
+const VERSAO="Fase 3 · v9 · Guia na tela e registro de uso";
 const CFG={url:"https://iexsmqkxozajtpqtgxsv.supabase.co",key:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlleHNtcWt4b3phanRwcXRneHN2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ1NzIxNDQsImV4cCI6MjExMDE0ODE0NH0.OMFYzxrXqKEFBDFCAu6K38c5rFlPtzVPjls1NYCj3Lc"};
 const $=id=>document.getElementById(id);
 let DEMO=!/(netlify\.app|workers\.dev)$/.test(location.hostname);const MEM={};
@@ -200,7 +212,7 @@ const hojeISO=()=>{const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneO
 function dias(iso){if(!iso)return null;const a=new Date(String(iso).slice(0,10)+"T12:00:00"),b=new Date(hojeISO()+"T12:00:00");return Math.round((b-a)/864e5)}
 function perg(m,ok){return new Promise(r=>{const e=document.createElement("div");e.className="sheet";e.style.zIndex=80;e.style.alignItems="center";e.innerHTML=`<div class="in" style="border-radius:16px;max-width:420px;margin:16px"><p style="margin:4px 0 14px;font-size:17px">${esc(m)}</p><div class="row"><button class="b" data-r="0">Cancelar</button><button class="b p" data-r="1">${esc(ok||"Confirmar")}</button></div></div>`;
  e.onclick=ev=>{const b=ev.target.closest("[data-r]");if(b||ev.target===e){e.remove();r(!!(b&&b.dataset.r==="1"))}};document.body.appendChild(e)})}
-function toast(t,ms){const e=document.createElement("div");e.className="toast";e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),ms||3200)}
+function toast(t,ms){try{if(!/^✓ Pronto/.test(t))uso("aviso",String(t).replace(/\d+/g,"#"))}catch(x){}const e=document.createElement("div");e.className="toast";e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),ms||3200)}
 
 // ---------- rede ----------
 let SESS=LS.get("ac_sess"),EU=LS.get("ac_eu");
@@ -294,13 +306,13 @@ function ir(v,a,voltando){
  if(raiz)ST.base=v;ST.v=v;ST.a=a;
  document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===(raiz?v:ST.base)));
  $("nav").hidden=!raiz||OPER();$("hBack").hidden=raiz;$("hLogo").hidden=!raiz;$("v").classList.toggle("lg",v==="central"||v==="importar");$("v").classList.remove("pc");
- $("hTit").textContent=raiz?(OPER()?"Central de dados":"Assistente Comercial"):({ficha:"Ficha do cliente",editar:a?"Editar cliente":"Novo cliente",equipe:"Equipe",importar:"Importar carteira",central:"Central de dados",painel:"Painel do gestor",cotar:"Cotação completa"}[v]||"");
+ $("hTit").textContent=raiz?(OPER()?"Central de dados":"Assistente Comercial"):({ficha:"Ficha do cliente",editar:a?"Editar cliente":"Novo cliente",equipe:"Equipe",importar:"Importar carteira",central:"Central de dados",painel:"Painel do gestor",cotar:"Cotação completa",uso:"Uso do app"}[v]||"");
  $("hSub").textContent=raiz?"ALTA PERFORMANCE":"";
- scrollTo(0,0);({hoje:vHoje,agenda:vAgenda,clientes:vClientes,mais:vMais,ficha:vFicha,editar:vEditar,equipe:vEquipe,importar:vImportar,central:vCentral,painel:vPainel,cotar:vCotar}[v])(a)}
+ scrollTo(0,0);({hoje:vHoje,agenda:vAgenda,clientes:vClientes,mais:vMais,ficha:vFicha,editar:vEditar,equipe:vEquipe,importar:vImportar,central:vCentral,painel:vPainel,cotar:vCotar,uso:vUso}[v])(a);uso("tela",null)}
 function abrirApp(){$("auth").hidden=true;$("app").hidden=false;$("net").hidden=DEMO||navigator.onLine;$("demoBar").hidden=!DEMO;
  vcMostrar();if(vcColeta()){vcTelaColeta();return}
  if(OPER()){ULT_USO=Date.now();vigia();ir("central");return}
- ir("hoje");
+ ir("hoje");ofereceTour();
  carregarClientes().then(()=>{if(ST.v==="hoje"||ST.v==="clientes")ir(ST.v,ST.a,true)});enviarFila()}
 const V=html=>{$("v").innerHTML=html};
 const OPER=()=>!!(EU&&EU.papel==="operador");
@@ -796,8 +808,8 @@ function cotManual(empId){const cli=CLI.find(x=>x.id===empId)||(ST.ficha&&ST.fic
   try{await gravarRegistro(reg);toast("Cotação registrada"+(d.retorno?" · lembrete em "+dmy(d.retorno):""))}
   catch(e){if(e.net){guardaFila(fila().concat([reg]));toast("Sem sinal: a cotação entra na ficha quando a internet voltar")}else{toast(errTxt(e));$("qOk").disabled=false;return}}
   history.back();ST.fTab="cotacoes";setTimeout(()=>vFicha(empId),60)}}
-function abrirSheet(html){$("sheetIn").innerHTML=html;$("sheet").hidden=false;history.pushState({s:1},"")}
-function fecharSheet(){paraMic();$("sheet").hidden=true;$("sheetIn").innerHTML=""}
+function abrirSheet(html){janFecha();$("sheetIn").innerHTML=html;$("sheet").hidden=false;history.pushState({s:1},"");janAbre()}
+function fecharSheet(){paraMic();janFecha();$("sheet").hidden=true;$("sheetIn").innerHTML=""}
 $("sheet").onclick=e=>{if(e.target===$("sheet"))history.back()};
 let REC=null;
 function paraMic(){if(REC){try{REC.stop()}catch(e){}REC=null}}
@@ -987,7 +999,8 @@ function vMais(){
  V(`<div class="card"><b style="font:700 22px var(--fn);color:var(--az)">${esc(EU.nome||"")}</b><div class="hint">${esc(EU.email||"")}</div>
  <div style="margin-top:6px"><span class="pill">${esc(EU.papel==="adm"?"Administrador":EU.papel==="vendedor"?(EU.interno?"Vendedor interno":"Vendedor externo"):EU.papel)}</span>${EU.gestor?` <span class="pill">Gestor</span>`:""}</div></div>
  <button class="b w" id="mAtual">🔄 Atualizar dados</button><p class="hint">${em?"Última atualização: "+esc(dthm(em)):""}${fila().length?" · "+fila().length+" registro(s) aguardando sinal":""}</p>
- ${EU.gestor?`<h3>Gestor</h3><button class="b w" id="mPn" style="margin-bottom:8px">📈 Painel do gestor</button><button class="b w" id="mEq" style="margin-bottom:8px">👥 Equipe e acessos</button><button class="b w" id="mImp">🗂️ Central de dados (planilhas e relatórios)</button>`:""}
+ ${EU.gestor?`<h3>Gestor</h3><button class="b w" id="mPn" style="margin-bottom:8px">📈 Painel do gestor</button><button class="b w" id="mEq" style="margin-bottom:8px">👥 Equipe e acessos</button><button class="b w" id="mImp" style="margin-bottom:8px">🗂️ Central de dados (planilhas e relatórios)</button><button class="b w" id="mUso">📊 Uso do app pela equipe</button>`:""}
+ <h3>Ajuda</h3><button class="b w" id="mAj">❓ Me mostra como</button><p class="hint">Em qualquer tela, o ❓ lá em cima mostra o caminho passo a passo.</p>
  ${EU.papel==="adm"||EU.ver_como?`<h3>Modo teste</h3><button class="b w" id="mVc">🎭 Ver como outro perfil</button><p class="hint">Troque de perfil para testar o fluxo completo: cliente, logística, motorista, recebimento, vendedor, gestor e operador.</p>`:""}
  <h3>Instalar no celular</h3><p class="hint">No Chrome do Android: menu ⋮ › "Adicionar à tela inicial". O app abre em tela cheia, com o ícone da Alta Performance.</p>
  <button class="b w rd" id="mSair" style="margin-top:16px">Sair</button>
@@ -995,7 +1008,8 @@ function vMais(){
  $("mAtual").onclick=async()=>{$("mAtual").disabled=true;EQUIPE=null;await enviarFila();await carregarClientes();try{EU=await rpc("ac_eu");LS.set("ac_eu",EU)}catch(e){}toast(CLI.length+" clientes atualizados");vMais()};
 
  if($("mVc"))$("mVc").onclick=vcEscolher;
- if(EU.gestor){$("mPn").onclick=()=>ir("painel");$("mEq").onclick=()=>ir("equipe");$("mImp").onclick=()=>ir("central")}
+ if(EU.gestor){$("mPn").onclick=()=>ir("painel");$("mEq").onclick=()=>ir("equipe");$("mImp").onclick=()=>ir("central");$("mUso").onclick=()=>ir("uso")}
+ $("mAj").onclick=ajuda;
  $("mSair").onclick=async()=>{if(await perg(DEMO?"Sair da demonstração?":"Sair do app neste aparelho?","Sair"))sair()}}
 
 // ---------- Fase 4 (parte 4): Cotação completa — pneus, recapagem, serviços e acessórios na mesma cotação ----------
@@ -1385,7 +1399,7 @@ async function baixarArquivo(a){if(!a||DEMO)return;toast("Baixando "+a.nome+"…
 
 // ---------- modo demonstração (dados fictícios, nada vai para o banco) ----------
 let D=null;
-function iniciarDemo(){DEMO=true;D=dadosDemo();SESS={uid:"u1"};EU={id:"u1",nome:"Denilson Santos",email:"denilson@altaperformancerj.com.br",papel:"vendedor",ativo:true,interno:false,gestor:true,equipe:true};CLI=[];RET=[];abrirApp()}
+function iniciarDemo(){DEMO=true;D=dadosDemo();D.uso=[];SESS={uid:"u1"};EU={id:"u1",nome:"Denilson Santos",email:"denilson@altaperformancerj.com.br",papel:"vendedor",ativo:true,interno:false,gestor:true,equipe:true};CLI=[];RET=[];abrirApp()}
 function dAgo(n){const d=new Date();d.setDate(d.getDate()-n);d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)}
 function tAgo(n,h){const d=new Date();d.setDate(d.getDate()-n);d.setHours(h||10,0,0,0);return d.toISOString()}
 function dadosDemo(){
@@ -1482,6 +1496,8 @@ async function demo(path,o){
   case "ac_retornos":{const lim=somaDias(7);return D.ev.filter(v=>v.por===EU.id&&v.dados&&v.dados.retorno&&!v.dados.retorno_ok&&v.dados.retorno<=lim).map(v=>{const e=D.emp.find(x=>x.id===v.empresa_id)||{};return {id:v.id,empresa_id:v.empresa_id,nome:e.nome,cidade:e.cidade,bairro:e.bairro,retorno:v.dados.retorno,proximo:v.dados.proximo||null,tipo:v.tipo}}).sort((a,b)=>a.retorno.localeCompare(b.retorno))}
   case "ac_painel_dados":{const ini=somaDias(-(a.p_dias||30));return {eventos:D.ev.filter(v=>String(v.em).slice(0,10)>=ini||v.tipo==="cotacao"||(v.dados&&v.dados.retorno&&!v.dados.retorno_ok)).map(v=>({id:v.id,empresa_id:v.empresa_id,tipo:v.tipo,em:v.em,por:v.por,quem:nomeU(v.por),cliente:(D.emp.find(e=>e.id===v.empresa_id)||{}).nome,dados:{...(v.dados||{})}}))}}
   case "ac_equipe_lista":return D.eq.map(x=>({...x}));
+  case "ac_uso_reg":{(a.p_itens||[]).forEach(x=>D.uso.push({...x,por:EU.id}));return (a.p_itens||[]).length}
+  case "ac_uso_resumo":return usoResumoDemo(D.uso,a);
   case "ac_agenda":{const v=a.p_vendedor||EU.id;return D.ag.filter(i=>i.vendedor_id===v&&i.dia>=a.p_ini&&i.dia<=a.p_fim).map(i=>{const e=D.emp.find(x=>x.id===i.empresa_id)||{};return {...i,nome:e.nome,cidade:e.cidade,bairro:e.bairro,endereco:e.endereco}}).sort((x,y)=>x.dia.localeCompare(y.dia)||String(x.cidade).localeCompare(String(y.cidade))||String(x.bairro).localeCompare(String(y.bairro)))}
   case "ac_agenda_add":{const v=a.p_vendedor||EU.id;let n=0;(a.p_itens||[]).forEach(i=>{if(D.ag.some(x=>x.vendedor_id===v&&x.empresa_id===i.empresa_id&&x.dia===i.dia))return;D.ag.push({id:"ag"+(D.n++),vendedor_id:v,empresa_id:i.empresa_id,dia:i.dia,status:"planejada",origem:i.origem||"manual"});n++});return n}
   case "ac_agenda_mover":{const i=D.ag.findIndex(x=>x.id===a.p_id);if(i<0)throw new Error("Visita não encontrada");const it=D.ag[i];
@@ -1502,6 +1518,180 @@ async function demo(path,o){
   if(meth==="DELETE"){const i=T.findIndex(x=>x.id===id);if(i>=0)T.splice(i,1);return null}
   if(meth==="PATCH"){Object.assign(T.find(x=>x.id===id)||{},a);return null}}
  return null}
+
+// ---------- v9: guia "Me mostra como" e registro de uso ----------
+const SESSAO=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+let UQ=LS.get("ac_uso_q")||[],JAN=null,GU=null;
+const usoLiga=()=>!!(EU&&!EU.ver_como&&!OPER());
+function telaAtual(){return ST.v==="ficha"?"ficha:"+ST.fTab:ST.v}
+function uso(a,k,d){if(!usoLiga())return;UQ.push({s:SESSAO,t:telaAtual(),a,k:k==null?null:String(k).slice(0,120),d:d||null,em:new Date().toISOString()});
+ if(UQ.length>400)UQ=UQ.slice(-400);LS.set("ac_uso_q",UQ);if(UQ.length>=40)usoEnvia()}
+let USO_ENV=false;
+async function usoEnvia(){if(USO_ENV||!UQ.length||(!DEMO&&!navigator.onLine))return;USO_ENV=true;const lote=UQ.slice(0,300);
+ try{await rpc("ac_uso_reg",{p_itens:lote});UQ=UQ.slice(lote.length);LS.set("ac_uso_q",UQ)}catch(e){}finally{USO_ENV=false}}
+setInterval(usoEnvia,30000);
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")usoEnvia()});
+addEventListener("error",ev=>{try{uso("erro",(ev.message||"erro")+" @"+(ev.lineno||""))}catch(e){}});
+function rotulo(el){
+ if(el.closest(".agd"))return "dia da semana";
+ if(el.closest(".kp"))return "semáforo "+(el.dataset.f||"");
+ if(el.matches(".li,[data-ag],[data-ret],[data-id]")||el.closest(".ls"))return "item da lista"+(el.closest("[id]")?" ("+el.closest("[id]").id+")":"");
+ let t=(el.getAttribute("aria-label")||el.textContent||"").replace(/\(\d+\)/g,"").replace(/\s+/g," ").trim();
+ return (t||el.id||el.tagName.toLowerCase()).replace(/\d+/g,"#").slice(0,40)}
+document.addEventListener("click",ev=>{const g=ev.target.closest("#gBal,#hAj");if(g)return;
+ const el=ev.target.closest("button,a,.li,label.b,[data-ag]");if(!el)return;
+ if(JAN&&$("sheetIn").contains(el)&&(el.matches(".b.p")||/Ok$/.test(el.id||"")))JAN.ok=true;
+ if(!$("app").hidden)uso("toque",rotulo(el))},true);
+function janAbre(){const h=$("sheetIn").querySelector("h2");JAN={t:(h?h.textContent:"janela").replace(/\s+/g," ").trim().slice(0,60),em:Date.now(),ok:false}}
+function janFecha(){if(!JAN)return;if(/^❓/.test(JAN.t)){JAN=null;return}uso(JAN.ok?"janela_ok":"janela_sai",JAN.t,{seg:Math.round((Date.now()-JAN.em)/1000)});JAN=null}
+
+// ----- roteiros -----
+const naFicha=()=>ST.v==="ficha"&&ST.ficha;
+const PASSO_CLIENTE=[{go:()=>{if(!naFicha()){ST.filtro="todos";ir("clientes")}},se:naFicha,sel:"#res .li",tap:1,txt:"Toque em um cliente da lista. Se for só para treinar, escolha qualquer um."}];
+const GUIAS=[
+ {k:"inicio",tl:"hoje",t:"Conhecer a tela inicial",p:[
+  {go:()=>{if(ST.v!=="hoje")ir("hoje")},sel:"#hBusca",txt:"Aqui você busca qualquer cliente pelo nome, CNPJ ou cidade."},
+  {sel:".kp",txt:"O semáforo da sua carteira: verde comprou há pouco, amarelo pede atenção, vermelho está parado. Toque num número para ver a lista."},
+  {sel:"#hAg",se:()=>!$("hAg")||!$("hAg").innerHTML.trim(),txt:"As visitas de hoje. Toque numa visita para registrar o contato, abrir o Waze ou o Maps."},
+  {sel:"#hRet",se:()=>!$("hRet")||!$("hRet").innerHTML.trim(),txt:"Retornos que você combinou com o cliente. Eles somem quando você registra o contato."},
+  {sel:".mods",txt:"Os módulos do app. Os que estão apagados chegam nas próximas fases."},
+  {sel:"#nav",txt:"Embaixo do título ficam as abas: Hoje, Agenda, Clientes e Mais."},
+  {sel:"#hAj",txt:"Sempre que tiver dúvida, toque neste ❓. Eu mostro o caminho na própria tela.",fim:1}]},
+ {k:"visita",tl:"ficha",t:"Registrar uma visita ou ligação",p:[...PASSO_CLIENTE,
+  {sel:"#fAnotar",tap:1,txt:"Toque em Registrar contato."},
+  {sel:"#nTipo",txt:"Escolha se foi visita, ligação, WhatsApp ou só uma anotação."},
+  {sel:"#nMic",se:()=>!$("nMic")||$("nMic").hidden,txt:"Toque no microfone e conte como foi: com quem falou, o que ele disse, concorrente, preço e quando voltar. Toque de novo para parar."},
+  {sel:"#nTx",txt:"O que você falou aparece aqui. O app já preenche os campos de baixo sozinho."},
+  {sel:"#nRes",txt:"Confira o resultado da conversa."},
+  {sel:"#nRet",txt:"Diga quando voltar. O retorno vira lembrete na tela Hoje."},
+  {sel:"#nOk",alvo:"#nOk,#nCanc",tap:1,txt:"Toque em Salvar para gravar na ficha. Se foi só treino, toque em Cancelar.",fim:1}]},
+ {k:"cotacao",tl:"cotar",t:"Fazer uma cotação",p:[...PASSO_CLIENTE,
+  {sel:"#fCot",tap:1,txt:"Toque em Fazer cotação."},
+  {sel:"#cqQ",txt:"Digite a medida, a marca ou o serviço. Exemplo: 295 R268, alinhamento ou Moura."},
+  {sel:"#cqR",txt:"Toque no item para pôr na cotação. Pode misturar pneu, recapagem, serviço e acessório."},
+  {sel:"#cqI",txt:"Aqui você ajusta a quantidade e, se precisar, o preço."},
+  {sel:"#cqPar",txt:"Escolha a forma de pagamento. O preço muda conforme a tabela."},
+  {sel:"#cqPdf",alvo:"#cqPdf,#cqWa,#cqPrev",tap:1,txt:"Toque em Enviar PDF ou em WhatsApp. A cotação fica salva na ficha com lembrete de retorno.",fim:1}]},
+ {k:"semana",tl:"agenda",t:"Planejar a semana de visitas",p:[
+  {go:()=>{if(ST.v!=="agenda")ir("agenda")},sel:"#agSug",tap:1,txt:"Toque em Sugerir semana. O app monta a semana com quem está vencido e com os retornos combinados."},
+  {sel:"#sgPd",txt:"Escolha quantas visitas por dia você quer fazer."},
+  {sel:"#sgCorpo",txt:"Confira a sugestão: os clientes da mesma cidade e bairro ficam no mesmo dia."},
+  {sel:"#sgOk",tap:1,txt:"Toque em Confirmar para gravar na agenda.",fim:1}]},
+ {k:"agendar",tl:"agenda",t:"Agendar a visita de um cliente",p:[
+  {go:()=>{if(ST.v!=="agenda")ir("agenda")},sel:"#agAdd",tap:1,txt:"Toque em + Adicionar."},
+  {sel:"#avDia",txt:"Confira o dia da visita."},
+  {sel:"#avQ",txt:"Busque o cliente pelo nome, cidade ou bairro."},
+  {sel:"#avR",txt:"Toque nos clientes para marcar. Pode marcar vários."},
+  {sel:"#avOk",tap:1,txt:"Toque em Agendar.",fim:1}]},
+ {k:"rota",tl:"agenda",t:"Ver as visitas do dia e a rota",p:[
+  {go:()=>{if(ST.v!=="agenda")ir("agenda")},sel:".agd",txt:"Toque no dia que você quer ver. O número mostra quantas visitas foram feitas e quantas estão planejadas."},
+  {sel:"[data-ag]",se:()=>!document.querySelector("#v [data-ag]"),txt:"As visitas do dia ficam agrupadas por cidade. Toque numa visita para registrar, abrir o Waze ou mudar o dia."},
+  {sel:"a[href*='google.com/maps/dir']",se:()=>!document.querySelector("#v a[href*='google.com/maps/dir']"),txt:"Rota do dia abre o Google Maps com todas as paradas que faltam."},
+  {sel:"#agFalta",txt:"Aqui você vê quem da carteira está precisando de visita.",fim:1}]},
+ {k:"coleta",tl:"ficha",t:"Pedir coleta de pneus",p:[...PASSO_CLIENTE,
+  {sel:"#fTabs [data-t=coletas]",tap:1,txt:"Toque na aba Coletas."},
+  {sel:"#kNovo",tap:1,txt:"Toque em Pedir coleta. Atenção: o pedido vai de verdade para a logística."},
+  {sel:"#kL",txt:"Escolha o local de coleta do cliente."},
+  {sel:"#kD",txt:"Confira a data. O app já sugere a primeira possível."},
+  {sel:"#kI",txt:"Informe os pneus: quantidade, medida e banda."},
+  {sel:"#kOk",alvo:"#kOk,#kVolta",tap:1,txt:"Toque para enviar o pedido. Se for só treino, volte sem enviar.",fim:1}]},
+ {k:"freq",tl:"editar",t:"Mudar a frequência de visita do cliente",p:[...PASSO_CLIENTE,
+  {sel:"#fEdit",tap:1,txt:"Toque em Editar."},
+  {sel:"#e_freq_visita",txt:"Escolha semanal, quinzenal, mensal ou bimestral. A sugestão da semana usa essa frequência."},
+  {sel:"#eOk",tap:1,txt:"Toque em Salvar cliente.",fim:1}]},
+ {k:"novo",tl:"clientes",t:"Cadastrar um cliente novo",p:[
+  {go:()=>{if(ST.v!=="clientes")ir("clientes")},sel:"#fabNovo",tap:1,txt:"Toque em + Novo cliente."},
+  {sel:"#e_nome",txt:"Preencha pelo menos o nome. CNPJ, telefone e endereço ajudam a agenda e a rota."},
+  {sel:"#eOk",tap:1,txt:"Toque em Salvar cliente.",fim:1}]},
+ {k:"usoapp",tl:"uso",g:1,t:"Ver como a equipe usa o app",p:[
+  {go:()=>{if(ST.v!=="uso")ir("uso")},sel:"#uPes",txt:"Quem usou o app, quantos dias, e quantas vezes desistiu de uma tela no meio."},
+  {sel:"#uJan",txt:"As telas onde mais gente desiste sem salvar. É ali que precisa melhorar a tela ou o guia."},
+  {sel:"#uGui",txt:"Quantas vezes cada guia foi aberto e em que passo a pessoa parou.",fim:1}]}];
+const guiasPara=()=>GUIAS.filter(g=>!g.g||EU.gestor);
+
+function ajuda(){if(GU){guiaSai();return}
+ const tl=ST.v,aqui=guiasPara().filter(g=>g.tl===tl||(tl==="hoje"&&g.k==="inicio")),outras=guiasPara().filter(g=>!aqui.includes(g));
+ const li=g=>`<div class="li" data-g="${g.k}"><span style="font-size:20px">👉</span><div class="m"><b>${esc(g.t)}</b></div><div class="r">›</div></div>`;
+ abrirSheet(`<h2>❓ Me mostra como</h2><p class="hint" style="margin-top:0">Escolha o que você quer fazer. Eu destaco cada botão na tela e sigo junto com você.</p>
+ ${aqui.length?`<h3>Nesta tela</h3><div class="ls">${aqui.map(li).join("")}</div>`:""}<h3>Outras</h3><div class="ls">${outras.map(li).join("")}</div>
+ <label class="sw"><input type="checkbox" id="gVoz"${LS.get("ac_guia_voz")?" checked":""}> 🔊 Ler as dicas em voz alta</label>`);
+ $("gVoz").onchange=e=>LS.set("ac_guia_voz",e.target.checked?1:0);
+ $("sheetIn").querySelectorAll("[data-g]").forEach(e=>e.onclick=()=>{if(JAN)JAN.ok=true;const g=GUIAS.find(x=>x.k===e.dataset.g);history.back();setTimeout(()=>guiaIni(g),120)})}
+
+function guiaIni(g){if(!g)return;guiaFim(true);GU={k:g.k,g,i:-1,em:Date.now()};uso("guia_ini",g.k);
+ const ov=document.createElement("div");ov.id="gOv";ov.innerHTML=`<div id="gRing"></div><div id="gBal"><div id="gTx"></div><div class="row" style="margin-top:10px"><button class="b" id="gSai" style="min-height:38px;font-size:16px">Sair</button><button class="b p" id="gProx" style="min-height:38px;font-size:16px">Próximo ›</button></div><small id="gN"></small></div>`;
+ document.body.appendChild(ov);$("hAj").classList.add("on");
+ $("gSai").onclick=()=>guiaSai();$("gProx").onclick=()=>guiaPasso(GU.i+1);
+ GU.tk=setInterval(guiaPos,250);guiaPasso(0)}
+function guiaPasso(i){if(!GU)return;const P=GU.g.p;
+ while(i<P.length&&P[i].se&&P[i].se())i++;
+ if(i>=P.length){guiaOk();return}
+ GU.i=i;GU.t0=Date.now();const s=P[i];if(s.go)s.go();
+ const ult=!P.slice(i+1).some(x=>!(x.se&&x.se()));
+ $("gTx").textContent=s.txt;$("gN").textContent=`Passo ${i+1} de ${P.length} · ${GU.g.t}`;
+ $("gProx").hidden=!!s.tap;$("gProx").textContent=ult||s.fim?"Concluir ✓":"Próximo ›";
+ GU.el=null;GU.rolou=false;guiaPos();fala(s.txt)}
+function fala(t){if(!LS.get("ac_guia_voz")||!window.speechSynthesis)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang="pt-BR";u.rate=1.05;speechSynthesis.speak(u)}catch(e){}}
+function vis(el){if(!el)return false;const r=el.getBoundingClientRect();return r.width>0&&r.height>0}
+function guiaPos(){if(!GU||GU.i<0)return;const s=GU.g.p[GU.i],ring=$("gRing"),bal=$("gBal");if(!ring)return;
+ let el=s.sel?[...document.querySelectorAll(s.sel)].find(vis):null;
+ if(el&&!GU.rolou){GU.rolou=true;try{el.scrollIntoView({block:"center",behavior:"smooth"})}catch(e){}}
+ GU.el=el;
+ if(!el){ring.style.display="none";const perdido=Date.now()-GU.t0>5000;
+  bal.className="meio";$("gTx").textContent=perdido?"Não achei esse botão nesta tela. Toque em Próximo para pular ou em Sair.":s.txt;if(perdido)$("gProx").hidden=false;
+  bal.style.top="";bal.style.left="";return}
+ const r=el.getBoundingClientRect(),pd=6,W=innerWidth,H=innerHeight;
+ Object.assign(ring.style,{display:"block",top:(r.top-pd)+"px",left:(r.left-pd)+"px",width:(r.width+pd*2)+"px",height:(r.height+pd*2)+"px"});
+ if($("gTx").textContent!==s.txt)$("gTx").textContent=s.txt;
+ const bh=bal.offsetHeight||120,bw=Math.min(340,W-20),emb=r.bottom+pd+14+bh<H;
+ let top=emb?r.bottom+pd+12:Math.max(8,r.top-pd-12-bh);if(!emb&&top+bh>r.top-pd)top=Math.min(H-bh-8,Math.max(8,H-bh-8));
+ const left=Math.max(10,Math.min(W-bw-10,r.left+r.width/2-bw/2));
+ bal.className=emb?"cima":"baixo";bal.style.width=bw+"px";bal.style.top=top+"px";bal.style.left=left+"px";
+ bal.style.setProperty("--ax",Math.max(16,Math.min(bw-16,r.left+r.width/2-left))+"px")}
+document.addEventListener("click",ev=>{if(!GU||GU.i<0)return;const s=GU.g.p[GU.i];if(!s.tap)return;
+ if(ev.target.closest("#gBal"))return;const al=s.alvo||s.sel;if(!ev.target.closest(al))return;
+ const i=GU.i;if(s.fim||!GU.g.p.slice(i+1).some(x=>!(x.se&&x.se()))){setTimeout(guiaOk,300);return}
+ setTimeout(()=>{if(GU&&GU.i===i)guiaPasso(i+1)},450)},true);
+function guiaFim(silencio){if(!GU)return;clearInterval(GU.tk);const o=$("gOv");if(o)o.remove();if($("hAj"))$("hAj").classList.remove("on");try{speechSynthesis.cancel()}catch(e){}GU=null}
+function guiaSai(){if(!GU)return;uso("guia_sai",GU.k,{passo:String(GU.i+1),seg:Math.round((Date.now()-GU.em)/1000)});guiaFim()}
+function guiaOk(){if(!GU)return;uso("guia_ok",GU.k,{seg:Math.round((Date.now()-GU.em)/1000)});const t=GU.g.t;guiaFim();LS.set("ac_tour_ok",1);toast("✓ Pronto: "+t+". Quando precisar, toque no ❓.")}
+$("hAj").onclick=ajuda;
+function ofereceTour(){if(LS.get("ac_tour_ok")||LS.get("ac_tour_nao")||GU)return;
+ setTimeout(()=>{if(GU||ST.v!=="hoje"||!$("sheet").hidden)return;
+  const d=document.createElement("div");d.id="gOferta";d.innerHTML=`<b>Novo por aqui?</b><br>Eu mostro, na própria tela, onde fica cada coisa. Leva 1 minuto.<div class="row" style="margin-top:10px"><button class="b" id="gONao" style="min-height:38px;font-size:16px">Agora não</button><button class="b p" id="gOSim" style="min-height:38px;font-size:16px">Mostrar</button></div>`;
+  document.body.appendChild(d);
+  $("gONao").onclick=()=>{LS.set("ac_tour_nao",1);d.remove();uso("guia_recusa","inicio");toast("Quando quiser, toque no ❓ lá em cima.")};
+  $("gOSim").onclick=()=>{d.remove();guiaIni(GUIAS[0])}},1500)}
+
+// ----- tela do gestor: uso do app -----
+const UF={dias:7,vend:""};
+async function vUso(){if(!EU.gestor){V(`<div class="empty">Só o gestor vê esta tela.</div>`);return}
+ V(`<div class="empty">Carregando…</div>`);await usoEnvia();
+ let R;try{[R]=await Promise.all([rpc("ac_uso_resumo",{p_dias:UF.dias,p_vendedor:UF.vend||null}),equipeLista()])}catch(e){V(`<div class="empty">${esc(errTxt(e))}</div>`);return}
+ if(ST.v!=="uso")return;R=R||{};const P=R.pessoas||[],TL=R.telas||[],J=R.janelas||[],G=R.guias||[],AV=R.avisos||[],BT=R.botoes||[];
+ const nomeTela=t=>({hoje:"Hoje",agenda:"Agenda",clientes:"Clientes",mais:"Mais",ficha:"Ficha",editar:"Editar cliente",cotar:"Cotação",painel:"Painel",equipe:"Equipe",central:"Central",importar:"Importar",uso:"Uso do app"}[String(t).split(":")[0]]||t)+(String(t).includes(":")?" › "+String(t).split(":")[1]:"");
+ const mx=a=>Math.max(1,...a.map(x=>x.n||0)),bar=(t,n,m)=>`<div class="br"><span>${esc(t)}</span><span class="t"><i style="width:${Math.round(n/m*100)}%"></i></span><b>${n}</b></div>`;
+ const gNome=k=>(GUIAS.find(g=>g.k===k)||{}).t||k;
+ V(`<div class="ptop"><div class="chips" id="uD">${[7,30,90].map(d=>`<button data-d="${d}" class="${UF.dias===d?"on":""}">${d} dias</button>`).join("")}</div><select id="uV"><option value="">Toda a equipe</option>${(EQUIPE||[]).filter(p=>p.ativo&&p.papel!=="cliente").map(p=>`<option value="${esc(p.id)}"${UF.vend===p.id?" selected":""}>${esc(p.nome||p.email)}</option>`).join("")}</select></div>
+ <p class="hint" style="margin-top:0">O app anota as telas e os botões que cada pessoa toca. Não grava o que é digitado. O uso no "Ver como" não entra.</p>
+ <div class="card" id="uPes"><h3 style="margin-top:0">Quem está usando</h3>${P.length?`<table class="ar"><tr><th>Pessoa</th><th>Último uso</th><th class="n">Dias</th><th class="n">Toques</th><th class="n">Desistiu</th></tr>${P.map(p=>`<tr><td>${esc(p.nome||"—")}</td><td>${esc(dthm(p.ult))}</td><td class="n">${p.dias}</td><td class="n">${p.toques}</td><td class="n"${p.desistencias?' style="color:var(--rd)"':""}>${p.desistencias}</td></tr>`).join("")}</table>`:`<p class="hint">Ninguém usou o app neste período.</p>`}</div>
+ <div class="card" id="uJan"><h3 style="margin-top:0">Onde desistem</h3><p class="hint" style="margin-top:0">Janelas abertas e fechadas sem salvar.</p>${J.length?`<table class="ar"><tr><th>Janela</th><th class="n">Abriu</th><th class="n">Desistiu</th><th class="n">Tempo médio</th></tr>${J.map(j=>`<tr><td>${esc(j.alvo)}</td><td class="n">${j.n}</td><td class="n"${j.sai?' style="color:var(--rd)"':""}>${j.sai} (${j.n?Math.round(j.sai/j.n*100):0}%)</td><td class="n">${j.seg==null?"—":j.seg+"s"}</td></tr>`).join("")}</table>`:`<p class="hint">Sem dados ainda.</p>`}</div>
+ <div class="card" id="uGui"><h3 style="margin-top:0">Guias "Me mostra como"</h3>${G.length?`<table class="ar"><tr><th>Guia</th><th class="n">Abriu</th><th class="n">Concluiu</th><th class="n">Parou</th><th class="n">Parou no passo</th></tr>${G.map(g=>`<tr><td>${esc(gNome(g.alvo))}</td><td class="n">${g.ini}</td><td class="n">${g.ok}</td><td class="n">${g.sai}</td><td class="n">${g.passo_sai||"—"}</td></tr>`).join("")}</table>`:`<p class="hint">Nenhum guia aberto neste período.</p>`}</div>
+ <div class="card"><h3 style="margin-top:0">Telas mais abertas</h3>${TL.length?TL.slice(0,12).map(t=>bar(nomeTela(t.tela),t.n,mx(TL))).join(""):`<p class="hint">Sem dados ainda.</p>`}</div>
+ <div class="card"><h3 style="margin-top:0">Botões mais tocados</h3>${BT.length?BT.slice(0,15).map(b=>bar(nomeTela(b.tela)+" · "+b.alvo,b.n,mx(BT))).join(""):`<p class="hint">Sem dados ainda.</p>`}</div>
+ <div class="card"><h3 style="margin-top:0">Avisos que mais aparecem</h3><p class="hint" style="margin-top:0">Mensagens que o app mostrou. Avisos de erro repetidos mostram onde a pessoa trava.</p>${AV.length?AV.map(a=>bar(a.alvo,a.n,mx(AV))).join(""):`<p class="hint">Sem dados ainda.</p>`}</div>
+ <button class="b w" id="uAtu">🔄 Atualizar</button><div style="height:20px"></div>`);
+ $("uD").onclick=e=>{const b=e.target.closest("button");if(b){UF.dias=+b.dataset.d;vUso()}};
+ $("uV").onchange=e=>{UF.vend=e.target.value;vUso()};$("uAtu").onclick=vUso}
+function usoResumoDemo(L,a){const ini=new Date(Date.now()-(a.p_dias||7)*864e5).toISOString(),l=L.filter(x=>x.em>=ini&&(!a.p_vendedor||x.por===a.p_vendedor));
+ const grp=(f,k)=>{const m={};l.filter(f).forEach(x=>{const c=k(x);(m[c]=m[c]||[]).push(x)});return m};
+ const pes=grp(()=>1,x=>x.por);
+ return {pessoas:Object.keys(pes).map(id=>{const v=pes[id];return {id,nome:nomeU(id),ult:v.map(x=>x.em).sort().pop(),sessoes:new Set(v.map(x=>x.s)).size,dias:new Set(v.map(x=>x.em.slice(0,10))).size,toques:v.filter(x=>x.a==="toque").length,desistencias:v.filter(x=>x.a==="janela_sai").length,guias:v.filter(x=>x.a==="guia_ini").length}}),
+  telas:Object.entries(grp(x=>x.a==="tela",x=>x.t)).map(([tela,v])=>({tela,n:v.length,pessoas:1})).sort((x,y)=>y.n-x.n),
+  botoes:Object.entries(grp(x=>x.a==="toque"&&x.k,x=>x.t+"|"+x.k)).map(([k,v])=>({tela:k.split("|")[0],alvo:k.split("|")[1],n:v.length})).sort((x,y)=>y.n-x.n).slice(0,25),
+  janelas:Object.entries(grp(x=>/^janela_/.test(x.a),x=>x.k)).map(([alvo,v])=>({alvo,n:v.length,sai:v.filter(x=>x.a==="janela_sai").length,seg:Math.round(v.reduce((s,x)=>s+((x.d&&x.d.seg)||0),0)/v.length)})).sort((x,y)=>y.sai-x.sai),
+  guias:Object.entries(grp(x=>/^guia_(ini|ok|sai)$/.test(x.a),x=>x.k)).map(([alvo,v])=>({alvo,ini:v.filter(x=>x.a==="guia_ini").length,ok:v.filter(x=>x.a==="guia_ok").length,sai:v.filter(x=>x.a==="guia_sai").length,passo_sai:(v.filter(x=>x.a==="guia_sai").pop()||{d:{}}).d.passo||null})),
+  avisos:Object.entries(grp(x=>x.a==="aviso",x=>x.k)).map(([alvo,v])=>({alvo,n:v.length,pessoas:1})).sort((x,y)=>y.n-x.n).slice(0,15)}}
 
 // ---------- início ----------
 if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("/assistente/sw.js",{scope:"/assistente/"}).catch(()=>{}));
