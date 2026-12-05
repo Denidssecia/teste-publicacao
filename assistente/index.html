@@ -128,12 +128,14 @@ table.ar select{padding:6px;width:auto}.lkb{border:0;background:transparent;colo
 .br{display:grid;grid-template-columns:minmax(90px,40%) 1fr 34px;gap:8px;align-items:center;font-size:14px;margin:7px 0}.br .t{height:12px;background:var(--cl2);border-radius:6px;overflow:hidden}.br .t i{display:block;height:100%;background:var(--az);border-radius:6px}.br b{text-align:right}
 details.card>summary{cursor:pointer;list-style:none}details.card>summary::-webkit-details-marker{display:none}details.card>summary h3{display:inline;margin:0}details.card>summary:after{content:" ▾";color:var(--mu)}details.card[open]>summary{margin-bottom:6px}
 table.ar tr[data-id]{cursor:pointer}table.ar tr[data-id]:hover{background:var(--cl2)}table.ar td.n{text-align:right;white-space:nowrap}
-.agd{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin-top:8px}
+.agd{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-top:8px}
 .agd button{border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:10px;padding:6px 2px;text-align:center;cursor:pointer}
 .agd button small{display:block;font-size:12px;color:var(--mu)}
 .agd button b{display:block;font:700 22px/1.1 var(--fn)}
 .agd button i{display:block;font-style:normal;font-size:12px;color:var(--mu)}
 .agd button.hj{border-color:var(--or)}
+.agd button.fer{background:var(--cl2)}
+.agd button.fer i{color:var(--rd)}
 .agd button.on{background:var(--az);border-color:var(--az);color:#fff}
 .agd button.on small,.agd button.on i{color:#dfe8f0}
 a.b{text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
@@ -183,7 +185,7 @@ a.b{text-decoration:none;display:inline-flex;align-items:center;justify-content:
 <script>
 (function(){
 "use strict";
-const VERSAO="Fase 3 · v8 · Agenda de visitas";
+const VERSAO="Fase 3 · v8.1 · Agenda seg a sex, sem feriados";
 const CFG={url:"https://iexsmqkxozajtpqtgxsv.supabase.co",key:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlleHNtcWt4b3phanRwcXRneHN2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ1NzIxNDQsImV4cCI6MjExMDE0ODE0NH0.OMFYzxrXqKEFBDFCAu6K38c5rFlPtzVPjls1NYCj3Lc"};
 const $=id=>document.getElementById(id);
 let DEMO=!/(netlify\.app|workers\.dev)$/.test(location.hostname);const MEM={};
@@ -375,7 +377,12 @@ const AG={sem:null,dia:null,vend:null,itens:[],carregado:false};
 const isoD=d=>{d=new Date(d);d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)};
 function segundaDe(iso){const d=new Date(iso+"T12:00:00");const w=d.getDay();d.setDate(d.getDate()-(w===0?6:w-1));return isoD(d)}
 function maisDias(iso,n){const d=new Date(iso+"T12:00:00");d.setDate(d.getDate()+n);return isoD(d)}
-function proxUtil(iso){let d=maisDias(iso,1);while([0,6].includes(new Date(d+"T12:00:00").getDay()))d=maisDias(d,1);return d}
+let FER=new Set(((LS.get("ac_colb")||{}).feriados)||[]);
+async function agFeriados(){try{const b=await colBase();FER=new Set((b&&b.feriados)||[])}catch(e){}}
+const util=iso=>![0,6].includes(new Date(iso+"T12:00:00").getDay())&&!FER.has(iso);
+function proxUtil(iso){let d=maisDias(iso,1);while(!util(d))d=maisDias(d,1);return d}
+const agUtil=iso=>util(iso)?iso:proxUtil(iso);
+const NAO_UTIL="A agenda é só de segunda a sexta, sem feriados. Escolha outro dia.";
 const dSem=iso=>DSEM[new Date(iso+"T12:00:00").getDay()];
 const dCurta=iso=>iso.slice(8,10)+"/"+iso.slice(5,7);
 const agVend=()=>AG.vend||EU.id;
@@ -395,11 +402,11 @@ function agCarteira(){const v=agVend();return CLI.filter(c=>c.vendedor_id===v)}
 function agEndereco(it){const c=CLI.find(x=>x.id===it.empresa_id)||{};return endCli({endereco:it.endereco||c.endereco,bairro:it.bairro||c.bairro,cidade:it.cidade||c.cidade})}
 
 async function vAgenda(){
- if(!AG.sem){AG.dia=hojeISO();AG.sem=segundaDe(AG.dia)}
- agPinta();await agCarregar();if(ST.v==="agenda")agPinta()}
+ if(!AG.sem){AG.dia=agUtil(hojeISO());AG.sem=segundaDe(AG.dia)}
+ agPinta();await Promise.all([agCarregar(),agFeriados()]);if(ST.v==="agenda")agPinta()}
 function agPinta(){
- const hoje=hojeISO(),dias7=[0,1,2,3,4,5].map(n=>maisDias(AG.sem,n));
- if(!dias7.includes(AG.dia))AG.dia=dias7.includes(hoje)?hoje:dias7[0];
+ const hoje=hojeISO(),dias7=[0,1,2,3,4].map(n=>maisDias(AG.sem,n));
+ if(!dias7.includes(AG.dia))AG.dia=dias7.includes(hoje)?hoje:(dias7.find(util)||dias7[0]);
  const doDia=AG.itens.filter(i=>i.dia===AG.dia);
  const atras=AG.dia===hoje?AG.itens.filter(i=>i.status==="planejada"&&i.dia<hoje):[];
  const cart=agCarteira(),mes=hoje.slice(0,7);
@@ -408,9 +415,9 @@ function agPinta(){
  const grupos={};doDia.forEach(i=>{const g=i.cidade||"Sem cidade";(grupos[g]=grupos[g]||[]).push(i)});
  const pend=doDia.filter(i=>i.status==="planejada");
  V(`${EU.gestor?`<div class="row" style="margin-bottom:8px;align-items:center"><span class="hint" style="flex:0 0 auto;margin:0">Agenda de</span><select id="agVend"><option value="">Minha agenda</option></select></div>`:""}
- <div class="card" style="padding:10px"><div class="row" style="align-items:center"><button class="b" id="agAnt" style="flex:0 0 48px">‹</button><b style="text-align:center;font:700 19px var(--fn)">Semana de ${dCurta(dias7[0])} a ${dCurta(dias7[5])}</b><button class="b" id="agProx" style="flex:0 0 48px">›</button></div>
- <div class="agd">${dias7.map(d=>{const n=AG.itens.filter(i=>i.dia===d).length,f=AG.itens.filter(i=>i.dia===d&&i.status==="feita").length;return `<button data-d="${d}" class="${d===AG.dia?"on":""}${d===hoje?" hj":""}"><small>${dSem(d)}</small><b>${d.slice(8,10)}</b><i>${n?f+"/"+n:"·"}</i></button>`}).join("")}</div>
- ${AG.sem!==segundaDe(hoje)?`<button class="b w" id="agHoje" style="margin-top:6px;min-height:38px">Voltar para hoje</button>`:""}</div>
+ <div class="card" style="padding:10px"><div class="row" style="align-items:center"><button class="b" id="agAnt" style="flex:0 0 48px">‹</button><b style="text-align:center;font:700 19px var(--fn)">Semana de ${dCurta(dias7[0])} a ${dCurta(dias7[4])}</b><button class="b" id="agProx" style="flex:0 0 48px">›</button></div>
+ <div class="agd">${dias7.map(d=>{const n=AG.itens.filter(i=>i.dia===d).length,f=AG.itens.filter(i=>i.dia===d&&i.status==="feita").length;return `<button data-d="${d}" class="${d===AG.dia?"on":""}${d===hoje?" hj":""}${FER.has(d)?" fer":""}"><small>${dSem(d)}</small><b>${d.slice(8,10)}</b><i>${FER.has(d)?"feriado":n?f+"/"+n:"·"}</i></button>`}).join("")}</div>
+ ${AG.sem!==segundaDe(agUtil(hoje))?`<button class="b w" id="agHoje" style="margin-top:6px;min-height:38px">Voltar para hoje</button>`:""}</div>
  <div class="card" style="padding:10px"><div class="hint" style="margin:0 0 4px">Carteira ${agVend()===EU.id?"minha":"do vendedor"} · ${new Date().toLocaleDateString("pt-BR",{month:"long"})}</div>
  <div style="font:600 17px var(--fn)">${cont} de ${cart.length} clientes com contato no mês · <span style="color:${venc?"var(--rd)":"var(--ok)"}">${venc} vencido${venc===1?"":"s"}</span></div>
  <div class="bar"><i style="width:${cart.length?Math.round(cont/cart.length*100):0}%"></i></div>
@@ -418,7 +425,7 @@ function agPinta(){
  <div class="row" style="margin-bottom:10px"><button class="b p" id="agSug">✨ Sugerir semana</button><button class="b" id="agAdd">+ Adicionar</button></div>
  ${atras.length?`<div class="card" style="border-color:var(--rd)"><b style="color:var(--rd)">${atras.length} visita${atras.length>1?"s":""} planejada${atras.length>1?"s":""} ficou${atras.length>1?"ram":""} para trás</b><div class="ls" style="margin-top:6px">${atras.map(i=>agLi(i,true)).join("")}</div><button class="b w" id="agTraz" style="margin-top:8px">Trazer todas para hoje</button></div>`:""}
  <h3>${dSem(AG.dia)}, ${dCurta(AG.dia)}${AG.dia===hoje?" · hoje":""} <span style="color:var(--mu);font-size:15px">· ${doDia.length} visita${doDia.length===1?"":"s"}</span></h3>
- ${doDia.length?Object.keys(grupos).map(g=>`<div class="hint" style="margin:8px 0 4px;font-weight:700">📍 ${esc(g)}</div><div class="ls">${grupos[g].map(i=>agLi(i)).join("")}</div>`).join(""):`<div class="empty">Nenhuma visita neste dia.<br>Toque em <b>Sugerir semana</b> ou <b>+ Adicionar</b>.</div>`}
+ ${doDia.length?Object.keys(grupos).map(g=>`<div class="hint" style="margin:8px 0 4px;font-weight:700">📍 ${esc(g)}</div><div class="ls">${grupos[g].map(i=>agLi(i)).join("")}</div>`).join(""):FER.has(AG.dia)?`<div class="empty">Feriado. Sem visitas neste dia.</div>`:`<div class="empty">Nenhuma visita neste dia.<br>Toque em <b>Sugerir semana</b> ou <b>+ Adicionar</b>.</div>`}
  ${pend.length?`<div class="row" style="margin-top:10px"><a class="b" href="${urlRota(pend.map(agEndereco))}" target="_blank" rel="noopener">🗺️ Rota do dia</a><button class="b" id="agGcal">📅 Google Agenda</button></div>`:""}
  ${retDia.length?`<h3>Retornos combinados neste dia</h3><div class="ls">${retDia.map(r=>`<div class="li" data-ret="${esc(r.empresa_id)}"><span style="font-size:20px">📌</span><div class="m"><b>${esc(r.nome)}</b><small>${esc(r.proximo||"Retornar")}</small></div><div class="r"><b style="color:var(--or)">+ agenda</b></div></div>`).join("")}</div>`:""}
  <div style="height:20px"></div>`);
@@ -426,7 +433,7 @@ function agPinta(){
   s.onchange=()=>{AG.vend=s.value||null;AG.itens=[];AG.carregado=false;vAgenda()}});
  $("agAnt").onclick=()=>{AG.sem=maisDias(AG.sem,-7);AG.dia=AG.sem;AG.carregado=false;vAgenda()};
  $("agProx").onclick=()=>{AG.sem=maisDias(AG.sem,7);AG.dia=AG.sem;AG.carregado=false;vAgenda()};
- if($("agHoje"))$("agHoje").onclick=()=>{AG.dia=hojeISO();AG.sem=segundaDe(AG.dia);AG.carregado=false;vAgenda()};
+ if($("agHoje"))$("agHoje").onclick=()=>{AG.dia=agUtil(hojeISO());AG.sem=segundaDe(AG.dia);AG.carregado=false;vAgenda()};
  $("v").querySelectorAll(".agd button").forEach(b=>b.onclick=()=>{AG.dia=b.dataset.d;agPinta()});
  $("v").querySelectorAll("[data-ag]").forEach(e=>e.onclick=()=>agItem(AG.itens.find(i=>i.id===e.dataset.ag)));
  $("v").querySelectorAll("[data-ret]").forEach(e=>e.onclick=()=>agAdicionar([e.dataset.ret],AG.dia,"retorno"));
@@ -440,16 +447,16 @@ function agItem(i){if(!i)return;const end=agEndereco(i),hoje=hojeISO();
  abrirSheet(`<h2 style="margin-bottom:2px">${esc(i.nome)}</h2><p class="hint" style="margin-top:0">${esc(end||"Sem endereço na ficha")}<br>${dSem(i.dia)}, ${dCurta(i.dia)} · ${i.status==="feita"?"✅ visita feita":"planejada"}</p>
  <div class="row"><button class="b p" id="aiReg">🎤 Registrar contato</button><button class="b" id="aiFicha">📄 Ficha</button></div>
  ${end?`<div class="row" style="margin-top:8px"><a class="b" href="${urlWaze(end)}" target="_blank" rel="noopener">🚗 Waze</a><a class="b" href="${urlMaps(end)}" target="_blank" rel="noopener">📍 Maps</a></div>`:""}
- <label>Mover para outro dia</label><div class="chips">${i.dia!==hoje?`<button data-m="${hoje}">Hoje</button>`:""}<button data-m="${proxUtil(i.dia<hoje?hoje:i.dia)}">Próximo dia útil</button><button data-m="${maisDias(i.dia<hoje?hoje:i.dia,7)}">+1 semana</button></div>
+ <label>Mover para outro dia</label><div class="chips">${i.dia!==hoje&&util(hoje)?`<button data-m="${hoje}">Hoje</button>`:""}<button data-m="${proxUtil(i.dia<hoje?hoje:i.dia)}">Próximo dia útil</button><button data-m="${maisDias(i.dia<hoje?hoje:i.dia,7)}">+1 semana</button></div>
  <div class="row"><input type="date" id="aiData" value="${i.dia}"><button class="b" id="aiMover" style="flex:0 0 auto">Mover</button></div>
  <div class="row" style="margin-top:10px"><a class="b" href="${gcal("Visita: "+i.nome,i.dia,"Visita planejada no Assistente Comercial",end)}" target="_blank" rel="noopener">📅 Google Agenda</a><button class="b" id="aiTira" style="color:var(--rd)">Tirar da agenda</button></div>`);
- const mover=async d=>{if(!d)return;try{await rpc("ac_agenda_mover",{p_id:i.id,p_dia:d});history.back();toast("Visita movida para "+dSem(d)+" "+dCurta(d));setTimeout(vAgenda,60)}catch(e){toast(errTxt(e))}};
+ const mover=async d=>{if(!d)return;if(!util(d))return toast(NAO_UTIL);try{await rpc("ac_agenda_mover",{p_id:i.id,p_dia:d});history.back();toast("Visita movida para "+dSem(d)+" "+dCurta(d));setTimeout(vAgenda,60)}catch(e){toast(errTxt(e))}};
  $("sheetIn").querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>mover(b.dataset.m));
  $("aiMover").onclick=()=>mover($("aiData").value);
  $("aiTira").onclick=async()=>{try{await rpc("ac_agenda_mover",{p_id:i.id,p_dia:null});history.back();toast("Tirada da agenda");setTimeout(vAgenda,60)}catch(e){toast(errTxt(e))}};
  $("aiFicha").onclick=()=>{history.back();setTimeout(()=>ir("ficha",i.empresa_id),60)};
  $("aiReg").onclick=()=>{history.back();setTimeout(()=>{ir("ficha",i.empresa_id);setTimeout(()=>anotar(i.empresa_id,"visita"),300)},60)}}
-async function agAdicionar(ids,dia,origem){if(!ids.length)return;
+async function agAdicionar(ids,dia,origem){if(!ids.length)return;if(!util(dia))return toast(NAO_UTIL);
  try{const n=await rpc("ac_agenda_add",{p_itens:ids.map(id=>({empresa_id:id,dia,origem:origem||"manual"})),p_vendedor:AG.vend||null});
   toast(n?(n===1?"1 visita agendada":n+" visitas agendadas")+" para "+dSem(dia)+" "+dCurta(dia):"Já estava na agenda desse dia");
   AG.carregado=false;if(ST.v==="agenda")vAgenda();else if(ST.v==="hoje")pintaAgendaHoje()}catch(e){toast(errTxt(e))}}
@@ -468,13 +475,13 @@ function agQuemFalta(){const cart=agCarteira().filter(c=>vence(c)>-4).sort((a,b)
  abrirSheet(`<h2>Quem precisa de visita</h2><p class="hint" style="margin-top:0">Pela frequência de cada cliente (padrão mensal). Toque para pôr na agenda de ${dSem(AG.dia||hojeISO())} ${dCurta(AG.dia||hojeISO())}.</p>
  <div style="max-height:60vh;overflow:auto">${cart.length?`<div class="ls">${cart.map(c=>`<div class="li" data-id="${esc(c.id)}"><span class="dot ${semaforo(c).c}"></span><div class="m"><b>${esc(c.nome)}</b><small>${esc([c.bairro,c.cidade].filter(Boolean).join(", "))} · ${esc(freqTxt(c.freq_visita))}</small><small>${agVencTxt(c)}</small></div><div class="r"><b style="color:var(--or)">+</b></div></div>`).join("")}</div>`:`<div class="empty">Carteira em dia. 👏</div>`}</div>`);
  $("sheetIn").querySelectorAll(".li").forEach(e=>e.onclick=()=>{e.style.opacity=.4;e.onclick=null;agAdicionar([e.dataset.id],AG.dia||hojeISO())})}
-async function agSugerir(){let pd=+(LS.get("ac_ag_pd")||4),sab=!!LS.get("ac_ag_sab");
- if(maisDias(AG.sem,sab?5:4)<hojeISO()){AG.sem=maisDias(AG.sem,7);AG.dia=AG.sem;AG.carregado=false;await agCarregar();agPinta();toast("Sugerindo a próxima semana")}
- const hoje=hojeISO(),dd=()=>[0,1,2,3,4].concat(sab?[5]:[]).map(n=>maisDias(AG.sem,n)).filter(d=>d>=hoje);
+async function agSugerir(){let pd=+(LS.get("ac_ag_pd")||4);await agFeriados();
+ if(!(([0,1,2,3,4].map(n=>maisDias(AG.sem,n)).filter(d=>d>=hojeISO()&&util(d))).length)){AG.sem=maisDias(AG.sem,7);AG.dia=AG.sem;AG.carregado=false;await agCarregar();agPinta();toast("Sugerindo a próxima semana")}
+ const hoje=hojeISO(),dd=()=>[0,1,2,3,4].map(n=>maisDias(AG.sem,n)).filter(d=>d>=hoje&&util(d));
  const monta=()=>{const ds=dd(),plano={};ds.forEach(d=>plano[d]=AG.itens.filter(i=>i.dia===d).map(i=>({id:i.empresa_id,nome:i.nome,cidade:i.cidade,bairro:i.bairro,ja:1})));
   const usados=new Set(AG.itens.filter(i=>i.dia>=AG.sem&&i.dia<=maisDias(AG.sem,6)).map(i=>i.empresa_id));
   const cli=id=>CLI.find(c=>c.id===id)||{};
-  if(agVend()===EU.id&&ds.length)RET.slice().sort((x,y)=>String(x.retorno).localeCompare(String(y.retorno))).forEach(r=>{if(usados.has(r.empresa_id))return;const rd=String(r.retorno).slice(0,10);const d=rd<ds[0]?(ds.find(x=>plano[x].length<pd)||ds[0]):rd;if(!plano[d])return;const c=cli(r.empresa_id);plano[d].push({id:r.empresa_id,nome:r.nome,cidade:c.cidade||r.cidade,bairro:c.bairro||r.bairro,ret:1});usados.add(r.empresa_id)});
+  if(agVend()===EU.id&&ds.length)RET.slice().sort((x,y)=>String(x.retorno).localeCompare(String(y.retorno))).forEach(r=>{if(usados.has(r.empresa_id))return;const rd=String(r.retorno).slice(0,10);const d=rd<ds[0]?(ds.find(x=>plano[x].length<pd)||ds[0]):agUtil(rd);if(!plano[d])return;const c=cli(r.empresa_id);plano[d].push({id:r.empresa_id,nome:r.nome,cidade:c.cidade||r.cidade,bairro:c.bairro||r.bairro,ret:1});usados.add(r.empresa_id)});
   let cand=agCarteira().filter(c=>!usados.has(c.id)&&vence(c)>-4).sort((a,b)=>vence(b)-vence(a));
   ds.forEach(d=>{const p=plano[d];if(p.length>=pd)return;
    let base=p.find(x=>x.cidade);if(!base&&cand.length){const c=cand.shift();p.push({id:c.id,nome:c.nome,cidade:c.cidade,bairro:c.bairro});base=c}
@@ -486,12 +493,10 @@ async function agSugerir(){let pd=+(LS.get("ac_ag_pd")||4),sab=!!LS.get("ac_ag_s
  const pinta=()=>{const {plano,sobra}=monta(),ds=Object.keys(plano),novos=ds.reduce((s,d)=>s+plano[d].filter(x=>!x.ja).length,0);
   $("sgCorpo").innerHTML=ds.length?ds.map(d=>`<div class="hint" style="margin:10px 0 4px;font-weight:700">${dSem(d)} ${dCurta(d)} · ${[...new Set(plano[d].map(x=>x.cidade).filter(Boolean))].join(", ")||"—"}</div>${plano[d].length?plano[d].map(x=>`<div style="padding:3px 0">${x.ja?"✔️":x.ret?"📌":"➕"} ${esc(x.nome)} <span class="hint">${esc(x.bairro||"")}</span></div>`).join(""):`<div class="hint">nada a sugerir</div>`}`).join("")+(sobra?`<p class="hint" style="margin-top:10px">Ficaram ${sobra} cliente(s) vencendo para a próxima semana.</p>`:""):`<div class="empty">Esta semana já passou. Avance para a próxima semana.</div>`;
   $("sgOk").textContent=novos?"Confirmar "+novos+" visita"+(novos>1?"s":""):"Nada novo para agendar";$("sgOk").disabled=!novos;$("sgOk")._p=plano};
- abrirSheet(`<h2>Sugerir a semana</h2><p class="hint" style="margin-top:0">✔️ já agendada · 📌 retorno combinado · ➕ sugestão (cliente vencido ou vencendo, juntando a mesma cidade e bairro no mesmo dia)</p>
+ abrirSheet(`<h2>Sugerir a semana</h2><p class="hint" style="margin-top:0">Segunda a sexta, sem feriados. ✔️ já agendada · 📌 retorno combinado · ➕ sugestão (cliente vencido ou vencendo, juntando a mesma cidade e bairro no mesmo dia)</p>
  <label>Visitas por dia</label><div class="chips" id="sgPd">${[2,3,4,5,6].map(n=>`<button data-n="${n}" class="${n===pd?"on":""}">${n}</button>`).join("")}</div>
- <div class="chips"><button id="sgSab" class="${sab?"on":""}">Incluir sábado</button></div>
  <div id="sgCorpo" style="max-height:44vh;overflow:auto"></div><button class="b p w" id="sgOk" style="margin-top:10px">Confirmar</button>`);
  $("sgPd").onclick=e=>{const b=e.target.closest("button");if(!b)return;pd=+b.dataset.n;LS.set("ac_ag_pd",pd);$("sgPd").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));pinta()};
- $("sgSab").onclick=()=>{sab=!sab;LS.set("ac_ag_sab",sab?1:0);$("sgSab").classList.toggle("on",sab);pinta()};
  $("sgOk").onclick=async()=>{const p=$("sgOk")._p,its=[];Object.keys(p).forEach(d=>p[d].forEach(x=>{if(!x.ja)its.push({empresa_id:x.id,dia:d,origem:x.ret?"retorno":"sugestao"})}));if(!its.length)return;
   $("sgOk").disabled=true;try{const n=await rpc("ac_agenda_add",{p_itens:its,p_vendedor:AG.vend||null});history.back();toast(n+" visita(s) agendada(s)");AG.carregado=false;setTimeout(vAgenda,60)}catch(e){toast(errTxt(e));$("sgOk").disabled=false}};
  pinta()}
@@ -505,8 +510,8 @@ async function pintaAgendaHoje(){const el=$("hAg");if(!el)return;const hoje=hoje
   el.querySelectorAll("[data-ag]").forEach(e=>e.onclick=()=>agItem(its.find(i=>i.id===e.dataset.ag)))};
  const k="ac_ag_hoje_"+EU.id;desenha(LS.get(k)||[]);
  try{const its=await rpc("ac_agenda",{p_ini:maisDias(hoje,-7),p_fim:hoje,p_vendedor:null})||[];LS.set(k,its);if(ST.v==="hoje")desenha(its)}catch(e){}}
-function agendarCliente(id,nome,diaSug){const d=diaSug||proxUtil(hojeISO());
- abrirSheet(`<h2>Agendar visita</h2><p class="hint" style="margin-top:0">${esc(nome||"")}</p><div class="chips"><button data-m="${hojeISO()}">Hoje</button><button data-m="${proxUtil(hojeISO())}">Próximo dia útil</button><button data-m="${maisDias(hojeISO(),7)}">Daqui 1 semana</button></div>
+function agendarCliente(id,nome,diaSug){const d=diaSug||proxUtil(hojeISO());agFeriados();
+ abrirSheet(`<h2>Agendar visita</h2><p class="hint" style="margin-top:0">${esc(nome||"")}</p><div class="chips">${util(hojeISO())?`<button data-m="${hojeISO()}">Hoje</button>`:""}<button data-m="${proxUtil(hojeISO())}">Próximo dia útil</button><button data-m="${agUtil(maisDias(hojeISO(),7))}">Daqui 1 semana</button></div>
  <div class="row"><input type="date" id="acDia" value="${d}"><button class="b p" id="acOk" style="flex:0 0 auto">Agendar</button></div>`);
  const vai=dia=>{if(!dia)return;history.back();AG.vend=null;agAdicionar([id],dia)};
  $("sheetIn").querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>vai(b.dataset.m));$("acOk").onclick=()=>vai($("acDia").value)}
@@ -515,7 +520,7 @@ function aposRetorno(empId,rd,txt){const c=CLI.find(x=>x.id===empId)||{};
  <a class="b p w" href="${gcal("Retorno: "+(c.nome||"cliente"),rd,txt||"Retorno combinado (Assistente Comercial)",endCli(c))}" target="_blank" rel="noopener" id="arG">📅 Pôr no Google Agenda</a>
  <button class="b w" id="arA" style="margin-top:8px">🤝 Pôr na agenda de visitas</button><button class="b w" id="arN" style="margin-top:8px">Agora não</button>`);
  $("arG").addEventListener("click",()=>setTimeout(()=>history.back(),300));
- $("arA").onclick=()=>{history.back();AG.vend=null;agAdicionar([empId],rd,"retorno")};$("arN").onclick=()=>history.back()}
+ $("arA").onclick=()=>{history.back();AG.vend=null;const d=agUtil(rd);if(d!==rd)toast("Retorno cai em dia sem visita: agendado para "+dSem(d)+" "+dCurta(d));agAdicionar([empId],d,"retorno")};$("arN").onclick=()=>history.back()}
 
 // ---------- Clientes ----------
 function vClientes(){
@@ -1455,7 +1460,7 @@ async function demo(path,o){
  if(m)switch(m[1]){
   case "ac_eu":return EU;
   case "ac_coleta_base":{const d=new Date();do{d.setDate(d.getDate()+1)}while([0,6].includes(d.getDay()));d.setMinutes(d.getMinutes()-d.getTimezoneOffset());
-   return {minimo:d.toISOString().slice(0,10),min_pneus:2,corte:17,feriados:[],medidas:["275/80R22.5","295/80R22.5","215/75R17.5","235/75R17.5","750-16","900-20","1000-20","1100-22"]}}
+   return {minimo:d.toISOString().slice(0,10),min_pneus:2,corte:17,feriados:["2026-12-25","2027-01-01","2027-02-08","2027-02-09"],medidas:["275/80R22.5","295/80R22.5","215/75R17.5","235/75R17.5","750-16","900-20","1000-20","1100-22"]}}
   case "ac_coletas_abertas":return D.pd.filter(p=>COL_ST.slice(0,4).includes(p.status)).map(p=>{const e=D.emp.find(x=>x.id===p.empresa_id)||{};return e.vendedor_id===EU.id?{...p,nome:e.nome}:null}).filter(Boolean);
   case "ac_coleta_salvar":{const its=a.p_itens||[],l=D.lc.find(x=>x.id===a.p_local);if(!its.length)throw new Error("Informe ao menos um item");if(!l)throw new Error("Local de coleta inválido");
    const q=its.reduce((s,i)=>s+(+i.qtd||0),0),agora=new Date().toISOString();let p=a.p_id&&D.pd.find(x=>x.id===a.p_id);
