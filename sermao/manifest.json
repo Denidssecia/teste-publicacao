@@ -1,0 +1,18 @@
+{
+  "name": "Sermão Estruturado",
+  "short_name": "Sermão",
+  "description": "Preparar e pregar sermões: estrutura homilética, caderno, ensaio e púlpito.",
+  "id": "/sermao/",
+  "start_url": "/sermao/",
+  "scope": "/sermao/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#101826",
+  "theme_color": "#101826",
+  "lang": "pt-BR",
+  "icons": [
+    {"src": "icon.svg", "sizes": "192x192", "type": "image/svg+xml", "purpose": "any"},
+    {"src": "icon.svg", "sizes": "512x512", "type": "image/svg+xml", "purpose": "any"},
+    {"src": "icon.svg", "sizes": "512x512", "type": "image/svg+xml", "purpose": "maskable"}
+  ]
+}
