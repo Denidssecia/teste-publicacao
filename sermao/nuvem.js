@@ -70,7 +70,13 @@
     };
   }
 
+  /* baixar arquivos (PDF, .txt, .md, backup) direto no aparelho */
+  var baixador={save:async function(o){
+    var pdf=/\.pdf$/i.test(o.filename),b=(o.data instanceof ArrayBuffer)?new Blob([o.data],{type:pdf?'application/pdf':'application/octet-stream'}):new Blob([String(o.data)],{type:'text/plain;charset=utf-8'});
+    var u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=o.filename;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},5000)}};
+
   window.claude={use:async function(n){
+    if(n==='downloads')return baixador;
     if(!sb)return null;
     if(n==='db'){var u=await userP;return {collection:function(){return colecao(u.id)}}}
     if(n==='user'){var u2=await userP;return {id:async function(){return u2.id},email:u2.email}}
