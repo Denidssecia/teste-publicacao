@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sermão Estruturado</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<link rel="manifest" href="manifest.json">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="description" content="Preparar e pregar sermões: estrutura homilética, caderno, ensaio e púlpito.">
+<meta property="og:title" content="Sermão Estruturado">
+<meta property="og:description" content="Toque para abrir e instalar o app de preparação e pregação de sermões.">
+<meta property="og:image" content="https://teste-publicacao.denilson-prosseguir.workers.dev/sermao/icon.svg">
+<meta property="og:type" content="website">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="nuvem.js"></script>
+<meta name="theme-color" content="#101826">
+<style>
+:root{color-scheme:dark;--bg:#101826;--card:#18243a;--ink:#f4f1ea;--mut:#8f9db3;--line:#2a3a56;--acc:#e9b44c;--acc2:#c99a3e;--ok:#6fcf97;--warn:#ef6a5e;--on:#1a1405}
+html.light{color-scheme:light;--bg:#f6f3ea;--card:#ffffff;--ink:#17202e;--mut:#5b6678;--line:#cfc8b8;--acc:#8a5700;--acc2:#8a5700;--ok:#2f7d4f;--warn:#c4372c;--on:#ffffff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+#app{max-width:780px;margin:0 auto;padding:12px 14px 110px}
+h1,h2,h3{font-family:Georgia,'Times New Roman',serif;margin:0}
+h1{color:var(--acc)}
+h1{font-size:26px}h2{font-size:21px}h3{font-size:17px}
+.mut{color:var(--mut)}.small{font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:12px;padding:14px;margin:10px 0}
+.card.feito{opacity:.45}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sp{flex:1}
+button,select{font:inherit;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-weight:600;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:9px 14px;cursor:pointer;min-height:44px}
+button.pri{background:var(--acc);color:var(--on);border-color:var(--acc)}
+button.gh{background:transparent}
+button.dg{color:var(--warn);border-color:var(--warn)}
+button.ia{border-color:var(--acc2)}
+button:disabled{opacity:.4}
+input[type=text],input[type=date],textarea{width:100%;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:11px 12px}
+textarea{resize:none;min-height:84px;overflow:hidden;line-height:1.5}
+input:focus,textarea:focus,button:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+label{display:block;font-weight:600;font-size:14px;margin:14px 0 5px}
+.hint{background:color-mix(in srgb,var(--acc2) 14%,transparent);border-left:3px solid var(--acc2);padding:8px 12px;border-radius:6px;font-size:14px;margin:10px 0}
+.steps{display:flex;gap:6px;overflow-x:auto;padding:6px 0 10px;scrollbar-width:thin}
+.chip{flex:0 0 auto;border-radius:999px;padding:6px 12px;min-height:38px;font-size:14px;white-space:nowrap}
+.chip.on{background:var(--acc);color:var(--on);border-color:var(--acc)}
+.chip.done::before{content:"✓ ";color:var(--ok);font-weight:700}
+.chip.on.done::before{color:inherit}
+.big{font-family:Georgia,serif;font-size:19px;line-height:1.4;border-left:5px solid var(--acc);padding:6px 12px;margin:10px 0}
+.read h3{margin-top:20px;color:var(--acc)}
+.read p{white-space:pre-wrap;margin:4px 0 8px}
+.ck{display:flex;gap:8px;padding:3px 0}.ck b{width:18px}
+.ok{color:var(--ok)}.no{color:var(--warn)}
+.top{position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:5}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:8px 14px calc(8px + env(safe-area-inset-bottom));z-index:6}
+.bar .in{max-width:780px;margin:0 auto;display:flex;gap:8px;align-items:center}
+.bar .in button{flex:1}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;z-index:20}
+.iaout{white-space:pre-wrap;font-size:15px;margin-top:10px}
+.iabox{border:1px dashed var(--acc2);border-radius:12px;padding:12px;margin:14px 0}
+.badge{font-size:12px;border:1px solid var(--line);border-radius:999px;padding:1px 9px;margin-left:6px}
+.cad{font-family:Georgia,serif;line-height:1.6;white-space:pre-wrap}
+.cad .t{font:600 13px system-ui;letter-spacing:.05em;text-transform:uppercase;color:var(--acc);margin-bottom:4px}
+.cad label{display:flex;gap:8px;align-items:center;font:14px system-ui;margin:10px 0 0;font-weight:400}
+.cad input[type=checkbox]{width:22px;height:22px}
+.sem-ia .ia,.sem-img .iaimg{display:none!important}
+.pk{border:1px dashed var(--line);border-radius:10px;padding:10px;margin-top:8px}
+summary{cursor:pointer}
+/* abas Preparar / Pregar */
+body{padding-top:50px}
+.tabs{position:fixed;top:0;left:0;right:0;height:50px;z-index:30;display:flex;gap:8px;justify-content:center;align-items:center;padding:5px 12px;background:var(--bg);border-bottom:1px solid var(--line)}
+.tabs button{flex:1;max-width:240px;min-height:40px;border-radius:999px;font-weight:600;padding:6px 12px}
+.tabs button.on{background:var(--acc);color:var(--on);border-color:var(--acc)}
+.top{top:50px}
+#pregar{position:fixed;top:50px;left:0;width:100%;height:calc(100% - 50px);border:0;display:none;z-index:25;background:var(--bg)}
+body.modo-pregar #pregar{display:block}
+body.modo-pregar #app{display:none}
+.toast{z-index:40}
+a.btn{display:inline-flex;align-items:center;min-height:44px;padding:9px 14px;border-radius:10px;border:1px solid var(--acc);color:var(--acc);text-decoration:none;font-weight:600}
+.perg{margin:10px 0;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--card)}
+.perg label{display:flex;gap:10px;align-items:flex-start;font-weight:400;font-size:15px;margin:8px 0}
+.perg input{width:22px;height:22px;flex:none;margin-top:1px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+.hist{display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.hist:last-child{border-bottom:0}
+.despejo{border:1px solid var(--acc2);border-radius:12px;padding:10px 12px;margin:8px 0;background:var(--card)}
+.despejo textarea{min-height:140px}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+<body class="sem-ia sem-img">
+<nav class="tabs" aria-label="Modo do app"><button id="tPrep" class="on" aria-pressed="true">Preparar</button><button id="tPreg" aria-pressed="false">Pregar</button></nav>
+<div id="app"></div>
+<iframe id="pregar" src="pulpito.html" title="Pregar" allow="fullscreen; screen-wake-lock"></iframe>
+<script>
+/* ===== CONFIGURAÇÃO DOS MÉTODOS (enriqueça aqui: novos métodos, passos e campos) ===== */
+const T=(k,l,ph)=>({k,l,t:'text',ph}), A=(k,l,ph)=>({k,l,t:'area',ph});
+const PASSO_TEXTO={id:'texto',titulo:'Texto',dica:'Escolha uma perícope completa (unidade de pensamento). Leia várias vezes, em traduções diferentes.',campos:[
+ T('ref','Referência','Ex.: Salmo 23.1-6'),
+ A('versiculo','Texto do versículo','Cole aqui o texto para ler dele no púlpito'),
+ A('palavras','Palavras-chave, repetições e tom emocional','O que se repete? Qual o clima da passagem?'),
+ A('observacao','Respostas de observação','Responda com suas palavras às perguntas acima')],
+ perguntas:{titulo:'Perguntas de observação: o que o texto diz?',itens:[
+  'Quem está falando, e para quem?','O que acontece? Quem, o quê, onde e quando?','Que palavras ou ideias se repetem?',
+  'Que conectivos aparecem (porque, portanto, mas, para que)?','Há ordens, promessas, advertências ou perguntas?',
+  'Que contrastes ou comparações o texto faz?','Qual é o tom: alegria, lamento, alerta, consolo?']}};
+const PERG_INTERP={titulo:'Perguntas de interpretação: o que o texto significa?',itens:[
+  'O que o texto significou para os primeiros ouvintes?','Qual é a ideia principal que o autor quer passar?',
+  'Como o texto se liga ao que vem antes e depois?','Há palavras ou costumes da época que precisam de explicação?',
+  'O que o texto revela sobre Deus?','O que revela sobre o ser humano?','Como o texto aponta para Cristo?',
+  'Que outros textos da Bíblia ajudam a entender este?']};
+const PASSO_CONTEXTO={id:'contexto',titulo:'Contexto',dica:'Exegese: o que o texto significou na época. Quem escreveu, para quem e qual problema original ele enfrentava.',campos:[
+ T('autor','Quem escreveu'),T('destino','Para quem foi escrito'),
+ A('problema','Problema que o texto buscava resolver'),
+ A('hist','Contexto histórico e cultural'),
+ A('lit','Contexto literário (gênero, o que vem antes e depois)'),
+ A('interpretacao','Respostas de interpretação','Responda com suas palavras às perguntas acima')],perguntas:PERG_INTERP};
+const PASSO_IDEIA={id:'ideia',titulo:'Grande Ideia',dica:'A verdade central do texto em UMA frase. Assunto: sobre o que o texto fala. Complemento: o que ele diz sobre esse assunto.',campos:[
+ T('assunto','Assunto','Sobre o que o texto fala?'),
+ T('complemento','Complemento','O que o texto diz sobre esse assunto?')]};
+const PASSO_CRISTO={id:'cristo',titulo:'Cristo no texto',dica:'Como esta passagem aponta para a graça de Cristo? Evite pregar só "faça isto, não faça aquilo".',campos:[
+ A('necessidade','Qual necessidade de graça o texto revela?'),
+ A('cristo','Como Cristo responde a essa necessidade?')]};
+const METODOS={
+ expositivo:{nome:'Expositivo (Robinson)',passos:[PASSO_TEXTO,PASSO_CONTEXTO,PASSO_IDEIA,
+  {id:'intro',titulo:'Introdução',dica:'Conectar: desperte o interesse, apresente um problema real do ouvinte e leve ao texto.',campos:[
+   A('gancho','Gancho / problema real do ouvinte'),A('ponte','Ponte para o texto')]},
+  {id:'pontos',titulo:'Pontos',tipo:'grupo',dica:'De 2 a 4 pontos. Cada um: explicar (informar), ilustrar (iluminar) e aplicar (transformar).',sub:[
+   T('titulo','Título do ponto'),A('explicacao','Explicação (o que o texto diz)'),A('ilustracao','Ilustração'),A('aplicacao','Aplicação (e daí?)')]},
+  PASSO_CRISTO,
+  {id:'aplicacao',titulo:'Aplicação',dica:'Responda ao "e daí?". Que passo prático o ouvinte dá nesta semana?',campos:[
+   A('pensar','Como mudar a forma de pensar'),A('agir','Como mudar a forma de agir'),T('semana','Passo prático da semana')]},
+  {id:'conclusao',titulo:'Conclusão',dica:'Retome a Grande Ideia e faça o apelo.',campos:[
+   A('retomada','Retomada da Grande Ideia'),A('apelo','Apelo / oração final')]}]},
+ narrativo:{nome:'Narrativo (Lowry)',passos:[PASSO_TEXTO,PASSO_CONTEXTO,PASSO_IDEIA,
+  {id:'conflito',titulo:'1. Conflito',dica:'Desequilibre o ouvinte: crie a tensão, a pergunta ou o problema.',campos:[A('conflito','O conflito / a tensão')]},
+  {id:'complicacao',titulo:'2. Complicação',dica:'Analise a discrepância: por que é difícil? Qual a raiz do problema?',campos:[A('complicacao','Por que o problema persiste')]},
+  {id:'chave',titulo:'3. A chave',dica:'Revele o indício da solução: a virada que o texto oferece.',campos:[A('chave','A virada / a pista da solução')]},
+  {id:'evangelho',titulo:'4. Evangelho',dica:'Experimente o evangelho: a resposta de Deus à tensão.',campos:[A('evangelho','A boa notícia para este conflito')]},
+  {id:'consequencias',titulo:'5. Consequências',dica:'Antecipe: como a vida muda a partir desta resposta?',campos:[A('consequencias','O que muda na segunda-feira')]}]}
+};
+const EX=id=>METODOS.expositivo.passos.find(p=>p.id===id);
+METODOS.tematico={nome:'Temático',passos:[
+ {id:'tema',titulo:'Tema',dica:'Parta de uma pergunta real do ouvinte. Defina o tema antes de procurar os textos.',campos:[
+  T('tema','Tema','Ex.: Perdão'),A('pergunta','Pergunta do ouvinte que o tema responde'),A('textos','Textos bíblicos principais e o que cada um ensina')]},
+ {id:'contextotextos',titulo:'Cuidado com o contexto',dica:'Para cada texto usado: ele diz isso no seu contexto original? Evite tirar versículo de contexto.',campos:[
+  A('verifica','Texto por texto: significado original e contexto'),A('limites','O que o tema NÃO pode afirmar a partir desses textos')],perguntas:PERG_INTERP},
+ PASSO_IDEIA,EX('intro'),
+ {id:'pontos',titulo:'Pontos',tipo:'grupo',dica:'Cada ponto sustenta o tema com um texto bíblico.',sub:[
+  T('titulo','Título do ponto'),T('texto','Texto de apoio (referência)'),A('explicacao','Explicação (o que o texto diz)'),A('ilustracao','Ilustração'),A('aplicacao','Aplicação (e daí?)')]},
+ PASSO_CRISTO,EX('aplicacao'),EX('conclusao')]};
+METODOS.cristocentrico={nome:'Cristocêntrico (Chapell)',passos:[PASSO_TEXTO,PASSO_CONTEXTO,
+ {id:'condicao',titulo:'Condição caída',dica:'Que condição caída (pecado, limitação, necessidade) a passagem trata? É a razão de o texto ter sido escrito.',campos:[
+  A('condicao','Condição caída que o texto trata'),A('sintomas','Como ela aparece na vida dos ouvintes hoje')]},
+ PASSO_IDEIA,EX('intro'),EX('pontos'),
+ {id:'graca',titulo:'Graça em Cristo',dica:'Como Cristo supre essa condição? A obediência pedida nasce da graça e não a substitui.',campos:[
+  A('provisao','Provisão de Cristo para esta condição'),A('motivo','Por que obedecer a partir da graça, e não para merecê-la')]},
+ EX('aplicacao'),EX('conclusao')]};
+const STATUS={rascunho:'Rascunho',pronto:'Pronto',pregado:'Pregado'};
+
+/* ===== ESTADO E ARMAZENAMENTO (local + nuvem privada) ===== */
+const KEY='sermao-estruturado-v1';
+let mem=null;
+function ler(){try{const r=localStorage.getItem(KEY);return r?JSON.parse(r):[]}catch(e){return mem||[]}}
+function guardaLocal(){mem=S.lista;try{localStorage.setItem(KEY,JSON.stringify(S.lista))}catch(e){}}
+const KEYI='sermao-ilustracoes-v1';let memI=null;
+function lerIlus(){try{const r=localStorage.getItem(KEYI);return r?JSON.parse(r):[]}catch(e){return memI||[]}}
+function guardaIlus(){memI=S.ilus;try{localStorage.setItem(KEYI,JSON.stringify(S.ilus))}catch(e){}}
+const S={lista:ler(),ilus:lerIlus(),iid:null,buscaI:'',tipoI:'todos',tagI:'todas',confirmaI:null,view:'lista',id:null,passo:0,confirma:null,backup:false,busca:'',filtro:'todos',enxuto:false,fonte:20};
+const N={col:null,fila:new Set(),t:null,busy:false,vistos:new Set(),vistosI:new Set(),primeiro:true,estado:'local'};
+function gravar(id){guardaLocal();agenda(id||S.id)}
+function gravarIlus(id){guardaIlus();agenda('i:'+id)}
+function status(e){if(e)N.estado=e;const el=document.getElementById('st');if(el)el.textContent={local:'só neste aparelho',ok:'☁ salvo na nuvem',salvando:'salvando…',erro:'erro ao sincronizar'}[N.estado]||''}
+function agenda(id){if(!N.col||!id)return;N.fila.add(id);clearTimeout(N.t);N.t=setTimeout(flush,900);status('salvando')}
+async function flush(){
+ if(N.busy){N.t=setTimeout(flush,500);return}N.busy=true;
+ try{for(const id of [...N.fila]){N.fila.delete(id);if(id.startsWith('i:')){const i=S.ilus.find(x=>x.id===id.slice(2));if(i)await N.col.doc('i_'+i.id).set(JSON.parse(JSON.stringify(i)));continue}const s=S.lista.find(x=>x.id===id);if(s)await N.col.doc('s_'+id).set(JSON.parse(JSON.stringify(s)))}status('ok')}
+ catch(e){status('erro')}finally{N.busy=false}}
+/* ponte da nuvem para a aba Pregar: docs p_<id> (sermões) e pv (versículos) */
+const PN={docs:[],pv:null,tem:false,servidor:false,sem:false};
+const ehDocPregar=id=>String(id).startsWith('p_')||id==='pv';
+function recebeNuvemPregar(snap){const docs=[];let pv=null;
+ snap.docs.forEach(d=>{const id=String(d.id);if(id==='pv'){pv=d.data()||null;return}if(id.startsWith('p_')){const v=d.data();if(v&&v.id)docs.push(v)}});
+ PN.docs=docs;PN.pv=pv;PN.tem=true;if(!snap.metadata.fromCache)PN.servidor=true;mandaNuvemPregar()}
+function mandaNuvemPregar(){try{mandaNP()}catch(e){}}
+function mandaNP(){const f=framePregar();if(!P.ok||!f||!f.contentWindow)return;
+ if(PN.sem&&!PN.tem){f.contentWindow.postMessage({tipo:'nuvem-pregar',ok:false},'*');return}
+ if(!PN.tem)return;
+ f.contentWindow.postMessage({tipo:'nuvem-pregar',ok:true,servidor:PN.servidor,docs:JSON.parse(JSON.stringify(PN.docs)),pv:PN.pv?JSON.parse(JSON.stringify(PN.pv)):null},'*')}
+function semNuvemPregar(){PN.sem=true;mandaNuvemPregar()}
+async function gravaNuvemPregar(m){if(!N.col)return;status('salvando');
+ try{for(const d of (m.docs||[])){if(d&&d.id)await N.col.doc('p_'+String(d.id)).set(JSON.parse(JSON.stringify(d)))}
+  if(m.pv&&m.pv.verses)await N.col.doc('pv').set(JSON.parse(JSON.stringify(m.pv)));status('ok')}catch(e){status('erro')}}
+async function apagaNuvem(id){if(!N.col)return;try{await N.col.doc('s_'+id).delete()}catch(e){}}
+async function apagaIlusNuvem(id){if(!N.col)return;try{await N.col.doc('i_'+id).delete()}catch(e){}}
+async function iniciaNuvem(){
+ try{if(!(window.claude&&claude.use)){semNuvemPregar();return}
+  const [db,user]=await Promise.all([claude.use('db'),claude.use('user')]);
+  if(!db||!user){semNuvemPregar();return}const uid=await user.id();if(!uid){semNuvemPregar();return}
+  N.col=db.collection('data/users/'+uid);N.estado='ok';status();
+  N.col.onSnapshot(snap=>{
+   let mudou=false,mudouI=false;
+   recebeNuvemPregar(snap);
+   snap.docs.forEach(d=>{if(ehDocPregar(d.id))return;const v=d.data();if(v&&v.id&&String(d.id).startsWith('i_')){N.vistosI.add(v.id);if(S.view==='ilus'&&S.iid===v.id)return;const k=S.ilus.findIndex(x=>x.id===v.id);if(k<0){S.ilus.push(JSON.parse(JSON.stringify(v)));mudouI=true}else if((v.atualizado||0)>(S.ilus[k].atualizado||0)){S.ilus[k]=JSON.parse(JSON.stringify(v));mudouI=true}return}if(!v||!v.id||!METODOS[v.metodo])return;N.vistos.add(v.id);
+    if(S.view==='editor'&&S.id===v.id)return;
+    const i=S.lista.findIndex(x=>x.id===v.id);
+    if(i<0){S.lista.push(JSON.parse(JSON.stringify(v)));mudou=true}
+    else if((v.atualizado||0)>(S.lista[i].atualizado||0)){S.lista[i]=JSON.parse(JSON.stringify(v));mudou=true}});
+   snap.docChanges().forEach(c=>{if(ehDocPregar(c.doc.id))return;if(c.type==='removed'&&String(c.doc.id).startsWith('i_')){const id=c.doc.id.slice(2);if(N.vistosI.has(id)&&!(S.view==='ilus'&&S.iid===id)){S.ilus=S.ilus.filter(x=>x.id!==id);N.vistosI.delete(id);mudouI=true}return}if(c.type==='removed'){const id=c.doc.id.replace(/^s_/,'');
+    if(N.vistos.has(id)&&S.id!==id){S.lista=S.lista.filter(x=>x.id!==id);N.vistos.delete(id);mudou=true}}});
+   if(N.primeiro&&!snap.metadata.fromCache){N.primeiro=false;S.lista.forEach(s=>{if(!N.vistos.has(s.id))agenda(s.id)});S.ilus.forEach(i=>{if(!N.vistosI.has(i.id))agenda('i:'+i.id)})}
+   if(mudou){guardaLocal();if(S.view==='lista')render()}if(mudouI){guardaIlus();if(S.view==='banco'||S.view==='lista')render()}
+  },()=>{N.estado='local';status();semNuvemPregar()});
+ }catch(e){semNuvemPregar()}}
+iniciaNuvem();
+function gravaJa(){try{guardaLocal();guardaIlus()}catch(e){}if(N.col&&N.fila.size){clearTimeout(N.t);flush()}}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)gravaJa()});window.addEventListener('pagehide',gravaJa);
+
+/* ===== ASSISTENTE (Claude) ===== */
+let SMP=null;
+(async()=>{try{if(!(window.claude&&claude.use))return;SMP=await claude.use('sample');if(!SMP)return;
+ document.body.classList.remove('sem-ia');
+ const l=await SMP.limits().catch(()=>null);if(l&&l.images)document.body.classList.remove('sem-img')}catch(e){}})();
+let DL=null;
+(async()=>{try{if(window.claude&&claude.use)DL=await claude.use('downloads');if(DL&&(S.view==='lista'||S.view==='leitura'))render()}catch(e){}})();
+const ERRO={not_granted:'Você não permitiu o uso do Claude neste app.',rate_limited:'Muitas chamadas seguidas. Tente de novo em instantes.',image_rejected:'Imagem não aceita. Tente outra foto.',invalid_json:'Não consegui ler a resposta. Tente de novo.',refused:'O pedido foi recusado.'};
+const msgErro=e=>ERRO[e&&e.code]||'Não foi possível agora. Tente de novo.';
+const BASE='Você é um assistente de homilética (preparação de sermões) para um pregador cristão brasileiro. Responda em português do Brasil, de forma direta e concisa. Regras: não escreva o sermão pronto, apenas sugira para o pregador avaliar; não reproduza o texto de versículos de memória (indique só as referências); se não tiver certeza de um fato histórico, diga. ';
+
+/* ===== UTIL ===== */
+const atual=()=>S.lista.find(s=>s.id===S.id);
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const val=(s,p,k)=>((s.dados[p]||{})[k]||'').trim();
+function setV(p,k,v){const s=atual();(s.dados[p]=s.dados[p]||{})[k]=v;s.atualizado=Date.now();gravar()}
+function pontos(s){return s.dados.pontos_lista=s.dados.pontos_lista||[]}
+function passoFeito(s,p){
+ if(p.tipo==='grupo')return pontos(s).some(x=>Object.values(x).some(v=>String(v).trim()));
+ return p.campos.some(c=>val(s,p.id,c.k));}
+function ideia(s){const a=val(s,'ideia','assunto'),c=val(s,'ideia','complemento');return a&&c?a+' — '+c:(a||c)}
+function h(tag,at,...kids){const e=document.createElement(tag);for(const[k,v]of Object.entries(at||{})){
+ if(k==='class')e.className=v;else if(k==='value')e.value=v;else if(k.startsWith('on'))e.addEventListener(k.slice(2),v);
+ else if(v===true)e.setAttribute(k,'');else if(v!==false&&v!=null)e.setAttribute(k,v)}
+ for(const c of kids.flat(9)){if(c==null||c===false)continue;e.append(c.nodeType?c:document.createTextNode(c))}return e}
+function grow(t){t.style.height='auto';t.style.height=Math.max(84,t.scrollHeight+2)+'px'}
+function toast(m){const t=h('div',{class:'toast',role:'status'},m);document.body.append(t);setTimeout(()=>t.remove(),2200)}
+function data(ts){return new Date(ts).toLocaleDateString('pt-BR')}
+function campo(c,valor,onIn){
+ const el=c.t==='text'?h('input',{type:'text',value:valor,placeholder:c.ph||'',autocapitalize:'sentences'}):h('textarea',{value:valor,placeholder:c.ph||'',autocapitalize:'sentences'});
+ el.addEventListener('input',()=>{if(c.t!=='text')grow(el);onIn(el.value)});
+ if(c.t!=='text')requestAnimationFrame(()=>grow(el));return el}
+async function copiar(t,msg){try{await navigator.clipboard.writeText(t);toast(msg||'Copiado')}catch(e){toast('Não foi possível copiar aqui')}}
+async function baixar(nome,t){try{await DL.save({filename:nome,data:t})}catch(e){if(!e||e.code!=='declined')toast('Não foi possível baixar')}}
+function ctx(s){return secoes(s).map(x=>x.t+'\n'+x.l.map(([a,b])=>(a?a+': ':'')+b).join('\n')).join('\n\n')}
+
+/* ===== CAIXA DO ASSISTENTE ===== */
+function caixa(){const b={out:h('div',{class:'iaout'}),acao:h('div',{class:'row',style:'margin-top:8px'}),ctl:null};
+ b.stop=h('button',{class:'gh',style:'display:none',onclick:()=>b.ctl&&b.ctl.abort()},'Parar');return b}
+async function pedir(b,prompt,o={}){
+ b.out.textContent='Pensando…';b.acao.replaceChildren();b.stop.style.display='';
+ const ctl=new AbortController();b.ctl=ctl;const op={signal:ctl.signal};if(o.images)op.images=o.images;
+ try{
+  if(o.json){const v=await SMP.json(prompt,op);b.out.textContent='';o.ok(v)}
+  else{op.cache=false;op.onText=({text})=>{b.out.textContent=text};const r=await SMP(prompt,op);
+   b.acao.append(h('button',{onclick:()=>copiar(r.text)},'Copiar'))}
+ }catch(e){const t=e&&e.text?e.text:'';b.out.textContent=e&&e.code==='cancelled'?t:(t?t+'\n\n':'')+msgErro(e)}
+ finally{b.stop.style.display='none'}}
+
+function blocoIA(s,p){
+ const m=METODOS[s.metodo],b=caixa(),temRef=()=>{if(!val(s,'texto','ref')){toast('Preencha primeiro a referência do texto.');return false}return true};
+ const rotulos=p.tipo==='grupo'?p.sub.map(c=>c.l).join('; '):p.campos.map(c=>c.l).join('; ');
+ const bSug=h('button',{class:'ia',onclick:()=>{if(p.id!=='texto'&&!temRef())return;if(p.id==='texto'&&!val(s,'texto','ref')){temRef();return}
+  pedir(b,BASE+'Método: '+m.nome+'. Passo atual: "'+p.titulo+'" — '+p.dica+'\nCampos do passo: '+rotulos+'\n\nO que o pregador já preparou:\n'+(ctx(s)||'(nada ainda)')+'\n\nDê de 3 a 5 sugestões objetivas e úteis para ESTE passo, em tópicos curtos. Se ele já escreveu algo neste passo, comente em uma frase o que está bom e o que melhorar.')}},'✨ Sugestões');
+ const extra=[];
+ if(p.id==='ideia')extra.push(h('button',{class:'ia',onclick:()=>{if(!temRef())return;
+  pedir(b,BASE+'Proponha uma Grande Ideia (assunto + complemento) para o texto '+val(s,'texto','ref')+'. Contexto:\n'+ctx(s)+'\n\nResponda apenas com JSON: {"assunto":"...","complemento":"..."}. O assunto é sobre o que o texto fala (curto); o complemento é o que o texto diz sobre esse assunto.',
+   {json:true,ok:v=>{b.out.textContent='Sugestão:\n'+(v.assunto||'')+' — '+(v.complemento||'');
+    b.acao.replaceChildren(h('button',{class:'pri',onclick:()=>{setV('ideia','assunto',String(v.assunto||''));setV('ideia','complemento',String(v.complemento||''));render()}},'Usar esta ideia'))}})}},'✨ Sugerir Grande Ideia'));
+ const inp=h('input',{type:'file',accept:'image/*',style:'display:none'});
+ inp.addEventListener('change',()=>{const f=inp.files&&inp.files[0];inp.value='';if(!f)return;
+  const formato=p.tipo==='grupo'?'{"pontos":[{'+p.sub.map(c=>'"'+c.k+'":""').join(',')+'}]}':'{'+p.campos.map(c=>'"'+c.k+'":""').join(',')+'}';
+  const chaves=p.tipo==='grupo'?p.sub.map(c=>c.k+' = '+c.l).join('; '):p.campos.map(c=>c.k+' = '+c.l).join('; ');
+  pedir(b,'Esta é a foto de uma página de caderno manuscrito de preparação de sermão, passo "'+p.titulo+'". Transcreva fielmente o que está escrito à mão (corrija só erros óbvios de leitura, sem acrescentar ideias) e distribua nos campos: '+chaves+'. Responda apenas com JSON neste formato, usando "" onde não houver conteúdo: '+formato,
+   {json:true,images:[f],ok:v=>{b.out.textContent='Transcrição encontrada. Confira e aplique:\n\n'+JSON.stringify(v,null,1).slice(0,1500);
+    b.acao.replaceChildren(h('button',{class:'pri',onclick:()=>{
+     if(p.tipo==='grupo'){(v.pontos||[]).forEach(x=>{const o={};p.sub.forEach(c=>{o[c.k]=String(x[c.k]||'')});pontos(s).push(o)});s.atualizado=Date.now();gravar()}
+     else p.campos.forEach(c=>{const n=String(v[c.k]||'').trim();if(!n)return;const a=val(s,p.id,c.k);setV(p.id,c.k,a?a+'\n'+n:n)});
+     render();toast('Transcrição aplicada')}},'Aplicar nos campos'))}})});
+ const bFoto=h('button',{class:'ia iaimg',onclick:()=>inp.click()},'📷 Ler do caderno');
+ return h('div',{class:'iabox ia'},h('div',{class:'row'},bSug,extra,bFoto,inp,b.stop),b.out,b.acao)}
+
+/* ===== SERMÃO DE EXEMPLO ===== */
+function criaExemplo(){
+ const s={id:uid(),exemplo:true,titulo:'Exemplo: O Pastor que não me deixa só',metodo:'expositivo',status:'rascunho',serie:'Salmos',criado:Date.now(),atualizado:Date.now(),dados:{
+  texto:{ref:'Salmo 23.1-4',versiculo:'(Exemplo: cole aqui o texto da ARA para ler dele no púlpito)',palavras:'A partir do v. 4 o salmo muda de falar DO Pastor ("ele") para falar COM o Pastor ("tu"). Tom: confiança serena, mesmo diante do vale.'},
+  contexto:{autor:'Davi (segundo o título do salmo), que foi pastor de ovelhas antes de ser rei',destino:'O povo de Israel em adoração; uma oração que cabe a qualquer fiel',problema:'Como confiar em Deus quando falta o que precisamos e quando a vida passa por lugares escuros?',hist:'Em Israel o pastor cuidava de tudo: pasto, água, direção e proteção do rebanho. Davi usa a própria experiência para falar de Deus; no mundo antigo, chamar o rei de pastor era comum.',lit:'Salmo de confiança. Os vv. 1-3 descrevem o cuidado do Pastor; o v. 4 mostra o vale; os vv. 5-6 trazem a mesa e a casa do Senhor.'},
+  ideia:{assunto:'O Senhor como meu Pastor',complemento:'cuida de mim em tudo e, no vale, não me deixa sozinho'},
+  intro:{gancho:'Todos passamos por fases em que falta algo (paz, direção, saúde, dinheiro) e nos perguntamos se Deus está por perto. [Troque por uma situação real em que você ou alguém se sentiu perdido.]',ponte:'Davi conhecia ovelhas e conhecia o vale. Vamos ver o que ele aprendeu sobre o Pastor.'},
+  pontos_lista:[
+   {titulo:'O Pastor supre (vv. 1-2)',explicacao:'Quem tem o Senhor por Pastor não vive em falta do essencial: descanso (pastos) e refrigério (águas tranquilas). É dependência, não autossuficiência.',ilustracao:'Ovelha não encontra pasto sozinha; depende de quem a leva. [Exemplo: criança que confia no pai para atravessar a rua. Troque por uma história sua.]',aplicacao:'Em que área você tenta se sustentar sozinho? Entregue-a ao Pastor em oração esta semana.'},
+   {titulo:'O Pastor guia (v. 3)',explicacao:'Ele restaura a alma e conduz por veredas de justiça por causa do seu nome: a direção vem do caráter dele, não do meu mérito.',ilustracao:'[Exemplo: um aplicativo de rota que recalcula o caminho quando você erra a saída. Troque por uma ilustração sua.]',aplicacao:'Antes de uma decisão importante, pare e peça direção; aceite o caminho mesmo que não seja o mais curto.'},
+   {titulo:'O Pastor acompanha (v. 4)',explicacao:'O vale é real ("sombra da morte"), mas o salmo muda: o Pastor deixa de ser "ele" e passa a ser "tu". A promessa é presença, não ausência de vale. Vara e cajado falam de proteção e de correção.',ilustracao:'[Exemplo: criança que atravessa um quarto escuro e fica tranquila ao segurar a mão do pai. Troque por uma história sua.]',aplicacao:'Quem está no vale precisa de companhia: ore com alguém e visite alguém que esteja passando por um.'}],
+  cristo:{necessidade:'Somos ovelhas que se desviam e não conseguem se salvar sozinhas (Is 53.6).',cristo:'Jesus se apresenta como o Bom Pastor que dá a vida pelas ovelhas (Jo 10.11) e nos acompanha até o vale mais fundo, a morte.'},
+  aplicacao:{pensar:'Deixar de ver o vale como sinal de abandono: ele é lugar de presença.',agir:'Entregar a Deus uma área de insuficiência e acompanhar alguém que está no vale.',semana:'Orar todos os dias com o v. 1 e procurar uma pessoa para acompanhar.'},
+  conclusao:{retomada:'Porque o Senhor é o meu Pastor, ele me sustenta, me guia e não me deixa sozinho nem no vale.',apelo:'Quem quiser entregar o seu vale ao Pastor, venha orar. Oração final.'}}};
+ S.lista.push(s);S.id=s.id;gravar(s.id);S.view='leitura';render()}
+
+/* ===== BÍBLIA: abrir a passagem na versão escolhida ===== */
+const VERSOES=[['ARA',1608,'Almeida Revista e Atualizada'],['ARC',212,'Almeida Revista e Corrigida'],['NAA',1840,'Nova Almeida Atualizada'],['NVI',129,'Nova Versão Internacional'],['NVT',1930,'Nova Versão Transformadora'],['NTLH',211,'Nova Tradução na Linguagem de Hoje']];
+const LIVROS={GEN:'genesis gn gen',EXO:'exodo ex exo',LEV:'levitico lv lev',NUM:'numeros nm num',DEU:'deuteronomio dt deut',JOS:'josue js jos',JDG:'juizes jz jui',RUT:'rute rt',
+ '1SA':'1samuel 1sm 1sam','2SA':'2samuel 2sm 2sam','1KI':'1reis 1rs 1re','2KI':'2reis 2rs 2re','1CH':'1cronicas 1cr','2CH':'2cronicas 2cr',EZR:'esdras ed esd',NEH:'neemias ne nee',EST:'ester et est',
+ JOB:'job',PSA:'salmo salmos sl sal',PRO:'proverbios pv pro prov',ECC:'eclesiastes ec ecl',SNG:'cantares cantico canticos ct cantaresdesalomao canticodoscanticos',
+ ISA:'isaias is isa',JER:'jeremias jr jer',LAM:'lamentacoes lm lam',EZK:'ezequiel ez eze',DAN:'daniel dn dan',HOS:'oseias os',JOL:'joel jl',AMO:'amos am',OBA:'obadias ob',JON:'jonas jn',
+ MIC:'miqueias mq',NAM:'naum na',HAB:'habacuque hc hab',ZEP:'sofonias sf',HAG:'ageu ag',ZEC:'zacarias zc',MAL:'malaquias ml',
+ MAT:'mateus mt',MRK:'marcos mc',LUK:'lucas lc',JHN:'joao jo',ACT:'atos at',ROM:'romanos rm rom','1CO':'1corintios 1co 1cor','2CO':'2corintios 2co 2cor',GAL:'galatas gl gal',EPH:'efesios ef',
+ PHP:'filipenses fp fl fil',COL:'colossenses cl col','1TH':'1tessalonicenses 1ts','2TH':'2tessalonicenses 2ts','1TI':'1timoteo 1tm','2TI':'2timoteo 2tm',TIT:'tito tt',PHM:'filemom filemon fm',
+ HEB:'hebreus hb',JAS:'tiago tg','1PE':'1pedro 1pe','2PE':'2pedro 2pe','1JN':'1joao 1jo','2JN':'2joao 2jo','3JN':'3joao 3jo',JUD:'judas jd',REV:'apocalipse ap'};
+const LIVRO_DE={};Object.entries(LIVROS).forEach(([k,v])=>v.split(' ').forEach(n=>{LIVRO_DE[n]=k}));
+function lerRef(ref){
+ const r=String(ref||'').replace(/^\s*(texto( base)?|leitura)\s*:\s*/i,'').trim();
+ const m=r.match(/^([1-3]?\s*[^\d]+?)\s*(\d{1,3})(?:\s*[:.,]\s*(\d{1,3})(?:\s*[-–]\s*(\d{1,3}))?)?/);if(!m)return null;
+ const bruto=m[1].trim().replace(/\.$/,'');
+ const livro=/^j[óò]$/i.test(bruto)?'JOB':LIVRO_DE[norm(bruto).replace(/[\s.º°]/g,'')];
+ return livro?{livro,cap:m[2],v1:m[3],v2:m[4]}:null}
+function versaoAtual(s){let v=s&&s.versao;if(!v){try{v=localStorage.getItem('se-versao')}catch(e){}}return VERSOES.some(x=>x[0]===v)?v:'ARA'}
+function urlBiblia(ref,ver){
+ const V=VERSOES.find(x=>x[0]===ver)||VERSOES[0],p=lerRef(ref);
+ if(!p)return 'https://www.bible.com/pt/search/bible?q='+encodeURIComponent(ref||'')+'&version_id='+V[1];
+ return 'https://www.bible.com/pt/bible/'+V[1]+'/'+p.livro+'.'+p.cap+(p.v1?'.'+p.v1+(p.v2?'-'+p.v2:''):'')+'.'+V[0]}
+function painelBiblia(s,getRef){
+ const sel=h('select',{'aria-label':'Versão da Bíblia'},VERSOES.map(([k,,n])=>h('option',{value:k,selected:k===versaoAtual(s),title:n},k)));
+ const a=h('a',{class:'btn',target:'_blank',rel:'noopener noreferrer'},'');
+ const upd=()=>{const r=getRef(),v=sel.value;a.href=urlBiblia(r,v);a.textContent=r?'Abrir '+r+' ('+v+')':'Abrir a Bíblia ('+v+')';
+  const lb=document.getElementById('lbVers');if(lb)lb.textContent='Texto do versículo ('+v+')'};
+ sel.addEventListener('change',()=>{s.versao=sel.value;try{localStorage.setItem('se-versao',sel.value)}catch(e){}s.atualizado=Date.now();gravar();upd()});
+ upd();
+ return {el:h('div',{},h('div',{class:'row',style:'margin-top:8px'},sel,a),
+  h('p',{class:'small mut',style:'margin:6px 0 0'},'Abre a passagem no YouVersion. Lá, selecione os versículos, toque em Copiar e cole no campo abaixo.')),upd}}
+
+/* ===== PERGUNTAS DE ESTUDO ===== */
+function painelPerguntas(s,p){
+ const q=p.perguntas;s.perg=s.perg||{};const marc=s.perg[p.id]=s.perg[p.id]||[];
+ const n=()=>q.itens.filter((_,i)=>marc[i]).length;
+ const cont=h('span',{class:'small mut'},' ('+n()+' de '+q.itens.length+')');
+ return h('details',{class:'perg',open:n()<q.itens.length},
+  h('summary',{},h('b',{},q.titulo),cont),
+  q.itens.map((t,i)=>{const ck=h('input',{type:'checkbox',checked:!!marc[i]});
+   ck.addEventListener('change',()=>{marc[i]=ck.checked;s.atualizado=Date.now();gravar();cont.textContent=' ('+n()+' de '+q.itens.length+')'});
+   return h('label',{},ck,h('span',{},t))}),
+  h('p',{class:'small mut',style:'margin:6px 0 0'},'Marque as que já respondeu e escreva as respostas no campo do fim desta página.'))}
+
+/* ===== DESPEJAR IDEIAS (ditado) ===== */
+function painelDespejo(s){
+ const m=METODOS[s.metodo],b=caixa();
+ const ta=campo({t:'area',ph:'Fale ou escreva tudo solto: versículos, ideias, ilustrações, aplicações...'},s.despejo||'',v=>{s.despejo=v;s.atualizado=Date.now();gravar()});
+ const esquema={},rot=[];
+ m.passos.forEach(p=>{if(p.tipo==='grupo'){esquema.pontos=[Object.fromEntries(p.sub.map(c=>[c.k,'']))];rot.push('pontos = lista de pontos ('+p.sub.map(c=>c.k+': '+c.l).join('; ')+')')}
+  else{esquema[p.id]=Object.fromEntries(p.campos.filter(c=>c.k!=='versiculo').map(c=>[c.k,'']));rot.push(p.id+' ('+p.titulo+'): '+p.campos.filter(c=>c.k!=='versiculo').map(c=>c.k+' = '+c.l).join('; '))}});
+ const aplica=v=>{let n=0;
+  m.passos.forEach(p=>{
+   if(p.tipo==='grupo'){(Array.isArray(v.pontos)?v.pontos:[]).forEach(x=>{const o={};let tem=false;p.sub.forEach(c=>{const t=String((x||{})[c.k]||'').trim();o[c.k]=t;if(t)tem=true});if(tem){pontos(s).push(o);n++}});return}
+   const d=v[p.id]||{};p.campos.forEach(c=>{const t=String(d[c.k]||'').trim();if(!t||c.k==='versiculo')return;const a=val(s,p.id,c.k);(s.dados[p.id]=s.dados[p.id]||{})[c.k]=a?a+'\n'+t:t;n++})});
+  s.atualizado=Date.now();gravar();render();toast(n?n+' trecho(s) distribuído(s). Confira passo a passo.':'Nada para distribuir.')};
+ const bt=h('button',{class:'ia',onclick:()=>{if(!(s.despejo||'').trim()){toast('Fale ou escreva algo primeiro.');return}
+  pedir(b,BASE+'O pregador ditou ideias soltas para um sermão (método: '+m.nome+'). Distribua o que ele disse nos campos certos. Regras: use as palavras dele (só arrume pontuação e erros óbvios de ditado), não invente conteúdo novo, deixe "" onde ele não disse nada, e cada trecho vai para um único campo.\nCampos:\n'+rot.join('\n')+'\n\nO QUE ELE DITOU:\n'+s.despejo+'\n\nResponda apenas com JSON neste formato: '+JSON.stringify(esquema),
+   {json:true,ok:v=>{const linhas=[];
+    m.passos.forEach(p=>{if(p.tipo==='grupo'){(Array.isArray(v.pontos)?v.pontos:[]).forEach((x,i)=>p.sub.forEach(c=>{const t=String((x||{})[c.k]||'').trim();if(t)linhas.push('Ponto '+(i+1)+' · '+c.l+': '+t)}));return}
+     const d=v[p.id]||{};p.campos.forEach(c=>{const t=String(d[c.k]||'').trim();if(t&&c.k!=='versiculo')linhas.push(p.titulo+' · '+c.l+': '+t)})});
+    b.out.textContent=linhas.length?'Veja onde cada parte vai entrar:\n\n'+linhas.join('\n\n'):'Não encontrei nada para distribuir.';
+    if(linhas.length)b.acao.replaceChildren(h('button',{class:'pri',onclick:()=>aplica(v)},'Aplicar nos passos'))}})}},'✨ Distribuir nos passos');
+ return h('details',{class:'despejo',open:!!(s.despejo||'').trim()||!m.passos.some(p=>passoFeito(s,p))},
+  h('summary',{},h('b',{},'Despejar ideias por voz'),h('span',{class:'small mut'},' · fale à vontade')),
+  h('p',{class:'small mut',style:'margin:8px 0'},'Toque na caixa e no microfone do teclado do celular e fale tudo solto, até dirigindo. Depois toque em "Distribuir nos passos": o assistente coloca cada ideia no lugar certo, usando as suas palavras. O que já está escrito nos passos não é apagado.'),
+  ta,h('div',{class:'ia',style:'margin-top:8px'},h('div',{class:'row'},bt,b.stop),b.out,b.acao))}
+
+/* ===== HISTÓRICO: onde e quando foi pregado ===== */
+const hoje=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const dataBR=d=>d?data(d+'T12:00:00'):'';
+const ultimaVez=s=>(s.historico||[]).slice().sort((a,b)=>String(b.data).localeCompare(String(a.data)))[0];
+function resumoHist(s){const H=s.historico||[];if(!H.length)return '';const u=ultimaVez(s);return 'Pregado '+H.length+'× (último: '+[dataBR(u.data),u.local].filter(Boolean).join(', ')+')'}
+function painelHistorico(s){
+ s.historico=s.historico||[];
+ const locais=[...new Set(S.lista.flatMap(x=>(x.historico||[]).map(e=>e.local)).filter(Boolean))];
+ const dl=h('datalist',{id:'locais'},locais.map(l=>h('option',{value:l})));
+ const dt=h('input',{type:'date',value:hoje(),'aria-label':'Data'}),lc=h('input',{type:'text',placeholder:'Onde? Ex.: Igreja Prosseguir, culto de domingo',list:'locais','aria-label':'Local'}),ob=h('input',{type:'text',placeholder:'Observação (opcional): como foi, tempo, reação','aria-label':'Observação'});
+ const lista=s.historico.slice().sort((a,b)=>String(b.data).localeCompare(String(a.data)));
+ return h('div',{class:'card'},h('h3',{style:'margin-bottom:6px'},'Onde já foi pregado'),
+  lista.length?lista.map(e=>h('div',{class:'hist'},h('div',{class:'sp'},h('b',{},dataBR(e.data)||'Sem data'),e.local?' · '+e.local:'',e.obs?h('div',{class:'small mut'},e.obs):null),
+   h('button',{class:'gh dg','aria-label':'Excluir registro',onclick:()=>{if(S.confirmaH===e.id){s.historico=s.historico.filter(x=>x.id!==e.id);S.confirmaH=null;s.atualizado=Date.now();gravar();render()}else{S.confirmaH=e.id;render()}}},S.confirmaH===e.id?'Confirmar?':'✕'))):
+   h('p',{class:'small mut',style:'margin:4px 0'},'Ainda não registrado. Depois de pregar, anote aqui: evita repetir o sermão no mesmo lugar.'),
+  h('div',{style:'margin-top:10px'},dl,h('div',{class:'row'},dt,h('div',{class:'sp',style:'min-width:200px'},lc)),h('div',{style:'height:8px'}),ob,h('div',{style:'height:8px'}),
+   h('button',{class:'pri',onclick:()=>{if(!dt.value){toast('Escolha a data.');return}s.historico.push({id:uid(),data:dt.value,local:lc.value.trim(),obs:ob.value.trim()});s.status='pregado';s.atualizado=Date.now();gravar();render();toast('Pregação registrada')}},'Registrar pregação')))}
+
+/* ===== SÉRIES ===== */
+const series=()=>[...new Set(S.lista.map(s=>(s.serie||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt'));
+const daSerie=n=>S.lista.filter(s=>(s.serie||'').trim()===n).sort((a,b)=>String(a.data||'9999').localeCompare(String(b.data||'9999'))||(a.criado||0)-(b.criado||0));
+function vSerie(){
+ const nome=S.serie,arr=daSerie(nome);if(!arr.length){S.view='lista';return vLista()}
+ const sel=h('select',{'aria-label':'Método'},Object.entries(METODOS).map(([k,m])=>h('option',{value:k},m.nome)));
+ const pregados=arr.filter(s=>(s.historico||[]).length||s.status==='pregado').length;
+ const txt=()=>['SÉRIE: '+nome.toUpperCase(),'',...arr.map((s,i)=>[(i+1)+'. '+nomeSerm(s)+(val(s,'texto','ref')&&s.titulo?' ('+val(s,'texto','ref')+')':''),s.data?'   Data: '+dataBR(s.data):'',ideia(s)?'   Grande ideia: '+ideia(s):'','   Status: '+STATUS[s.status||'rascunho']].filter(Boolean).join('\n'))].join('\n');
+ return h('div',{},
+  h('div',{class:'top'},h('div',{class:'row'},h('button',{onclick:()=>{S.view='lista';render()}},'← Biblioteca'),h('span',{id:'st',class:'small mut'}),h('span',{class:'sp'}),h('button',{onclick:()=>copiar(txt(),'Visão da série copiada')},'Copiar'))),
+  h('h1',{},'Série: '+nome),
+  h('p',{class:'mut small'},arr.length+(arr.length===1?' sermão':' sermões')+' · '+pregados+' já pregado(s). Ordem pela data prevista.'),
+  h('div',{style:'display:flex;height:10px;border-radius:5px;overflow:hidden;margin:8px 0;background:var(--line)'},arr.map(s=>h('div',{title:nomeSerm(s),style:'flex:1;border-right:2px solid var(--bg);background:'+((s.historico||[]).length||s.status==='pregado'?'var(--ok)':s.status==='pronto'?'var(--acc)':'transparent')}))),
+  arr.map((s,i)=>h('div',{class:'card'},
+   h('h3',{},(i+1)+'. '+nomeSerm(s),h('span',{class:'badge'},STATUS[s.status||'rascunho'])),
+   h('div',{class:'mut small'},[s.titulo&&val(s,'texto','ref'),s.data?'Pregar em '+dataBR(s.data):'',resumoHist(s)].filter(Boolean).join(' · ')),
+   ideia(s)?h('div',{class:'big',style:'font-size:16px'},ideia(s)):h('div',{class:'small no',style:'margin-top:6px'},'Sem Grande Ideia ainda.'),
+   h('div',{class:'row',style:'margin-top:8px'},h('button',{class:'pri',onclick:()=>{S.id=s.id;S.passo=0;S.view='editor';render()}},'Abrir'),h('button',{onclick:()=>{S.id=s.id;S.view='leitura';render()}},'Ler'),h('button',{onclick:()=>enviarPregar(s)},'Pregar')))),
+  h('div',{class:'card'},h('div',{class:'row'},sel,h('button',{onclick:()=>{const s={id:uid(),titulo:'',metodo:sel.value,status:'rascunho',serie:nome,dados:{},criado:Date.now(),atualizado:Date.now()};S.lista.push(s);S.id=s.id;gravar(s.id);S.passo=0;S.view='editor';render()}},'+ Novo sermão nesta série'))))}
+
+/* ===== ENVIAR PARA O PREGAR (aba Púlpito) ===== */
+const linhasDe=t=>String(t||'').split('\n').map(x=>x.trim()).filter(x=>x&&x!=='---');
+const rotulo=l=>/[?:]$/.test(l)?l+' ':l+': ';
+function textoPulpito(s){
+ const m=METODOS[s.metodo],ref=val(s,'texto','ref'),B=[];
+ const abre=[s.titulo||ref||val(s,'tema','tema')||'Sermão'];
+ if(ref)abre.push('Texto: '+ref);
+ if(val(s,'tema','tema'))abre.push('Tema: '+val(s,'tema','tema'));
+ if(ref)abre.push('> [Colar aqui '+ref+', '+versaoAtual(s)+']');
+ if(ideia(s))abre.push('Grande ideia: '+ideia(s));
+ abre.push('> Método: '+m.nome);B.push(abre);
+ const PULA=new Set(['texto','contexto','contextotextos','ideia','tema']);
+ m.passos.forEach(p=>{
+  if(PULA.has(p.id))return;
+  if(p.tipo==='grupo'){pontos(s).forEach((pt,i)=>{
+   const tt=(pt.titulo||'').trim(),apoio=(pt.texto||'').trim(),L=[(i+1)+'. '+(tt||'Ponto '+(i+1))+(apoio?' ('+apoio+')':'')];
+   linhasDe(pt.explicacao).forEach(x=>L.push(x));
+   linhasDe(pt.ilustracao).forEach((x,j)=>L.push('> '+(j?'':'Ilustração: ')+x));
+   const ap=linhasDe(pt.aplicacao);if(ap.length){L.push('Aplicação: '+ap[0]);ap.slice(1).forEach(x=>L.push(x))}
+   if(L.length>1||tt)B.push(L)});return}
+  const cs=p.campos.filter(c=>val(s,p.id,c.k)),L=[p.titulo];
+  cs.forEach(c=>linhasDe(val(s,p.id,c.k)).forEach((x,j)=>L.push(j===0&&cs.length>1?rotulo(c.l)+x:x)));
+  if(L.length>1)B.push(L)});
+ return B.map(b=>b.join('\n')).join('\n---\n')}
+const P={ok:false,fila:null};
+function framePregar(){return document.getElementById('pregar')}
+function postaPregar(msg){const f=framePregar();if(P.ok&&f&&f.contentWindow){f.contentWindow.postMessage(msg,'*');P.fila=null}else P.fila=msg}
+function enviarPregar(s){
+ const ref=val(s,'texto','ref');
+ postaPregar({tipo:'se-pregar',sermao:{id:'se_'+s.id,name:s.titulo||ref||'Sermão',txt:textoPulpito(s),tgt:String((s.ensaio&&s.ensaio.alvo)||''),ref:ref,verso:val(s,'texto','versiculo')}});
+ if((s.status||'rascunho')==='rascunho'){s.status='pronto';s.atualizado=Date.now();gravar(s.id)}
+ modo('pregar');toast('Enviado para o Pregar')}
+window.addEventListener('message',e=>{const f=framePregar();if(!f||e.source!==f.contentWindow)return;
+ if(e.data&&e.data.tipo==='pulpito-pronto'){P.ok=true;if(P.fila)postaPregar(P.fila);mandaNuvemPregar()}
+ if(e.data&&e.data.tipo==='pregar-gravar')gravaNuvemPregar(e.data)});
+
+/* ===== TEMA: o mesmo escolhido no Pregar (claro/escuro) ===== */
+function aplicaTema(){let tm='dark';try{const o=JSON.parse(localStorage.getItem('pulpito-v1')||'{}');if(o&&o.theme)tm=o.theme}catch(e){}
+ document.documentElement.classList.toggle('light',tm==='light');
+ const mt=document.querySelector('meta[name=theme-color]');if(mt)mt.content=tm==='light'?'#f6f3ea':'#101826'}
+aplicaTema();window.addEventListener('storage',e=>{if(!e.key||e.key==='pulpito-v1')aplicaTema()});
+
+/* ===== ABAS PREPARAR / PREGAR ===== */
+function modo(m){
+ const pg=m==='pregar';document.body.classList.toggle('modo-pregar',pg);
+ const a=document.getElementById('tPrep'),b=document.getElementById('tPreg');
+ a.classList.toggle('on',!pg);b.classList.toggle('on',pg);a.setAttribute('aria-pressed',String(!pg));b.setAttribute('aria-pressed',String(pg));
+ try{if(pg){if(location.hash!=='#pregar')history.replaceState(null,'','#pregar')}else if(location.hash)history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+ if(!pg)window.scrollTo(0,0)}
+document.getElementById('tPrep').addEventListener('click',()=>modo('preparar'));
+document.getElementById('tPreg').addEventListener('click',()=>modo('pregar'));
+window.addEventListener('hashchange',()=>modo(location.hash==='#pregar'?'pregar':'preparar'));
+
+/* ===== TELAS ===== */
+const VIEWS={lista:vLista,editor:vEditor,caderno:vCaderno,ensaio:vEnsaio,leitura:vLeitura,banco:vBanco,ilus:vIlus,serie:vSerie};
+function render(){pausaEns();const a=document.getElementById('app');a.replaceChildren((VIEWS[S.view]||vLista)());window.scrollTo(0,0);status()}
+
+function vLista(){
+ const sel=h('select',{'aria-label':'Método'},Object.entries(METODOS).map(([k,m])=>h('option',{value:k},m.nome)));
+ const busca=h('input',{type:'text',placeholder:'Buscar por título, texto ou série',value:S.busca});
+ const fil=h('select',{'aria-label':'Status'},[['todos','Todos'],...Object.entries(STATUS)].map(([v,l])=>h('option',{value:v,selected:v===S.filtro},l)));
+ const box=h('div');
+ const pintar=()=>{S.busca=busca.value;S.filtro=fil.value;const q=busca.value.toLowerCase();
+  const arr=S.lista.filter(s=>(S.filtro==='todos'||(s.status||'rascunho')===S.filtro)&&(!q||[s.titulo,val(s,'texto','ref'),s.serie].join(' ').toLowerCase().includes(q))).sort((a,b)=>b.atualizado-a.atualizado);
+  box.replaceChildren(...(arr.length?arr.map(card):[h('div',{class:'card mut'},S.lista.length?'Nada encontrado.':'Nenhum sermão ainda. Crie o primeiro acima.')]))};
+ const card=s=>{
+   const m=METODOS[s.metodo],f=m.passos.filter(p=>passoFeito(s,p)).length,ref=val(s,'texto','ref');
+   return h('div',{class:'card'},
+    h('h3',{},s.titulo||ref||'Sem título',h('span',{class:'badge'},STATUS[s.status||'rascunho'])),
+    h('div',{class:'mut small'},[ref&&s.titulo?ref+' · ':'',s.serie?'Série: '+s.serie+' · ':'',s.data?'Pregar em '+data(s.data+'T12:00:00')+' · ':'',f+'/'+m.passos.length+' passos'].join('')),
+    resumoHist(s)?h('div',{class:'small',style:'color:var(--ok)'},resumoHist(s)):null,
+    h('div',{class:'row',style:'margin-top:10px'},
+     h('button',{class:'pri',onclick:()=>{S.id=s.id;S.passo=0;S.view='editor';render()}},'Abrir'),
+     h('button',{onclick:()=>{S.id=s.id;S.view='leitura';render()}},'Ler'),
+     h('button',{onclick:()=>{S.id=s.id;S.view='caderno';render()}},'Caderno'),
+     h('button',{onclick:()=>enviarPregar(s)},'Pregar'),
+     h('button',{onclick:()=>{const c=JSON.parse(JSON.stringify(s));c.id=uid();c.titulo=(s.titulo||'Sermão')+' (cópia)';c.status='rascunho';c.copiado={};c.historico=[];c.criado=c.atualizado=Date.now();S.lista.push(c);gravar(c.id);render()}},'Duplicar'),h('button',{onclick:()=>abreEnsaio(s.id)},'Ensaio'),
+     h('span',{class:'sp'}),
+     h('button',{class:'dg gh',onclick:()=>{if(S.confirma===s.id){S.lista=S.lista.filter(x=>x.id!==s.id);S.confirma=null;guardaLocal();apagaNuvem(s.id);N.vistos.delete(s.id);render()}else{S.confirma=s.id;render()}}},S.confirma===s.id?'Confirmar exclusão?':'Excluir')))};
+ busca.addEventListener('input',pintar);fil.addEventListener('change',pintar);pintar();
+ return h('div',{},
+  h('div',{class:'row'},h('h1',{},'Sermão Estruturado'),h('span',{class:'sp'}),h('span',{id:'st',class:'small mut'})),
+  h('p',{class:'mut small'},'Preparação guiada: do texto à aplicação, em passos.'),
+  h('div',{class:'card'},h('div',{class:'row'},sel,
+   h('button',{class:'pri',onclick:()=>{const s={id:uid(),titulo:'',metodo:sel.value,status:'rascunho',dados:{},criado:Date.now(),atualizado:Date.now()};S.lista.push(s);S.id=s.id;gravar(s.id);S.passo=0;S.view='editor';render()}},'+ Novo sermão'),!S.lista.some(x=>x.exemplo)&&h('button',{onclick:criaExemplo},'Ver sermão de exemplo'))),
+  h('div',{class:'card'},h('div',{class:'row'},h('b',{},'📚 Banco de ilustrações'),h('span',{class:'mut small'},S.ilus.length+(S.ilus.length===1?' guardada':' guardadas')),h('span',{class:'sp'}),h('button',{onclick:()=>{S.view='banco';render()}},'Abrir'))),
+  series().length?h('div',{class:'card'},h('b',{},'Séries'),h('div',{class:'chips'},series().map(n=>h('button',{class:'chip',onclick:()=>{S.serie=n;S.view='serie';render()}},n+' ('+daSerie(n).length+')')))):null,
+  S.lista.length>1?h('div',{class:'row'},h('div',{class:'sp'},busca),fil):null,
+  box,vBackup())}
+
+function vBackup(){
+ const ta=h('textarea',{placeholder:'Cole aqui um backup para importar',style:'min-height:90px'});
+ return h('div',{class:'card'},h('h3',{},'Backup'),
+  h('p',{class:'mut small'},N.col?'Seus sermões também ficam guardados na nuvem, só para você. O backup é uma segurança extra.':'Os sermões ficam salvos neste navegador/aparelho. Guarde um backup de vez em quando.'),
+  h('div',{class:'row'},
+   h('button',{onclick:()=>copiar(backupJSON(),'Backup copiado')},'Copiar backup'),
+   DL&&h('button',{onclick:()=>baixar('sermoes-backup.json',backupJSON(true))},'Baixar backup'),
+   h('button',{onclick:()=>{S.backup=!S.backup;render()}},S.backup?'Fechar importação':'Importar')),
+  S.backup&&h('div',{},h('div',{style:'height:8px'}),ta,h('div',{style:'height:8px'}),
+   h('button',{class:'pri',onclick:()=>{try{const bk=JSON.parse(ta.value);const arr=Array.isArray(bk)?bk:(bk&&bk.sermoes);if(!Array.isArray(arr))throw 0;(bk.ilustracoes||[]).forEach(x=>{if(x&&x.id&&typeof x.texto==='string'&&!S.ilus.some(y=>y.id===x.id)){S.ilus.push(x);agenda('i:'+x.id)}});guardaIlus();
+     arr.forEach(x=>{if(x&&x.id&&x.metodo&&METODOS[x.metodo]&&!S.lista.some(y=>y.id===x.id)){x.dados=x.dados||{};S.lista.push(x);agenda(x.id)}});guardaLocal();S.backup=false;render();toast('Backup importado')}catch(e){toast('Backup inválido')}}},'Importar sermões')))}
+
+function vEditor(){
+ const s=atual(),m=METODOS[s.metodo],p=m.passos[S.passo];
+ const chips=m.passos.map((q,i)=>h('button',{class:'chip'+(i===S.passo?' on':'')+(passoFeito(s,q)?' done':''),onclick:()=>{S.passo=i;render()}},q.titulo));
+ const corpo=h('div',{});
+ corpo.append(h('h2',{},p.titulo),h('div',{class:'hint'},p.dica));
+ if(p.perguntas)corpo.append(painelPerguntas(s,p));
+ corpo.append(blocoIA(s,p));
+ if(p.tipo==='grupo'){
+  const L=pontos(s);
+  L.forEach((pt,i)=>{
+   corpo.append(h('div',{class:'card'},
+    h('div',{class:'row'},h('h3',{},'Ponto '+(i+1)),h('span',{class:'sp'}),
+     h('button',{class:'gh',disabled:i===0,'aria-label':'Subir',onclick:()=>{[L[i-1],L[i]]=[L[i],L[i-1]];gravar();render()}},'↑'),
+     h('button',{class:'gh',disabled:i===L.length-1,'aria-label':'Descer',onclick:()=>{[L[i+1],L[i]]=[L[i],L[i+1]];gravar();render()}},'↓'),
+     h('button',{class:'gh dg',onclick:()=>{L.splice(i,1);s.atualizado=Date.now();gravar();render()}},'Remover')),
+    p.sub.map(c=>{let bb=null;const el=campo(c,pt[c.k]||'',v=>{pt[c.k]=v;s.atualizado=Date.now();gravar();if(bb)bb.upd()});
+     if(c.k==='texto'){bb=painelBiblia(s,()=>(pt.texto||'').trim());return [h('label',{},c.l),el,bb.el]}
+     return c.k==='ilustracao'?[h('label',{},c.l),el,painelIlus(s,pt,el)]:[h('label',{},c.l),el]})))});
+  corpo.append(h('button',{class:'pri',onclick:()=>{L.push({});gravar();render()}},'+ Adicionar ponto'));
+  if(L.length>4)corpo.append(h('p',{class:'small no'},'Muitos pontos: de 2 a 4 costuma comunicar melhor.'));
+ }else{
+  var fr=h('div',{class:'big'},ideia(s)||'—');
+  let bib=null;
+  p.campos.forEach(c=>{
+   corpo.append(h('label',c.k==='versiculo'?{id:'lbVers'}:{},c.k==='versiculo'?'Texto do versículo ('+versaoAtual(s)+')':c.l),campo(c,val(s,p.id,c.k),v=>{setV(p.id,c.k,v);if(p.id==='ideia')fr.textContent=ideia(s)||'—';if(bib&&c.k==='ref')bib.upd()}));
+   if(p.id==='texto'&&c.k==='ref'){bib=painelBiblia(s,()=>val(s,'texto','ref'));corpo.append(bib.el)}});
+  if(p.id==='ideia')corpo.append(h('label',{},'Sua Grande Ideia'),fr,h('p',{class:'small mut'},'Dica: se não cabe numa frase curta, ainda são duas ideias.'));
+ }
+ const ultimo=S.passo===m.passos.length-1;
+ const meta=h('details',{style:'margin:6px 0'},h('summary',{class:'mut small',style:'cursor:pointer;min-height:32px'},'Detalhes: data, série e status'),
+  h('label',{},'Data prevista para pregar'),campo({t:'text'},s.data||'',v=>{s.data=v;s.atualizado=Date.now();gravar()}),
+  h('label',{},'Série'),(()=>{const e=campo({t:'text',ph:'Ex.: Salmos'},s.serie||'',v=>{s.serie=v;s.atualizado=Date.now();gravar()});e.setAttribute('list','lsSeries');return [e,h('datalist',{id:'lsSeries'},series().map(n=>h('option',{value:n})))]})(),
+  h('label',{},'Status'),h('select',{onchange:e=>{s.status=e.target.value;s.atualizado=Date.now();gravar()}},Object.entries(STATUS).map(([k,l])=>h('option',{value:k,selected:k===(s.status||'rascunho')},l))));
+ meta.querySelector('input').type='date';
+ return h('div',{},
+  h('div',{class:'top'},h('div',{class:'row'},
+   h('button',{onclick:()=>{S.view='lista';render()}},'← Biblioteca'),h('span',{id:'st',class:'small mut'}),h('span',{class:'sp'}),
+   h('button',{onclick:()=>{S.view='caderno';render()}},'Caderno'),
+   h('button',{onclick:()=>{S.view='leitura';render()}},'Ler'))),
+  h('label',{style:'margin-top:4px'},'Título do sermão'),
+  campo({t:'text',ph:'Dê um título'},s.titulo,v=>{s.titulo=v;s.atualizado=Date.now();gravar()}),
+  meta,painelDespejo(s),h('div',{class:'steps',role:'tablist'},chips),corpo,
+  h('div',{class:'bar'},h('div',{class:'in'},
+   h('button',{disabled:S.passo===0,onclick:()=>{S.passo--;render()}},'← Anterior'),
+   ultimo?h('button',{class:'pri',onclick:()=>{S.view='leitura';render()}},'Ver sermão'):h('button',{class:'pri',onclick:()=>{S.passo++;render()}},'Próximo →'))))}
+
+/* ===== LEITURA / CADERNO / EXPORTAÇÃO ===== */
+function secoes(s){
+ const m=METODOS[s.metodo],out=[];
+ m.passos.forEach(p=>{
+  if(p.tipo==='grupo'){
+   pontos(s).forEach((pt,i)=>{const lin=p.sub.filter(c=>c.k!=='titulo'&&(pt[c.k]||'').trim()).map(c=>[c.l,pt[c.k].trim()]);
+    if((pt.titulo||'').trim()||lin.length)out.push({t:'Ponto '+(i+1)+(pt.titulo?': '+pt.titulo.trim():''),l:lin})});
+  }else if(p.id==='ideia'){const f=ideia(s);if(f)out.push({t:p.titulo,l:[['',f]]})}
+  else{const lin=p.campos.filter(c=>val(s,p.id,c.k)).map(c=>[c.l,val(s,p.id,c.k)]);if(lin.length)out.push({t:p.titulo,l:lin})}});
+ return out}
+function enxutas(s){return secoes(s).map(x=>{
+ if(x.t==='Grande Ideia')return x;
+ if(x.t.startsWith('Ponto'))return{t:x.t,l:[]};
+ if(x.t==='Aplicação')return{t:x.t,l:x.l.filter(([a])=>a==='Passo prático da semana')};
+ return null}).filter(x=>x&&(x.l.length||x.t.startsWith('Ponto')))}
+function texto(s){
+ const ref=val(s,'texto','ref');
+ return [(s.titulo||'SERMÃO').toUpperCase(),ref,METODOS[s.metodo].nome,'',
+  ...secoes(s).flatMap(x=>['== '+x.t.toUpperCase()+' ==',...x.l.map(([a,b])=>(a?a+': ':'')+b),''])].join('\n')}
+
+function vCaderno(){
+ const s=atual();s.copiado=s.copiado||{};
+ const sec=S.enxuto?enxutas(s):secoes(s);
+ const wrap=h('div',{class:'cad',style:'font-size:'+S.fonte+'px'});
+ const ajusta=d=>{S.fonte=Math.min(34,Math.max(15,S.fonte+d));wrap.style.fontSize=S.fonte+'px'};
+ sec.forEach(x=>{
+  const c=h('div',{class:'card'+(s.copiado[x.t]?' feito':'')},h('div',{class:'t'},x.t),
+   x.l.map(([a,b])=>h('div',{style:'margin:4px 0'},a?h('b',{},a+': '):null,b)));
+  const ck=h('input',{type:'checkbox',checked:!!s.copiado[x.t]});
+  ck.addEventListener('change',()=>{s.copiado[x.t]=ck.checked;c.classList.toggle('feito',ck.checked);gravar()});
+  c.append(h('label',{},ck,'Já copiei para o caderno'));wrap.append(c)});
+ if(!sec.length)wrap.append(h('p',{class:'mut'},'Nada preenchido ainda.'));
+ return h('div',{},
+  h('div',{class:'top'},h('div',{class:'row'},
+   h('button',{onclick:()=>{S.view='editor';render()}},'← Editar'),h('span',{class:'sp'}),
+   h('button',{'aria-label':'Diminuir letra',onclick:()=>ajusta(-2)},'A−'),h('button',{'aria-label':'Aumentar letra',onclick:()=>ajusta(2)},'A+'),
+   h('button',{onclick:()=>{S.enxuto=!S.enxuto;render()}},S.enxuto?'Completo':'Enxuto'))),
+  h('h2',{},s.titulo||'Sem título'),
+  h('p',{class:'mut small'},'Modo para copiar à mão. Marque cada parte depois de copiar. "Enxuto" mostra só Grande Ideia, títulos dos pontos e o passo prático.'),
+  wrap)}
+
+function vLeitura(){
+ const s=atual(),m=METODOS[s.metodo],sec=secoes(s),ref=val(s,'texto','ref');
+ const faltam=m.passos.filter(p=>!passoFeito(s,p));
+ const nome=(s.titulo||ref||'sermao').replace(/[^\p{L}\p{N}]+/gu,'-').slice(0,40)+'.txt';
+ const b=caixa();
+ const rev=h('button',{class:'ia',onclick:()=>{if(!sec.length){toast('Preencha algo antes de revisar.');return}
+  pedir(b,BASE+'Revise este esboço de sermão (método: '+m.nome+') de forma honesta e útil. Critérios: fidelidade ao texto e ao contexto, unidade em torno da Grande Ideia, clareza e progressão dos pontos, ilustrações, aplicação concreta, Cristo/evangelho e proporção de tempo. Responda com: "Pontos fortes" (até 3), "Ajustes prioritários" (até 5, do mais importante ao menos) e "Pergunta para o pregador" (1).\n\nESBOÇO:\n'+texto(s))}},'✨ Revisar sermão');
+ return h('div',{class:'read'},
+  h('div',{class:'top'},h('div',{class:'row'},
+   h('button',{onclick:()=>{S.view='editor';render()}},'← Editar'),h('span',{class:'sp'}),
+   h('button',{onclick:()=>{S.view='caderno';render()}},'Caderno'),
+   h('button',{onclick:()=>abreEnsaio(s.id)},'Ensaio'),
+   null)),
+  h('h1',{},s.titulo||'Sem título'),
+  h('div',{class:'mut'},[ref,m.nome].filter(Boolean).join(' · ')),
+  h('div',{class:'row',style:'margin:10px 0'},h('button',{onclick:()=>copiar(texto(s),'Sermão copiado')},'Copiar'),
+   DL&&h('button',{onclick:()=>baixar(nome,texto(s))},'.txt'),DL&&h('button',{onclick:()=>baixarPDF(s)},'PDF'),
+   DL&&h('button',{onclick:()=>baixar(nome.replace(/\.txt$/,'.md'),markdown(s))},'.md'),
+   h('button',{class:'pri',onclick:()=>enviarPregar(s)},'Pregar este sermão')),
+  h('div',{class:'card'},h('h3',{style:'margin-bottom:6px'},'Checklist'),
+   m.passos.map(p=>h('div',{class:'ck'},h('b',{class:passoFeito(s,p)?'ok':'no'},passoFeito(s,p)?'✓':'○'),p.titulo)),
+   s.metodo==='expositivo'&&pontos(s).filter(x=>(x.aplicacao||'').trim()).length<pontos(s).length?h('p',{class:'small no'},'Há ponto sem aplicação.'):null,pontos(s).length&&pontos(s).some(x=>!(x.ilustracao||'').trim())?h('p',{class:'small no'},'Há ponto sem ilustração.'):null),
+  h('div',{class:'iabox ia'},h('div',{class:'row'},rev,b.stop),b.out,b.acao),
+  painelHistorico(s),
+  sec.length?sec.map(x=>[h('h3',{},x.t),x.l.map(([a,c])=>h('p',{},a?h('b',{},a+': '):null,c))]):h('p',{class:'mut'},'Nada preenchido ainda.'),
+  faltam.length?h('p',{class:'small mut',style:'margin-top:20px'},'Passos ainda vazios: '+faltam.map(p=>p.titulo).join(', ')+'.'):null)}
+
+/* ===== EXPORTAÇÃO ===== */
+function markdown(s){const ref=val(s,'texto','ref');
+ return ['# '+(s.titulo||'Sermão'),'',[ref,METODOS[s.metodo].nome].filter(Boolean).join(' · '),'',
+  ...secoes(s).flatMap(x=>['## '+x.t,'',...x.l.map(([a,b])=>(a?'**'+a+':** ':'')+b+'\n')])].join('\n')}
+function paraPulpito(s){return JSON.stringify({formato:'sermao-estruturado',versao:1,titulo:s.titulo||'',texto:val(s,'texto','ref'),
+ versiculo:val(s,'texto','versiculo'),grandeIdeia:ideia(s),metodo:METODOS[s.metodo].nome,
+ blocos:secoes(s).map(x=>({titulo:x.t,itens:x.l.map(([r,t])=>({rotulo:r,texto:t}))}))},null,1)}
+async function baixarPDF(s){
+ const J=window.jspdf&&window.jspdf.jsPDF;if(!J){toast('PDF indisponível agora');return}
+ try{const d=new J({unit:'pt',format:'a4'});const W=d.internal.pageSize.getWidth(),HH=d.internal.pageSize.getHeight(),M=48,mw=W-2*M;let y=M;
+  const lin=(t,fs,b,gap)=>{d.setFont('helvetica',b?'bold':'normal');d.setFontSize(fs);d.splitTextToSize(t,mw).forEach(l=>{if(y>HH-M){d.addPage();y=M}d.text(l,M,y);y+=fs*1.35});y+=gap||0};
+  const ref=val(s,'texto','ref');
+  lin(s.titulo||'Sermão',20,true,4);lin([ref,METODOS[s.metodo].nome].filter(Boolean).join(' · '),10,false,12);
+  secoes(s).forEach(x=>{lin(x.t,13,true,2);x.l.forEach(([a,b])=>lin((a?a+': ':'')+b,11,false,4));y+=6});
+  const nome=(s.titulo||ref||'sermao').replace(/[^\p{L}\p{N}]+/gu,'-').slice(0,40)+'.pdf';
+  await DL.save({filename:nome,data:d.output('arraybuffer')})
+ }catch(e){if(!e||e.code!=='declined')toast('Não foi possível gerar o PDF')}}
+
+/* ===== BANCO DE ILUSTRAÇÕES ===== */
+const TIPOS=['História','Analogia','Exemplo do dia a dia','Testemunho','Fato ou notícia','Pessoal'];
+const norm=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const PARADA=new Set('para como esta este essa esse onde quando porque sobre entre pelo pela mais muito sempre ainda quem qual cada todo toda isso isto aqui seus suas nosso nossa deus senhor texto ponto'.split(' '));
+const palavras=t=>norm(t).split(/[^a-z0-9]+/).filter(w=>w.length>=4&&!PARADA.has(w));
+const tagsDe=i=>String(i.tags||'').split(/[,;\n]/).map(t=>t.trim()).filter(Boolean);
+const resumo=(t,n)=>{t=String(t||'').replace(/\s+/g,' ').trim();return t.length>n?t.slice(0,n).trim()+'…':t};
+const nomeSerm=s=>s.titulo||val(s,'texto','ref')||'Sem título';
+function backupJSON(bonito){return JSON.stringify({versao:2,sermoes:S.lista,ilustracoes:S.ilus},null,bonito?1:0)}
+function usoDe(i){return S.lista.filter(s=>(s.dados.pontos_lista||[]).some(p=>(p.ilusIds||[]).includes(i.id)))}
+function avisoUso(i,exceto){const u=usoDe(i).filter(s=>s.id!==exceto);if(!u.length)return null;
+ const preg=u.filter(s=>s.status==='pregado');
+ return preg.length?h('div',{class:'small no'},'⚠ Já pregada em: '+preg.map(nomeSerm).join('; ')):h('div',{class:'small mut'},'Usada em: '+u.map(nomeSerm).join('; '))}
+function relev(i,alvo,ref){
+ const a=new Set(palavras(tagsDe(i).join(' ')+' '+(i.titulo||'')+' '+(i.refs||''))),b=new Set(palavras(i.texto));
+ let r=0;alvo.forEach(w=>{if(a.has(w))r+=3;else if(b.has(w))r+=1});
+ const rf=norm(ref).trim();if(rf.length>3&&norm(i.refs).includes(rf))r+=5;return r}
+function novaIlus(o){const n=Object.assign({id:uid(),titulo:'',tipo:'',texto:'',tags:'',refs:'',fonte:'',criado:Date.now(),atualizado:Date.now()},o||{});S.ilus.push(n);gravarIlus(n.id);return n}
+function tituloAuto(t){const p=String(t).replace(/^\[[^\]]*\]\s*/,'').replace(/\s+/g,' ').trim().split(' ');return p.slice(0,7).join(' ')+(p.length>7?'…':'')}
+
+/* seletor dentro de cada ponto do sermão */
+function painelIlus(s,pt,el){
+ let aberto=false,q='';const box=h('div');
+ const liga=i=>{pt.ilusIds=pt.ilusIds||[];if(!pt.ilusIds.includes(i.id))pt.ilusIds.push(i.id)};
+ const alvo=()=>new Set(palavras([pt.titulo,pt.explicacao,ideia(s)].join(' ')));
+ const btnBanco=h('button',{onclick:()=>{aberto=!aberto;monta()}},'');
+ const monta=()=>{
+  btnBanco.textContent=aberto?'Fechar banco':'📚 Do banco ('+S.ilus.length+')';
+  if(!aberto){box.replaceChildren();return}
+  const busca=h('input',{type:'text',placeholder:'Buscar por título, tag ou passagem',value:q});
+  const lista=h('div'),rot=h('div',{class:'small mut',style:'margin:8px 0 4px'});
+  const pinta=()=>{
+   const termos=norm(q).split(/\s+/).filter(Boolean),a=alvo(),ref=val(s,'texto','ref');
+   let arr=S.ilus.filter(i=>(i.texto||'').trim()).map(i=>({i,r:relev(i,a,ref)}));
+   if(termos.length){arr=arr.filter(x=>{const t=norm([x.i.titulo,x.i.texto,x.i.tags,x.i.refs,x.i.tipo].join(' '));return termos.every(w=>t.includes(w))});rot.textContent=arr.length+' resultado(s)'}
+   else rot.textContent=arr.some(x=>x.r>0)?'Sugeridas para este ponto':'Mais recentes';
+   arr.sort((x,y)=>(termos.length?0:y.r-x.r)||(y.i.atualizado||0)-(x.i.atualizado||0));
+   lista.replaceChildren(...(arr.length?arr.slice(0,8).map(({i})=>
+    h('div',{class:'card'},h('b',{},i.titulo||'Sem título'),i.tipo?h('span',{class:'badge'},i.tipo):null,
+     tagsDe(i).length?h('div',{class:'small mut'},tagsDe(i).map(t=>'#'+t).join(' ')):null,
+     h('details',{},h('summary',{class:'small'},resumo(i.texto,110)),h('p',{class:'small',style:'white-space:pre-wrap;margin:6px 0'},i.texto)),
+     avisoUso(i,s.id),
+     h('div',{class:'row',style:'margin-top:8px'},h('button',{class:'pri',onclick:()=>{
+       const a0=(pt.ilustracao||'').trim();pt.ilustracao=a0?a0+'\n\n'+i.texto:i.texto;liga(i);
+       el.value=pt.ilustracao;grow(el);s.atualizado=Date.now();gravar();aberto=false;monta();toast('Ilustração inserida')}},'Inserir neste ponto'))))
+    :[h('div',{class:'mut small'},S.ilus.length?'Nada encontrado.':'O banco está vazio. Use "Guardar no banco" para guardar a ilustração deste ponto.')]))};
+  busca.addEventListener('input',()=>{q=busca.value;pinta()});
+  box.replaceChildren(h('div',{class:'pk'},busca,rot,lista));pinta()};
+ const btnGuarda=h('button',{onclick:()=>{const t=(pt.ilustracao||'').trim();if(!t){toast('Escreva a ilustração primeiro.');return}
+   const ja=S.ilus.find(i=>(i.texto||'').trim()===t);
+   if(ja){liga(ja);gravar();toast('Já está no banco');return}
+   const n=novaIlus({titulo:tituloAuto(t),texto:t,refs:val(s,'texto','ref')});liga(n);gravar();
+   toast('Guardada no banco. Complete título e tags por lá.');if(aberto)monta()}},'💾 Guardar no banco');
+ monta();
+ return h('div',{},h('div',{class:'row',style:'margin-top:6px'},btnBanco,btnGuarda),box)}
+
+/* tela do banco */
+function vBanco(){
+ const busca=h('input',{type:'text',placeholder:'Buscar por título, texto, tag ou passagem',value:S.buscaI});
+ const tipo=h('select',{'aria-label':'Tipo'},[['todos','Todos os tipos'],...TIPOS.map(t=>[t,t])].map(([v,l])=>h('option',{value:v,selected:v===S.tipoI},l)));
+ const tags=[...new Set(S.ilus.flatMap(tagsDe).map(t=>t.toLowerCase()))].sort();
+ if(S.tagI!=='todas'&&!tags.includes(S.tagI))S.tagI='todas';
+ const tg=h('select',{'aria-label':'Tag'},[['todas','Todas as tags'],...tags.map(t=>[t,'#'+t])].map(([v,l])=>h('option',{value:v,selected:v===S.tagI},l)));
+ const box=h('div');
+ const card=i=>h('div',{class:'card'},
+  h('h3',{},i.titulo||'Sem título',i.tipo?h('span',{class:'badge'},i.tipo):null),
+  tagsDe(i).length?h('div',{class:'small mut'},tagsDe(i).map(t=>'#'+t).join(' ')):null,
+  h('p',{class:'small',style:'margin:6px 0'},resumo(i.texto,160)),
+  avisoUso(i),
+  h('div',{class:'row',style:'margin-top:10px'},
+   h('button',{class:'pri',onclick:()=>{S.iid=i.id;S.view='ilus';render()}},'Abrir'),
+   h('button',{onclick:()=>copiar(i.texto,'Ilustração copiada')},'Copiar'),
+   h('span',{class:'sp'}),
+   h('button',{class:'dg gh',onclick:()=>{if(S.confirmaI===i.id){S.ilus=S.ilus.filter(x=>x.id!==i.id);S.confirmaI=null;guardaIlus();apagaIlusNuvem(i.id);N.vistosI.delete(i.id);render()}else{S.confirmaI=i.id;render()}}},S.confirmaI===i.id?'Confirmar exclusão?':'Excluir')));
+ const pintar=()=>{S.buscaI=busca.value;S.tipoI=tipo.value;S.tagI=tg.value;
+  const termos=norm(busca.value).split(/\s+/).filter(Boolean);
+  const arr=S.ilus.filter(i=>(S.tipoI==='todos'||i.tipo===S.tipoI)&&(S.tagI==='todas'||tagsDe(i).some(t=>t.toLowerCase()===S.tagI))&&(!termos.length||(t=>termos.every(w=>t.includes(w)))(norm([i.titulo,i.texto,i.tags,i.refs,i.fonte,i.tipo].join(' '))))).sort((a,b)=>(b.atualizado||0)-(a.atualizado||0));
+  box.replaceChildren(...(arr.length?arr.map(card):[h('div',{class:'card mut'},S.ilus.length?'Nada encontrado.':'O banco está vazio. Crie uma ilustração aqui ou use "Guardar no banco" dentro do editor de um sermão.')]))};
+ busca.addEventListener('input',pintar);tipo.addEventListener('change',pintar);tg.addEventListener('change',pintar);pintar();
+ const md=()=>S.ilus.map(i=>'## '+(i.titulo||'Sem título')+'\n'+[i.tipo,tagsDe(i).map(t=>'#'+t).join(' '),i.refs].filter(Boolean).join(' · ')+'\n\n'+(i.texto||'')+(i.fonte?'\n\nFonte: '+i.fonte:'')).join('\n\n---\n\n');
+ return h('div',{},
+  h('div',{class:'top'},h('div',{class:'row'},h('button',{onclick:()=>{S.view='lista';render()}},'← Biblioteca'),h('span',{id:'st',class:'small mut'}))),
+  h('h1',{},'Banco de ilustrações'),
+  h('p',{class:'mut small'},'Guarde histórias, analogias e exemplos para reaproveitar. No editor, em cada ponto, use "Do banco" para inserir.'),
+  h('div',{class:'card'},h('div',{class:'row'},
+   h('button',{class:'pri',onclick:()=>{const n=novaIlus();S.iid=n.id;S.view='ilus';render()}},'+ Nova ilustração'),
+   S.ilus.length?h('button',{onclick:()=>copiar(md(),'Banco copiado')},'Copiar tudo'):null,
+   DL&&S.ilus.length?h('button',{onclick:()=>baixar('banco-de-ilustracoes.md',md())},'.md'):null)),
+  S.ilus.length?h('div',{class:'row'},h('div',{class:'sp'},busca),tipo,tg):null,
+  box)}
+
+/* tela de uma ilustração */
+function vIlus(){
+ const i=S.ilus.find(x=>x.id===S.iid);if(!i){S.view='banco';return vBanco()}
+ const sv=()=>{i.atualizado=Date.now();gravarIlus(i.id)};
+ const tagIn=campo({t:'text',ph:'Ex.: perdão, família, fé'},i.tags||'',v=>{i.tags=v;sv()});
+ const b=caixa();
+ const sug=h('button',{class:'ia',onclick:()=>{if(!(i.texto||'').trim()){toast('Escreva a ilustração primeiro.');return}
+  pedir(b,BASE+'Sugira de 3 a 6 tags curtas (uma ou duas palavras, minúsculas) com os temas que esta ilustração de sermão pode ilustrar. Ilustração:\n'+i.texto+'\n\nResponda apenas com JSON: {"tags":["..."]}',
+   {json:true,ok:v=>{const t=(Array.isArray(v.tags)?v.tags:[]).map(x=>String(x).trim().toLowerCase()).filter(Boolean).slice(0,6);
+    b.out.textContent=t.length?'Tags sugeridas: '+t.join(', '):'Sem sugestões.';
+    if(t.length)b.acao.replaceChildren(h('button',{class:'pri',onclick:()=>{const novo=[...new Set([...tagsDe(i).map(x=>x.toLowerCase()),...t])].join(', ');i.tags=novo;tagIn.value=novo;sv();toast('Tags adicionadas')}},'Adicionar tags'))}})}},'✨ Sugerir tags');
+ const usos=usoDe(i);
+ const volta=()=>{if(!(i.titulo||'').trim()&&!(i.texto||'').trim()){S.ilus=S.ilus.filter(x=>x.id!==i.id);guardaIlus();apagaIlusNuvem(i.id);N.vistosI.delete(i.id)}S.view='banco';render()};
+ return h('div',{},
+  h('div',{class:'top'},h('div',{class:'row'},h('button',{onclick:volta},'← Banco'),h('span',{id:'st',class:'small mut'}),h('span',{class:'sp'}),h('button',{onclick:()=>copiar(i.texto||'','Ilustração copiada')},'Copiar'))),
+  h('label',{style:'margin-top:4px'},'Título'),campo({t:'text',ph:'Ex.: A criança no quarto escuro'},i.titulo||'',v=>{i.titulo=v;sv()}),
+  h('label',{},'Tipo'),h('select',{onchange:e=>{i.tipo=e.target.value;sv()}},[h('option',{value:''},'(sem tipo)'),...TIPOS.map(t=>h('option',{value:t,selected:t===i.tipo},t))]),
+  h('label',{},'Ilustração'),campo({t:'area',ph:'Escreva a história, analogia ou exemplo'},i.texto||'',v=>{i.texto=v;sv()}),
+  h('label',{},'Tags (separadas por vírgula)'),tagIn,
+  h('div',{class:'iabox ia'},h('div',{class:'row'},sug,b.stop),b.out,b.acao),
+  h('label',{},'Passagem bíblica relacionada'),campo({t:'text',ph:'Ex.: Salmo 23.4'},i.refs||'',v=>{i.refs=v;sv()}),
+  h('label',{},'Fonte (para conferir fatos e nomes)'),campo({t:'text',ph:'Ex.: livro, site, vivência própria'},i.fonte||'',v=>{i.fonte=v;sv()}),
+  h('div',{class:'card',style:'margin-top:16px'},h('h3',{style:'margin-bottom:6px'},'Onde já foi usada'),
+   usos.length?usos.map(s=>h('div',{class:'small'},'• '+nomeSerm(s)+' ('+STATUS[s.status||'rascunho']+')')):h('div',{class:'small mut'},'Ainda não foi usada em nenhum sermão.')))}
+
+/* ===== ENSAIO ===== */
+const novoEns=()=>({rodando:false,ini:0,acum:0,voltas:[],idx:0,secIni:0});
+function abreEnsaio(id){S.id=id;S.ens=novoEns();S.view='ensaio';render()}
+function pausaEns(){const E=S.ens;if(E&&E.rodando){E.acum+=Date.now()-E.ini;E.rodando=false}if(S.tm){clearInterval(S.tm);S.tm=null}}
+const fmt=ms=>{const t=Math.max(0,Math.round(ms/1000));return String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0')};
+const PESOS={'Texto':3,'Tema':3,'Introdução':10,'Cristo no texto':8,'Graça em Cristo':8,'Aplicação':10,'Conclusão':7};
+const pesoSec=t=>t.startsWith('Ponto')?18:(PESOS[t]||6);
+function vEnsaio(){
+ const s=atual();s.ensaio=s.ensaio||{alvo:30};const E=S.ens;
+ const sec=secoes(s).filter(x=>!['Contexto','Grande Ideia','Cuidado com o contexto'].includes(x.t));
+ const tw=sec.reduce((a,x)=>a+pesoSec(x.t),0)||1,alvo=s.ensaio.alvo*60000;
+ sec.forEach(x=>{x.plan=pesoSec(x.t)/tw*alvo});
+ const total=()=>E.acum+(E.rodando?Date.now()-E.ini:0);
+ const clock=h('div',{style:'font:700 46px Georgia,serif;text-align:center;margin:8px 0'},fmt(0));
+ const resumo=h('p',{class:'mut',style:'text-align:center;margin:0'});
+ const lista=h('div'),live=[];
+ const upd=()=>{clock.textContent=fmt(total());if(live[E.idx])live[E.idx].textContent=fmt(total()-E.secIni)};
+ const pinta=()=>{live.length=0;
+  lista.replaceChildren(...sec.map((x,i)=>{
+   const feito=i<E.idx,real=h('span',{},feito?fmt(E.voltas[i]):(i===E.idx?fmt(total()-E.secIni):'—'));live[i]=real;
+   const dif=feito?E.voltas[i]-x.plan:0;
+   return h('div',{class:'card',style:i===E.idx?'border:2px solid var(--acc2)':''},
+    h('div',{class:'row'},h('b',{},x.t),h('span',{class:'sp'}),h('span',{class:'small mut'},'plano '+fmt(x.plan)),real,
+     feito?h('span',{class:'small '+(Math.abs(dif)>x.plan*0.2?'no':'ok')},(dif>=0?'+':'−')+fmt(Math.abs(dif))):null))}));
+  resumo.textContent=E.idx>=sec.length&&sec.length?'Ensaio concluído: '+fmt(total())+' de '+s.ensaio.alvo+' min.':''};
+ const play=h('button',{class:'pri',style:'flex:1',onclick:()=>{
+  if(E.idx>=sec.length)return;
+  if(E.rodando){pausaEns();play.textContent='Continuar'}
+  else{E.ini=Date.now();E.rodando=true;S.tm=setInterval(upd,250);play.textContent='Pausar'}}},'Iniciar');
+ const prox=h('button',{style:'flex:1',onclick:()=>{if(E.idx>=sec.length)return;const t=total();E.voltas[E.idx]=t-E.secIni;E.secIni=t;E.idx++;
+  if(E.idx>=sec.length){pausaEns();play.textContent='Fim'}pinta();upd()}},'Próxima parte →');
+ const alvoIn=h('input',{type:'text',inputmode:'numeric',value:String(s.ensaio.alvo),style:'width:84px','aria-label':'Tempo-alvo em minutos'});
+ alvoIn.addEventListener('change',()=>{const n=parseInt(alvoIn.value,10);if(n>0&&n<=180){s.ensaio.alvo=n;s.atualizado=Date.now();gravar();render()}else{alvoIn.value=String(s.ensaio.alvo)}});
+ const barra=h('div',{style:'display:flex;height:14px;border-radius:7px;overflow:hidden;margin:8px 0'},sec.map((x,i)=>h('div',{title:x.t,style:'flex:'+x.plan+';background:var(--acc);opacity:'+(i%2?.55:.9)})));
+ pinta();
+ return h('div',{},
+  h('div',{class:'top'},h('div',{class:'row'},h('button',{onclick:()=>{S.view='leitura';render()}},'← Voltar'))),
+  h('h2',{},'Ensaio: '+(s.titulo||'Sem título')),
+  sec.length?h('div',{},
+   h('div',{class:'row',style:'margin:10px 0'},h('span',{},'Tempo-alvo (min):'),alvoIn),barra,clock,resumo,
+   h('div',{class:'row',style:'margin:10px 0'},play,prox,h('button',{class:'gh',onclick:()=>abreEnsaio(s.id)},'Zerar')),lista,
+   h('p',{class:'small mut'},'O tempo-alvo é dividido por peso: pontos pesam mais que a introdução e a conclusão. Ensaie em voz alta, toque em "Próxima parte" ao mudar de seção e compare o plano com o real.')):
+   h('p',{class:'mut'},'Preencha o sermão para ensaiar.'))}
+
+modo(location.hash==='#pregar'?'pregar':'preparar');
+render();
+</script>
+</body>
+</html>
