@@ -60,7 +60,8 @@ button{font:inherit;cursor:pointer}
 .kp{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .kp button{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:10px 4px;text-align:center;color:var(--tx)}
 .kp b{display:block;font:700 30px/1 var(--fn)}.kp span{font-size:12px;color:var(--mu)}
-.kp .vd b{color:var(--ok)}.kp .am b{color:var(--am)}.kp .vm b{color:var(--rd)}.kp .cz b{color:var(--cz)}
+.kp button{border:0;color:#fff;box-shadow:0 2px 6px rgba(0,0,0,.18)}.kp b{color:#fff}.kp span{color:#fff;opacity:.95;font-weight:600}
+.kp .vd{background:#1f8a4c}.kp .am{background:#c07f00}.kp .vm{background:#c0392b}.kp .cz{background:#6b7785}.kp button:active{filter:brightness(.9)}
 .fh .nm{font:700 28px/1.05 var(--fn);color:var(--az);margin:0 0 4px}
 .fh .sub{color:var(--mu);font-size:14px}
 .acts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
@@ -197,7 +198,7 @@ a.b{text-decoration:none;display:inline-flex;align-items:center;justify-content:
 <script>
 (function(){
 "use strict";
-const VERSAO="Fase 3 · v9 · Guia na tela e registro de uso";
+const VERSAO="Fase 3 · v9.1 · Semáforo colorido";
 const CFG={url:"https://iexsmqkxozajtpqtgxsv.supabase.co",key:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlleHNtcWt4b3phanRwcXRneHN2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ1NzIxNDQsImV4cCI6MjExMDE0ODE0NH0.OMFYzxrXqKEFBDFCAu6K38c5rFlPtzVPjls1NYCj3Lc"};
 const $=id=>document.getElementById(id);
 let DEMO=!/(netlify\.app|workers\.dev)$/.test(location.hostname);const MEM={};
