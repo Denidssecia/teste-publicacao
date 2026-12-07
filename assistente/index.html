@@ -198,7 +198,7 @@ a.b{text-decoration:none;display:inline-flex;align-items:center;justify-content:
 <script>
 (function(){
 "use strict";
-const VERSAO="Fase 3 · v9.1 · Semáforo colorido";
+const VERSAO="Fase 3 · v9.2 · Abrir e editar cotação corrigido";
 const CFG={url:"https://iexsmqkxozajtpqtgxsv.supabase.co",key:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlleHNtcWt4b3phanRwcXRneHN2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ1NzIxNDQsImV4cCI6MjExMDE0ODE0NH0.OMFYzxrXqKEFBDFCAu6K38c5rFlPtzVPjls1NYCj3Lc"};
 const $=id=>document.getElementById(id);
 let DEMO=!/(netlify\.app|workers\.dev)$/.test(location.hostname);const MEM={};
@@ -753,7 +753,8 @@ function ligarCot(el,cs,depois){const ach=id=>cs.find(c=>c.id===id);
  el.querySelectorAll("[data-l]").forEach(b=>b.onclick=()=>cotLembrete(ach(b.dataset.l),depois));
  el.querySelectorAll("[data-r]").forEach(b=>b.onclick=async()=>{if(await perg("Reabrir esta cotação?","Reabrir"))salvaCot(ach(b.dataset.r),{situacao:"aberta",motivo_perda:null,fechada_em:null,retorno_ok:null,obs_fechamento:null},"Cotação reaberta",depois)})}
 // abre uma cotação já feita na cotação completa (editar a completa ou refazer a do app separado)
-async function cotEditar(c){if(!c)return;const d=c.dados||{},emp=c.empresa_id;
+async function cotEditar(c){if(!c)return;const d=c.dados||{},emp=c.empresa_id||(ST.ficha&&ST.ficha.cliente&&ST.v==="ficha"?ST.ficha.cliente.id:null);
+ if(!emp){toast("Não achei o cliente desta cotação. Abra pela ficha do cliente.",4000);return}
  const cli=CLI.find(x=>x.id===emp)||(ST.ficha&&ST.ficha.cliente&&ST.ficha.cliente.id===emp?ST.ficha.cliente:{id:emp,nome:c.cliente||""});
  const tem=Array.isArray(d.linhas)&&d.linhas.length,r=LS.get(cqChave(emp));
  if(r&&!r.enviada&&r.itens&&r.itens.length&&r.id!==d.cotacao_id&&!await perg("Há uma cotação de "+cli.nome+" em andamento, ainda não enviada. Trocar por esta?","Trocar"))return;
@@ -1489,7 +1490,7 @@ async function demo(path,o){
    return {...e,vendedor:nomeU(e.vendedor_id)||e.vendedor_nome||null,ult_coleta:ps.pop()||null,ult_contato:es.pop()||null,ult_visita:vs.pop()||null}}).sort((x,y)=>x.nome.localeCompare(y.nome));
   case "ac_ficha":{const e=D.emp.find(x=>x.id===a.p_id);if(!e)throw new Error("Cliente não encontrado");
    return {cliente:{...e},vendedor:nomeU(e.vendedor_id)||e.vendedor_nome||null,pode_coleta:true,locais:D.lc.filter(l=>l.empresa_id===e.id),contatos:D.ct.filter(c=>c.empresa_id===e.id).sort((x,y)=>x.nome.localeCompare(y.nome)),
-    eventos:D.ev.filter(v=>v.empresa_id===e.id).sort((x,y)=>y.em.localeCompare(x.em)).map(v=>({...v,quem:nomeU(v.por),meu:v.por===EU.id})),pedidos:D.pd.filter(p=>p.empresa_id===e.id).sort((x,y)=>y.criado_em.localeCompare(x.criado_em))}}
+    eventos:D.ev.filter(v=>v.empresa_id===e.id).sort((x,y)=>y.em.localeCompare(x.em)).map(({empresa_id,...v})=>({...v,quem:nomeU(v.por),meu:v.por===EU.id})),pedidos:D.pd.filter(p=>p.empresa_id===e.id).sort((x,y)=>y.criado_em.localeCompare(x.criado_em))}}
   case "ac_salvar_cliente":{const p=a.p;if(!String(p.nome||"").trim())throw new Error("Informe o nome do cliente");let e=p.id&&D.emp.find(x=>x.id===p.id);
    if(!e){e={id:"n"+(D.n++),vendedor_id:EU.id};D.emp.push(e);D.ev.push({id:"e"+(D.n++),empresa_id:e.id,tipo:"sistema",texto:"Cliente cadastrado",em:new Date().toISOString(),por:EU.id})}
    for(const k in p)if(k!=="id")e[k]=k==="frota_qtd"?(parseInt(String(p[k]).replace(/\D/g,""))||null):(String(p[k]||"").trim()||null);return e.id}
