@@ -1521,6 +1521,190 @@ async function demo(path,o){
   if(meth==="PATCH"){Object.assign(T.find(x=>x.id===id)||{},a);return null}}
  return null}
 
+// ---------- v10: vendas, ciclo de compra e histórico por linha de produto ----------
+// Ciclo = mediana dos dias entre as compras (2 anos; compras a menos de 5 dias contam como uma). Precisa de 3 compras.
+// Visita sugerida 7 dias antes da compra prevista; atraso = 15 dias depois da previsão. A frequência marcada à mão na ficha vale mais.
+const ANTEC=7,TOLER=15;
+const LINHAS=[["pneu_novo","🛞","Pneus novos"],["recapagem","♻️","Recapagem"],["truck_center","🔧","Truck Center"],["bateria","🔋","Bateria"],["oleo","🛢️","Óleo e lubrificantes"],["acessorio","🧰","Acessórios"]];
+const linhaNome=k=>(LINHAS.find(x=>x[0]===k)||[0,"📦","Outros"])[2];
+const ymd10=s=>s?String(s).slice(0,10):null;
+const mesTxt=m=>String(m).slice(5,7)+"/"+String(m).slice(2,4);
+function alvoVisita(c){if(!c||c.freq_visita||!c.previsao)return null;return maisDias(ymd10(c.previsao),-ANTEC)}
+function atrasado(c){return !!(c&&c.previsao&&dias(c.previsao)>TOLER)}
+function meioCiclo(c){if(!c||c.freq_visita||!c.ciclo||c.ciclo<75||!c.ult_compra)return false;const m=maisDias(ymd10(c.ult_compra),Math.round(c.ciclo/2)),d=dias(m);
+ if(d<0||d>7)return false;return !(c.ult_contato&&ymd10(c.ult_contato)>=m)}
+function freqCli(c){return c.freq_visita?freqTxt(c.freq_visita):c.ciclo?"ciclo de compra: "+c.ciclo+" dias":freqTxt(null)}
+function linhaJS(t){t=sem(t);if(!t)return "outros";
+ if(/recap|recauch|banda|vulcaniz|reforma de pneu|conserto/.test(t))return "recapagem";if(/bateria/.test(t))return "bateria";
+ if(/oleo|lubrif|graxa|filtro|arla|fluido/.test(t))return "oleo";
+ if(/alinhamento|balanceamento|cambagem|geometria|suspens|montagem|desmontagem|mao de obra|servico|freio|rodizio|truck/.test(t))return "truck_center";
+ if(/camara|protetor|bico|valvula|calota|acessorio|colarinho/.test(t))return "acessorio";
+ if(/pneu|\d{3}\/\d{2}\s*r?\s*\d|\d{3,4}\s*-\s*\d{2}|bridgestone|firestone|continental|michelin|pirelli|goodyear/.test(t))return "pneu_novo";return "outros"}
+
+// Hoje: compra atrasada e contato no meio do ciclo
+function pintaCiclo(){const el=$("hCic");if(!el)return;const minha=CLI.filter(meu),base=minha.length?minha:CLI;
+ const at=base.filter(atrasado).sort((a,b)=>dias(b.previsao)-dias(a.previsao)),mc=base.filter(meioCiclo);
+ if(!at.length&&!mc.length){el.innerHTML="";return}
+ const li=(c,t)=>`<div class="li" data-id="${esc(c.id)}"><span class="dot ${semaforo(c).c}"></span><div class="m"><b>${esc(c.nome)}</b><small>${t}</small></div><div class="r">›</div></div>`;
+ const txAt=c=>`prevista ${esc(dmy(c.previsao))} · ${dias(c.previsao)} dias de atraso`;
+ el.innerHTML=(at.length?`<h3>⚠️ Compra atrasada <span class="hint">(${at.length})</span></h3><div class="ls">${at.slice(0,5).map(c=>li(c,txAt(c))).join("")}</div>${at.length>5?`<button class="b w" id="hCicT" style="margin-top:6px">Ver todos os ${at.length}</button>`:""}`:"")+
+  (mc.length?`<h3>💬 Meio do ciclo <span class="hint">· mande um WhatsApp ou ligue</span></h3><div class="ls">${mc.slice(0,5).map(c=>li(c,`compra a cada ${c.ciclo} dias · próxima prevista ${esc(dmy(c.previsao))}`)).join("")}</div>`:"");
+ el.querySelectorAll(".li[data-id]").forEach(e=>e.onclick=()=>ir("ficha",e.dataset.id));
+ if($("hCicT"))$("hCicT").onclick=()=>{abrirSheet(`<h2>Compra atrasada</h2><p class="hint" style="margin-top:0">Passaram mais de ${TOLER} dias da compra prevista pelo ciclo do cliente.</p><div style="max-height:60vh;overflow:auto"><div class="ls">${at.map(c=>li(c,txAt(c))).join("")}</div></div>`);
+  $("sheetIn").querySelectorAll(".li").forEach(e=>e.onclick=()=>{const id=e.dataset.id;history.back();setTimeout(()=>ir("ficha",id),80)})}}
+
+// Ficha › Compras
+async function abaCompras(f){const id=f.cliente.id,k="ac_v_"+id,cache=LS.get(k);
+ const pinta=v=>{if(ST.fTab!=="compras"||!$("fCorpo")||!ST.ficha||ST.ficha.cliente.id!==id)return;$("fCorpo").innerHTML=htmlCompras(v)};
+ if(cache)pinta(cache);else $("fCorpo").innerHTML=`<div class="empty">Carregando as compras…</div>`;
+ try{const v=await rpc("ac_compras",{p_id:id});LS.set(k,v);pinta(v)}
+ catch(e){if(!cache&&$("fCorpo"))$("fCorpo").innerHTML=`<div class="empty">${esc(e.net?"Sem internet e as compras deste cliente ainda não foram abertas neste aparelho.":errTxt(e))}</div>`}}
+function htmlCompras(v){
+ if(!v||!v.tem)return `<div class="empty">Ainda não há vendas importadas deste cliente.<br><br>Quando o relatório de vendas subir, aparece aqui o que ele compra, o que parou de comprar e o que nunca comprou na Alta Performance.</div>`;
+ const L={};(v.linhas||[]).forEach(x=>L[x.linha]=x);
+ const st=x=>!x?["nv","➕","Nunca comprou","oportunidade"]:dias(x.ult)<=180?["ok","✅","Compra","última "+dmy(x.ult)]:["pa","⏸️","Parou de comprar","última "+dmy(x.ult)+" · há "+dias(x.ult)+" dias"];
+ const at=v.previsao&&dias(v.previsao)>TOLER;
+ const ciclo=v.ciclo?`Compra a cada <b>${v.ciclo} dias</b> (média de ${v.n} compras). Última em <b>${esc(dmy(v.ult))}</b>. Próxima prevista: <b style="${at?"color:var(--rd)":""}">${esc(dmy(v.previsao))}</b>${at?" · atrasada":""}.<br><span class="hint">Visita sugerida a partir de ${esc(dmy(maisDias(ymd10(v.previsao),-ANTEC)))}.</span>`
+  :`Última compra em <b>${esc(dmy(v.ult))}</b>. Com menos de 3 compras ainda não dá para calcular o ciclo; a agenda usa a frequência da ficha.`;
+ const ms=v.meses||[],mx=Math.max(1,...ms.map(m=>+m.total||0));
+ const ln=t=>`<div style="padding:6px 0;border-bottom:1px solid var(--bd)">${t}</div>`;
+ return `<div class="card"><h3 style="margin-top:0">Ciclo de compra</h3><p style="margin:0">${ciclo}</p></div>
+ <div class="card"><h3 style="margin-top:0">O que compra na Alta</h3><div class="lnh">${LINHAS.map(([k,ic,nm])=>{const x=L[k],s=st(x);return `<div class="ln ${s[0]}"><span class="ic">${ic}</span><div><b>${esc(nm)}</b><small>${s[1]} ${esc(s[2])} · ${esc(s[3])}${x&&+x.total12?" · "+esc(brl(x.total12))+" em 12 meses":""}</small></div></div>`}).join("")}</div>
+ <p class="hint" style="margin-bottom:0">"Nunca comprou" é oportunidade: ofereça na próxima visita.</p></div>
+ ${ms.length?`<div class="card"><h3 style="margin-top:0">Compras por mês</h3>${ms.map(m=>`<div class="vbar"><span>${esc(mesTxt(m.mes))}</span><i style="width:${Math.max(2,Math.round((+m.total||0)/mx*100))}%"></i><b>${esc(brl(m.total))}</b></div>`).join("")}</div>`:""}
+ ${(v.top||[]).length?`<div class="card"><h3 style="margin-top:0">Mais comprados (12 meses)</h3>${v.top.map(t=>ln(`<b>${esc(t.produto)}</b><br><span class="hint">${esc(linhaNome(t.linha))}${+t.qtd?" · "+esc(String(+t.qtd))+" un.":""} · ${esc(brl(t.valor))} · última ${esc(dmy(t.ult))}</span>`)).join("")}</div>`:""}
+ <div class="card"><h3 style="margin-top:0">Últimas compras</h3>${(v.ultimas||[]).map(t=>ln(`<b>${esc(dmy(t.dia))}</b> · ${esc(t.produto)}<br><span class="hint">${esc(linhaNome(t.linha))}${+t.qtd?" · "+esc(String(+t.qtd))+" un.":""}${t.valor!=null?" · "+esc(brl(t.valor)):""}${t.documento?" · doc. "+esc(t.documento):""}</span>`)).join("")}</div>`}
+
+// Gestor › Vendas e ciclo de compra
+const VP={meses:6,vend:"",d:null};
+async function vVendas(){if(!EU.gestor){V(`<div class="empty">Só o gestor vê as vendas da equipe.</div>`);return}
+ V(`<div class="empty">Carregando as vendas…</div>`);
+ try{const r=await Promise.all([rpc("ac_vendas_painel",{p_meses:VP.meses}),equipeLista(),CLI.length?null:carregarClientes()]);VP.d=r[0]||{}}
+ catch(e){V(`<div class="empty">${esc(e.net?"Sem internet para carregar as vendas.":errTxt(e))}</div>`);return}
+ pintaVendas()}
+function pintaVendas(){if(ST.v!=="vendas")return;const d=VP.d||{},VD=VP.vend,f=x=>!VD||x.vendedor_id===VD;
+ const eq=(EQUIPE||[]).filter(p=>p.papel==="vendedor"&&p.ativo);
+ const ms=(d.meses||[]).filter(f),meses=[...new Set((d.meses||[]).map(m=>m.mes))].sort(),vends=[...new Set(ms.map(m=>m.vendedor))].sort();
+ const tot=ms.reduce((s,m)=>s+(+m.total||0),0),porMes=meses.map(m=>[m,ms.filter(x=>x.mes===m).reduce((s,x)=>s+(+x.total||0),0)]),mx=Math.max(1,...porMes.map(x=>x[1]));
+ const at=(d.atrasados||[]).filter(f),pr=(d.parados||[]).filter(f);
+ const li=(c,t)=>`<div class="li" data-id="${esc(c.id)}"><div class="m"><b>${esc(c.nome)}</b><small>${t}</small></div><div class="r">›</div></div>`;
+ V(`<div class="chips" id="vpM">${[3,6,12,24].map(n=>`<button data-n="${n}" class="${n===VP.meses?"on":""}">${n} meses</button>`).join("")}</div>
+ <select id="vpV" style="margin-bottom:10px" aria-label="Vendedor"><option value="">Toda a equipe</option>${eq.map(p=>`<option value="${esc(p.id)}"${p.id===VD?" selected":""}>${esc(p.nome||p.email)}</option>`).join("")}</select>
+ ${d.registros?"":`<div class="msg">Ainda não há vendas importadas. Suba a planilha em Central de dados › Vendas.</div>`}
+ <div class="pk"><div class="k or"><b>${esc(brl(tot))}</b><span>Vendido</span><small>últimos ${VP.meses} meses</small></div><div class="k rd"><b>${at.length}</b><span>Compra atrasada</span><small>mais de ${TOLER} dias da previsão</small></div><div class="k"><b>${pr.length}</b><span>Parados</span><small>sem compra há mais de 90 dias</small></div></div>
+ <p class="hint">${d.ultima?"Vendas importadas até "+esc(dmy(d.ultima))+" · "+d.registros+" itens.":""}${d.sem_cliente?` <b>${d.sem_cliente} itens sem cliente cadastrado.</b> <button class="b" id="vpRel" style="min-height:34px;padding:4px 10px">Ligar aos clientes</button>`:""}</p>
+ ${porMes.length?`<div class="card"><h3 style="margin-top:0">Por mês</h3>${porMes.map(([m,t])=>`<div class="vbar"><span>${esc(mesTxt(m))}</span><i style="width:${Math.max(2,Math.round(t/mx*100))}%"></i><b>${esc(brl(t))}</b></div>`).join("")}</div>`:""}
+ ${!VD&&vends.length>1?`<div class="card"><h3 style="margin-top:0">Por vendedor</h3><div style="overflow:auto"><table class="pv"><tr><th>Vendedor</th>${meses.map(m=>`<th>${esc(mesTxt(m))}</th>`).join("")}<th>Total</th></tr>${vends.map(v=>{const r=ms.filter(x=>x.vendedor===v);return `<tr><td>${esc(v)}</td>${meses.map(m=>{const x=r.find(y=>y.mes===m);return `<td>${x?esc(brl(x.total)):"–"}</td>`}).join("")}<td><b>${esc(brl(r.reduce((s,x)=>s+(+x.total||0),0)))}</b></td></tr>`}).join("")}</table></div></div>`:""}
+ ${(d.linhas||[]).length&&!VD?`<div class="card"><h3 style="margin-top:0">Por linha de produto</h3>${d.linhas.map(l=>`<div style="padding:4px 0">${esc(linhaNome(l.linha))}: <b>${esc(brl(l.total))}</b> <span class="hint">· ${l.clientes} cliente(s)</span></div>`).join("")}</div>`:""}
+ <h3>⚠️ Compra atrasada</h3>${at.length?`<div class="ls">${at.map(c=>li(c,`${esc(c.vendedor||"Sem vendedor")} · prevista ${esc(dmy(c.previsao))} (${dias(c.previsao)} dias) · ciclo de ${c.ciclo} dias`)).join("")}</div>`:`<div class="empty">Nenhum cliente com compra atrasada.</div>`}
+ <h3>Parados há mais de 90 dias</h3><p class="hint" style="margin-top:0">Clientes com poucas compras para calcular o ciclo.</p>${pr.length?`<div class="ls">${pr.map(c=>li(c,`${esc(c.vendedor||"Sem vendedor")} · última compra ${esc(dmy(c.ult))} (${dias(c.ult)} dias)`)).join("")}</div>`:`<div class="empty">Nenhum.</div>`}`);
+ $("vpM").onclick=e=>{const b=e.target.closest("button");if(b){VP.meses=+b.dataset.n;vVendas()}};
+ $("vpV").onchange=()=>{VP.vend=$("vpV").value;pintaVendas()};
+ if($("vpRel"))$("vpRel").onclick=async()=>{try{const n=await rpc("ac_vendas_religar");toast(n+" cliente(s) ligado(s) às vendas");await carregarClientes();vVendas()}catch(e){toast(errTxt(e))}};
+ ligarLista()}
+
+// Central › Importar vendas (Excel ou CSV, no formato que o sistema da empresa exportar)
+const VCOLS=[["data",/^data|^dt\b|emissao|^dia$/],["cnpj",/cnpj|cpf/],["cliente",/cliente|razao|fantasia|^nome/],["documento",/nota|^nf|documento|pedido|^doc/],["codigo",/^cod|codigo|referencia|^ref/],["produto",/produto|descri|item|servico|mercadoria/],["linha",/linha|grupo|categoria|familia|^tipo/],["qtd",/qtd|quant/],["valor",/valor|total|vlr|preco/],["vendedor",/vendedor|representante|consultor/]];
+const VCAMPO={data:"Data *",cliente:"Cliente *",cnpj:"CNPJ",produto:"Produto ou serviço *",linha:"Grupo / linha",qtd:"Quantidade",valor:"Valor total do item",documento:"Nota / documento",codigo:"Código",vendedor:"Vendedor"};
+let IMPV=null;
+function dataISO(x){if(x==null||x==="")return null;
+ if(x instanceof Date){if(isNaN(x))return null;const d=new Date(x.getTime()+12*36e5);return d.toISOString().slice(0,10)}
+ if(typeof x==="number"){if(x<20000||x>80000)return null;return new Date(Math.round((x-25569)*864e5)+12*36e5).toISOString().slice(0,10)}
+ const s=String(x).trim();let m;
+ if(m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/))return m[1]+"-"+m[2].padStart(2,"0")+"-"+m[3].padStart(2,"0");
+ if(m=s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})/)){let y=+m[3];if(y<100)y+=2000;if(+m[2]>12)return null;return y+"-"+m[2].padStart(2,"0")+"-"+m[1].padStart(2,"0")}return null}
+const numV=x=>typeof x==="number"?x:valorBR(x);
+function vImportarV(){IMPV=null;
+ V(`<div class="card"><p style="margin-top:0">Envie a planilha de vendas (Excel ou CSV) do jeito que o sistema exporta. O app acha a linha dos títulos sozinho e mostra a prévia antes de gravar.</p>
+ <p class="hint">Precisa ter: <b>data</b>, <b>cliente</b> (nome ou CNPJ) e <b>produto ou serviço</b>. Ajuda ter: quantidade, valor, nota, grupo do produto e vendedor.</p>
+ <p class="hint">A linha de cada item (pneus novos, recapagem, Truck Center, bateria, óleo, acessórios) é reconhecida pela descrição ou pelo grupo. Subir o mesmo arquivo de novo não duplica.</p>
+ <input type="file" id="ivArq" accept=".xlsx,.xls,.csv"></div><div id="ivPrev"></div>`);
+ $("ivArq").onchange=async()=>{const fl=$("ivArq").files[0];if(!fl)return;$("ivPrev").innerHTML=`<div class="empty">Lendo a planilha…</div>`;
+  try{await carregaXLSX();const wb=XLSX.read(await fl.arrayBuffer(),{type:"array",cellDates:true});const ws=wb.Sheets[wb.SheetNames[0]];
+   const rows=XLSX.utils.sheet_to_json(ws,{header:1,defval:"",raw:true}).filter(r=>r.some(x=>String(x).trim()));
+   if(rows.length<2)throw new Error("A planilha está vazia.");
+   let hi=0,best=-1;rows.slice(0,30).forEach((r,i)=>{const sc=new Set();r.forEach(h=>{const t=sem(h).trim();if(!t||t.length>40)return;for(const[k,re]of VCOLS)if(re.test(t)){sc.add(k);break}});if(sc.size>best){best=sc.size;hi=i}});
+   const cab=rows[hi].map(h=>String(h).trim()),mapa={};
+   cab.forEach((h,i)=>{const t=sem(h).trim();for(const[k,re]of VCOLS)if(mapa[k]==null&&re.test(t)){mapa[k]=i;break}});
+   IMPV={rows,hi,cab,mapa,rep:true};ivMapa()}
+  catch(e){$("ivPrev").innerHTML=`<div class="msg">${esc(e.message||"Não consegui ler a planilha.")}</div>`}}}
+function ivMapa(){const M=IMPV,op=k=>`<select data-k="${k}"><option value="">— não tem —</option>${M.cab.map((h,i)=>`<option value="${i}"${M.mapa[k]===i?" selected":""}>${esc(h||"Coluna "+(i+1))}</option>`).join("")}</select>`;
+ $("ivPrev").innerHTML=`<div class="card"><h3 style="margin-top:0">Colunas</h3><p class="hint" style="margin-top:0">Títulos na linha ${M.hi+1} da planilha. Confira e troque se algo não bateu.</p>
+ <div class="vmap">${Object.keys(VCAMPO).map(k=>`<div><label>${esc(VCAMPO[k])}</label>${op(k)}</div>`).join("")}</div>
+ <label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="ivRep"${M.rep?" checked":""} style="width:auto"> Quando o cliente ou a data vierem em branco, usar os da linha de cima (relatório agrupado por cliente ou por nota)</label></div><div id="ivRes"></div>`;
+ $("ivPrev").querySelectorAll("select[data-k]").forEach(s=>s.onchange=()=>{M.mapa[s.dataset.k]=s.value===""?null:+s.value;ivPrevia()});
+ $("ivRep").onchange=()=>{M.rep=$("ivRep").checked;ivPrevia()};ivPrevia()}
+function ivPrevia(){const M=IMPV,mp=M.mapa,g=(r,k)=>mp[k]==null?"":r[mp[k]];let ultC="",ultD="",ultDt=null,ign=0;const out=[];
+ if(mp.data==null||mp.produto==null||(mp.cliente==null&&mp.cnpj==null)){$("ivRes").innerHTML=`<div class="msg">Escolha as colunas de data, cliente (ou CNPJ) e produto.</div>`;return}
+ M.rows.slice(M.hi+1).forEach(r=>{let cli=String(g(r,"cliente")).trim(),cn=dig(g(r,"cnpj")),d=dataISO(g(r,"data"));const p=String(g(r,"produto")).trim();
+  if(M.rep){if(!cli&&!cn){cli=ultC;cn=ultD}else{ultC=cli;ultD=cn}if(!d&&String(g(r,"data")).trim()==="")d=ultDt;else ultDt=d}
+  if(!d||!p||(!cli&&!cn)||/^total|^subtotal/i.test(p)){ign++;return}
+  const q=numV(g(r,"qtd")),v=numV(g(r,"valor")),ln=String(g(r,"linha")).trim();
+  out.push({data:d,cliente:cli||null,cnpj:cn||null,produto:p,linha:ln||null,qtd:q==null?null:q,valor:v==null?null:v,documento:String(g(r,"documento")).trim()||null,codigo:String(g(r,"codigo")).trim()||null,vendedor:String(g(r,"vendedor")).trim()||null,_l:linhaJS(ln+" "+p)})});
+ M.dados=out;
+ const ach=o=>CLI.some(c=>(o.cnpj&&dig(c.cnpj)===o.cnpj)||(o.cliente&&(sem(c.nome)===sem(o.cliente)||sem(c.razao_social)===sem(o.cliente))));
+ const cls=[...new Map(out.map(o=>[o.cnpj||sem(o.cliente),o])).values()],noCad=cls.filter(o=>!ach(o));
+ const ds=out.map(o=>o.data).sort(),tot=out.reduce((s,o)=>s+(+o.valor||0),0),pl={};out.forEach(o=>pl[o._l]=(pl[o._l]||0)+1);
+ $("ivRes").innerHTML=out.length?`<div class="card"><b>${out.length} itens de venda · ${cls.length} clientes · ${esc(dmy(ds[0]))} a ${esc(dmy(ds[ds.length-1]))}</b>
+  <p class="hint">Total: ${esc(brl(tot))}${ign?" · "+ign+" linha(s) sem data, cliente ou produto ficam de fora (totais, títulos, linhas em branco)":""}.</p>
+  <p class="hint">Por linha: ${Object.keys(pl).sort((a,b)=>pl[b]-pl[a]).map(k=>esc(linhaNome(k))+" "+pl[k]).join(" · ")}</p>
+  ${noCad.length?`<div class="msg">${noCad.length} cliente(s) ainda não estão no cadastro (ex.: ${esc(noCad.slice(0,3).map(o=>o.cliente||o.cnpj).join(", "))}). As vendas deles ficam guardadas e se ligam sozinhas quando a carteira for importada.</div>`:""}
+  <div style="overflow:auto;margin-top:8px"><table class="pv"><tr><th>Data</th><th>Cliente</th><th>Produto</th><th>Linha</th><th>Qtd</th><th>Valor</th></tr>${out.slice(0,8).map(o=>`<tr><td>${esc(dmy(o.data))}</td><td>${esc(o.cliente||o.cnpj)}</td><td>${esc(o.produto)}</td><td>${esc(linhaNome(o._l))}</td><td>${o.qtd==null?"":esc(String(o.qtd))}</td><td>${o.valor==null?"":esc(brl(o.valor))}</td></tr>`).join("")}</table></div>
+  <button class="b p w" id="ivOk" style="margin-top:12px">Importar ${out.length} itens</button></div>`:`<div class="msg">Nenhuma linha com data, cliente e produto. Confira as colunas acima.</div>`;
+ if($("ivOk"))$("ivOk").onclick=ivImportar}
+async function ivImportar(){const b=$("ivOk"),L=IMPV.dados.map(({_l,...o})=>o);b.disabled=true;let t={novos:0,repetidos:0,sem_cliente:0,ignorados:0};
+ try{for(let i=0;i<L.length;i+=500){b.textContent="Importando "+Math.min(i+500,L.length)+" de "+L.length+"…";
+   const r=await rpc("ac_vendas_importar",{p_linhas:L.slice(i,i+500)});for(const k in t)t[k]+=r[k]||0}
+  await carregarClientes();Object.keys(MEMK()).forEach(k=>{if(k.indexOf("ac_v_")===0)LS.del(k)});
+  $("ivRes").innerHTML=`<div class="card"><b>Importação concluída.</b><p>${t.novos} item(ns) novo(s)${t.repetidos?" · "+t.repetidos+" já estavam no app (não duplicou)":""}${t.sem_cliente?" · "+t.sem_cliente+" de clientes ainda fora do cadastro":""}${t.ignorados?" · "+t.ignorados+" ignorado(s)":""}.</p><p class="hint">As fichas já mostram as compras, o ciclo e a próxima compra prevista.</p></div>`}
+ catch(e){toast(errTxt(e));b.disabled=false;b.textContent="Tentar de novo"}}
+function MEMK(){if(DEMO)return MEM;const o={};try{for(let i=0;i<localStorage.length;i++)o[localStorage.key(i)]=1}catch(e){}return o}
+
+// ---------- v10: vendas de exemplo (só na demonstração) ----------
+function vendasDemo(){D.vd=[];let n=0;const jit=[0,2,-2,1,-1,3,-3,0,1,-1,2,-2,0,1];
+ const S=[["d1",30,26,14,[["Pneu 295/80R22.5 Bridgestone M729 (tração)",4,2890],["Recapagem 295/80R22.5 banda BDR-HG",6,720],["Alinhamento e balanceamento — cavalo mecânico",1,380,2]]],
+  ["d2",60,41,8,[["Pneu 275/80R22.5 Firestone FS591",6,2150],["Recapagem 275/80R22.5",4,650,3]]],
+  ["d3",60,97,7,[["Recapagem 275/80R22.5 banda lisa",8,640],["Bateria 150Ah",1,1290,3]]],
+  ["d4",45,18,6,[["Pneu 1000-20 convencional",4,1800]]],
+  ["d5",90,73,6,[["Pneu 215/75R17.5 Firestone FS400",4,1350]]],
+  ["d6",120,62,5,[["Pneu 295/80R22.5 Firestone FS558",2,2650],["Óleo motor 15W40 — balde 20 L",2,560]]],
+  ["d8",30,25,12,[["Recapagem 275/80R22.5",4,650],["Balanceamento de rodas",1,180,2]]],
+  ["d9",90,130,2,[["Pneu 275/80R22.5 Continental HSR",4,2100]]],
+  ["d10",60,52,4,[["Pneu 205/75R16C Continental",4,890]]]];
+ S.forEach(([id,cic,ult,occ,its])=>{for(let k=0;k<occ;k++){const d=dAgo(ult+k*cic+(k?jit[k%jit.length]:0));
+  its.forEach(([p,q,v,cada])=>{if(cada&&k%cada)return;D.vd.push({id:++n,empresa_id:id,dia:d,produto:p,linha:linhaJS(p),qtd:q,valor:q*v,documento:String(40000+n)})})}});
+ D.emp.forEach(e=>vendasResumoDemo(e.id))}
+function vendasResumoDemo(id){const e=D.emp.find(x=>x.id===id);const v=D.vd.filter(x=>x.empresa_id===id);if(!e||!v.length)return;
+ const u=v.map(x=>x.dia).sort().pop(),pl={};v.filter(x=>dias(x.dia)<=365).forEach(x=>pl[x.linha]=(pl[x.linha]||0)+(+x.valor||0));
+ Object.assign(e,{ult_compra:u,ult_compra_valor:v.filter(x=>x.dia===u).reduce((s,x)=>s+(+x.valor||0),0),produtos:Object.keys(pl).sort((a,b)=>pl[b]-pl[a]).slice(0,4).map(linhaNome).join(", ")})}
+function cicloDemo(id){const ds=[...new Set((D.vd||[]).filter(x=>x.empresa_id===id&&dias(x.dia)<=730).map(x=>x.dia))].sort();if(!ds.length)return{n:0,ciclo:null,previsao:null};
+ const oc=ds.filter((d,i)=>!i||dias(ds[i-1])-dias(d)>=5),gaps=oc.slice(1).map((d,i)=>dias(oc[i])-dias(d)).sort((a,b)=>a-b);
+ let ciclo=null;if(oc.length>=3){const m=gaps.length>>1;ciclo=Math.round(gaps.length%2?gaps[m]:(gaps[m-1]+gaps[m])/2)}
+ const ult=oc[oc.length-1];return{n:oc.length,ult,ciclo,previsao:ciclo?maisDias(ult,ciclo):null}}
+function comprasDemo(id){const v=(D.vd||[]).filter(x=>x.empresa_id===id),c=cicloDemo(id),L={};
+ v.forEach(x=>{const l=L[x.linha]=L[x.linha]||{linha:x.linha,ult:null,ds:new Set(),total12:0};if(!l.ult||x.dia>l.ult)l.ult=x.dia;l.ds.add(x.dia);if(dias(x.dia)<=365)l.total12+=+x.valor||0});
+ const T={};v.filter(x=>dias(x.dia)<=365).forEach(x=>{const t=T[x.produto]=T[x.produto]||{produto:x.produto,linha:x.linha,qtd:0,valor:0,ult:x.dia};t.qtd+=+x.qtd||0;t.valor+=+x.valor||0;if(x.dia>t.ult)t.ult=x.dia});
+ const M={},m0=new Date();m0.setDate(1);m0.setMonth(m0.getMonth()-11);const ini=isoD(m0).slice(0,7);v.forEach(x=>{const m=x.dia.slice(0,7);if(m>=ini)M[m]=(M[m]||0)+(+x.valor||0)});
+ return {tem:v.length>0,ciclo:c.ciclo,previsao:c.previsao,n:c.n,ult:c.ult||null,linhas:Object.values(L).map(l=>({linha:l.linha,ult:l.ult,n:l.ds.size,total12:l.total12})),
+  top:Object.values(T).sort((a,b)=>b.valor-a.valor).slice(0,8),meses:Object.keys(M).sort().map(m=>({mes:m,total:M[m]})),
+  ultimas:v.slice().sort((a,b)=>b.dia.localeCompare(a.dia)||b.id-a.id).slice(0,20).map(({dia,documento,produto,linha,qtd,valor})=>({dia,documento,produto,linha,qtd,valor}))}}
+function vendasPainelDemo(pm){const m0=new Date();m0.setDate(1);m0.setMonth(m0.getMonth()-((pm||6)-1));const ini=isoD(m0);const V2=(D.vd||[]).filter(x=>x.dia>=ini),R={},LN={};
+ V2.forEach(x=>{const e=D.emp.find(y=>y.id===x.empresa_id)||{},k=x.dia.slice(0,7)+"|"+(e.vendedor_id||"");const r=R[k]=R[k]||{mes:x.dia.slice(0,7),vendedor_id:e.vendedor_id||null,vendedor:nomeU(e.vendedor_id)||"Sem vendedor",total:0,cl:new Set()};r.total+=+x.valor||0;r.cl.add(x.empresa_id);
+  const l=LN[x.linha]=LN[x.linha]||{linha:x.linha,total:0,cl:new Set()};l.total+=+x.valor||0;l.cl.add(x.empresa_id)});
+ const cs=D.emp.map(e=>({e,c:cicloDemo(e.id)})).filter(x=>x.c.n);
+ return {ultima:(D.vd||[]).map(x=>x.dia).sort().pop()||null,registros:(D.vd||[]).length,sem_cliente:(D.vd||[]).filter(x=>!x.empresa_id).length,
+  meses:Object.values(R).map(r=>({mes:r.mes,vendedor_id:r.vendedor_id,vendedor:r.vendedor,total:r.total,clientes:r.cl.size})),
+  linhas:Object.values(LN).sort((a,b)=>b.total-a.total).map(l=>({linha:l.linha,total:l.total,clientes:l.cl.size})),
+  atrasados:cs.filter(x=>x.c.previsao&&dias(x.c.previsao)>TOLER).map(x=>({id:x.e.id,nome:x.e.nome,cidade:x.e.cidade,vendedor_id:x.e.vendedor_id,vendedor:nomeU(x.e.vendedor_id),ult:x.c.ult,ciclo:x.c.ciclo,previsao:x.c.previsao})).sort((a,b)=>a.previsao.localeCompare(b.previsao)),
+  parados:cs.filter(x=>!x.c.ciclo&&dias(x.c.ult)>90).map(x=>({id:x.e.id,nome:x.e.nome,cidade:x.e.cidade,vendedor_id:x.e.vendedor_id,vendedor:nomeU(x.e.vendedor_id),ult:x.c.ult,n:x.c.n}))}}
+function vendasImportarDemo(L){let novos=0,rep=0,semc=0,ign=0;const emps=new Set();D.vd=D.vd||[];
+ L.forEach(l=>{const cn=dig(l.cnpj),cli=String(l.cliente||"").trim();if(!l.data||!l.produto||(!cn&&!cli)){ign++;return}
+  const e=D.emp.find(x=>(cn&&dig(x.cnpj)===cn)||(cli&&(sem(x.nome)===sem(cli)||sem(x.razao_social)===sem(cli))));
+  const k=[l.data,cn||sem(cli),l.documento||"",sem(l.produto),l.qtd,l.valor].join("|");if(D.vd.some(x=>x.chave===k)){rep++;return}
+  D.vd.push({id:D.vd.length+1000,empresa_id:e?e.id:null,cnpj:cn,cliente:cli,dia:l.data,produto:l.produto,linha:linhaJS((l.linha||"")+" "+l.produto),qtd:l.qtd,valor:l.valor,documento:l.documento,chave:k});novos++;if(e)emps.add(e.id);else semc++});
+ emps.forEach(vendasResumoDemo);return {novos,repetidos:rep,sem_cliente:semc,ignorados:ign}}
+function vendasReligarDemo(){let n=0;(D.vd||[]).filter(x=>!x.empresa_id).forEach(x=>{const e=D.emp.find(y=>(x.cnpj&&dig(y.cnpj)===x.cnpj)||(x.cliente&&sem(y.nome)===sem(x.cliente)));if(e){x.empresa_id=e.id;n++;vendasResumoDemo(e.id)}});return n}
+
 // ---------- v9: guia "Me mostra como" e registro de uso ----------
 const SESSAO=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 let UQ=LS.get("ac_uso_q")||[],JAN=null,GU=null;
