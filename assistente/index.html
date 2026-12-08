@@ -212,7 +212,7 @@ a.b{text-decoration:none;display:inline-flex;align-items:center;justify-content:
 <script>
 (function(){
 "use strict";
-const VERSAO="Fase 3 · v10.2 · Dois semáforos";
+const VERSAO="Fase 3 · v10.3 · Carteira protegida";
 const CFG={url:"https://iexsmqkxozajtpqtgxsv.supabase.co",key:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlleHNtcWt4b3phanRwcXRneHN2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ1NzIxNDQsImV4cCI6MjExMDE0ODE0NH0.OMFYzxrXqKEFBDFCAu6K38c5rFlPtzVPjls1NYCj3Lc"};
 const $=id=>document.getElementById(id);
 let DEMO=!/(netlify\.app|workers\.dev)$/.test(location.hostname);const MEM={};
@@ -374,6 +374,8 @@ function abrirApp(){$("auth").hidden=true;$("app").hidden=false;$("net").hidden=
  carregarClientes().then(()=>{if(ST.v==="hoje"||ST.v==="clientes")ir(ST.v,ST.a,true)});enviarFila()}
 const V=html=>{$("v").innerHTML=html};
 const OPER=()=>!!(EU&&EU.papel==="operador");
+const VE=()=>!!(EU&&(EU.gestor||EU.ve_tudo));
+const SUP=()=>!!(EU&&EU.supervisor&&!EU.gestor);
 const SS={get(k){try{return sessionStorage.getItem(k)}catch(e){return null}},set(k,v){try{sessionStorage.setItem(k,v)}catch(e){}},del(k){try{sessionStorage.removeItem(k)}catch(e){}}};
 const LIM_INAT=15*60*1000;let ULT_USO=Date.now(),VIGIA=false;
 function sairInat(){sair();amsg("Você saiu automaticamente depois de 15 minutos sem uso. Entre de novo.")}
@@ -394,14 +396,14 @@ const MOD=[
  {k:"documentos",ic:"📁",t:"Documentos",f:10,d:"apresentação, fichas técnicas e documentos da empresa para enviar em um toque"},
  {k:"painel",ic:"📈",t:"Painel do gestor",ok:1,g:1},
  {k:"vendas",ic:"💰",t:"Vendas e ciclo",ok:1,g:1},
- {k:"equipe",ic:"🔑",t:"Equipe e acessos",ok:1,g:1},
- {k:"central",ic:"🗂️",t:"Central de dados",ok:1,g:1}];
+ {k:"equipe",ic:"🔑",t:"Equipe e acessos",ok:1,g:2},
+ {k:"central",ic:"🗂️",t:"Central de dados",ok:1,g:2}];
 function vHoje(){
  const minha=CLI.filter(meu),base=minha.length?minha:CLI;
  const cont={vd:0,am:0,vm:0,cz:0};base.forEach(c=>cont[semK(c).c]++);const L=SEMLAB[semAtual()];
  const reat=base.filter(c=>semaforo(c).c==="vm").sort((a,b)=>semaforo(b).d-semaforo(a).d).slice(0,3);
  const h=new Date().getHours(),sd=h<12?"Bom dia":h<18?"Boa tarde":"Boa noite";
- const mods=MOD.filter(m=>(!m.g||EU.gestor)&&m.ok);
+ const mods=MOD.filter(m=>(!m.g||(m.g===2?EU.gestor:VE()))&&m.ok);
  V(`<h2>${sd}, ${esc((EU.nome||"").split(" ")[0])}!</h2>
  <button class="busca" id="hBusca">🔍 Buscar cliente por nome, CNPJ ou cidade</button>
  <div class="card" style="padding:10px"><div class="hint" style="margin:0 0 6px">${minha.length?"Minha carteira":"Carteira da empresa"} · ${base.length} clientes</div>${semChips("hSem")}
@@ -486,7 +488,7 @@ function agPinta(){
  const retDia=(agVend()===EU.id?RET:[]).filter(r=>String(r.retorno).slice(0,10)===AG.dia&&!doDia.some(i=>i.empresa_id===r.empresa_id));
  const grupos={};doDia.forEach(i=>{const g=i.cidade||"Sem cidade";(grupos[g]=grupos[g]||[]).push(i)});
  const pend=doDia.filter(i=>i.status==="planejada");
- V(`${EU.gestor?`<div class="row" style="margin-bottom:8px;align-items:center"><span class="hint" style="flex:0 0 auto;margin:0">Agenda de</span><select id="agVend"><option value="">Minha agenda</option></select></div>`:""}
+ V(`${VE()?`<div class="row" style="margin-bottom:8px;align-items:center"><span class="hint" style="flex:0 0 auto;margin:0">Agenda de</span><select id="agVend"><option value="">Minha agenda</option></select></div>`:""}
  <div class="card" style="padding:10px"><div class="row" style="align-items:center"><button class="b" id="agAnt" style="flex:0 0 48px">‹</button><b style="text-align:center;font:700 19px var(--fn)">Semana de ${dCurta(dias7[0])} a ${dCurta(dias7[4])}</b><button class="b" id="agProx" style="flex:0 0 48px">›</button></div>
  <div class="agd">${dias7.map(d=>{const n=AG.itens.filter(i=>i.dia===d).length,f=AG.itens.filter(i=>i.dia===d&&i.status==="feita").length;return `<button data-d="${d}" class="${d===AG.dia?"on":""}${d===hoje?" hj":""}${FER.has(d)?" fer":""}"><small>${dSem(d)}</small><b>${d.slice(8,10)}</b><i>${FER.has(d)?"feriado":n?f+"/"+n:"·"}</i></button>`}).join("")}</div>
  ${AG.sem!==segundaDe(agUtil(hoje))?`<button class="b w" id="agHoje" style="margin-top:6px;min-height:38px">Voltar para hoje</button>`:""}</div>
@@ -501,7 +503,8 @@ function agPinta(){
  ${pend.length?`<div class="row" style="margin-top:10px"><a class="b" href="${urlRota(pend.map(agEndereco))}" target="_blank" rel="noopener">🗺️ Rota do dia</a><button class="b" id="agGcal">📅 Google Agenda</button></div>`:""}
  ${retDia.length?`<h3>Retornos combinados neste dia</h3><div class="ls">${retDia.map(r=>`<div class="li" data-ret="${esc(r.empresa_id)}"><span style="font-size:20px">📌</span><div class="m"><b>${esc(r.nome)}</b><small>${esc(r.proximo||"Retornar")}</small></div><div class="r"><b style="color:var(--or)">+ agenda</b></div></div>`).join("")}</div>`:""}
  <div style="height:20px"></div>`);
- if(EU.gestor)equipeLista().then(eq=>{const s=$("agVend");if(!s)return;s.innerHTML=`<option value="">Minha agenda</option>`+eq.filter(p=>p.papel==="vendedor"&&p.ativo&&p.id!==EU.id).map(p=>`<option value="${esc(p.id)}">${esc(p.nome||p.email)}</option>`).join("");s.value=AG.vend||"";
+ if(!EU.gestor&&agVend()!==EU.id)["agSug","agAdd","agTraz"].forEach(i=>{const e=$(i);if(e)e.hidden=true});
+ if(VE())equipeLista().then(eq=>{const s=$("agVend");if(!s)return;s.innerHTML=`<option value="">Minha agenda</option>`+eq.filter(p=>p.papel==="vendedor"&&p.ativo&&p.id!==EU.id).map(p=>`<option value="${esc(p.id)}">${esc(p.nome||p.email)}</option>`).join("");s.value=AG.vend||"";
   s.onchange=()=>{AG.vend=s.value||null;AG.itens=[];AG.carregado=false;vAgenda()}});
  $("agAnt").onclick=()=>{AG.sem=maisDias(AG.sem,-7);AG.dia=AG.sem;AG.carregado=false;vAgenda()};
  $("agProx").onclick=()=>{AG.sem=maisDias(AG.sem,7);AG.dia=AG.sem;AG.carregado=false;vAgenda()};
@@ -606,7 +609,7 @@ function vClientes(){
  $("cFil").onclick=e=>{const b=e.target.closest("button");if(b){ST.filtro=b.dataset.f;pinta()}};
  ligaSem("cSem",pinta);
  $("q").oninput=()=>{ST.q=$("q").value;lista()};
- $("fabNovo").onclick=()=>ir("editar",null);pinta()}
+ $("fabNovo").onclick=()=>ir("editar",null);if(SUP())$("fabNovo").hidden=true;pinta()}
 function lista(){
  const q=sem(ST.q).trim(),qd=dig(ST.q);
  let r=CLI.filter(c=>(ST.dono!=="meus"||meu(c))&&(ST.filtro==="todos"||semK(c).c===ST.filtro));
@@ -636,7 +639,7 @@ function pintaFicha(f){
  <button class="b p w" id="fAnotar" style="margin-top:10px">🎤 Registrar contato</button><div class="row" style="margin-top:8px"><button class="b" id="fCot">💲 Fazer cotação</button><button class="b" id="fAg">📅 Agendar visita</button></div></div>
  <div class="tabs" id="fTabs"><button data-t="resumo">Resumo</button><button data-t="compras">Compras</button><button data-t="pessoas">Pessoas (${f.contatos.length})</button><button data-t="tempo">Histórico</button><button data-t="cotacoes">Cotações (${cotacoes(f.eventos).length})</button><button data-t="coletas">Coletas (${f.pedidos.length})</button></div>
  <div id="fCorpo"></div>`);
- $("fEdit").onclick=()=>ir("editar",c.id);
+ $("fEdit").onclick=()=>ir("editar",c.id);if(SUP())$("fEdit").hidden=true;
  $("fAnotar").onclick=()=>anotar(c.id);$("fAg").onclick=()=>agendarCliente(c.id,c.nome);$("fCot").onclick=()=>cqEscolha({id:c.id,nome:c.nome});
  $("v").querySelectorAll("[data-reg]").forEach(a=>a.addEventListener("click",()=>{if(!a.classList.contains("off"))setTimeout(()=>anotar(c.id,a.dataset.reg),800)}));
  $("fTabs").onclick=e=>{const b=e.target.closest("button");if(b){ST.fTab=b.dataset.t;aba()}};aba()}
@@ -1030,7 +1033,7 @@ async function vEditar(id){
   catch(e){toast(errTxt(e));$("eOk").disabled=false}}}
 
 // ---------- Ver como (modo teste do administrador) ----------
-const VC_PAP=[["adm","Administrador","Volta ao seu perfil normal"],["gestor","Gestor","Painel, equipe e carteira de todos"],["vendedor","Vendedor","Ficha, cotação e coleta da carteira"],["operador","Operador de dados","Central de dados (planilhas)"],["cliente","Cliente","Pede coleta pelo app de Coleta (cliente de teste)"],["logistica","Logística","Confirma pedidos e monta a rota"],["motorista","Motorista","Rota do dia, coleta e entrega"],["recebimento","Recebimento","Confere os pneus que chegaram"]];
+const VC_PAP=[["adm","Administrador","Volta ao seu perfil normal"],["gestor","Gestor","Painel, equipe e carteira de todos"],["supervisor","Supervisor","Vê toda a equipe, sem alterar cadastro"],["vendedor","Vendedor","Ficha, cotação e coleta da carteira"],["operador","Operador de dados","Central de dados (planilhas)"],["cliente","Cliente","Pede coleta pelo app de Coleta (cliente de teste)"],["logistica","Logística","Confirma pedidos e monta a rota"],["motorista","Motorista","Rota do dia, coleta e entrega"],["recebimento","Recebimento","Confere os pneus que chegaram"]];
 const VC_COLETA=["cliente","logistica","motorista","recebimento"];
 const vcNome=p=>(VC_PAP.find(x=>x[0]===p)||[p,p])[1];
 const vcColeta=()=>!!(EU&&EU.ver_como&&VC_COLETA.includes(EU.papel));
@@ -1059,18 +1062,18 @@ function vcTelaColeta(){$("nav").hidden=true;$("hBack").hidden=true;$("hLogo").h
 function vMais(){
  const em=LS.get("ac_cli_em");
  V(`<div class="card"><b style="font:700 22px var(--fn);color:var(--az)">${esc(EU.nome||"")}</b><div class="hint">${esc(EU.email||"")}</div>
- <div style="margin-top:6px"><span class="pill">${esc(EU.papel==="adm"?"Administrador":EU.papel==="vendedor"?(EU.interno?"Vendedor interno":"Vendedor externo"):EU.papel)}</span>${EU.gestor?` <span class="pill">Gestor</span>`:""}</div></div>
+ <div style="margin-top:6px"><span class="pill">${esc(EU.papel==="adm"?"Administrador":EU.papel==="supervisor"?"Supervisor":EU.papel==="gestor"?"Gerente":EU.papel==="vendedor"?(EU.interno?"Vendedor interno":"Vendedor externo"):EU.papel)}</span>${EU.gestor&&EU.papel!=="gestor"?` <span class="pill">Gestor</span>`:""}</div></div>
  <button class="b w" id="mAtual">🔄 Atualizar dados</button><p class="hint">${em?"Última atualização: "+esc(dthm(em)):""}${fila().length?" · "+fila().length+" registro(s) aguardando sinal":""}</p>
- ${EU.gestor?`<h3>Gestor</h3><button class="b w" id="mPn" style="margin-bottom:8px">📈 Painel do gestor</button><button class="b w" id="mVd" style="margin-bottom:8px">💰 Vendas e ciclo de compra</button><button class="b w" id="mEq" style="margin-bottom:8px">👥 Equipe e acessos</button><button class="b w" id="mImp" style="margin-bottom:8px">🗂️ Central de dados (planilhas e relatórios)</button><button class="b w" id="mUso">📊 Uso do app pela equipe</button>`:""}
+ ${VE()?`<h3>${EU.gestor?"Gestor":"Supervisor"}</h3><button class="b w" id="mPn" style="margin-bottom:8px">📈 Painel do gestor</button><button class="b w" id="mVd" style="margin-bottom:8px">💰 Vendas e ciclo de compra</button>${EU.gestor?`<button class="b w" id="mEq" style="margin-bottom:8px">👥 Equipe e acessos</button><button class="b w" id="mImp" style="margin-bottom:8px">🗂️ Central de dados (planilhas e relatórios)</button>`:""}<button class="b w" id="mUso">📊 Uso do app pela equipe</button>`:""}
  <h3>Ajuda</h3><button class="b w" id="mAj">❓ Me mostra como</button><p class="hint">Em qualquer tela, o ❓ lá em cima mostra o caminho passo a passo.</p>
- ${EU.papel==="adm"||EU.ver_como?`<h3>Modo teste</h3><button class="b w" id="mVc">🎭 Ver como outro perfil</button><p class="hint">Troque de perfil para testar o fluxo completo: cliente, logística, motorista, recebimento, vendedor, gestor e operador.</p>`:""}
+ ${EU.pode_ver_como||(EU.ver_como&&EU.pode_ver_como!==false)?`<h3>Modo teste</h3><button class="b w" id="mVc">🎭 Ver como outro perfil</button><p class="hint">Troque de perfil para testar o fluxo completo: cliente, logística, motorista, recebimento, vendedor, supervisor, gestor e operador.</p>`:""}
  <h3>Instalar no celular</h3><p class="hint">No Chrome do Android: menu ⋮ › "Adicionar à tela inicial". O app abre em tela cheia, com o ícone da Alta Performance.</p>
  <button class="b w rd" id="mSair" style="margin-top:16px">Sair</button>
  <p class="hint" style="text-align:center;margin-top:16px">Assistente Comercial Alta Performance · ${VERSAO}</p>`);
  $("mAtual").onclick=async()=>{$("mAtual").disabled=true;EQUIPE=null;await enviarFila();await carregarClientes();try{EU=await rpc("ac_eu");LS.set("ac_eu",EU)}catch(e){}toast(CLI.length+" clientes atualizados");vMais()};
 
  if($("mVc"))$("mVc").onclick=vcEscolher;
- if(EU.gestor){$("mPn").onclick=()=>ir("painel");$("mVd").onclick=()=>ir("vendas");$("mEq").onclick=()=>ir("equipe");$("mImp").onclick=()=>ir("central");$("mUso").onclick=()=>ir("uso")}
+ if(VE()){$("mPn").onclick=()=>ir("painel");$("mVd").onclick=()=>ir("vendas");$("mUso").onclick=()=>ir("uso")}if(EU.gestor){$("mEq").onclick=()=>ir("equipe");$("mImp").onclick=()=>ir("central")}
  $("mAj").onclick=ajuda;
  $("mSair").onclick=async()=>{if(await perg(DEMO?"Sair da demonstração?":"Sair do app neste aparelho?","Sair"))sair()}}
 
@@ -1291,7 +1294,7 @@ async function cqRegistra(acao){const G=cqGrupos(),tot=cqTot(),tit=cqTitulo();
 const PN={dias:30,vend:"",modo:LS.get("ac_pmodo")||"auto",dados:null,ult:null};
 const pcTela=()=>PN.modo==="pc"||(PN.modo==="auto"&&matchMedia("(min-width:900px)").matches);
 addEventListener("resize",()=>{if(ST.v==="painel"&&PN.modo==="auto"&&pcTela()!==PN.ult)pintaPainel()});
-async function vPainel(){if(!EU.gestor){V(`<div class="empty">Só o gestor vê o painel.</div>`);return}
+async function vPainel(){if(!VE()){V(`<div class="empty">Só o gestor vê o painel.</div>`);return}
  V(`<div class="empty">Montando o painel…</div>`);
  const busca=DEMO?rpc("ac_painel_dados",{p_dias:PN.dias}):rest("eventos?select=id,empresa_id,tipo,em,por,dados&or=(em.gte."+somaDias(-PN.dias)+",tipo.eq.cotacao,dados->>retorno.not.is.null)&order=em.desc&limit=5000").then(ev=>({eventos:ev||[]}));
  try{const r=await Promise.all([busca,equipeLista(),CLI.length?null:carregarClientes()]);PN.dados=r[0]||{eventos:[]}}
@@ -1360,11 +1363,11 @@ function pintaPainel(){if(ST.v!=="painel")return;const pc=pcTela();PN.ult=pc;
 
 // ---------- Equipe (gestor) ----------
 async function vEquipe(){V(`<div class="empty">Carregando…</div>`);EQUIPE=null;const eq=await equipeLista();
- const PAP={vendedor:"Vendedor",gestor:"Gestor",logistica:"Logística",recebimento:"Recebimento",motorista:"Motorista",cliente:"Aguardando liberação",adm:"Administrador",operador:"Operador de dados"};
+ const PAP={vendedor:"Vendedor",gestor:"Gestor",supervisor:"Supervisor",logistica:"Logística",recebimento:"Recebimento",motorista:"Motorista",cliente:"Aguardando liberação",adm:"Administrador",operador:"Operador de dados"};
  V(`<p class="hint">Quem cria conta pelo Assistente aparece aqui para você liberar. Clientes do app de Coleta não aparecem.</p>`+
  (eq.length?eq.map(p=>`<div class="card" data-u="${esc(p.id)}"><b>${esc(p.nome||p.email)}</b><div class="hint">${esc(p.email)}${p.tel?" · "+esc(p.tel):""}</div>
  ${p.papel==="adm"||p.id===EU.id?`<p class="hint">${esc(PAP[p.papel]||p.papel)}${p.id===EU.id?" (você)":""}</p>`:
- `<label>Cargo</label><select class="uPap">${["vendedor","gestor","operador","logistica","recebimento","motorista"].map(o=>`<option value="${o}"${p.papel===o?" selected":""}>${PAP[o]}</option>`).join("")}</select>
+ `<label>Cargo</label><select class="uPap">${["vendedor","supervisor","gestor","operador","logistica","recebimento","motorista"].map(o=>`<option value="${o}"${p.papel===o?" selected":""}>${PAP[o]}</option>`).join("")}</select>
  <label class="sw"><input type="checkbox" class="uInt"${p.interno?" checked":""}> Vendedor interno (home office)</label>
  <label class="sw"><input type="checkbox" class="uAt"${p.ativo?" checked":""}> Acesso liberado</label>
  <button class="b p w uOk">Salvar</button>`}</div>`).join(""):`<div class="empty">Ninguém na equipe ainda.</div>`));
@@ -1642,7 +1645,7 @@ function htmlCompras(v){
 
 // Gestor › Vendas e ciclo de compra
 const VP={meses:6,vend:"",d:null};
-async function vVendas(){if(!EU.gestor){V(`<div class="empty">Só o gestor vê as vendas da equipe.</div>`);return}
+async function vVendas(){if(!VE()){V(`<div class="empty">Só o gestor vê as vendas da equipe.</div>`);return}
  V(`<div class="empty">Carregando as vendas…</div>`);
  try{const r=await Promise.all([rpc("ac_vendas_painel",{p_meses:VP.meses}),equipeLista(),CLI.length?null:carregarClientes()]);VP.d=r[0]||{}}
  catch(e){V(`<div class="empty">${esc(e.net?"Sem internet para carregar as vendas.":errTxt(e))}</div>`);return}
@@ -1657,7 +1660,7 @@ function pintaVendas(){if(ST.v!=="vendas")return;const d=VP.d||{},VD=VP.vend,f=x
  <select id="vpV" style="margin-bottom:10px" aria-label="Vendedor"><option value="">Toda a equipe</option>${eq.map(p=>`<option value="${esc(p.id)}"${p.id===VD?" selected":""}>${esc(p.nome||p.email)}</option>`).join("")}</select>
  ${d.registros?"":`<div class="msg">Ainda não há vendas importadas. Suba a planilha em Central de dados › Vendas.</div>`}
  <div class="pk"><div class="k or"><b>${esc(brl(tot))}</b><span>Vendido</span><small>últimos ${VP.meses} meses</small></div><div class="k rd"><b>${at.length}</b><span>Compra atrasada</span><small>mais de ${TOLER} dias da previsão</small></div><div class="k"><b>${pr.length}</b><span>Parados</span><small>sem compra há mais de 90 dias</small></div></div>
- <p class="hint">${d.ultima?"Vendas importadas até "+esc(dmy(d.ultima))+" · "+d.registros+" itens.":""}${d.sem_cliente?` <b>${d.sem_cliente} itens sem cliente cadastrado.</b> <button class="b" id="vpRel" style="min-height:34px;padding:4px 10px">Ligar aos clientes</button>`:""}</p>
+ <p class="hint">${d.ultima?"Vendas importadas até "+esc(dmy(d.ultima))+" · "+d.registros+" itens.":""}${d.sem_cliente?` <b>${d.sem_cliente} itens sem cliente cadastrado.</b>${EU.central?` <button class="b" id="vpRel" style="min-height:34px;padding:4px 10px">Ligar aos clientes</button>`:""}`:""}</p>
  ${porMes.length?`<div class="card"><h3 style="margin-top:0">Por mês</h3>${porMes.map(([m,t])=>`<div class="vbar"><span>${esc(mesTxt(m))}</span><i style="width:${Math.max(2,Math.round(t/mx*100))}%"></i><b>${esc(brl(t))}</b></div>`).join("")}</div>`:""}
  ${!VD&&vends.length>1?`<div class="card"><h3 style="margin-top:0">Por vendedor</h3><div style="overflow:auto"><table class="pv"><tr><th>Vendedor</th>${meses.map(m=>`<th>${esc(mesTxt(m))}</th>`).join("")}<th>Total</th></tr>${vends.map(v=>{const r=ms.filter(x=>x.vendedor===v);return `<tr><td>${esc(v)}</td>${meses.map(m=>{const x=r.find(y=>y.mes===m);return `<td>${x?esc(brl(x.total)):"–"}</td>`}).join("")}<td><b>${esc(brl(r.reduce((s,x)=>s+(+x.total||0),0)))}</b></td></tr>`}).join("")}</table></div></div>`:""}
  ${(d.linhas||[]).length&&!VD?`<div class="card"><h3 style="margin-top:0">Por linha de produto</h3>${d.linhas.map(l=>`<div style="padding:4px 0">${esc(linhaNome(l.linha))}: <b>${esc(brl(l.total))}</b> <span class="hint">· ${l.clientes} cliente(s)</span></div>`).join("")}</div>`:""}
@@ -1860,7 +1863,7 @@ const GUIAS=[
   {go:()=>{if(ST.v!=="uso")ir("uso")},sel:"#uPes",txt:"Quem usou o app, quantos dias, e quantas vezes desistiu de uma tela no meio."},
   {sel:"#uJan",txt:"As telas onde mais gente desiste sem salvar. É ali que precisa melhorar a tela ou o guia."},
   {sel:"#uGui",txt:"Quantas vezes cada guia foi aberto e em que passo a pessoa parou.",fim:1}]}];
-const guiasPara=()=>GUIAS.filter(g=>!g.g||EU.gestor);
+const guiasPara=()=>GUIAS.filter(g=>!g.g||VE());
 
 function ajuda(){if(GU){guiaSai();return}
  const tl=ST.v,aqui=guiasPara().filter(g=>g.tl===tl||(tl==="hoje"&&g.k==="inicio")),outras=guiasPara().filter(g=>!aqui.includes(g));
@@ -1918,7 +1921,7 @@ function ofereceTour(){if(LS.get("ac_tour_ok")||LS.get("ac_tour_nao")||GU)return
 
 // ----- tela do gestor: uso do app -----
 const UF={dias:7,vend:""};
-async function vUso(){if(!EU.gestor){V(`<div class="empty">Só o gestor vê esta tela.</div>`);return}
+async function vUso(){if(!VE()){V(`<div class="empty">Só o gestor vê esta tela.</div>`);return}
  V(`<div class="empty">Carregando…</div>`);await usoEnvia();
  let R;try{[R]=await Promise.all([rpc("ac_uso_resumo",{p_dias:UF.dias,p_vendedor:UF.vend||null}),equipeLista()])}catch(e){V(`<div class="empty">${esc(errTxt(e))}</div>`);return}
  if(ST.v!=="uso")return;R=R||{};const P=R.pessoas||[],TL=R.telas||[],J=R.janelas||[],G=R.guias||[],AV=R.avisos||[],BT=R.botoes||[];
