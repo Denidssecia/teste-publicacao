@@ -1,0 +1,41 @@
+/* Pontuação, coroa e medalhas */
+.conq { text-align: center; }
+.conq-top { display: flex; justify-content: space-between; align-items: flex-start; text-align: left; }
+.conq .pts { font-size: 30px; font-weight: 800; color: var(--navy); line-height: 1.1; }
+.conq .pts small, .pedras-n small { display: block; font-size: 12px; font-weight: 600; color: var(--mut); }
+.pedras-n { font-size: 26px; font-weight: 800; color: var(--gold); text-align: right; line-height: 1.1; }
+.coroa { display: block; margin: 6px auto 4px; max-width: 100%; height: auto; }
+.gemas { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 4px 0 14px; }
+.gemas span { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; color: var(--mut); background: #f6f1e3; border-radius: 999px; padding: 3px 9px; }
+.gemas span.on { color: var(--navy); font-weight: 600; }
+.gemas i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.meds { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.med { border: 1px solid var(--line); border-radius: 12px; padding: 12px 8px; background: #fbf8f0; }
+.med:not(.on) b { color: var(--mut); }
+.med.on { border-color: var(--gold); background: #fff; }
+.med .mi { display: block; margin: 0 auto 4px; }
+.med b { display: block; color: var(--navy); font-size: 14.5px; }
+.med small { display: block; color: var(--mut); font-size: 12px; line-height: 1.3; }
+.gem.nova { animation: brilho 1.4s ease-in-out 2; transform-origin: center; transform-box: fill-box; }
+@keyframes brilho { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.25); filter: drop-shadow(0 0 5px #fff3b0); } }
+.toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 40px); background: var(--navy); color: #fff; font-weight: 700; padding: 10px 18px; border-radius: 999px; box-shadow: 0 6px 20px rgba(0,0,0,.25); opacity: 0; transition: all .3s; z-index: 20; pointer-events: none; }
+.toast.on { opacity: 1; transform: translate(-50%, 0); }
+.festa { position: fixed; inset: 0; background: rgba(17, 26, 46, .72); display: grid; place-items: center; padding: 20px; z-index: 30; opacity: 0; transition: opacity .25s; }
+.festa.on { opacity: 1; }
+.festa-box { position: relative; overflow: hidden; background: #fff; border-radius: 20px; padding: 22px 20px 16px; max-width: 380px; width: 100%; text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,.35); transform: scale(.9); transition: transform .3s; }
+.festa.on .festa-box { transform: scale(1); }
+.festa-box h2 { margin: 4px 0; }
+.festa-box .ganhou { color: var(--ok); font-weight: 800; font-size: 18px; margin: 4px 0 8px; }
+.big-med { margin: 10px 0 6px; }
+.big-med .mi { display: inline-block; }
+.conf { position: absolute; inset: 0; pointer-events: none; }
+.conf i { position: absolute; top: -12px; width: 8px; height: 14px; border-radius: 2px; animation: cai 1.8s ease-in forwards; }
+@keyframes cai { to { top: 105%; opacity: .2; } }
+
+.intro h2 { margin-top: 4px; }
+.intro .coroa { margin: 8px auto 2px; }
+.lista { padding-left: 20px; margin: 10px 0 12px; }
+.lista li { margin: 0 0 8px; font-size: 15.5px; }
+.vers { margin: 12px 0; padding: 12px 14px; background: #f8f4e8; border-left: 4px solid var(--gold); border-radius: 0 10px 10px 0; font-style: italic; color: #3a3220; }
+.vers cite { display: block; font-style: normal; font-weight: 700; color: var(--navy); font-size: 14px; margin-top: 6px; }
+@media (prefers-reduced-motion: reduce) { .gem.nova, .conf i { animation: none !important; } .toast, .festa, .festa-box { transition: none !important; } }
