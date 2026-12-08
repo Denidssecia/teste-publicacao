@@ -165,7 +165,20 @@ a.b{text-decoration:none;display:inline-flex;align-items:center;justify-content:
   <label for="aEmail">E-mail</label><input id="aEmail" type="email" autocomplete="username" inputmode="email">
   <label for="aSenha">Senha</label><input id="aSenha" type="password" autocomplete="current-password">
   <button class="b p w" id="aEntrar" style="margin-top:16px">Entrar</button>
+  <button class="lk" id="aEsq">Esqueci minha senha</button>
   <button class="lk" id="aVaiCad">Primeiro acesso? Criar conta</button>
+ </div>
+ <div id="auEsq" hidden>
+  <p style="margin-top:0">Informe o seu e-mail. Vamos mandar um link para você criar uma senha nova. A conta é a mesma dos apps de Cotação e de Coleta.</p>
+  <label for="eEmail">E-mail</label><input id="eEmail" type="email" autocomplete="username" inputmode="email">
+  <button class="b p w" id="eEnviar" style="margin-top:16px">Enviar link</button>
+  <button class="lk" id="eVolta">Voltar para Entrar</button>
+ </div>
+ <div id="auNova" hidden>
+  <p style="margin-top:0">Crie a sua senha nova.</p>
+  <label for="nSenha">Senha nova (mínimo 6)</label><input id="nSenha" type="password" autocomplete="new-password">
+  <label for="nSenha2">Repita a senha nova</label><input id="nSenha2" type="password" autocomplete="new-password">
+  <button class="b p w" id="nSalvar" style="margin-top:16px">Salvar e entrar</button>
  </div>
  <div id="auCad" hidden>
   <label for="cNome">Nome completo</label><input id="cNome" autocomplete="name">
@@ -198,7 +211,7 @@ a.b{text-decoration:none;display:inline-flex;align-items:center;justify-content:
 <script>
 (function(){
 "use strict";
-const VERSAO="Fase 3 · v10 · Vendas e ciclo de compra";
+const VERSAO="Fase 3 · v10.1 · Esqueci minha senha";
 const CFG={url:"https://iexsmqkxozajtpqtgxsv.supabase.co",key:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlleHNtcWt4b3phanRwcXRneHN2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ1NzIxNDQsImV4cCI6MjExMDE0ODE0NH0.OMFYzxrXqKEFBDFCAu6K38c5rFlPtzVPjls1NYCj3Lc"};
 const $=id=>document.getElementById(id);
 let DEMO=!/(netlify\.app|workers\.dev)$/.test(location.hostname);const MEM={};
@@ -239,7 +252,7 @@ const rpc=(fn,args)=>rest("rpc/"+fn,{method:"POST",body:args||{}});
 const errTxt=e=>{const m=(e&&e.message)||"";
  if(e&&e.net)return "Sem conexão com a internet.";
  if(/Invalid login/i.test(m))return "E-mail ou senha incorretos.";
- if(/already (been )?registered|already exists/i.test(m))return "Este e-mail já tem cadastro (pode ser do app de Coleta ou de Cotação). Use Entrar com a mesma senha.";
+ if(/already (been )?registered|already exists/i.test(m))return "Você já tem conta: é a mesma dos apps de Cotação e de Coleta. Toque em Entrar e use a mesma senha. Se esqueceu, toque em \"Esqueci minha senha\".";
  if(/Password should|at least 6/i.test(m))return "A senha precisa ter pelo menos 6 caracteres.";
  if(/rate limit|too many/i.test(m))return "Muitas tentativas. Aguarde um pouco.";
  if(/not confirmed/i.test(m))return "Confirme seu e-mail antes de entrar (veja a caixa de entrada).";
@@ -248,7 +261,7 @@ addEventListener("online",()=>{$("net").hidden=true;enviarFila()});
 addEventListener("offline",()=>{$("net").hidden=false});
 
 // ---------- acesso ----------
-function authView(v){$("app").hidden=true;$("auth").hidden=false;["auLogin","auCad","auWait"].forEach(id=>$(id).hidden=id!==v);amsg("")}
+function authView(v){$("app").hidden=true;$("auth").hidden=false;["auLogin","auCad","auWait","auEsq","auNova"].forEach(id=>$(id).hidden=id!==v);amsg("")}
 function amsg(t){$("aMsg").hidden=!t;$("aMsg").textContent=t||""}
 $("aVaiCad").onclick=()=>authView("auCad");$("cVolta").onclick=()=>authView("auLogin");
 $("aEntrar").onclick=async()=>{const em=$("aEmail").value.trim(),pw=$("aSenha").value;if(!em||!pw)return amsg("Informe e-mail e senha.");
@@ -260,8 +273,30 @@ $("cCriar").onclick=async()=>{const nome=$("cNome").value.trim(),tel=$("cTel").v
  if(!nome||!em||!pw)return amsg("Preencha nome, e-mail e senha.");
  $("cCriar").disabled=true;amsg("");
  try{const j=await http(CFG.url+"/auth/v1/signup",{method:"POST",headers:hdr(),body:JSON.stringify({email:em,password:pw,data:{app:"assistente",tipo:"equipe",nome,tel}})});
-  if(j&&j.access_token){saveSess(j);await depoisDoLogin()}else{authView("auLogin");$("aEmail").value=em;amsg("Conta criada. Confirme o e-mail que chegou na sua caixa de entrada e depois entre.")}}
- catch(e){amsg(errTxt(e))}finally{$("cCriar").disabled=false}};
+  const ids=j&&(j.identities||(j.user&&j.user.identities));
+  if(j&&j.access_token){saveSess(j);await depoisDoLogin()}else if(ids&&!ids.length){jaTemConta(em)}else{authView("auLogin");$("aEmail").value=em;amsg("Conta criada. Confirme o e-mail que chegou na sua caixa de entrada e depois entre.")}}
+ catch(e){if(/already (been )?registered|already exists/i.test(e.message||""))jaTemConta(em);else amsg(errTxt(e))}finally{$("cCriar").disabled=false}};
+function jaTemConta(em){authView("auLogin");$("aEmail").value=em;$("aSenha").value="";amsg(errTxt({message:"already registered"}));$("aSenha").focus()}
+// Esqueci minha senha: o Supabase manda um link que volta para cá com #type=recovery
+let RECUP=null;
+$("aEsq").onclick=()=>{const em=$("aEmail").value.trim();authView("auEsq");$("eEmail").value=em};
+$("eVolta").onclick=()=>authView("auLogin");
+$("eEnviar").onclick=async()=>{const em=$("eEmail").value.trim();if(!em)return amsg("Informe o seu e-mail.");
+ $("eEnviar").disabled=true;amsg("");
+ try{await http(CFG.url+"/auth/v1/recover?redirect_to="+encodeURIComponent(location.origin+location.pathname),{method:"POST",headers:hdr(),body:JSON.stringify({email:em})});
+  authView("auLogin");$("aEmail").value=em;amsg("Se este e-mail tiver cadastro, chega em alguns minutos um link para criar a senha nova. Veja também o spam. Abra o link no celular onde vai usar o app.")}
+ catch(e){amsg(errTxt(e))}finally{$("eEnviar").disabled=false}};
+$("nSalvar").onclick=async()=>{const a=$("nSenha").value,b=$("nSenha2").value;
+ if(a.length<6)return amsg("A senha precisa ter pelo menos 6 caracteres.");if(a!==b)return amsg("As duas senhas não estão iguais.");
+ if(!RECUP)return authView("auEsq");
+ $("nSalvar").disabled=true;amsg("");
+ try{const u=await http(CFG.url+"/auth/v1/user",{method:"PUT",headers:hdr(RECUP.access_token),body:JSON.stringify({password:a})});
+  saveSess({...RECUP,user:u});RECUP=null;toast("Senha nova salva");await depoisDoLogin()}
+ catch(e){amsg(/same.*password|different from the old/i.test(e.message||"")?"A senha nova precisa ser diferente da antiga.":errTxt(e))}finally{$("nSalvar").disabled=false}};
+$("nSenha2").onkeydown=e=>{if(e.key==="Enter")$("nSalvar").click()};
+function lerRecuperacao(){if(!/access_token|error/.test(location.hash))return null;const h=new URLSearchParams(location.hash.slice(1));
+ if(h.get("type")==="recovery"&&h.get("access_token")){RECUP={access_token:h.get("access_token"),refresh_token:h.get("refresh_token"),expires_in:+h.get("expires_in")||3600};history.replaceState(null,"",location.pathname);return "ok"}
+ if(h.get("error")||h.get("error_code")){history.replaceState(null,"",location.pathname);return "erro"}return null}
 $("wTenta").onclick=()=>depoisDoLogin();
 $("wSair").onclick=()=>sair();
 async function depoisDoLogin(){
@@ -1888,7 +1923,10 @@ function usoResumoDemo(L,a){const ini=new Date(Date.now()-(a.p_dias||7)*864e5).t
 // ---------- início ----------
 if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("/assistente/sw.js",{scope:"/assistente/"}).catch(()=>{}));
 if(!DEMO&&EU&&EU.papel==="operador"&&!EU.ver_como&&!SS.get("ac_viva")){SESS=null;EU=null;["ac_sess","ac_eu"].forEach(LS.del)}
-if(DEMO)iniciarDemo();
+const RECV=DEMO?null:lerRecuperacao();
+if(RECV==="ok"){authView("auNova")}
+else if(RECV==="erro"){authView("auEsq");amsg("Esse link expirou ou já foi usado. Peça um novo abaixo.")}
+else if(DEMO)iniciarDemo();
 else if(SESS&&EU&&EU.ativo&&(EU.equipe||EU.ver_como)){abrirApp();rpc("ac_eu").then(e=>{if(e){EU=e;LS.set("ac_eu",e);if(!e.ativo)authView("auWait")}}).catch(()=>{})}
 else if(SESS){depoisDoLogin().catch(()=>authView("auLogin"))}
 else authView("auLogin");
