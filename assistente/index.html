@@ -56,6 +56,7 @@ button{font:inherit;cursor:pointer}
 .li .r{font-size:13px;color:var(--mu);text-align:right;white-space:nowrap}
 .dot{width:14px;height:14px;border-radius:50%;flex:none;background:var(--cz)}
 .dot.vd{background:var(--ok)}.dot.am{background:var(--am)}.dot.vm{background:var(--rd)}
+.dots{display:flex;flex-direction:column;align-items:center;gap:3px;flex:none}.dot.sm{width:9px;height:9px}
 .pill{display:inline-flex;align-items:center;gap:6px;border-radius:99px;padding:3px 10px;font:600 15px var(--fn);background:var(--cl2);color:var(--tx)}
 .kp{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .kp button{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:10px 4px;text-align:center;color:var(--tx)}
@@ -211,7 +212,7 @@ a.b{text-decoration:none;display:inline-flex;align-items:center;justify-content:
 <script>
 (function(){
 "use strict";
-const VERSAO="Fase 3 · v10.1 · Esqueci minha senha";
+const VERSAO="Fase 3 · v10.2 · Dois semáforos";
 const CFG={url:"https://iexsmqkxozajtpqtgxsv.supabase.co",key:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlleHNtcWt4b3phanRwcXRneHN2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ1NzIxNDQsImV4cCI6MjExMDE0ODE0NH0.OMFYzxrXqKEFBDFCAu6K38c5rFlPtzVPjls1NYCj3Lc"};
 const $=id=>document.getElementById(id);
 let DEMO=!/(netlify\.app|workers\.dev)$/.test(location.hostname);const MEM={};
@@ -309,11 +310,32 @@ function sair(){if(DEMO){location.reload();return}SESS=null;EU=null;SS.del("ac_v
 // ---------- dados ----------
 let CLI=LS.get("ac_cli")||[],EQUIPE=null;
 async function carregarClientes(){try{CLI=await rpc("ac_clientes")||[];LS.set("ac_cli",CLI);LS.set("ac_cli_em",Date.now())}catch(e){if(!e.net)toast(errTxt(e))}return CLI}
-function semaforo(c){const ref=[c.ult_compra,c.ult_coleta].filter(Boolean).sort().pop();const d=dias(ref);
+// Dois semáforos: 🛒 compras (pelo ciclo de compra) e ♻️ recapagem (coletas + vendas de recapagem)
+const plD=n=>n+" dia"+(Math.abs(n)===1?"":"s");
+function semaforo(c){const d=dias(c.ult_compra);
  if(d==null)return{c:"cz",t:"Sem compra registrada",d:null};
- if(d<=30)return{c:"vd",t:"Ativo · há "+d+" dia"+(d===1?"":"s"),d};
- if(d<=60)return{c:"am",t:"Atenção · há "+d+" dias",d};
- return{c:"vm",t:"Parado · há "+d+" dias",d}}
+ if(c.ciclo&&c.previsao){const a=dias(c.previsao);
+  if(a>15)return{c:"vm",t:"Compra atrasada · "+plD(a),d};
+  if(a>=-7)return{c:"am",t:a>0?"Compra prevista há "+plD(a):a===0?"Compra prevista para hoje":"Compra prevista em "+plD(-a),d};
+  return{c:"vd",t:"No ciclo · comprou há "+plD(d),d}}
+ if(d<=30)return{c:"vd",t:"Ativo · comprou há "+plD(d),d};
+ if(d<=60)return{c:"am",t:"Atenção · comprou há "+plD(d),d};
+ return{c:"vm",t:"Parado · comprou há "+plD(d),d}}
+function semRecap(c){const ref=[c.ult_recap,c.ult_coleta].filter(Boolean).map(x=>String(x).slice(0,10)).sort().pop(),d=dias(ref);
+ if(d==null)return{c:"cz",t:"Nunca recapou com a gente",d:null};
+ if(c.ciclo_recap){const a=d-c.ciclo_recap;
+  if(a>15)return{c:"vm",t:"Recapagem atrasada · "+plD(a),d};
+  if(a>=-7)return{c:"am",t:a>0?"Recapagem prevista há "+plD(a):a===0?"Recapagem prevista para hoje":"Recapagem prevista em "+plD(-a),d};
+  return{c:"vd",t:"Recapa no ciclo · há "+plD(d),d}}
+ if(d<=45)return{c:"vd",t:"Recapou há "+plD(d),d};
+ if(d<=90)return{c:"am",t:"Recapagem: atenção · há "+plD(d),d};
+ return{c:"vm",t:"Parou de recapar · há "+plD(d),d}}
+function semAtual(){return ST.sem||(ST.sem=LS.get("ac_sem")==="recap"?"recap":"compras")}
+function semK(c){return semAtual()==="recap"?semRecap(c):semaforo(c)}
+const SEMLAB={compras:{vd:"Ativos",am:"Atenção",vm:"Parados",cz:"Sem dados"},recap:{vd:"Em dia",am:"Atenção",vm:"Parou",cz:"Nunca recapou"}};
+function semChips(id){const s=semAtual();return `<div class="chips" id="${id}" style="margin:0 0 6px"><button data-s="compras" class="${s==="compras"?"on":""}">🛒 Compras</button><button data-s="recap" class="${s==="recap"?"on":""}">♻️ Recapagem</button></div>`}
+function ligaSem(id,f){const el=$(id);if(el)el.onclick=e=>{const b=e.target.closest("button");if(!b)return;ST.sem=b.dataset.s;LS.set("ac_sem",ST.sem);f()}}
+function dots(c){const a=semaforo(c),b=semRecap(c);return `<span class="dots" title="${esc("🛒 "+a.t+" · ♻️ "+b.t)}"><span class="dot ${a.c}"></span><span class="dot sm ${b.c}"></span></span>`}
 const meu=c=>c.vendedor_id===EU.id;
 async function equipeLista(){if(EQUIPE)return EQUIPE;try{EQUIPE=await rpc("ac_equipe_lista")}catch(e){EQUIPE=[]}return EQUIPE}
 
@@ -376,17 +398,18 @@ const MOD=[
  {k:"central",ic:"🗂️",t:"Central de dados",ok:1,g:1}];
 function vHoje(){
  const minha=CLI.filter(meu),base=minha.length?minha:CLI;
- const cont={vd:0,am:0,vm:0,cz:0};base.forEach(c=>cont[semaforo(c).c]++);
+ const cont={vd:0,am:0,vm:0,cz:0};base.forEach(c=>cont[semK(c).c]++);const L=SEMLAB[semAtual()];
  const reat=base.filter(c=>semaforo(c).c==="vm").sort((a,b)=>semaforo(b).d-semaforo(a).d).slice(0,3);
  const h=new Date().getHours(),sd=h<12?"Bom dia":h<18?"Boa tarde":"Boa noite";
  const mods=MOD.filter(m=>(!m.g||EU.gestor)&&m.ok);
  V(`<h2>${sd}, ${esc((EU.nome||"").split(" ")[0])}!</h2>
  <button class="busca" id="hBusca">🔍 Buscar cliente por nome, CNPJ ou cidade</button>
- <div class="card" style="padding:10px"><div class="hint" style="margin:0 0 6px">${minha.length?"Minha carteira":"Carteira da empresa"} · ${base.length} clientes</div>
- <div class="kp"><button class="vd" data-f="vd"><b>${cont.vd}</b><span>Ativos</span></button><button class="am" data-f="am"><b>${cont.am}</b><span>Atenção</span></button><button class="vm" data-f="vm"><b>${cont.vm}</b><span>Parados</span></button><button class="cz" data-f="cz"><b>${cont.cz}</b><span>Sem dados</span></button></div></div>
+ <div class="card" style="padding:10px"><div class="hint" style="margin:0 0 6px">${minha.length?"Minha carteira":"Carteira da empresa"} · ${base.length} clientes</div>${semChips("hSem")}
+ <div class="kp"><button class="vd" data-f="vd"><b>${cont.vd}</b><span>${L.vd}</span></button><button class="am" data-f="am"><b>${cont.am}</b><span>${L.am}</span></button><button class="vm" data-f="vm"><b>${cont.vm}</b><span>${L.vm}</span></button><button class="cz" data-f="cz"><b>${cont.cz}</b><span>${L.cz}</span></button></div></div>
  <div id="hAg"></div><div id="hRet"></div><div id="hCic"></div><div id="hCol"></div><div class="mods">${mods.map(m=>`<button class="mod${m.ok?"":" off"}" data-m="${m.k}"><i>${m.ic}</i><b>${esc(m.t)}</b>${m.ok?"":`<small>Em breve</small>`}</button>`).join("")}</div>
  ${reat.length?`<h3>Para reativar</h3><div class="ls">${reat.map(liCli).join("")}</div>`:""}`);
  $("v").querySelectorAll(".kp button").forEach(b=>b.onclick=()=>{ST.filtro=b.dataset.f;ST.dono=minha.length?"meus":"todos";ir("clientes")});
+ ligaSem("hSem",vHoje);
  $("hBusca").onclick=()=>{ST.filtro="todos";ir("clientes");setTimeout(()=>$("q")&&$("q").focus(),50)};
  $("v").querySelectorAll(".mod").forEach(b=>b.onclick=()=>abrirModulo(MOD.find(m=>m.k===b.dataset.m)));
  ligarLista();pintaAgendaHoje();pintaRetornos();pintaCiclo();pintaColetas()}
@@ -415,7 +438,7 @@ function escolherCliente(cb){
   $("ecR").querySelectorAll(".li").forEach(e=>e.onclick=()=>{const id=e.dataset.id;history.back();setTimeout(()=>{ir("ficha",id);setTimeout(()=>cb(id),300)},80)})};
  $("ecQ").oninput=pinta;pinta();setTimeout(()=>$("ecQ").focus(),100)}
 function liCli(c){const s=semaforo(c);
- return `<div class="li" data-id="${esc(c.id)}"><span class="dot ${s.c}"></span><div class="m"><b>${esc(c.nome)}</b><small>${esc([c.bairro,c.cidade].filter(Boolean).join(", ")||c.razao_social||"")}${c.vendedor?" · "+esc(c.vendedor):""}</small></div><div class="r">${s.d!=null?s.d+"d":""}</div></div>`}
+ return `<div class="li" data-id="${esc(c.id)}">${dots(c)}<div class="m"><b>${esc(c.nome)}</b><small>${esc([c.bairro,c.cidade].filter(Boolean).join(", ")||c.razao_social||"")}${c.vendedor?" · "+esc(c.vendedor):""}</small></div><div class="r">${s.d!=null?s.d+"d":""}</div></div>`}
 function ligarLista(){$("v").querySelectorAll(".li[data-id]").forEach(e=>e.onclick=()=>ir("ficha",e.dataset.id))}
 
 // ---------- Agenda e planejamento de visitas (Fase 3) ----------
@@ -522,7 +545,7 @@ function agEscolherVarios(dia){const sel=new Set();
 function agVencTxt(c){const v=vence(c);if(alvoVisita(c)){const p="compra prevista "+dmy(c.previsao);return atrasado(c)?`<span style="color:var(--rd)">⚠️ ${p} · atrasada</span>`:v===-99?p+" · já visitado":v>=0?`<span style="color:var(--rd)">${p}</span>`:p}if(v===999)return "sem contato registrado";const d=dias(c.ult_visita);return v>0?`<span style="color:var(--rd)">vencido há ${v}d</span>`:`último contato há ${d}d`}
 function agQuemFalta(){const cart=agCarteira().filter(c=>vence(c)>-4).sort((a,b)=>vence(b)-vence(a));
  abrirSheet(`<h2>Quem precisa de visita</h2><p class="hint" style="margin-top:0">Pelo ciclo de compra de cada cliente (visita 7 dias antes da compra prevista) ou pela frequência da ficha (padrão mensal). Toque para pôr na agenda de ${dSem(AG.dia||hojeISO())} ${dCurta(AG.dia||hojeISO())}.</p>
- <div style="max-height:60vh;overflow:auto">${cart.length?`<div class="ls">${cart.map(c=>`<div class="li" data-id="${esc(c.id)}"><span class="dot ${semaforo(c).c}"></span><div class="m"><b>${esc(c.nome)}</b><small>${esc([c.bairro,c.cidade].filter(Boolean).join(", "))} · ${esc(freqCli(c))}</small><small>${agVencTxt(c)}</small></div><div class="r"><b style="color:var(--or)">+</b></div></div>`).join("")}</div>`:`<div class="empty">Carteira em dia. 👏</div>`}</div>`);
+ <div style="max-height:60vh;overflow:auto">${cart.length?`<div class="ls">${cart.map(c=>`<div class="li" data-id="${esc(c.id)}">${dots(c)}<div class="m"><b>${esc(c.nome)}</b><small>${esc([c.bairro,c.cidade].filter(Boolean).join(", "))} · ${esc(freqCli(c))}</small><small>${agVencTxt(c)}</small></div><div class="r"><b style="color:var(--or)">+</b></div></div>`).join("")}</div>`:`<div class="empty">Carteira em dia. 👏</div>`}</div>`);
  $("sheetIn").querySelectorAll(".li").forEach(e=>e.onclick=()=>{e.style.opacity=.4;e.onclick=null;agAdicionar([e.dataset.id],AG.dia||hojeISO())})}
 async function agSugerir(){let pd=+(LS.get("ac_ag_pd")||4);await agFeriados();
  if(!(([0,1,2,3,4].map(n=>maisDias(AG.sem,n)).filter(d=>d>=hojeISO()&&util(d))).length)){AG.sem=maisDias(AG.sem,7);AG.dia=AG.sem;AG.carregado=false;await agCarregar();agPinta();toast("Sugerindo a próxima semana")}
@@ -576,16 +599,17 @@ function vClientes(){
  const temMeus=CLI.some(meu);if(!temMeus)ST.dono="todos";
  V(`<input id="q" type="search" placeholder="Buscar por nome, CNPJ, cidade, bairro…" value="${esc(ST.q)}" autocomplete="off">
  <div class="chips" id="cDono">${temMeus?`<button data-d="meus">Minha carteira</button>`:""}<button data-d="todos">Todos</button></div>
- <div class="chips" id="cFil"><button data-f="todos">Todos</button><button data-f="vd">🟢 Ativos</button><button data-f="am">🟡 Atenção</button><button data-f="vm">🔴 Parados</button><button data-f="cz">⚪ Sem dados</button></div>
+ ${semChips("cSem")}<div class="chips" id="cFil"></div>
  <div id="res"></div><button class="fab" id="fabNovo">+ Novo cliente</button>`);
- const pinta=()=>{$("cDono").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.d===ST.dono));$("cFil").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.f===ST.filtro));lista()};
+ const pinta=()=>{const L=SEMLAB[semAtual()];$("cFil").innerHTML=`<button data-f="todos">Todos</button><button data-f="vd">🟢 ${L.vd}</button><button data-f="am">🟡 ${L.am}</button><button data-f="vm">🔴 ${L.vm}</button><button data-f="cz">⚪ ${L.cz}</button>`;$("cSem").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.s===semAtual()));$("cDono").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.d===ST.dono));$("cFil").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.f===ST.filtro));lista()};
  $("cDono").onclick=e=>{const b=e.target.closest("button");if(b){ST.dono=b.dataset.d;pinta()}};
  $("cFil").onclick=e=>{const b=e.target.closest("button");if(b){ST.filtro=b.dataset.f;pinta()}};
+ ligaSem("cSem",pinta);
  $("q").oninput=()=>{ST.q=$("q").value;lista()};
  $("fabNovo").onclick=()=>ir("editar",null);pinta()}
 function lista(){
  const q=sem(ST.q).trim(),qd=dig(ST.q);
- let r=CLI.filter(c=>(ST.dono!=="meus"||meu(c))&&(ST.filtro==="todos"||semaforo(c).c===ST.filtro));
+ let r=CLI.filter(c=>(ST.dono!=="meus"||meu(c))&&(ST.filtro==="todos"||semK(c).c===ST.filtro));
  if(q)r=r.filter(c=>sem([c.nome,c.razao_social,c.cidade,c.bairro,c.vendedor,c.segmento].join(" ")).includes(q)||(qd.length>=4&&dig(c.cnpj).includes(qd)));
  $("res").innerHTML=r.length?`<p class="hint" style="margin:0 0 6px">${r.length} cliente(s)</p><div class="ls">${r.slice(0,300).map(liCli).join("")}</div>`:
   `<div class="empty">${CLI.length?"Nenhum cliente encontrado.":"Nenhum cliente ainda. O gestor importa a carteira em Mais › Importar carteira, ou toque em + Novo cliente."}</div>`;
@@ -601,13 +625,13 @@ async function vFicha(id){
  catch(e){if(!cache)V(`<div class="empty">${esc(e.net?"Sem internet e esta ficha ainda não foi aberta neste aparelho.":errTxt(e))}</div>`)}}
 function pintaFicha(f){
  ST.ficha=f;const pend=(f.eventos||[]).filter(e=>e.dados&&e.dados.retorno&&!e.dados.retorno_ok).sort((a,b)=>a.dados.retorno.localeCompare(b.dados.retorno))[0];const c=f.cliente,li=CLI.find(x=>x.id===c.id)||c;
- const s=semaforo({ult_compra:c.ult_compra,ult_coleta:li.ult_coleta});
+ const s=semaforo({...li,ult_compra:c.ult_compra||li.ult_compra}),sr=semRecap(li);
  const tel=dig(c.whatsapp||c.telefone),fone=dig(c.telefone||c.whatsapp);
  const end=[c.endereco,c.bairro,c.cidade].filter(Boolean).join(", ")||(f.locais[0]&&[f.locais[0].endereco,f.locais[0].bairro,f.locais[0].cidade].filter(Boolean).join(", "));
  const wa=tel?("https://wa.me/"+(tel.length<=11?"55":"")+tel):"";
  V(`<div class="card fh"><div class="nm">${esc(c.nome)}</div>
  <div class="sub">${esc(c.razao_social||"")}${c.cnpj?" · "+esc(c.cnpj):""}</div>
- <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap"><span class="pill"><span class="dot ${s.c}"></span>${esc(s.t)}</span>${f.vendedor?`<span class="pill">👤 ${esc(f.vendedor)}</span>`:`<span class="pill">Sem vendedor</span>`}${pend?`<span class="pill" style="${dias(pend.dados.retorno)>0?"color:var(--rd)":""}">📌 Retorno ${esc(dmy(pend.dados.retorno))}</span>`:""}</div>
+ <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap"><span class="pill"><span class="dot ${s.c}"></span>🛒 ${esc(s.t)}</span><span class="pill"><span class="dot ${sr.c}"></span>♻️ ${esc(sr.t)}</span>${f.vendedor?`<span class="pill">👤 ${esc(f.vendedor)}</span>`:`<span class="pill">Sem vendedor</span>`}${pend?`<span class="pill" style="${dias(pend.dados.retorno)>0?"color:var(--rd)":""}">📌 Retorno ${esc(dmy(pend.dados.retorno))}</span>`:""}</div>
  <div class="acts"><a href="${fone?"tel:"+fone:"#"}" class="${fone?"":"off"}" data-reg="ligacao"><i>📞</i>Ligar</a><a href="${wa||"#"}" target="_blank" rel="noopener" class="${wa?"":"off"}" data-reg="whatsapp"><i>💬</i>WhatsApp</a><a href="${end?"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(end):"#"}" target="_blank" rel="noopener" class="${end?"":"off"}"><i>📍</i>Rota</a><button id="fEdit"><i>✏️</i>Editar</button></div>
  <button class="b p w" id="fAnotar" style="margin-top:10px">🎤 Registrar contato</button><div class="row" style="margin-top:8px"><button class="b" id="fCot">💲 Fazer cotação</button><button class="b" id="fAg">📅 Agendar visita</button></div></div>
  <div class="tabs" id="fTabs"><button data-t="resumo">Resumo</button><button data-t="compras">Compras</button><button data-t="pessoas">Pessoas (${f.contatos.length})</button><button data-t="tempo">Histórico</button><button data-t="cotacoes">Cotações (${cotacoes(f.eventos).length})</button><button data-t="coletas">Coletas (${f.pedidos.length})</button></div>
@@ -622,7 +646,7 @@ function kv(pares){const p=pares.filter(x=>x[1]!=null&&x[1]!=="");return p.lengt
 function abaResumo(f){const c=f.cliente,li=CLI.find(x=>x.id===c.id)||{};
  const rec=recap(f.pedidos);
  $("fCorpo").innerHTML=`<div class="card"><h3 style="margin-top:0">Cadastro</h3>${kv([["Segmento",c.segmento],["Telefone",c.telefone],["WhatsApp",c.whatsapp],["E-mail",c.email],["Site",c.site],["Endereço",[c.endereco,c.bairro,c.cidade].filter(Boolean).join(", ")],["Visitar",freqTxt(c.freq_visita)]])}</div>
- <div class="card"><h3 style="margin-top:0">Compras e recapagem</h3>${kv([["Última compra",c.ult_compra?dmy(c.ult_compra)+(c.ult_compra_valor?" · "+brl(c.ult_compra_valor):""):"Sem dado de compra ainda"],["Costuma comprar",c.produtos],["Ciclo de compra",li.ciclo?"a cada "+li.ciclo+" dias":""],["Próxima compra prevista",li.previsao?dmy(li.previsao)+(atrasado(li)?" · atrasada":""):""],["Última coleta",li.ult_coleta?dmy(li.ult_coleta):"Nenhuma"],["Faz recapagem",c.faz_recapagem],["Por que não recapa",c.motivo_sem_recap],["Recapabilidade",rec?rec.txt:""]])}</div>
+ <div class="card"><h3 style="margin-top:0">Compras e recapagem</h3>${kv([["Última compra",c.ult_compra?dmy(c.ult_compra)+(c.ult_compra_valor?" · "+brl(c.ult_compra_valor):""):"Sem dado de compra ainda"],["Costuma comprar",c.produtos],["Ciclo de compra",li.ciclo?"a cada "+li.ciclo+" dias":""],["Próxima compra prevista",li.previsao?dmy(li.previsao)+(atrasado(li)?" · atrasada":""):""],["Última coleta",li.ult_coleta?dmy(li.ult_coleta):"Nenhuma"],["Ciclo de recapagem",li.ciclo_recap?"a cada "+li.ciclo_recap+" dias":""],["Faz recapagem",c.faz_recapagem],["Por que não recapa",c.motivo_sem_recap],["Recapabilidade",rec?rec.txt:""]])}</div>
  <div class="card"><h3 style="margin-top:0">Frota</h3>${kv([["Veículos",c.frota_qtd],["Tipos",c.frota_tipos],["Medidas usadas",c.medidas_usadas],["Marcas",c.marcas]])}</div>
  ${f.locais.length?`<div class="card"><h3 style="margin-top:0">Locais de coleta</h3>${f.locais.map(l=>`<div style="padding:4px 0"><b>${esc(l.nome)}</b><br><span class="hint">${esc([l.endereco,l.bairro,l.cidade].filter(Boolean).join(", "))}</span></div>`).join("")}</div>`:""}
  ${c.obs?`<div class="card"><h3 style="margin-top:0">Observações</h3><div style="white-space:pre-wrap">${esc(c.obs)}</div></div>`:""}
@@ -1586,7 +1610,7 @@ function linhaJS(t){t=sem(t);if(!t)return "outros";
 function pintaCiclo(){const el=$("hCic");if(!el)return;const minha=CLI.filter(meu),base=minha.length?minha:CLI;
  const at=base.filter(atrasado).sort((a,b)=>dias(b.previsao)-dias(a.previsao)),mc=base.filter(meioCiclo);
  if(!at.length&&!mc.length){el.innerHTML="";return}
- const li=(c,t)=>`<div class="li" data-id="${esc(c.id)}"><span class="dot ${semaforo(c).c}"></span><div class="m"><b>${esc(c.nome)}</b><small>${t}</small></div><div class="r">›</div></div>`;
+ const li=(c,t)=>`<div class="li" data-id="${esc(c.id)}">${dots(c)}<div class="m"><b>${esc(c.nome)}</b><small>${t}</small></div><div class="r">›</div></div>`;
  const txAt=c=>`prevista ${esc(dmy(c.previsao))} · ${dias(c.previsao)} dias de atraso`;
  el.innerHTML=(at.length?`<h3>⚠️ Compra atrasada <span class="hint">(${at.length})</span></h3><div class="ls">${at.slice(0,5).map(c=>li(c,txAt(c))).join("")}</div>${at.length>5?`<button class="b w" id="hCicT" style="margin-top:6px">Ver todos os ${at.length}</button>`:""}`:"")+
   (mc.length?`<h3>💬 Meio do ciclo <span class="hint">· mande um WhatsApp ou ligue</span></h3><div class="ls">${mc.slice(0,5).map(c=>li(c,`compra a cada ${c.ciclo} dias · próxima prevista ${esc(dmy(c.previsao))}`)).join("")}</div>`:"");
@@ -1627,7 +1651,7 @@ function pintaVendas(){if(ST.v!=="vendas")return;const d=VP.d||{},VD=VP.vend,f=x
  const eq=(EQUIPE||[]).filter(p=>p.papel==="vendedor"&&p.ativo);
  const ms=(d.meses||[]).filter(f),meses=[...new Set((d.meses||[]).map(m=>m.mes))].sort(),vends=[...new Set(ms.map(m=>m.vendedor))].sort();
  const tot=ms.reduce((s,m)=>s+(+m.total||0),0),porMes=meses.map(m=>[m,ms.filter(x=>x.mes===m).reduce((s,x)=>s+(+x.total||0),0)]),mx=Math.max(1,...porMes.map(x=>x[1]));
- const at=(d.atrasados||[]).filter(f),pr=(d.parados||[]).filter(f);
+ const at=(d.atrasados||[]).filter(f),pr=(d.parados||[]).filter(f),nr=CLI.filter(c=>f(c)&&c.ult_compra&&semRecap(c).c==="cz").sort((a,b)=>String(b.ult_compra).localeCompare(String(a.ult_compra)));
  const li=(c,t)=>`<div class="li" data-id="${esc(c.id)}"><div class="m"><b>${esc(c.nome)}</b><small>${t}</small></div><div class="r">›</div></div>`;
  V(`<div class="chips" id="vpM">${[3,6,12,24].map(n=>`<button data-n="${n}" class="${n===VP.meses?"on":""}">${n} meses</button>`).join("")}</div>
  <select id="vpV" style="margin-bottom:10px" aria-label="Vendedor"><option value="">Toda a equipe</option>${eq.map(p=>`<option value="${esc(p.id)}"${p.id===VD?" selected":""}>${esc(p.nome||p.email)}</option>`).join("")}</select>
@@ -1638,7 +1662,8 @@ function pintaVendas(){if(ST.v!=="vendas")return;const d=VP.d||{},VD=VP.vend,f=x
  ${!VD&&vends.length>1?`<div class="card"><h3 style="margin-top:0">Por vendedor</h3><div style="overflow:auto"><table class="pv"><tr><th>Vendedor</th>${meses.map(m=>`<th>${esc(mesTxt(m))}</th>`).join("")}<th>Total</th></tr>${vends.map(v=>{const r=ms.filter(x=>x.vendedor===v);return `<tr><td>${esc(v)}</td>${meses.map(m=>{const x=r.find(y=>y.mes===m);return `<td>${x?esc(brl(x.total)):"–"}</td>`}).join("")}<td><b>${esc(brl(r.reduce((s,x)=>s+(+x.total||0),0)))}</b></td></tr>`}).join("")}</table></div></div>`:""}
  ${(d.linhas||[]).length&&!VD?`<div class="card"><h3 style="margin-top:0">Por linha de produto</h3>${d.linhas.map(l=>`<div style="padding:4px 0">${esc(linhaNome(l.linha))}: <b>${esc(brl(l.total))}</b> <span class="hint">· ${l.clientes} cliente(s)</span></div>`).join("")}</div>`:""}
  <h3>⚠️ Compra atrasada</h3>${at.length?`<div class="ls">${at.map(c=>li(c,`${esc(c.vendedor||"Sem vendedor")} · prevista ${esc(dmy(c.previsao))} (${dias(c.previsao)} dias) · ciclo de ${c.ciclo} dias`)).join("")}</div>`:`<div class="empty">Nenhum cliente com compra atrasada.</div>`}
- <h3>Parados há mais de 90 dias</h3><p class="hint" style="margin-top:0">Clientes com poucas compras para calcular o ciclo.</p>${pr.length?`<div class="ls">${pr.map(c=>li(c,`${esc(c.vendedor||"Sem vendedor")} · última compra ${esc(dmy(c.ult))} (${dias(c.ult)} dias)`)).join("")}</div>`:`<div class="empty">Nenhum.</div>`}`);
+ <h3>Parados há mais de 90 dias</h3><p class="hint" style="margin-top:0">Clientes com poucas compras para calcular o ciclo.</p>${pr.length?`<div class="ls">${pr.map(c=>li(c,`${esc(c.vendedor||"Sem vendedor")} · última compra ${esc(dmy(c.ult))} (${dias(c.ult)} dias)`)).join("")}</div>`:`<div class="empty">Nenhum.</div>`}
+ <h3>♻️ Compra, mas não recapa com a gente <span class="hint">(${nr.length})</span></h3><p class="hint" style="margin-top:0">Clientes com compra registrada e nenhuma coleta ou venda de recapagem. Oportunidade para o setor de recapagem.</p>${nr.length?`<div class="ls">${nr.slice(0,50).map(c=>li(c,`${esc(c.vendedor||"Sem vendedor")} · última compra ${esc(dmy(c.ult_compra))}`)).join("")}</div>`:`<div class="empty">Nenhum.</div>`}`);
  $("vpM").onclick=e=>{const b=e.target.closest("button");if(b){VP.meses=+b.dataset.n;vVendas()}};
  $("vpV").onchange=()=>{VP.vend=$("vpV").value;pintaVendas()};
  if($("vpRel"))$("vpRel").onclick=async()=>{try{const n=await rpc("ac_vendas_religar");toast(n+" cliente(s) ligado(s) às vendas");await carregarClientes();vVendas()}catch(e){toast(errTxt(e))}};
@@ -1778,7 +1803,8 @@ const PASSO_CLIENTE=[{go:()=>{if(!naFicha()){ST.filtro="todos";ir("clientes")}},
 const GUIAS=[
  {k:"inicio",tl:"hoje",t:"Conhecer a tela inicial",p:[
   {go:()=>{if(ST.v!=="hoje")ir("hoje")},sel:"#hBusca",txt:"Aqui você busca qualquer cliente pelo nome, CNPJ ou cidade."},
-  {sel:".kp",txt:"O semáforo da sua carteira: verde comprou há pouco, amarelo pede atenção, vermelho está parado. Toque num número para ver a lista."},
+  {sel:"#hSem",txt:"Escolha o semáforo: 🛒 Compras segue o ciclo de compra de cada cliente; ♻️ Recapagem segue as coletas e as vendas de recapagem."},
+  {sel:".kp",txt:"O semáforo da sua carteira: verde em dia, amarelo pede atenção, vermelho atrasado ou parado. Na lista, a bolinha grande é compras e a pequena é recapagem. Toque num número para ver a lista."},
   {sel:"#hAg",se:()=>!$("hAg")||!$("hAg").innerHTML.trim(),txt:"As visitas de hoje. Toque numa visita para registrar o contato, abrir o Waze ou o Maps."},
   {sel:"#hRet",se:()=>!$("hRet")||!$("hRet").innerHTML.trim(),txt:"Retornos que você combinou com o cliente. Eles somem quando você registra o contato."},
   {sel:".mods",txt:"Os módulos do app. Os que estão apagados chegam nas próximas fases."},
