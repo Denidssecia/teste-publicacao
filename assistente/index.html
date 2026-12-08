@@ -154,7 +154,7 @@ a.b{text-decoration:none;display:inline-flex;align-items:center;justify-content:
 #gBal.meio{left:50%!important;top:40%!important;transform:translateX(-50%);width:min(340px,92vw)!important}
 #gOferta{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:70;width:min(380px,94vw);background:#fff;color:#1b2430;border:2px solid var(--or);border-radius:16px;padding:14px;box-shadow:0 10px 30px rgba(0,0,0,.3)}
 #gOferta .b{color:#1b2430;background:#fff}#gOferta .b.p{background:var(--or)}
-</style>
+.lnh{display:grid;gap:6px}.ln{display:flex;gap:10px;align-items:center;border:1px solid var(--bd);border-left:5px solid var(--cz);border-radius:10px;padding:8px 10px}.ln .ic{font-size:22px}.ln b{display:block;font:700 17px var(--fn)}.ln small{color:var(--mu)}.ln.ok{border-left-color:var(--ok)}.ln.pa{border-left-color:var(--am)}.ln.nv{border-left-color:var(--or);background:var(--cl2)}.vbar{display:grid;grid-template-columns:48px 1fr auto;gap:8px;align-items:center;font-size:13px;padding:2px 0}.vbar i{display:block;height:12px;border-radius:6px;background:var(--az)}.vbar b{font-weight:600}.vmap{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}</style>
 </head>
 <body>
 
@@ -198,7 +198,7 @@ a.b{text-decoration:none;display:inline-flex;align-items:center;justify-content:
 <script>
 (function(){
 "use strict";
-const VERSAO="Fase 3 · v9.2 · Abrir e editar cotação corrigido";
+const VERSAO="Fase 3 · v10 · Vendas e ciclo de compra";
 const CFG={url:"https://iexsmqkxozajtpqtgxsv.supabase.co",key:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlleHNtcWt4b3phanRwcXRneHN2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ1NzIxNDQsImV4cCI6MjExMDE0ODE0NH0.OMFYzxrXqKEFBDFCAu6K38c5rFlPtzVPjls1NYCj3Lc"};
 const $=id=>document.getElementById(id);
 let DEMO=!/(netlify\.app|workers\.dev)$/.test(location.hostname);const MEM={};
@@ -306,10 +306,10 @@ function ir(v,a,voltando){
  if(!raiz&&!voltando){ST.pilha.push({v:ST.v,a:ST.a});history.pushState({},"")}
  if(raiz)ST.base=v;ST.v=v;ST.a=a;
  document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===(raiz?v:ST.base)));
- $("nav").hidden=!raiz||OPER();$("hBack").hidden=raiz;$("hLogo").hidden=!raiz;$("v").classList.toggle("lg",v==="central"||v==="importar");$("v").classList.remove("pc");
- $("hTit").textContent=raiz?(OPER()?"Central de dados":"Assistente Comercial"):({ficha:"Ficha do cliente",editar:a?"Editar cliente":"Novo cliente",equipe:"Equipe",importar:"Importar carteira",central:"Central de dados",painel:"Painel do gestor",cotar:"Cotação completa",uso:"Uso do app"}[v]||"");
+ $("nav").hidden=!raiz||OPER();$("hBack").hidden=raiz;$("hLogo").hidden=!raiz;$("v").classList.toggle("lg",v==="central"||v==="importar"||v==="importarv");$("v").classList.remove("pc");
+ $("hTit").textContent=raiz?(OPER()?"Central de dados":"Assistente Comercial"):({ficha:"Ficha do cliente",editar:a?"Editar cliente":"Novo cliente",equipe:"Equipe",importar:"Importar carteira",importarv:"Importar vendas",vendas:"Vendas e ciclo de compra",central:"Central de dados",painel:"Painel do gestor",cotar:"Cotação completa",uso:"Uso do app"}[v]||"");
  $("hSub").textContent=raiz?"ALTA PERFORMANCE":"";
- scrollTo(0,0);({hoje:vHoje,agenda:vAgenda,clientes:vClientes,mais:vMais,ficha:vFicha,editar:vEditar,equipe:vEquipe,importar:vImportar,central:vCentral,painel:vPainel,cotar:vCotar,uso:vUso}[v])(a);uso("tela",null)}
+ scrollTo(0,0);({hoje:vHoje,agenda:vAgenda,clientes:vClientes,mais:vMais,ficha:vFicha,editar:vEditar,equipe:vEquipe,importar:vImportar,importarv:vImportarV,vendas:vVendas,central:vCentral,painel:vPainel,cotar:vCotar,uso:vUso}[v])(a);uso("tela",null)}
 function abrirApp(){$("auth").hidden=true;$("app").hidden=false;$("net").hidden=DEMO||navigator.onLine;$("demoBar").hidden=!DEMO;
  vcMostrar();if(vcColeta()){vcTelaColeta();return}
  if(OPER()){ULT_USO=Date.now();vigia();ir("central");return}
@@ -336,6 +336,7 @@ const MOD=[
  {k:"prospeccao",ic:"🎯",t:"Prospecção",f:9,d:"busca de empresas por região com inteligência artificial e funil de vendas"},
  {k:"documentos",ic:"📁",t:"Documentos",f:10,d:"apresentação, fichas técnicas e documentos da empresa para enviar em um toque"},
  {k:"painel",ic:"📈",t:"Painel do gestor",ok:1,g:1},
+ {k:"vendas",ic:"💰",t:"Vendas e ciclo",ok:1,g:1},
  {k:"equipe",ic:"🔑",t:"Equipe e acessos",ok:1,g:1},
  {k:"central",ic:"🗂️",t:"Central de dados",ok:1,g:1}];
 function vHoje(){
@@ -348,12 +349,12 @@ function vHoje(){
  <button class="busca" id="hBusca">🔍 Buscar cliente por nome, CNPJ ou cidade</button>
  <div class="card" style="padding:10px"><div class="hint" style="margin:0 0 6px">${minha.length?"Minha carteira":"Carteira da empresa"} · ${base.length} clientes</div>
  <div class="kp"><button class="vd" data-f="vd"><b>${cont.vd}</b><span>Ativos</span></button><button class="am" data-f="am"><b>${cont.am}</b><span>Atenção</span></button><button class="vm" data-f="vm"><b>${cont.vm}</b><span>Parados</span></button><button class="cz" data-f="cz"><b>${cont.cz}</b><span>Sem dados</span></button></div></div>
- <div id="hAg"></div><div id="hRet"></div><div id="hCol"></div><div class="mods">${mods.map(m=>`<button class="mod${m.ok?"":" off"}" data-m="${m.k}"><i>${m.ic}</i><b>${esc(m.t)}</b>${m.ok?"":`<small>Em breve</small>`}</button>`).join("")}</div>
+ <div id="hAg"></div><div id="hRet"></div><div id="hCic"></div><div id="hCol"></div><div class="mods">${mods.map(m=>`<button class="mod${m.ok?"":" off"}" data-m="${m.k}"><i>${m.ic}</i><b>${esc(m.t)}</b>${m.ok?"":`<small>Em breve</small>`}</button>`).join("")}</div>
  ${reat.length?`<h3>Para reativar</h3><div class="ls">${reat.map(liCli).join("")}</div>`:""}`);
  $("v").querySelectorAll(".kp button").forEach(b=>b.onclick=()=>{ST.filtro=b.dataset.f;ST.dono=minha.length?"meus":"todos";ir("clientes")});
  $("hBusca").onclick=()=>{ST.filtro="todos";ir("clientes");setTimeout(()=>$("q")&&$("q").focus(),50)};
  $("v").querySelectorAll(".mod").forEach(b=>b.onclick=()=>abrirModulo(MOD.find(m=>m.k===b.dataset.m)));
- ligarLista();pintaAgendaHoje();pintaRetornos();pintaColetas()}
+ ligarLista();pintaAgendaHoje();pintaRetornos();pintaCiclo();pintaColetas()}
 let RET=LS.get("ac_ret")||[],RET_TODOS=false;
 async function pintaRetornos(){const desenha=()=>{const el=$("hRet");if(!el)return;if(!RET.length){el.innerHTML="";return}
   const at=RET.filter(r=>dias(r.retorno)>0).length;
@@ -366,7 +367,7 @@ function abrirModulo(m){
  if(m.k==="clientes"){ST.filtro="todos";ir("clientes");return}
  if(m.k==="agenda"){ir("agenda");return}
  if(m.k==="visita"){escolherCliente(id=>anotar(id));return}
- if(m.k==="equipe"||m.k==="importar"||m.k==="central"||m.k==="painel"){ir(m.k);return}
+ if(m.k==="equipe"||m.k==="importar"||m.k==="central"||m.k==="painel"||m.k==="vendas"){ir(m.k);return}
  if(m.k==="cotacao"){cqEscolha(null);return}
  if(m.k==="coleta"){escolherCliente(id=>novaColeta(id));return}
  abrirSheet(`<div style="text-align:center;font-size:44px">${m.ic}</div><h2 style="text-align:center">${esc(m.t)}</h2><p style="text-align:center">Chega na <b>Fase ${m.f}</b>: ${esc(m.d)}.</p><button class="b p w" id="mFecha">Entendi</button>`);$("mFecha").onclick=()=>history.back()}
@@ -400,7 +401,7 @@ const dSem=iso=>DSEM[new Date(iso+"T12:00:00").getDay()];
 const dCurta=iso=>iso.slice(8,10)+"/"+iso.slice(5,7);
 const agVend=()=>AG.vend||EU.id;
 const endCli=c=>[c.endereco,c.bairro,c.cidade].filter(Boolean).join(", ");
-function vence(c){const f=c.freq_visita||30,d=dias(c.ult_visita);return d==null?999:d-f}
+function vence(c){const a=alvoVisita(c);if(a){const uv=ymd10(c.ult_visita);if(uv&&uv>=a)return atrasado(c)?dias(uv)-TOLER:-99;return dias(a)}const f=c.freq_visita||30,d=dias(c.ult_visita);return d==null?999:d-f}
 function gcal(tit,dia,det,loc){const a=dia.replace(/-/g,""),b=maisDias(dia,1).replace(/-/g,"");
  return "https://calendar.google.com/calendar/render?action=TEMPLATE&text="+encodeURIComponent(tit)+"&dates="+a+"/"+b+"&details="+encodeURIComponent(det||"")+(loc?"&location="+encodeURIComponent(loc):"")}
 const urlWaze=e=>"https://waze.com/ul?q="+encodeURIComponent(e)+"&navigate=yes";
@@ -483,10 +484,10 @@ function agEscolherVarios(dia){const sel=new Set();
   $("avOk").textContent=sel.size?"Agendar "+sel.size+" cliente"+(sel.size>1?"s":""):"Agendar"};
  $("avQ").oninput=pinta;pinta();
  $("avOk").onclick=()=>{const d=$("avDia").value;if(!sel.size)return toast("Toque nos clientes para marcar.");if(!d)return toast("Escolha o dia.");history.back();agAdicionar([...sel],d)}}
-function agVencTxt(c){const v=vence(c);if(v===999)return "sem contato registrado";const d=dias(c.ult_visita);return v>0?`<span style="color:var(--rd)">vencido há ${v}d</span>`:`último contato há ${d}d`}
+function agVencTxt(c){const v=vence(c);if(alvoVisita(c)){const p="compra prevista "+dmy(c.previsao);return atrasado(c)?`<span style="color:var(--rd)">⚠️ ${p} · atrasada</span>`:v===-99?p+" · já visitado":v>=0?`<span style="color:var(--rd)">${p}</span>`:p}if(v===999)return "sem contato registrado";const d=dias(c.ult_visita);return v>0?`<span style="color:var(--rd)">vencido há ${v}d</span>`:`último contato há ${d}d`}
 function agQuemFalta(){const cart=agCarteira().filter(c=>vence(c)>-4).sort((a,b)=>vence(b)-vence(a));
- abrirSheet(`<h2>Quem precisa de visita</h2><p class="hint" style="margin-top:0">Pela frequência de cada cliente (padrão mensal). Toque para pôr na agenda de ${dSem(AG.dia||hojeISO())} ${dCurta(AG.dia||hojeISO())}.</p>
- <div style="max-height:60vh;overflow:auto">${cart.length?`<div class="ls">${cart.map(c=>`<div class="li" data-id="${esc(c.id)}"><span class="dot ${semaforo(c).c}"></span><div class="m"><b>${esc(c.nome)}</b><small>${esc([c.bairro,c.cidade].filter(Boolean).join(", "))} · ${esc(freqTxt(c.freq_visita))}</small><small>${agVencTxt(c)}</small></div><div class="r"><b style="color:var(--or)">+</b></div></div>`).join("")}</div>`:`<div class="empty">Carteira em dia. 👏</div>`}</div>`);
+ abrirSheet(`<h2>Quem precisa de visita</h2><p class="hint" style="margin-top:0">Pelo ciclo de compra de cada cliente (visita 7 dias antes da compra prevista) ou pela frequência da ficha (padrão mensal). Toque para pôr na agenda de ${dSem(AG.dia||hojeISO())} ${dCurta(AG.dia||hojeISO())}.</p>
+ <div style="max-height:60vh;overflow:auto">${cart.length?`<div class="ls">${cart.map(c=>`<div class="li" data-id="${esc(c.id)}"><span class="dot ${semaforo(c).c}"></span><div class="m"><b>${esc(c.nome)}</b><small>${esc([c.bairro,c.cidade].filter(Boolean).join(", "))} · ${esc(freqCli(c))}</small><small>${agVencTxt(c)}</small></div><div class="r"><b style="color:var(--or)">+</b></div></div>`).join("")}</div>`:`<div class="empty">Carteira em dia. 👏</div>`}</div>`);
  $("sheetIn").querySelectorAll(".li").forEach(e=>e.onclick=()=>{e.style.opacity=.4;e.onclick=null;agAdicionar([e.dataset.id],AG.dia||hojeISO())})}
 async function agSugerir(){let pd=+(LS.get("ac_ag_pd")||4);await agFeriados();
  if(!(([0,1,2,3,4].map(n=>maisDias(AG.sem,n)).filter(d=>d>=hojeISO()&&util(d))).length)){AG.sem=maisDias(AG.sem,7);AG.dia=AG.sem;AG.carregado=false;await agCarregar();agPinta();toast("Sugerindo a próxima semana")}
@@ -506,7 +507,7 @@ async function agSugerir(){let pd=+(LS.get("ac_ag_pd")||4);await agFeriados();
  const pinta=()=>{const {plano,sobra}=monta(),ds=Object.keys(plano),novos=ds.reduce((s,d)=>s+plano[d].filter(x=>!x.ja).length,0);
   $("sgCorpo").innerHTML=ds.length?ds.map(d=>`<div class="hint" style="margin:10px 0 4px;font-weight:700">${dSem(d)} ${dCurta(d)} · ${[...new Set(plano[d].map(x=>x.cidade).filter(Boolean))].join(", ")||"—"}</div>${plano[d].length?plano[d].map(x=>`<div style="padding:3px 0">${x.ja?"✔️":x.ret?"📌":"➕"} ${esc(x.nome)} <span class="hint">${esc(x.bairro||"")}</span></div>`).join(""):`<div class="hint">nada a sugerir</div>`}`).join("")+(sobra?`<p class="hint" style="margin-top:10px">Ficaram ${sobra} cliente(s) vencendo para a próxima semana.</p>`:""):`<div class="empty">Esta semana já passou. Avance para a próxima semana.</div>`;
   $("sgOk").textContent=novos?"Confirmar "+novos+" visita"+(novos>1?"s":""):"Nada novo para agendar";$("sgOk").disabled=!novos;$("sgOk")._p=plano};
- abrirSheet(`<h2>Sugerir a semana</h2><p class="hint" style="margin-top:0">Segunda a sexta, sem feriados. ✔️ já agendada · 📌 retorno combinado · ➕ sugestão (cliente vencido ou vencendo, juntando a mesma cidade e bairro no mesmo dia)</p>
+ abrirSheet(`<h2>Sugerir a semana</h2><p class="hint" style="margin-top:0">Segunda a sexta, sem feriados. ✔️ já agendada · 📌 retorno combinado · ➕ sugestão (cliente vencido, com compra prevista para os próximos 7 dias ou atrasada, juntando a mesma cidade e bairro no mesmo dia)</p>
  <label>Visitas por dia</label><div class="chips" id="sgPd">${[2,3,4,5,6].map(n=>`<button data-n="${n}" class="${n===pd?"on":""}">${n}</button>`).join("")}</div>
  <div id="sgCorpo" style="max-height:44vh;overflow:auto"></div><button class="b p w" id="sgOk" style="margin-top:10px">Confirmar</button>`);
  $("sgPd").onclick=e=>{const b=e.target.closest("button");if(!b)return;pd=+b.dataset.n;LS.set("ac_ag_pd",pd);$("sgPd").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));pinta()};
@@ -574,19 +575,19 @@ function pintaFicha(f){
  <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap"><span class="pill"><span class="dot ${s.c}"></span>${esc(s.t)}</span>${f.vendedor?`<span class="pill">👤 ${esc(f.vendedor)}</span>`:`<span class="pill">Sem vendedor</span>`}${pend?`<span class="pill" style="${dias(pend.dados.retorno)>0?"color:var(--rd)":""}">📌 Retorno ${esc(dmy(pend.dados.retorno))}</span>`:""}</div>
  <div class="acts"><a href="${fone?"tel:"+fone:"#"}" class="${fone?"":"off"}" data-reg="ligacao"><i>📞</i>Ligar</a><a href="${wa||"#"}" target="_blank" rel="noopener" class="${wa?"":"off"}" data-reg="whatsapp"><i>💬</i>WhatsApp</a><a href="${end?"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(end):"#"}" target="_blank" rel="noopener" class="${end?"":"off"}"><i>📍</i>Rota</a><button id="fEdit"><i>✏️</i>Editar</button></div>
  <button class="b p w" id="fAnotar" style="margin-top:10px">🎤 Registrar contato</button><div class="row" style="margin-top:8px"><button class="b" id="fCot">💲 Fazer cotação</button><button class="b" id="fAg">📅 Agendar visita</button></div></div>
- <div class="tabs" id="fTabs"><button data-t="resumo">Resumo</button><button data-t="pessoas">Pessoas (${f.contatos.length})</button><button data-t="tempo">Histórico</button><button data-t="cotacoes">Cotações (${cotacoes(f.eventos).length})</button><button data-t="coletas">Coletas (${f.pedidos.length})</button></div>
+ <div class="tabs" id="fTabs"><button data-t="resumo">Resumo</button><button data-t="compras">Compras</button><button data-t="pessoas">Pessoas (${f.contatos.length})</button><button data-t="tempo">Histórico</button><button data-t="cotacoes">Cotações (${cotacoes(f.eventos).length})</button><button data-t="coletas">Coletas (${f.pedidos.length})</button></div>
  <div id="fCorpo"></div>`);
  $("fEdit").onclick=()=>ir("editar",c.id);
  $("fAnotar").onclick=()=>anotar(c.id);$("fAg").onclick=()=>agendarCliente(c.id,c.nome);$("fCot").onclick=()=>cqEscolha({id:c.id,nome:c.nome});
  $("v").querySelectorAll("[data-reg]").forEach(a=>a.addEventListener("click",()=>{if(!a.classList.contains("off"))setTimeout(()=>anotar(c.id,a.dataset.reg),800)}));
  $("fTabs").onclick=e=>{const b=e.target.closest("button");if(b){ST.fTab=b.dataset.t;aba()}};aba()}
 function aba(){const f=ST.ficha;$("fTabs").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.t===ST.fTab));
- ({resumo:abaResumo,pessoas:abaPessoas,tempo:abaTempo,cotacoes:abaCotacoes,coletas:abaColetas}[ST.fTab])(f)}
+ ({resumo:abaResumo,compras:abaCompras,pessoas:abaPessoas,tempo:abaTempo,cotacoes:abaCotacoes,coletas:abaColetas}[ST.fTab])(f)}
 function kv(pares){const p=pares.filter(x=>x[1]!=null&&x[1]!=="");return p.length?`<dl class="kv">${p.map(x=>`<dt>${esc(x[0])}</dt><dd>${x[2]?x[1]:esc(x[1])}</dd>`).join("")}</dl>`:`<p class="hint">Nada preenchido ainda. Toque em Editar.</p>`}
 function abaResumo(f){const c=f.cliente,li=CLI.find(x=>x.id===c.id)||{};
  const rec=recap(f.pedidos);
  $("fCorpo").innerHTML=`<div class="card"><h3 style="margin-top:0">Cadastro</h3>${kv([["Segmento",c.segmento],["Telefone",c.telefone],["WhatsApp",c.whatsapp],["E-mail",c.email],["Site",c.site],["Endereço",[c.endereco,c.bairro,c.cidade].filter(Boolean).join(", ")],["Visitar",freqTxt(c.freq_visita)]])}</div>
- <div class="card"><h3 style="margin-top:0">Compras e recapagem</h3>${kv([["Última compra",c.ult_compra?dmy(c.ult_compra)+(c.ult_compra_valor?" · "+brl(c.ult_compra_valor):""):"Sem dado de compra ainda"],["Costuma comprar",c.produtos],["Última coleta",li.ult_coleta?dmy(li.ult_coleta):"Nenhuma"],["Faz recapagem",c.faz_recapagem],["Por que não recapa",c.motivo_sem_recap],["Recapabilidade",rec?rec.txt:""]])}</div>
+ <div class="card"><h3 style="margin-top:0">Compras e recapagem</h3>${kv([["Última compra",c.ult_compra?dmy(c.ult_compra)+(c.ult_compra_valor?" · "+brl(c.ult_compra_valor):""):"Sem dado de compra ainda"],["Costuma comprar",c.produtos],["Ciclo de compra",li.ciclo?"a cada "+li.ciclo+" dias":""],["Próxima compra prevista",li.previsao?dmy(li.previsao)+(atrasado(li)?" · atrasada":""):""],["Última coleta",li.ult_coleta?dmy(li.ult_coleta):"Nenhuma"],["Faz recapagem",c.faz_recapagem],["Por que não recapa",c.motivo_sem_recap],["Recapabilidade",rec?rec.txt:""]])}</div>
  <div class="card"><h3 style="margin-top:0">Frota</h3>${kv([["Veículos",c.frota_qtd],["Tipos",c.frota_tipos],["Medidas usadas",c.medidas_usadas],["Marcas",c.marcas]])}</div>
  ${f.locais.length?`<div class="card"><h3 style="margin-top:0">Locais de coleta</h3>${f.locais.map(l=>`<div style="padding:4px 0"><b>${esc(l.nome)}</b><br><span class="hint">${esc([l.endereco,l.bairro,l.cidade].filter(Boolean).join(", "))}</span></div>`).join("")}</div>`:""}
  ${c.obs?`<div class="card"><h3 style="margin-top:0">Observações</h3><div style="white-space:pre-wrap">${esc(c.obs)}</div></div>`:""}
@@ -1001,7 +1002,7 @@ function vMais(){
  V(`<div class="card"><b style="font:700 22px var(--fn);color:var(--az)">${esc(EU.nome||"")}</b><div class="hint">${esc(EU.email||"")}</div>
  <div style="margin-top:6px"><span class="pill">${esc(EU.papel==="adm"?"Administrador":EU.papel==="vendedor"?(EU.interno?"Vendedor interno":"Vendedor externo"):EU.papel)}</span>${EU.gestor?` <span class="pill">Gestor</span>`:""}</div></div>
  <button class="b w" id="mAtual">🔄 Atualizar dados</button><p class="hint">${em?"Última atualização: "+esc(dthm(em)):""}${fila().length?" · "+fila().length+" registro(s) aguardando sinal":""}</p>
- ${EU.gestor?`<h3>Gestor</h3><button class="b w" id="mPn" style="margin-bottom:8px">📈 Painel do gestor</button><button class="b w" id="mEq" style="margin-bottom:8px">👥 Equipe e acessos</button><button class="b w" id="mImp" style="margin-bottom:8px">🗂️ Central de dados (planilhas e relatórios)</button><button class="b w" id="mUso">📊 Uso do app pela equipe</button>`:""}
+ ${EU.gestor?`<h3>Gestor</h3><button class="b w" id="mPn" style="margin-bottom:8px">📈 Painel do gestor</button><button class="b w" id="mVd" style="margin-bottom:8px">💰 Vendas e ciclo de compra</button><button class="b w" id="mEq" style="margin-bottom:8px">👥 Equipe e acessos</button><button class="b w" id="mImp" style="margin-bottom:8px">🗂️ Central de dados (planilhas e relatórios)</button><button class="b w" id="mUso">📊 Uso do app pela equipe</button>`:""}
  <h3>Ajuda</h3><button class="b w" id="mAj">❓ Me mostra como</button><p class="hint">Em qualquer tela, o ❓ lá em cima mostra o caminho passo a passo.</p>
  ${EU.papel==="adm"||EU.ver_como?`<h3>Modo teste</h3><button class="b w" id="mVc">🎭 Ver como outro perfil</button><p class="hint">Troque de perfil para testar o fluxo completo: cliente, logística, motorista, recebimento, vendedor, gestor e operador.</p>`:""}
  <h3>Instalar no celular</h3><p class="hint">No Chrome do Android: menu ⋮ › "Adicionar à tela inicial". O app abre em tela cheia, com o ícone da Alta Performance.</p>
@@ -1010,7 +1011,7 @@ function vMais(){
  $("mAtual").onclick=async()=>{$("mAtual").disabled=true;EQUIPE=null;await enviarFila();await carregarClientes();try{EU=await rpc("ac_eu");LS.set("ac_eu",EU)}catch(e){}toast(CLI.length+" clientes atualizados");vMais()};
 
  if($("mVc"))$("mVc").onclick=vcEscolher;
- if(EU.gestor){$("mPn").onclick=()=>ir("painel");$("mEq").onclick=()=>ir("equipe");$("mImp").onclick=()=>ir("central");$("mUso").onclick=()=>ir("uso")}
+ if(EU.gestor){$("mPn").onclick=()=>ir("painel");$("mVd").onclick=()=>ir("vendas");$("mEq").onclick=()=>ir("equipe");$("mImp").onclick=()=>ir("central");$("mUso").onclick=()=>ir("uso")}
  $("mAj").onclick=ajuda;
  $("mSair").onclick=async()=>{if(await perg(DEMO?"Sair da demonstração?":"Sair do app neste aparelho?","Sair"))sair()}}
 
@@ -1337,6 +1338,7 @@ function vImportar(){IMP=null;
 async function importar(){const b=$("iOk");b.disabled=true;let tot={novos:0,atualizados:0,ignorados:0};
  try{for(let i=0;i<IMP.length;i+=500){b.textContent="Importando "+Math.min(i+500,IMP.length)+" de "+IMP.length+"…";
    const r=await rpc("ac_importar",{p_linhas:IMP.slice(i,i+500)});for(const k in tot)tot[k]+=r[k]||0}
+  try{await rpc("ac_vendas_religar")}catch(e){}
   await carregarClientes();
   $("iPrev").innerHTML=`<div class="card"><b>Importação concluída.</b><p>${tot.novos} cliente(s) novo(s) · ${tot.atualizados} atualizado(s)${tot.ignorados?" · "+tot.ignorados+" linha(s) sem nome ignorada(s)":""}.</p></div>`}
  catch(e){toast(errTxt(e));b.disabled=false;b.textContent="Tentar de novo"}}
@@ -1350,7 +1352,7 @@ function vCentral(){
  <p class="hint" style="margin-top:0">Suba aqui os relatórios do sistema. Planilha de carteira em Excel entra direto no app. Vendas, estoque e arquivos em PDF ficam guardados na caixa abaixo até serem organizados.${OPER()?" Ao sair da sala, toque em <b>Sair</b>. Depois de 15 minutos sem uso, o app sai sozinho.":""}</p>
  <div class="cgrid">
   <div class="card cbx"><span class="ic">👥</span><b>Carteira de clientes</b><span class="hint">Excel ou CSV. Atualiza pelo CNPJ, sem duplicar.</span><button class="b p" id="cImp">Importar planilha da carteira</button></div>
-  <div class="card cbx"><span class="ic">🧾</span><b>Vendas</b><span class="hint">Importação direta em preparação. Por enquanto, envie o relatório para a caixa (tipo Vendas, com o vendedor do lote).</span><button class="b" data-t="vendas">Enviar relatório de vendas</button></div>
+  <div class="card cbx"><span class="ic">🧾</span><b>Vendas</b><span class="hint">Excel ou CSV. Liga cada venda ao cliente pelo CNPJ ou nome e não duplica se subir de novo. Relatório em PDF: envie para a caixa.</span><button class="b p" id="cImpV">Importar planilha de vendas</button><button class="b" data-t="vendas">Enviar PDF para a caixa</button></div>
   <div class="card cbx"><span class="ic">🛞</span><b>Estoque</b><span class="hint">Importação direta em preparação. Por enquanto, envie o relatório para a caixa (tipo Estoque).</span><button class="b" data-t="estoque">Enviar relatório de estoque</button></div>
  </div>
  <div class="card" id="cEnvio"><h3 style="margin-top:0">Enviar arquivo para a caixa</h3>
@@ -1362,7 +1364,7 @@ function vCentral(){
  <div class="card"><div class="ctop"><h3 style="margin:0;flex:1">Caixa de arquivos</h3><div class="chips" id="cFil" style="margin:0">${[["todos","Todos"],["recebido","Aguardando"],["importado","Já no app"]].map(x=>`<button data-f="${x[0]}"${ARQF===x[0]?' class="on"':""}>${x[1]}</button>`).join("")}</div></div>
   <div id="cLista"><div class="empty">Carregando…</div></div></div>`);
  if(OPER())$("cSair").onclick=async()=>{if(await perg("Sair da Central de dados neste computador?","Sair"))sair()};
- $("cImp").onclick=()=>ir("importar");
+ $("cImp").onclick=()=>ir("importar");$("cImpV").onclick=()=>ir("importarv");
  $("v").querySelectorAll(".cbx [data-t]").forEach(b=>b.onclick=()=>{$("cTipo").value=b.dataset.t;$("cEnvio").scrollIntoView({behavior:"smooth"});setTimeout(()=>$("cLote").focus(),300)});
  $("cFil").querySelectorAll("button").forEach(b=>b.onclick=()=>{ARQF=b.dataset.f;$("cFil").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));pintaArquivos()});
  $("cEnviar").onclick=enviarArquivos;
@@ -1401,7 +1403,7 @@ async function baixarArquivo(a){if(!a||DEMO)return;toast("Baixando "+a.nome+"…
 
 // ---------- modo demonstração (dados fictícios, nada vai para o banco) ----------
 let D=null;
-function iniciarDemo(){DEMO=true;D=dadosDemo();D.uso=[];SESS={uid:"u1"};EU={id:"u1",nome:"Denilson Santos",email:"denilson@altaperformancerj.com.br",papel:"vendedor",ativo:true,interno:false,gestor:true,equipe:true};CLI=[];RET=[];abrirApp()}
+function iniciarDemo(){DEMO=true;D=dadosDemo();vendasDemo();D.uso=[];SESS={uid:"u1"};EU={id:"u1",nome:"Denilson Santos",email:"denilson@altaperformancerj.com.br",papel:"vendedor",ativo:true,interno:false,gestor:true,equipe:true};CLI=[];RET=[];abrirApp()}
 function dAgo(n){const d=new Date();d.setDate(d.getDate()-n);d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)}
 function tAgo(n,h){const d=new Date();d.setDate(d.getDate()-n);d.setHours(h||10,0,0,0);return d.toISOString()}
 function dadosDemo(){
@@ -1487,7 +1489,7 @@ async function demo(path,o){
    if(!l){l={id:"nl"+(D.n++),empresa_id:a.p_empresa};D.lc.push(l)}Object.assign(l,{nome:a.p_nome,endereco:a.p_endereco,bairro:a.p_bairro||null,cidade:a.p_cidade});return l.id}
   case "ac_clientes":return D.emp.map(e=>{const ps=D.pd.filter(p=>p.empresa_id===e.id&&(p.coletado_em||p.devolvido_em)).map(p=>p.devolvido_em||p.coletado_em).sort();const es=D.ev.filter(v=>v.empresa_id===e.id).map(v=>v.em).sort();
    const vs=D.ev.filter(v=>v.empresa_id===e.id&&["visita","ligacao","whatsapp","email"].includes(v.tipo)).map(v=>v.em).sort();
-   return {...e,vendedor:nomeU(e.vendedor_id)||e.vendedor_nome||null,ult_coleta:ps.pop()||null,ult_contato:es.pop()||null,ult_visita:vs.pop()||null}}).sort((x,y)=>x.nome.localeCompare(y.nome));
+   const cc=cicloDemo(e.id);return {...e,vendedor:nomeU(e.vendedor_id)||e.vendedor_nome||null,ult_coleta:ps.pop()||null,ult_contato:es.pop()||null,ult_visita:vs.pop()||null,ciclo:cc.ciclo,previsao:cc.previsao,n_compras:cc.n}}).sort((x,y)=>x.nome.localeCompare(y.nome));
   case "ac_ficha":{const e=D.emp.find(x=>x.id===a.p_id);if(!e)throw new Error("Cliente não encontrado");
    return {cliente:{...e},vendedor:nomeU(e.vendedor_id)||e.vendedor_nome||null,pode_coleta:true,locais:D.lc.filter(l=>l.empresa_id===e.id),contatos:D.ct.filter(c=>c.empresa_id===e.id).sort((x,y)=>x.nome.localeCompare(y.nome)),
     eventos:D.ev.filter(v=>v.empresa_id===e.id).sort((x,y)=>y.em.localeCompare(x.em)).map(({empresa_id,...v})=>({...v,quem:nomeU(v.por),meu:v.por===EU.id})),pedidos:D.pd.filter(p=>p.empresa_id===e.id).sort((x,y)=>y.criado_em.localeCompare(x.criado_em))}}
@@ -1498,6 +1500,10 @@ async function demo(path,o){
   case "ac_retornos":{const lim=somaDias(7);return D.ev.filter(v=>v.por===EU.id&&v.dados&&v.dados.retorno&&!v.dados.retorno_ok&&v.dados.retorno<=lim).map(v=>{const e=D.emp.find(x=>x.id===v.empresa_id)||{};return {id:v.id,empresa_id:v.empresa_id,nome:e.nome,cidade:e.cidade,bairro:e.bairro,retorno:v.dados.retorno,proximo:v.dados.proximo||null,tipo:v.tipo}}).sort((a,b)=>a.retorno.localeCompare(b.retorno))}
   case "ac_painel_dados":{const ini=somaDias(-(a.p_dias||30));return {eventos:D.ev.filter(v=>String(v.em).slice(0,10)>=ini||v.tipo==="cotacao"||(v.dados&&v.dados.retorno&&!v.dados.retorno_ok)).map(v=>({id:v.id,empresa_id:v.empresa_id,tipo:v.tipo,em:v.em,por:v.por,quem:nomeU(v.por),cliente:(D.emp.find(e=>e.id===v.empresa_id)||{}).nome,dados:{...(v.dados||{})}}))}}
   case "ac_equipe_lista":return D.eq.map(x=>({...x}));
+  case "ac_compras":return comprasDemo(a.p_id);
+  case "ac_vendas_painel":return vendasPainelDemo(a.p_meses);
+  case "ac_vendas_importar":return vendasImportarDemo(a.p_linhas||[]);
+  case "ac_vendas_religar":return vendasReligarDemo();
   case "ac_uso_reg":{(a.p_itens||[]).forEach(x=>D.uso.push({...x,por:EU.id}));return (a.p_itens||[]).length}
   case "ac_uso_resumo":return usoResumoDemo(D.uso,a);
   case "ac_agenda":{const v=a.p_vendedor||EU.id;return D.ag.filter(i=>i.vendedor_id===v&&i.dia>=a.p_ini&&i.dia<=a.p_fim).map(i=>{const e=D.emp.find(x=>x.id===i.empresa_id)||{};return {...i,nome:e.nome,cidade:e.cidade,bairro:e.bairro,endereco:e.endereco}}).sort((x,y)=>x.dia.localeCompare(y.dia)||String(x.cidade).localeCompare(String(y.cidade))||String(x.bairro).localeCompare(String(y.bairro)))}
@@ -1516,7 +1522,7 @@ async function demo(path,o){
  if(tab==="price_tables")return JSON.parse(JSON.stringify(DEMO_TAB));
  if(tab==="promocoes")return JSON.parse(JSON.stringify(DEMO_PROMO));
  const T={eventos:D.ev,contatos:D.ct}[tab];
- if(T){if(meth==="POST"){const n={...a,id:"x"+(D.n++),em:a.em||new Date().toISOString(),por:EU.id};if(tab==="eventos"){n.dados=a.dados||{};if(["visita","ligacao","whatsapp","email"].includes(n.tipo))D.ag.forEach(g=>{if(g.empresa_id===n.empresa_id&&g.vendedor_id===EU.id&&g.status==="planejada"&&g.dia>=somaDias(-7)&&g.dia<=somaDias(6)){g.status="feita";g.feito_em=n.em}});if(["visita","ligacao","whatsapp","email"].includes(n.tipo))T.forEach(v=>{if(v.empresa_id===n.empresa_id&&v.dados&&v.dados.retorno&&!v.dados.retorno_ok)v.dados.retorno_ok=n.em})}T.push(n);return null}
+ if(T){if(meth==="POST"){const n={...a,id:"x"+(D.n++),em:a.em||new Date().toISOString(),por:EU.id};if(tab==="eventos"){n.dados=a.dados||{};if(["visita","ligacao","whatsapp","email"].includes(n.tipo))D.ag.forEach(g=>{if(g.empresa_id===n.empresa_id&&g.vendedor_id===EU.id&&g.status==="planejada"&&g.dia>=somaDias(-7)&&g.dia<=somaDias(6)){g.status="feita";g.feito_em=n.em}});if(["visita","ligacao","whatsapp","email"].includes(n.tipo))T.forEach(v=>{if(v.empresa_id===n.empresa_id&&v.dados&&v.dados.retorno&&!v.dados.retorno_ok)v.dados.retorno_ok=n.em});if(n.tipo==="cotacao"&&n.dados.cotacao_id&&n.dados.retorno)T.forEach(v=>{if(v.empresa_id===n.empresa_id&&v.tipo==="cotacao"&&v.dados&&v.dados.cotacao_id===n.dados.cotacao_id&&v.dados.retorno&&!v.dados.retorno_ok)v.dados.retorno_ok=n.em})}T.push(n);return null}
   if(meth==="DELETE"){const i=T.findIndex(x=>x.id===id);if(i>=0)T.splice(i,1);return null}
   if(meth==="PATCH"){Object.assign(T.find(x=>x.id===id)||{},a);return null}}
  return null}
@@ -1855,7 +1861,7 @@ async function vUso(){if(!EU.gestor){V(`<div class="empty">Só o gestor vê esta
  V(`<div class="empty">Carregando…</div>`);await usoEnvia();
  let R;try{[R]=await Promise.all([rpc("ac_uso_resumo",{p_dias:UF.dias,p_vendedor:UF.vend||null}),equipeLista()])}catch(e){V(`<div class="empty">${esc(errTxt(e))}</div>`);return}
  if(ST.v!=="uso")return;R=R||{};const P=R.pessoas||[],TL=R.telas||[],J=R.janelas||[],G=R.guias||[],AV=R.avisos||[],BT=R.botoes||[];
- const nomeTela=t=>({hoje:"Hoje",agenda:"Agenda",clientes:"Clientes",mais:"Mais",ficha:"Ficha",editar:"Editar cliente",cotar:"Cotação",painel:"Painel",equipe:"Equipe",central:"Central",importar:"Importar",uso:"Uso do app"}[String(t).split(":")[0]]||t)+(String(t).includes(":")?" › "+String(t).split(":")[1]:"");
+ const nomeTela=t=>({vendas:"Vendas",importarv:"Importar vendas",hoje:"Hoje",agenda:"Agenda",clientes:"Clientes",mais:"Mais",ficha:"Ficha",editar:"Editar cliente",cotar:"Cotação",painel:"Painel",equipe:"Equipe",central:"Central",importar:"Importar",uso:"Uso do app"}[String(t).split(":")[0]]||t)+(String(t).includes(":")?" › "+String(t).split(":")[1]:"");
  const mx=a=>Math.max(1,...a.map(x=>x.n||0)),bar=(t,n,m)=>`<div class="br"><span>${esc(t)}</span><span class="t"><i style="width:${Math.round(n/m*100)}%"></i></span><b>${n}</b></div>`;
  const gNome=k=>(GUIAS.find(g=>g.k===k)||{}).t||k;
  V(`<div class="ptop"><div class="chips" id="uD">${[7,30,90].map(d=>`<button data-d="${d}" class="${UF.dias===d?"on":""}">${d} dias</button>`).join("")}</div><select id="uV"><option value="">Toda a equipe</option>${(EQUIPE||[]).filter(p=>p.ativo&&p.papel!=="cliente").map(p=>`<option value="${esc(p.id)}"${UF.vend===p.id?" selected":""}>${esc(p.nome||p.email)}</option>`).join("")}</select></div>
