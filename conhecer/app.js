@@ -76,15 +76,13 @@
       '<path d="M' + (x - r * .8) + ' ' + y + ' L' + (x + r * .8) + ' ' + y + '" stroke="#fff" stroke-opacity=".35" stroke-width="1"/></g>';
   }
   function coroaSVG(nova, w) {
-    var on = pedras(), xs = [52, 86, 120, 154, 188], ordem = [0, 1, 4, 2, 3];
-    var h = '<svg class="coroa" viewBox="0 0 240 140" width="' + (w || 220) + '" role="img" aria-label="Coroa com ' + on.filter(Boolean).length + ' de 5 pedras">' +
-      '<path d="M26 98 L34 40 L76 72 L120 22 L164 72 L206 40 L214 98 Z" fill="#d1ad58"/>' +
-      '<path d="M120 22 L164 72 L206 40 L214 98 L120 98 Z" fill="#b89040"/>' +
-      '<path d="M34 40 L76 72 L120 22 L164 72 L206 40" fill="none" stroke="#e9d08f" stroke-width="1.2" stroke-linejoin="round"/>' +
-      [[34, 34], [120, 15], [206, 34]].map(function (t) { return '<path d="M' + t[0] + ' ' + (t[1] - 6) + ' L' + (t[0] + 5) + ' ' + t[1] + ' L' + t[0] + ' ' + (t[1] + 6) + ' L' + (t[0] - 5) + ' ' + t[1] + ' Z" fill="#c8a24a"/>'; }).join('') +
-      '<rect x="20" y="96" width="200" height="32" rx="5" fill="#1b2a49"/><rect x="20" y="96" width="200" height="32" rx="5" fill="none" stroke="#c8a24a" stroke-width="1.5"/>';
-    ordem.forEach(function (pi, pos) { h += gema(xs[pos], 112, pi === 4 ? 12 : 10, PEDRAS[pi], on[pi], nova === pi); });
-    return h + '</svg>';
+    var on = pedras(), ordem = [0, 1, 4, 2, 3], g = '';
+    ordem.forEach(function (pi) {
+      var P = PEDRAS[pi], r = pi === 4 ? 13 : 11, x = 14, y = 14;
+      g += '<svg class="pd' + (nova === pi ? ' nova' : '') + (on[pi] ? ' on' : '') + '" viewBox="0 0 28 28" width="' + (pi === 4 ? 34 : 28) + '" aria-hidden="true">' + gema(x, y, r, P, on[pi], false) + '</svg>';
+    });
+    var tam = Math.round((w || 220) / 220 * 76);
+    return '<div class="coroa" role="img" aria-label="Coroa com ' + on.filter(Boolean).length + ' de 5 pedras"><div class="cr" style="font-size:' + tam + 'px">👑</div><div class="slots">' + g + '</div></div>';
   }
   var ICONES = {
     primeiro: '<path d="M14 30 V10 M14 11 H28 L25 16 L28 21 H14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>',
@@ -124,9 +122,14 @@
     requestAnimationFrame(function () { d.classList.add('on'); });
     d.addEventListener('click', function (e) { if (e.target.closest('[data-fecha]') || e.target === d) { d.remove(); setTimeout(mostraFila, 150); } });
   }
+  function blocoPedra(i, pts, txt) {
+    var P = PEDRAS[i], n = pedras().filter(Boolean).length;
+    return '<section class="card ganho">' + confete() + '<p class="kick">Nova pedra na sua coroa</p>' + coroaSVG(i, 240) +
+      '<h2>' + esc(P.nome) + '</h2><p>' + esc(txt) + ' Sua coroa tem agora <b>' + n + ' de 5</b> pedras.</p><p class="ganhou">+' + pts + ' pontos</p></section>';
+  }
   function confete() {
     var c = ['#c8a24a', '#e3cf95', '#b89040'], h = '<div class="conf">';
-    for (var i = 0; i < 14; i++) h += '<i style="left:' + (Math.random() * 100) + '%;background:' + c[i % 3] + ';animation-delay:' + (Math.random() * .6).toFixed(2) + 's;transform:rotate(' + (Math.random() * 360 | 0) + 'deg)"></i>';
+    for (var i = 0; i < 18; i++) h += '<i style="left:' + (Math.random() * 100) + '%;background:' + c[i % 3] + ';animation-delay:' + (Math.random() * .6).toFixed(2) + 's;transform:rotate(' + (Math.random() * 360 | 0) + 'deg)"></i>';
     return h + '</div>';
   }
 
@@ -143,6 +146,7 @@
   function dataValida(iso) { var p = parseISO(iso); if (!p) return false; var a = idade(iso); return p.y > 1900 && a !== null && a >= 0 && a < 120; }
 
   /* ---------- navegação ---------- */
+  var importou = false;
   var view = 'abertura', curLic = 1, cq = null, qz = null, tq = null, tentou = {};
   function cadOk() { return !!(S.cad.nome && dataValida(S.cad.nascimento) && S.cad.consent); }
   function go(v, extra) {
@@ -283,9 +287,9 @@
   function vTrilha() {
     renderTop(false);
     var nome = (S.cad.nome || '').split(' ')[0];
-    var h = '<section class="card"><h2>Paz' + (nome ? ', ' + esc(nome) : '') + '!</h2><p class="mut">Avance no seu ritmo. Cada lição tem perguntas rápidas e um quiz final (nota mínima de ' + NOTA + '%).</p>';
+    var h = (importou ? '<section class="card ganho"><b>✅ Seu progresso foi trazido do endereço antigo.</b><p class="mut">Agora use sempre este app. Se o antigo estiver instalado, pode desinstalar.</p></section>' : '') + '<section class="card"><h2>Paz' + (nome ? ', ' + esc(nome) : '') + '!</h2><p class="mut">Avance no seu ritmo. Cada lição tem perguntas rápidas e um quiz final (nota mínima de ' + NOTA + '%).</p>';
     h = cardInstalar() + h;
-    h += '<div class="prog"><b>' + feitas() + ' de ' + totalUnidades() + '</b> etapas concluídas</div></section>' + (G().intro ? cardConquistas() : '');
+    h += '<div class="prog"><b>' + feitas() + ' de ' + totalUnidades() + '</b> etapas concluídas</div></section>' + (G().intro || pedras().some(Boolean) ? cardConquistas() : '');
     LICOES.forEach(function (L) {
       var P = prog(L.id), ok = unlocked(L.id);
       var st = P.done ? '✅ Concluída' + (P.score != null ? ' · ' + P.score + '%' : '') + ' · toque para consultar' : (ok ? (P.step > 0 ? '▶ Continuar' : '▶ Começar') : '🔒 Conclua a lição anterior');
@@ -337,7 +341,7 @@
     }
     // resumo do quiz final
     var resp = {}; (P.resp || []).forEach(function (r) { resp[r.n] = r.oi; });
-    var h = head + '<section class="card res pass"><p class="kick">Quiz da lição</p><div class="big">' + (P.score != null ? P.score : 100) + '%</div><p>Sua melhor nota' + (P.tent > 1 ? ' em ' + P.tent + ' tentativas' : '') + '.</p></section>';
+    var h = head + (qz && qz.pedra ? blocoPedra(L.id - 1, qz.pedra, 'Você concluiu a Lição ' + L.id + '.') : '') + '<section class="card res pass"><p class="kick">Quiz da lição</p><div class="big">' + (P.score != null ? P.score : 100) + '%</div><p>Sua melhor nota' + (P.tent > 1 ? ' em ' + P.tent + ' tentativas' : '') + '.</p></section>';
     h += '<section class="card"><h3>Perguntas e respostas</h3>' + (P.resp ? '<p class="mut">Em verde, a resposta certa. Em vermelho, o que você marcou quando errou (última tentativa).</p>' : '<p class="mut">Em verde, a resposta certa.</p>');
     L.quiz.forEach(function (q, n) {
       var c = revQ(q);
@@ -375,7 +379,7 @@
       var pc = Math.round(qz.ok / qz.list.length * 100), pass = pc >= NOTA;
       if (qz.redo) return head + '<section class="card res ' + (pass ? 'pass' : 'fail') + '"><div class="big">' + pc + '%</div><h3>' + (pass ? 'Muito bem!' : 'Dá para melhorar!') + '</h3><p>Você acertou ' + qz.ok + ' de ' + qz.list.length + '. Sua lição continua concluída. Melhor nota: <b>' + P.score + '%</b>.</p>' +
         '<button class="btn" data-act="verlicao">Ver a lição e as respostas</button> <button class="btn ghost" data-act="refazer">Refazer o quiz</button> <button class="btn ghost" data-act="trilha">Voltar à trilha</button></section>';
-      return head + '<section class="card res ' + (pass ? 'pass' : 'fail') + '"><div class="big">' + pc + '%</div><h3>' + (pass ? 'Lição concluída!' : 'Quase lá!') + '</h3><p>Você acertou ' + qz.ok + ' de ' + qz.list.length + '. ' + (pass ? 'Bom trabalho! A próxima etapa foi liberada. Você pode voltar a esta lição quando quiser para consultar, sem responder de novo.' : 'A nota mínima é ' + NOTA + '%. Releia a lição com calma e tente de novo.') + '</p>' +
+      return head + (qz.pedra ? blocoPedra(L.id - 1, qz.pedra, 'Você concluiu a Lição ' + L.id + '.') : '') + '<section class="card res ' + (pass ? 'pass' : 'fail') + '"><div class="big">' + pc + '%</div><h3>' + (pass ? 'Lição concluída!' : 'Quase lá!') + '</h3><p>Você acertou ' + qz.ok + ' de ' + qz.list.length + '. ' + (pass ? 'Bom trabalho! A próxima etapa foi liberada. Você pode voltar a esta lição quando quiser para consultar, sem responder de novo.' : 'A nota mínima é ' + NOTA + '%. Releia a lição com calma e tente de novo.') + '</p>' +
         (pass ? '<button class="btn" data-act="trilha">Voltar à trilha</button>' : '<button class="btn" data-act="refazer">Refazer o quiz</button> <button class="btn ghost" data-act="rever">Rever a lição</button>') + '</section>';
     }
     var qq = qz.list[qz.i].q, qn = qz.list[qz.i].n, k2 = 'quiz-' + qz.i;
@@ -391,7 +395,7 @@
     renderTop(true, 'Seu propósito');
     if (!tq) tq = { i: 0, ans: [], sel: null, fim: !!S.teste };
     if (tq.fim && S.teste) {
-      var T = S.teste, h = '<section class="card res pass"><p class="kick">Seu resultado</p>';
+      var T = S.teste, h = (tq.pedra ? blocoPedra(4, tq.pedra, 'Você descobriu o seu propósito.') : '') + '<section class="card res pass"><p class="kick">Seu resultado</p>';
       T.nomes.forEach(function (n) {
         var r = TESTE.resultados.filter(function (x) { return x.nome === n; })[0];
         h += ouvir('T-R' + r.letra) + '<h2>' + esc(r.nome) + '</h2><p class="lema">' + esc(r.lema) + '</p><p>' + esc(r.desc) + '</p>';
@@ -510,7 +514,7 @@
           if (pc >= NOTA || P.done) { P.done = true; P.step = steps(L).length - 1; }
           save();
           if (qz.redo) medalha('persistente');
-          if (P.done && !era) { var b = ganha('L' + L.id, 50, true); fila.push({ tipo: 'pedra', i: L.id - 1, pts: b, txt: 'Você concluiu a Lição ' + L.id + ': ' + L.titulo + '.' }); }
+          if (P.done && !era) { qz.pedra = ganha('L' + L.id, 50, true) || 50; G().intro = true; save(); }
           if (pc === 100) medalha('nota100');
           confereConsolidado();
         }
@@ -536,7 +540,7 @@
           var c = contagem(), max = Math.max.apply(null, Object.keys(c).map(function (k) { return c[k]; }));
           S.teste = { cont: c, nomes: TESTE.resultados.filter(function (r) { return c[r.letra] === max; }).map(function (r) { return r.nome; }) };
           tq.fim = true; save();
-          if (!G().k.T) { var bt = ganha('T', 50, true); fila.push({ tipo: 'pedra', i: 4, pts: bt, txt: 'Você descobriu o seu propósito: ' + S.teste.nomes.join(' / ') + '.' }); }
+          if (!G().k.T) { tq.pedra = ganha('T', 50, true); G().intro = true; save(); }
           confereConsolidado();
         }
         return render(), window.scrollTo(0, 0);
@@ -599,6 +603,17 @@
   }
 
   /* início */
+  (function importa() {
+    var m = /#importar=([^&]+)/.exec(location.hash || ''); if (!m) return;
+    try {
+      var json = decodeURIComponent(escape(atob(decodeURIComponent(m[1]).replace(/-/g, '+').replace(/_/g, '/'))));
+      var o = JSON.parse(json), atual = feitas(), veio = 0;
+      if (o && o.prog) for (var id in o.prog) if (o.prog[id] && o.prog[id].done) veio++;
+      if (o && o.teste) veio++;
+      if (!cadOk() || veio > atual) { S = { cad: {}, hist: {}, prog: {}, teste: null, desafio: '', zoom: 1, game: null }; for (var k in o) S[k] = o[k]; save(); importou = true; }
+    } catch (e) {}
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+  })();
   aplicaZoom();
   migra();
   view = cadOk() ? 'trilha' : 'abertura';
