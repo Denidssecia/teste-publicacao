@@ -212,7 +212,7 @@ a.b{text-decoration:none;display:inline-flex;align-items:center;justify-content:
 <script>
 (function(){
 "use strict";
-const VERSAO="Fase 3 · v10.3 · Carteira protegida";
+const VERSAO="Fase 3 · v10.4 · Importar carteira";
 const CFG={url:"https://iexsmqkxozajtpqtgxsv.supabase.co",key:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlleHNtcWt4b3phanRwcXRneHN2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ1NzIxNDQsImV4cCI6MjExMDE0ODE0NH0.OMFYzxrXqKEFBDFCAu6K38c5rFlPtzVPjls1NYCj3Lc"};
 const $=id=>document.getElementById(id);
 let DEMO=!/(netlify\.app|workers\.dev)$/.test(location.hostname);const MEM={};
@@ -1375,31 +1375,52 @@ async function vEquipe(){V(`<div class="empty">Carregando…</div>`);EQUIPE=null
   try{await rpc("ac_definir_equipe",{p_usuario:k.dataset.u,p_papel:k.querySelector(".uPap").value,p_interno:k.querySelector(".uInt").checked,p_ativo:k.querySelector(".uAt").checked});toast("Salvo");EQUIPE=null}
   catch(e){toast(errTxt(e))}b.disabled=false})}
 
-// ---------- Importar carteira (gestor) ----------
-const COLS=[["cnpj",/cnpj|cpf/],["razao_social",/razao/],["nome",/fantasia|^nome$|^cliente|^empresa|^nome cliente/],["vendedor",/vendedor|representante|consultor/],["cidade",/cidade|municipio/],["bairro",/bairro/],["endereco",/endereco|logradouro|^rua/],["telefone",/tel|fone|celular/],["email",/mail/],["segmento",/segmento|ramo|atividade/]];
-let IMP=null;
-function vImportar(){IMP=null;
- V(`<div class="card"><p style="margin-top:0">Envie a planilha da carteira (Excel ou CSV). A primeira linha deve ter os títulos das colunas, em qualquer ordem:</p>
- <p class="hint">CNPJ · Razão social · Nome fantasia · Vendedor · Cidade · Bairro · Endereço · Telefone · E-mail · Segmento</p>
- <p class="hint">Só o nome é obrigatório. O app reconhece o cliente pelo CNPJ: se já existir, atualiza; se não, cria. O vendedor é ligado pelo nome ou e-mail de quem já tem acesso.</p>
- <input type="file" id="iArq" accept=".xlsx,.xls,.csv"></div><div id="iPrev"></div>`);
+// ---------- Importar carteira (gerente e operador de dados) ----------
+const COLS=[["cnpj",/cnpj|cpf|^codigo$|^cod cliente$|^codigo cliente$|^documento$/],["razao_social",/razao/],["nome",/fantasia|^nome$|^cliente|^empresa|^nome cliente/],["vendedor",/vendedor|representante|consultor/],["cidade",/cidade|municipio/],["bairro",/bairro/],["endereco",/endereco|logradouro|^rua/],["telefone",/tel|fone|celular/],["email",/mail/],["segmento",/segmento|ramo|atividade/]];
+// CNPJ/CPF vindo do Excel: o número perde os zeros da frente. Completa e confere os dígitos.
+function dvCpf(d){if(d.length!==11||/^(\d)\1+$/.test(d))return false;const f=n=>{let s=0;for(let i=0;i<n;i++)s+=+d[i]*(n+1-i);const r=s*10%11;return r===10?0:r};return f(9)===+d[9]&&f(10)===+d[10]}
+function dvCnpj(d){if(d.length!==14||/^(\d)\1+$/.test(d))return false;const f=n=>{const p=n===12?[5,4,3,2,9,8,7,6,5,4,3,2]:[6,5,4,3,2,9,8,7,6,5,4,3,2];let s=0;for(let i=0;i<n;i++)s+=+d[i]*p[i];const r=s%11;return r<2?0:11-r};return f(12)===+d[12]&&f(13)===+d[13]}
+function docLimpo(v){let d=String(v==null?"":v).replace(/\.0+$/,"").replace(/\D/g,"");if(!d||d.length>14)return"";
+ const c14=d.padStart(14,"0"),c11=d.length<=11?d.padStart(11,"0"):"";
+ if(dvCnpj(c14))return c14;if(c11&&dvCpf(c11))return c11;return""}
+const ehTotal=n=>/^(sub)?total(\s|$|geral)/i.test(String(n||"").trim());
+let IMP=null,IMPVD=null;
+function vImportar(){IMP=null;IMPVD=null;
+ V(`<div class="card"><p style="margin-top:0">Envie a planilha da carteira (Excel ou CSV). O app lê todas as abas e acha sozinho as colunas:</p>
+ <p class="hint">Nome ou Razão social (obrigatório) · CNPJ, CPF ou Código · Nome fantasia · Cidade · Bairro · Endereço · Telefone · E-mail · Segmento</p>
+ <p class="hint">Linhas de total são ignoradas. O cliente é reconhecido pelo CNPJ; sem CNPJ, pelo nome. Quem já existe é atualizado, sem duplicar.</p>
+ <label for="iVend">Esta carteira é de qual vendedor?</label><select id="iVend"><option value="">Carregando…</option></select>
+ <input type="file" id="iArq" accept=".xlsx,.xls,.csv" style="margin-top:10px"></div><div id="iPrev"></div>`);
+ rpc("ac_vendedores_ativos").then(vs=>{const s=$("iVend");if(!s)return;IMPVD=vs||[];
+  s.innerHTML=`<option value="">Escolha o vendedor…</option>`+IMPVD.map(v=>`<option value="${esc(v.id)}">${esc(v.nome||v.email)}</option>`).join("")+`<option value="planilha">Usar a coluna Vendedor da planilha</option>`;
+  s.onchange=()=>{if(IMP)mostraImp()}}).catch(e=>{const s=$("iVend");if(s)s.innerHTML=`<option value="">${esc(errTxt(e))}</option>`});
  $("iArq").onchange=async()=>{const fl=$("iArq").files[0];if(!fl)return;$("iPrev").innerHTML=`<div class="empty">Lendo a planilha…</div>`;
-  try{await carregaXLSX();const wb=XLSX.read(await fl.arrayBuffer(),{type:"array"});const ws=wb.Sheets[wb.SheetNames[0]];
-   const linhas=XLSX.utils.sheet_to_json(ws,{header:1,defval:"",raw:false}).filter(r=>r.some(x=>String(x).trim()));
-   if(linhas.length<2)throw new Error("A planilha está vazia.");
-   const cab=linhas[0].map(h=>sem(h).trim()),mapa={};
-   cab.forEach((h,i)=>{for(const[k,re]of COLS)if(mapa[k]==null&&re.test(h)){mapa[k]=i;break}});
-   if(mapa.nome==null&&mapa.razao_social==null)throw new Error("Não achei a coluna do nome do cliente (Nome fantasia ou Razão social).");
-   const dados=linhas.slice(1).map(r=>{const o={};for(const k in mapa)o[k]=String(r[mapa[k]]||"").trim();if(!o.nome)o.nome=o.razao_social;return o}).filter(o=>o.nome);
-   IMP=dados;
-   $("iPrev").innerHTML=`<div class="card"><b>${dados.length} clientes encontrados.</b><p class="hint">Colunas reconhecidas: ${Object.keys(mapa).map(k=>esc(k.replace("_"," "))).join(", ")}</p>
-   <div style="overflow:auto"><table class="pv"><tr><th>Nome</th><th>CNPJ</th><th>Vendedor</th><th>Cidade</th></tr>${dados.slice(0,6).map(o=>`<tr><td>${esc(o.nome)}</td><td>${esc(o.cnpj||"")}</td><td>${esc(o.vendedor||"")}</td><td>${esc(o.cidade||"")}</td></tr>`).join("")}</table></div>
-   <button class="b p w" id="iOk" style="margin-top:12px">Importar ${dados.length} clientes</button></div>`;
-   $("iOk").onclick=importar}
-  catch(e){$("iPrev").innerHTML=`<div class="msg">${esc(e.message||"Não consegui ler a planilha.")}</div>`}}}
+  try{await carregaXLSX();const wb=XLSX.read(await fl.arrayBuffer(),{type:"array"});
+   const por=new Map(),abas=[];let tot=0,semDoc=0,temVend=false;
+   for(const nomeAba of wb.SheetNames){const linhas=XLSX.utils.sheet_to_json(wb.Sheets[nomeAba],{header:1,defval:"",raw:true}).filter(r=>r.some(x=>String(x).trim()));
+    let hi=-1,mapa=null;
+    for(let i=0;i<Math.min(linhas.length,15)&&hi<0;i++){const cab=linhas[i].map(h=>sem(h).trim()),m={};cab.forEach((h,j)=>{for(const[k,re]of COLS)if(m[k]==null&&re.test(h)){m[k]=j;break}});if(m.nome!=null||m.razao_social!=null){hi=i;mapa=m}}
+    if(hi<0)continue;abas.push(nomeAba);if(mapa.vendedor!=null)temVend=true;
+    for(const r of linhas.slice(hi+1)){const o={};for(const k in mapa)o[k]=String(r[mapa[k]]==null?"":r[mapa[k]]).trim();
+     if(!o.nome)o.nome=o.razao_social;if(!o.nome)continue;if(ehTotal(o.nome)){tot++;continue}
+     o.cnpj=mapa.cnpj!=null?docLimpo(r[mapa.cnpj]):"";
+     const ch=o.cnpj||"n:"+sem(o.nome);const ant=por.get(ch);
+     if(ant){for(const k in o)if(!ant[k]&&o[k])ant[k]=o[k]}else por.set(ch,o)}}
+   if(!abas.length)throw new Error("Não achei a coluna do nome do cliente (Nome, Razão social ou Cliente) em nenhuma aba.");
+   IMP=[...por.values()];semDoc=IMP.filter(o=>!o.cnpj).length;IMP.meta={abas,tot,semDoc,temVend};mostraImp()}
+  catch(e){IMP=null;$("iPrev").innerHTML=`<div class="msg">${esc(e.message||"Não consegui ler a planilha.")}</div>`}}}
+function mostraImp(){const m=IMP.meta,vs=$("iVend").value,vn=(IMPVD||[]).find(v=>v.id===vs);
+ $("iPrev").innerHTML=`<div class="card"><b>${IMP.length} clientes encontrados</b> (${m.abas.length} aba${m.abas.length>1?"s":""}: ${esc(m.abas.join(", "))}).
+  <p class="hint">${IMP.length-m.semDoc} com CNPJ/CPF conferido${m.semDoc?` · <b>${m.semDoc} sem CNPJ válido</b> (entram pelo nome)`:""}${m.tot?` · ${m.tot} linha(s) de total ignorada(s)`:""}.</p>
+  <div style="overflow:auto"><table class="pv"><tr><th>Nome</th><th>CNPJ/CPF</th><th>Cidade</th></tr>${IMP.slice(0,6).map(o=>`<tr><td>${esc(o.nome)}</td><td>${esc(o.cnpj||"—")}</td><td>${esc(o.cidade||"")}</td></tr>`).join("")}</table></div>
+  ${vs==="planilha"&&!m.temVend?`<div class="msg">A planilha não tem coluna Vendedor. Escolha o vendedor acima.</div>`:""}
+  <button class="b p w" id="iOk" style="margin-top:12px"${!vs||(vs==="planilha"&&!m.temVend)?" disabled":""}>${!vs?"Escolha o vendedor acima":`Importar ${IMP.length} clientes${vn?" para "+esc(vn.nome||vn.email):""}`}</button></div>`;
+ if($("iOk"))$("iOk").onclick=importar}
 async function importar(){const b=$("iOk");b.disabled=true;let tot={novos:0,atualizados:0,ignorados:0};
- try{for(let i=0;i<IMP.length;i+=500){b.textContent="Importando "+Math.min(i+500,IMP.length)+" de "+IMP.length+"…";
-   const r=await rpc("ac_importar",{p_linhas:IMP.slice(i,i+500)});for(const k in tot)tot[k]+=r[k]||0}
+ const vs=$("iVend").value,vn=(IMPVD||[]).find(v=>v.id===vs),linhas=IMP.map(o=>vs==="planilha"?o:{...o,vendedor:vn?vn.email:""});
+ if(vs!=="planilha"&&!vn){toast("Escolha o vendedor.");b.disabled=false;return}
+ try{for(let i=0;i<linhas.length;i+=500){b.textContent="Importando "+Math.min(i+500,linhas.length)+" de "+linhas.length+"…";
+   const r=await rpc("ac_importar",{p_linhas:linhas.slice(i,i+500)});for(const k in tot)tot[k]+=r[k]||0}
   try{await rpc("ac_vendas_religar")}catch(e){}
   await carregarClientes();
   $("iPrev").innerHTML=`<div class="card"><b>Importação concluída.</b><p>${tot.novos} cliente(s) novo(s) · ${tot.atualizados} atualizado(s)${tot.ignorados?" · "+tot.ignorados+" linha(s) sem nome ignorada(s)":""}.</p></div>`}
@@ -1562,6 +1583,7 @@ async function demo(path,o){
   case "ac_retornos":{const lim=somaDias(7);return D.ev.filter(v=>v.por===EU.id&&v.dados&&v.dados.retorno&&!v.dados.retorno_ok&&v.dados.retorno<=lim).map(v=>{const e=D.emp.find(x=>x.id===v.empresa_id)||{};return {id:v.id,empresa_id:v.empresa_id,nome:e.nome,cidade:e.cidade,bairro:e.bairro,retorno:v.dados.retorno,proximo:v.dados.proximo||null,tipo:v.tipo}}).sort((a,b)=>a.retorno.localeCompare(b.retorno))}
   case "ac_painel_dados":{const ini=somaDias(-(a.p_dias||30));return {eventos:D.ev.filter(v=>String(v.em).slice(0,10)>=ini||v.tipo==="cotacao"||(v.dados&&v.dados.retorno&&!v.dados.retorno_ok)).map(v=>({id:v.id,empresa_id:v.empresa_id,tipo:v.tipo,em:v.em,por:v.por,quem:nomeU(v.por),cliente:(D.emp.find(e=>e.id===v.empresa_id)||{}).nome,dados:{...(v.dados||{})}}))}}
   case "ac_equipe_lista":return D.eq.map(x=>({...x}));
+  case "ac_vendedores_ativos":return D.eq.filter(x=>x.papel==="vendedor"&&x.ativo).map(x=>({id:x.id,nome:x.nome,email:x.email}));
   case "ac_compras":return comprasDemo(a.p_id);
   case "ac_vendas_painel":return vendasPainelDemo(a.p_meses);
   case "ac_vendas_importar":return vendasImportarDemo(a.p_linhas||[]);
