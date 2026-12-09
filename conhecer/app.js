@@ -13,7 +13,7 @@
     var raw = localStorage.getItem(KEY);
     if (raw) { var o = JSON.parse(raw); for (var k in o) S[k] = o[k]; }
   } catch (e) { /* sem armazenamento: segue em memória */ }
-  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+  function save() { S._t = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} agendaNuvem(); }
 
   function getv(path) { var p = path.split('.'); return p.length < 2 ? S[p[0]] : (S[p[0]] || {})[p[1]]; }
   function setv(path, v) { var p = path.split('.'); if (p.length < 2) { S[p[0]] = v; return; } if (!S[p[0]]) S[p[0]] = {}; S[p[0]][p[1]] = v; }
@@ -297,7 +297,11 @@
     });
     var tok = prog(LICOES.length).done;
     h += '<button class="lic' + (tok ? '' : ' lock') + (S.teste ? ' done' : '') + '" ' + (tok ? 'data-act="teste"' : 'disabled') + '><span class="n">★</span><span class="tx"><b>Descubra o seu propósito</b><small>Teste de 5 perguntas sobre seus dons no corpo de Cristo.</small><em>' + (S.teste ? '✅ Resultado: ' + esc(S.teste.nomes.join(' / ')) : (tok ? '▶ Fazer o teste' : '🔒 Conclua a Lição 4')) + '</em></span></button>';
-    h += '<p class="mut" style="text-align:center"><a href="#" data-act="historia" style="color:var(--navy2)">Editar meus dados</a></p>';
+    h += '<p class="mut" style="text-align:center"><a href="#" data-act="historia" style="color:var(--navy2)">Editar meus dados</a>' +
+      (NUV.user ? ' · <a href="#" data-act="sair" style="color:var(--navy2)">Sair</a><br><small>Conectado como ' + esc(NUV.user.email || '') + '</small>' : '') + '</p>';
+    if (NUV.perfil && (NUV.perfil.papel === 'lider' || NUV.perfil.papel === 'pastor'))
+      h = '<button class="btn gold painel-btn" data-act="painel">📋 Painel ' + (NUV.perfil.papel === 'pastor' ? 'do pastor' : 'do líder') + '</button>' + h;
+    else if (NUV.perfil && NUV.perfil.lider) h += '<p class="mut" style="text-align:center">Seu líder: <b>' + esc(NUV.perfil.lider) + '</b></p>';
     return h;
   }
 
@@ -546,6 +550,15 @@
         return render(), window.scrollTo(0, 0);
       case 'refazerTeste': S.teste = null; tq = null; save(); return render(), window.scrollTo(0, 0);
       case 'enviar': return go('enviar');
+      case 'google': return entrarGoogle();
+      case 'email': return entrarEmail();
+      case 'codigo': return confereCodigo();
+      case 'outroemail': loginEtapa = null; return render();
+      case 'sair': return sair();
+      case 'painel': return abrePainel();
+      case 'pver': pAberto = pAberto === d.id ? null : d.id; return render();
+      case 'pfiltro': pFiltro = d.f; return render();
+      case 'convite': return compartilhaConvite();
       case 'instalar':
         if (!promptInst) return;
         promptInst.prompt(); promptInst.userChoice.then(function () { promptInst = null; render(); }); return;
@@ -595,12 +608,235 @@
   function aplicaZoom() { document.documentElement.style.setProperty('--z', S.zoom || 1); }
 
   function render() {
-    var f = { intro: vIntro, abertura: vAbertura, historia: vHistoria, trilha: vTrilha, licao: vLicao, teste: vTeste, enviar: vEnviar }[view];
+    var f = { login: vLogin, painel: vPainel, carregando: vCarregando, intro: vIntro, abertura: vAbertura, historia: vHistoria, trilha: vTrilha, licao: vLicao, teste: vTeste, enviar: vEnviar }[view];
     para();
     app.innerHTML = f();
     checaAudios(); marca(); setTimeout(mostraFila, 250);
     var dg = app.querySelector('details.diag'); if (dg) dg.addEventListener('toggle', function () { if (dg.open) diagnostico(); });
   }
+
+
+  /* ============================================================
+     LOGIN E NUVEM (Supabase)
+     ============================================================ */
+  var NUV = { sb: null, user: null, perfil: null, timer: null, lista: null };
+  var loginEtapa = null, loginEmail = '', loginMsg = '', pAberto = null, pFiltro = 'todos';
+  var CONV_KEY = 'conhecer_convite';
+  (function guardaConvite() {
+    var m = /[?&]convite=([a-z0-9]+)/i.exec(location.search || '');
+    if (m) { try { localStorage.setItem(CONV_KEY, m[1].toLowerCase()); } catch (e) {}
+      try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) {} }
+  })();
+  function convite() { try { return localStorage.getItem(CONV_KEY) || ''; } catch (e) { return ''; } }
+  function urlApp() { return location.origin + location.pathname.replace(/index\.html$/, ''); }
+  function licaoAtual() { for (var i = 0; i < LICOES.length; i++) if (!prog(LICOES[i].id).done) return LICOES[i].id; return S.teste ? null : LICOES.length + 1; }
+  function resumo() { return { etapas: feitas(), licao_atual: licaoAtual(), pontos: G().pts || 0, pedras: pedras().filter(Boolean).length }; }
+  function vazio() { return { cad: {}, hist: {}, prog: {}, teste: null, desafio: '', zoom: S.zoom || 1, game: null }; }
+
+  function iniciaNuvem() {
+    var C = window.SUPABASE || {};
+    if (!window.supabase || !C.url) { view = cadOk() ? 'trilha' : 'abertura'; return render(); }
+    NUV.sb = window.supabase.createClient(C.url, C.chave, { auth: { flowType: 'implicit', persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
+    view = 'carregando'; render();
+    var feito = false;
+    function segue(sess) {
+      if (feito) return; feito = true;
+      if (sess && sess.user) posLogin(sess.user); else { view = 'login'; render(); }
+    }
+    NUV.sb.auth.onAuthStateChange(function (ev, sess) {
+      if (ev === 'SIGNED_IN' && sess && sess.user && !NUV.user) { feito = true; posLogin(sess.user); }
+    });
+    NUV.sb.auth.getSession().then(function (r) { segue(r.data && r.data.session); }).catch(function () { segue(null); });
+    setTimeout(function () { if (!feito) { feito = true; view = cadOk() ? 'trilha' : 'login'; render(); } }, 8000);
+  }
+
+  function posLogin(user) {
+    NUV.user = user;
+    var md = user.user_metadata || {}, nomeG = md.full_name || md.name || '';
+    /* celular usado antes por outra pessoa: começa limpo */
+    if (S._uid && S._uid !== user.id) { S = vazio(); }
+    NUV.sb.rpc('conhecer_entrar', { p_convite: convite() || null, p_nome: S.cad.nome || nomeG || null }).then(function (r) {
+      if (r.error) throw r.error;
+      NUV.perfil = r.data; try { localStorage.removeItem(CONV_KEY); } catch (e) {}
+      return NUV.sb.from('conhecer_progresso').select('estado,etapas,atualizado_em').eq('user_id', user.id).maybeSingle();
+    }).then(function (r) {
+      var nv = r && r.data;
+      if (nv && nv.estado && nv.estado.cad) {
+        var tNuvem = new Date(nv.atualizado_em).getTime(), local = cadOk() ? feitas() : -1;
+        if (!cadOk() || nv.etapas > local || (nv.etapas === local && tNuvem > (S._t || 0))) {
+          var z = S.zoom; S = vazio(); for (var k in nv.estado) S[k] = nv.estado[k]; if (z) S.zoom = z;
+        }
+      }
+      fim(true);
+    }).catch(function () { fim(false); });
+    function fim(online) {
+      if (!S.cad.nome && nomeG) S.cad.nome = nomeG;
+      S._uid = user.id; save();
+      if (!online) agendaNuvem();
+      aplicaZoom(); migra();
+      view = cadOk() ? 'trilha' : 'abertura'; render();
+    }
+  }
+
+  function agendaNuvem() {
+    if (!NUV.sb || !NUV.user) return;
+    clearTimeout(NUV.timer); NUV.timer = setTimeout(enviaNuvem, 1500);
+  }
+  function enviaNuvem() {
+    if (!NUV.sb || !NUV.user || !S.cad.nome) return;
+    clearTimeout(NUV.timer); NUV.timer = null;
+    var r = resumo(), est = JSON.parse(JSON.stringify(S)); delete est.zoom;
+    NUV.sb.from('conhecer_progresso').upsert({ user_id: NUV.user.id, estado: est, etapas: r.etapas, licao_atual: r.licao_atual, pontos: r.pontos, pedras: r.pedras, atualizado_em: new Date().toISOString() }).then(function () {});
+    if (NUV.perfil && S.cad.nome && NUV.perfil.nome !== S.cad.nome) { NUV.perfil.nome = S.cad.nome; NUV.sb.rpc('conhecer_salvar_nome', { p_nome: S.cad.nome }).then(function () {}); }
+  }
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden' && NUV.timer) enviaNuvem(); });
+  window.addEventListener('online', function () { agendaNuvem(); });
+
+  function vCarregando() { renderTop(false); return '<section class="card hero"><div class="cruz">✝</div><h1>CONHECER</h1><p class="sub">Carregando…</p></section>'; }
+
+  function vLogin() {
+    renderTop(false);
+    var h = '<section class="card hero"><div class="cruz">✝</div><h1>CONHECER</h1><p class="sub">Consolidação · ' + esc(IGREJA) + '</p>' +
+      '<p>“Conheçamos e prossigamos em conhecer o Senhor!” <b>Oséias 6:3</b></p>' +
+      '<p>Entre para guardar o seu progresso e o seu líder poder acompanhar a sua caminhada.</p></section><section class="card">';
+    if (convite()) h += '<p class="convite-ok">✅ Você chegou pelo convite do seu líder. Depois de entrar, vocês ficam ligados.</p>';
+    if (loginEtapa === 'enviado') {
+      h += '<h2>Confira seu e-mail</h2><p>Enviamos um link de acesso para <b>' + esc(loginEmail) + '</b>. Abra o e-mail e toque no link.</p>' +
+        '<p class="mut">Se o e-mail trouxer um código de 6 dígitos, digite aqui:</p>' +
+        '<input id="lcod" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" style="text-align:center;font-size:22px;letter-spacing:.3em">' +
+        '<p class="msg" id="msg">' + esc(loginMsg) + '</p><button class="btn" data-act="codigo">Entrar com o código</button>' +
+        '<p class="mut">Não chegou? Olhe a caixa de spam ou promoções.</p><button class="btn ghost" data-act="outroemail">Usar outro e-mail</button>';
+    } else {
+      h += '<h2>Entrar</h2><button class="btn google" data-act="google"><span class="g">G</span> Entrar com Google</button>' +
+        '<div class="ou"><span>ou</span></div>' +
+        '<div class="f"><label>Receber link de acesso no e-mail</label><input id="lemail" type="email" autocomplete="email" placeholder="seu@email.com" value="' + esc(loginEmail) + '"></div>' +
+        '<p class="msg" id="msg">' + esc(loginMsg) + '</p><button class="btn ghost" data-act="email">Enviar link para o e-mail</button>' +
+        '<p class="mut" style="text-align:center">Não precisa de senha.</p>';
+    }
+    return h + '</section>' + cardInstalar();
+  }
+  function entrarGoogle() {
+    loginMsg = '';
+    NUV.sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: urlApp() } }).then(function (r) {
+      if (r.error) { loginMsg = 'Não foi possível abrir o Google agora. Tente pelo e-mail.'; render(); }
+    });
+  }
+  function entrarEmail() {
+    var el = document.getElementById('lemail'), em = (el && el.value || '').trim().toLowerCase();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) return msg('Digite um e-mail válido.');
+    loginEmail = em; msg('Enviando…');
+    NUV.sb.auth.signInWithOtp({ email: em, options: { emailRedirectTo: urlApp(), shouldCreateUser: true } }).then(function (r) {
+      if (r.error) { loginMsg = /rate|seconds|limit/i.test(r.error.message || '') ? 'Muitos envios seguidos. Espere um minuto e tente de novo.' : 'Não foi possível enviar agora. Tente de novo ou entre com Google.'; return render(); }
+      loginMsg = ''; loginEtapa = 'enviado'; render();
+    });
+  }
+  function confereCodigo() {
+    var el = document.getElementById('lcod'), c = (el && el.value || '').replace(/\D/g, '');
+    if (c.length !== 6) return msg('Digite os 6 números do código.');
+    msg('Conferindo…');
+    NUV.sb.auth.verifyOtp({ email: loginEmail, token: c, type: 'email' }).then(function (r) {
+      if (r.error) return msg('Código inválido ou vencido. Peça um novo link.');
+      if (r.data && r.data.user && !NUV.user) posLogin(r.data.user);
+    });
+  }
+  function sair() {
+    if (!window.confirm('Sair da sua conta neste celular?\n\nSeu progresso fica guardado na nuvem e volta quando você entrar de novo.')) return;
+    if (NUV.timer) enviaNuvem();
+    var z = S.zoom;
+    setTimeout(function () {
+      NUV.sb.auth.signOut().finally(function () {
+        NUV.user = null; NUV.perfil = null; NUV.lista = null; S = vazio(); S.zoom = z;
+        try { localStorage.removeItem(KEY); } catch (e) {}
+        loginEtapa = null; loginMsg = ''; view = 'login'; render();
+      });
+    }, NUV.timer === null ? 0 : 600);
+  }
+
+  /* ---------- painel do líder / pastor ---------- */
+  function abrePainel() {
+    if (NUV.timer) enviaNuvem();
+    NUV.lista = null; go('painel');
+    NUV.sb.rpc('conhecer_painel').then(function (r) {
+      NUV.lista = r.error ? { erro: true } : (r.data || []); if (view === 'painel') render();
+    });
+  }
+  function diasDesde(iso) { if (!iso) return null; return Math.floor((Date.now() - new Date(iso).getTime()) / 86400000); }
+  function quando(iso) { var d = diasDesde(iso); if (d === null) return 'nunca'; return d === 0 ? 'hoje' : d === 1 ? 'ontem' : 'há ' + d + ' dias'; }
+  function linkConvite() { return NUV.perfil && NUV.perfil.convite ? urlApp() + '?convite=' + NUV.perfil.convite : ''; }
+  function compartilhaConvite() {
+    var u = linkConvite(), t = 'Paz! Este é o app da Consolidação da ' + IGREJA + '. Entre por este link para eu acompanhar a sua caminhada:';
+    if (navigator.share) { navigator.share({ title: 'CONHECER', text: t, url: u }).catch(function () {}); return; }
+    window.open('https://wa.me/?text=' + encodeURIComponent(t + ' ' + u), '_blank');
+  }
+  function linhaPessoa(x, pastor, lideres) {
+    var e = x.estado || {}, c = e.cad || {}, hi = e.hist || {}, pr = e.prog || {};
+    var dias = diasDesde(x.atualizado_em), consol = x.etapas >= totalUnidades();
+    var parado = !consol && x.atualizado_em && dias >= 7, semInicio = !x.atualizado_em;
+    var atual = consol ? '✅ Consolidado' : x.licao_atual ? (x.licao_atual > LICOES.length ? 'Teste de propósito' : 'Lição ' + x.licao_atual) : '—';
+    var h = '<div class="pes' + (parado ? ' parado' : '') + '"><button class="pes-top" data-act="pver" data-id="' + x.id + '">' +
+      '<span class="pes-n"><b>' + esc(x.nome || c.nome || x.email || 'Sem nome') + (x.papel === 'lider' ? ' <span class="tag">Líder</span>' : '') + '</b>' +
+      '<small>' + (semInicio ? 'Ainda não começou' : atual + ' · ' + x.etapas + ' de ' + totalUnidades() + ' etapas') + (pastor && x.papel !== 'lider' ? ' · Líder: ' + esc(x.lider_nome || '— sem líder') : '') + '</small></span>' +
+      '<span class="pes-c">👑 ' + x.pedras + '/5<small>' + quando(x.atualizado_em) + '</small></span></button>';
+    if (parado) h += '<p class="alerta">⚠️ Parado há ' + dias + ' dias. Que tal mandar uma mensagem?</p>';
+    if (pAberto === x.id) {
+      var notas = LICOES.map(function (L) { var P = pr[L.id]; return '<li>Lição ' + L.id + ': ' + (P && P.done ? '✅ nota ' + P.score + '%' : P && P.step > 0 ? 'em andamento' : 'não iniciada') + '</li>'; }).join('');
+      var meds = MEDALHAS.filter(function (m) { return e.game && e.game.med && e.game.med[m.id]; }).map(function (m) { return m.nome; });
+      var zap = (c.whatsapp || '').replace(/\D/g, ''); if (zap && zap.length <= 11) zap = '55' + zap;
+      h += '<div class="pes-det"><ul>' + notas + '<li>Propósito: ' + (e.teste ? esc(e.teste.nomes.join(' / ')) : 'não feito') + '</li></ul>' +
+        '<p><b>Pontos:</b> ' + x.pontos + ' · <b>Medalhas:</b> ' + (meds.length ? esc(meds.join(', ')) : 'nenhuma') + '</p>' +
+        (c.nascimento ? '<p><b>Nascimento:</b> ' + brData(c.nascimento) + (idade(c.nascimento) !== null ? ' (' + idade(c.nascimento) + ' anos)' : '') + '</p>' : '') +
+        (c.bairro ? '<p><b>Bairro:</b> ' + esc(c.bairro) + '</p>' : '') +
+        (hi.batizado ? '<p><b>Batizado:</b> ' + esc(hi.batizado) + '</p>' : '') +
+        (hi.oracao ? '<p><b>Pedido de oração:</b> ' + esc(hi.oracao) + '</p>' : '') +
+        (x.email ? '<p class="mut">' + esc(x.email) + '</p>' : '') +
+        (zap ? '<a class="btn" target="_blank" rel="noopener" href="https://wa.me/' + zap + '?text=' + encodeURIComponent('Paz, ' + (c.nome || '').split(' ')[0] + '! Como está a sua caminhada no CONHECER?') + '">💬 Chamar no WhatsApp</a>' : '');
+      if (pastor) {
+        h += '<div class="pas"><label>Função</label><select data-pact="papel" data-id="' + x.id + '"><option value="discipulo"' + (x.papel !== 'lider' ? ' selected' : '') + '>Discípulo</option><option value="lider"' + (x.papel === 'lider' ? ' selected' : '') + '>Líder</option></select>';
+        if (x.papel !== 'lider') h += '<label>Líder</label><select data-pact="lider" data-id="' + x.id + '"><option value="">— sem líder —</option>' +
+          lideres.map(function (l) { return '<option value="' + l.id + '"' + (x.lider_id === l.id ? ' selected' : '') + '>' + esc(l.nome) + '</option>'; }).join('') + '</select>';
+        h += '<p class="status" id="st-' + x.id + '"></p></div>';
+      }
+      h += '</div>';
+    }
+    return h + '</div>';
+  }
+  function vPainel() {
+    var pastor = NUV.perfil && NUV.perfil.papel === 'pastor';
+    renderTop(true, pastor ? 'Painel do pastor' : 'Painel do líder');
+    var h = '<section class="card"><h2>' + (pastor ? 'Todos os discípulos' : 'Seus discípulos') + '</h2>' +
+      '<p class="mut">Envie o seu link de convite. Quem entrar por ele fica ligado a você automaticamente.</p>' +
+      '<div class="link-conv">' + esc(linkConvite()) + '</div><button class="btn gold" data-act="convite">Enviar meu link de convite</button></section>';
+    var L = NUV.lista;
+    if (L === null) return h + '<section class="card"><p class="mut">Carregando…</p></section>';
+    if (L.erro) return h + '<section class="card"><p class="msg">Não foi possível carregar agora. Confira a internet.</p><button class="btn ghost" data-act="painel">Tentar de novo</button></section>';
+    var lideres = [{ id: NUV.user.id, nome: (NUV.perfil.nome || 'Eu') + ' (pastor)' }].concat(L.filter(function (x) { return x.papel === 'lider'; }).map(function (x) { return { id: x.id, nome: x.nome || x.email }; }));
+    var parados = L.filter(function (x) { return x.atualizado_em && x.etapas < totalUnidades() && diasDesde(x.atualizado_em) >= 7; }).length;
+    var cons = L.filter(function (x) { return x.etapas >= totalUnidades(); }).length;
+    h += '<section class="card"><div class="resumo"><div><b>' + L.length + '</b><small>pessoas</small></div><div><b>' + cons + '</b><small>consolidados</small></div><div class="' + (parados ? 'r' : '') + '"><b>' + parados + '</b><small>parados 7+ dias</small></div></div>';
+    if (pastor) {
+      var F = { todos: 'Todos', parados: 'Parados', lideres: 'Líderes', sem: 'Sem líder' };
+      h += '<div class="filtros">' + Object.keys(F).map(function (k) { return '<button class="' + (pFiltro === k ? 'on' : '') + '" data-act="pfiltro" data-f="' + k + '">' + F[k] + '</button>'; }).join('') + '</div>';
+    }
+    var vis = L.filter(function (x) {
+      if (!pastor || pFiltro === 'todos') return true;
+      if (pFiltro === 'parados') return x.atualizado_em && x.etapas < totalUnidades() && diasDesde(x.atualizado_em) >= 7;
+      if (pFiltro === 'lideres') return x.papel === 'lider';
+      return x.papel !== 'lider' && !x.lider_id;
+    });
+    h += vis.length ? vis.map(function (x) { return linhaPessoa(x, pastor, lideres); }).join('') : '<p class="mut">' + (L.length ? 'Ninguém neste filtro.' : 'Ainda ninguém entrou pelo seu convite.') + '</p>';
+    return h + '<button class="btn ghost" data-act="painel">Atualizar</button></section>';
+  }
+  app.addEventListener('change', function (e) {
+    var s = e.target.closest('select[data-pact]'); if (!s) return;
+    var id = s.dataset.id, st = document.getElementById('st-' + id), p;
+    if (st) { st.textContent = 'Salvando…'; st.className = 'status'; }
+    if (s.dataset.pact === 'papel') p = NUV.sb.rpc('conhecer_definir_papel', { p_user: id, p_papel: s.value });
+    else p = NUV.sb.rpc('conhecer_mudar_lider', { p_user: id, p_lider: s.value || null });
+    p.then(function (r) {
+      if (r.error) { if (st) { st.textContent = 'Não foi possível salvar.'; st.className = 'status err'; } return; }
+      NUV.sb.rpc('conhecer_painel').then(function (r2) { if (!r2.error) NUV.lista = r2.data || []; render(); });
+    });
+  });
 
   /* início */
   (function importa() {
@@ -616,7 +852,6 @@
   })();
   aplicaZoom();
   migra();
-  view = cadOk() ? 'trilha' : 'abertura';
-  render();
+  iniciaNuvem();
   try { if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) navigator.serviceWorker.register('sw.js', { scope: './' }).catch(function () {}); } catch (e) {}
 })();
