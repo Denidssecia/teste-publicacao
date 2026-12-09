@@ -10,3 +10,14 @@ window.NOTA_MINIMA = 70;
    com os nomes do roteiro (ex.: audio/L1-B1.mp3).
    O botão "Ouvir" só aparece quando o arquivo existe. */
 window.PASTA_AUDIO = "audio/";
+
+/* Login e nuvem (Supabase · projeto tesouraria-prosseguir).
+   A chave abaixo é pública (publishable): a segurança fica nas regras do banco. */
+window.SUPABASE = {
+  url: "https://axhkmgomqbbigzmfpzqs.supabase.co",
+  chave: "sb_publishable_QxD-vu5ywWwkdpQWe63Fhw_U6dBMO2x"
+};
+
+/* Carrega o login (Supabase) e o visual do login/painel antes do app. */
+document.write('<link rel="stylesheet" href="login.css">');
+document.write('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"><\/script>');
