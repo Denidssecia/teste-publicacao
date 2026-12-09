@@ -85,6 +85,26 @@
     if (e.key !== 'Enter' || !box || !box.isConnected) return;
     var b = box.querySelector('[data-lx="entrar"],[data-lx="criar"]'); if (b) { e.preventDefault(); b.click(); }
   }, true);
-  function liga() { monta(); new MutationObserver(monta).observe(document.body, { childList: true, subtree: true }); }
+  /* Pastor e líder: botão do painel já na tela de cadastro (não precisam se cadastrar como discípulo). */
+  var papel = null, pediu = false;
+  function painelCedo() {
+    var app = document.getElementById('app'); if (!app) return;
+    var cad = app.querySelector('[data-act="abertura-ok"],[data-act="historia-ok"]'); if (!cad || app.querySelector('#lxpainel')) return;
+    if (papel === null) {
+      if (pediu || !cli()) return; pediu = true;
+      sb.auth.getSession().then(function (r) {
+        if (!(r.data && r.data.session)) { pediu = false; return; }
+        return sb.rpc('conhecer_papel').then(function (x) { papel = (x && x.data) || ''; painelCedo(); });
+      }).catch(function () { pediu = false; });
+      return;
+    }
+    if (papel !== 'pastor' && papel !== 'lider') return;
+    var d = document.createElement('div'); d.id = 'lxpainel';
+    d.innerHTML = '<button class="btn gold painel-btn" data-act="painel">📋 Abrir o painel ' + (papel === 'pastor' ? 'do pastor' : 'do líder') + '</button>' +
+      '<p class="mut" style="text-align:center;margin:-6px 0 14px">Como ' + (papel === 'pastor' ? 'pastor' : 'líder') + ', você não precisa fazer o cadastro. Se quiser fazer as lições também, preencha abaixo.</p>';
+    app.insertBefore(d, app.firstChild);
+  }
+  function tudo() { monta(); painelCedo(); }
+  function liga() { tudo(); new MutationObserver(tudo).observe(document.body, { childList: true, subtree: true }); }
   if (document.body) liga(); else document.addEventListener('DOMContentLoaded', liga);
 })();
