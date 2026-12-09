@@ -1,5 +1,5 @@
 /* Service worker simples: nunca falha na instalação. */
-const CACHE = 'conhecer-v8';
+const CACHE = 'conhecer-v9';
 self.addEventListener('install', e => { self.skipWaiting(); });
 self.addEventListener('activate', e => {
   /* apaga só caches antigos do CONHECER (o endereço é dividido com outros apps) */
