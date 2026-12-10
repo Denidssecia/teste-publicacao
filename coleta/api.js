@@ -9,7 +9,7 @@
     if (/Invalid login credentials/i.test(m)) return "E-mail ou senha incorretos.";
     if (/Email not confirmed/i.test(m)) return "E-mail ainda não confirmado. Avise a equipe.";
     if (/already registered|already been registered/i.test(m)) return "Este e-mail já tem cadastro. Use \"Entrar\".";
-    if (/Password should be at least/i.test(m)) return "A senha precisa ter pelo menos 6 caracteres.";
+    if (/Password should|weak.?password/i.test(m)) return "A senha precisa ter pelo menos 8 caracteres, com letras e números.";
     if (/rate limit/i.test(m)) return "Muitas tentativas. Aguarde alguns minutos e tente de novo.";
     if (/Failed to fetch|NetworkError|Load failed/i.test(m)) return "Sem conexão com a internet. Tente de novo.";
     return m;
