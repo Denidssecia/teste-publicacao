@@ -30,7 +30,7 @@ const errTxt=e=>{const m=e&&e.message||"";
  if(e&&e.net)return "Sem conexão com a internet. Conecte para entrar.";
  if(/Invalid login/i.test(m))return "E-mail ou senha incorretos.";
  if(/already (been )?registered|already exists/i.test(m))return "Este e-mail já tem cadastro (pode ser do app de coleta). Use \"Entrar\" com a mesma senha.";
- if(/Password should|at least 6/i.test(m))return "A senha precisa ter pelo menos 6 caracteres.";
+ if(/Password should|weak.?password|at least \d+ char/i.test(m))return "A senha precisa ter pelo menos 8 caracteres, com letras e números.";
  if(/rate limit|too many/i.test(m))return "Muitas tentativas. Aguarde um pouco e tente de novo.";
  if(/not confirmed/i.test(m))return "Confirme seu e-mail antes de entrar.";
  if(/valid email|invalid.*email/i.test(m))return "E-mail inválido.";
@@ -68,7 +68,7 @@ function bindAuth(){
  $("auSenha").onkeydown=e=>{if(e.key==="Enter")$("auEntrar").click()};
  $("auVaiCad").onclick=()=>authView("cad");$("auVolta").onclick=()=>authView("login");
  $("auCriar").onclick=async()=>{const d={nome:$("cdNome").value.trim(),cargo:$("cdCargo").value.trim()||"Vendedor Externo",tel:$("cdTel").value.trim(),email:$("cdEmail").value.trim(),senha:$("cdSenha").value};
-  if(!d.nome)return amsg("Informe seu nome.");if(!d.email)return amsg("Informe o e-mail.");if(d.senha.length<6)return amsg("A senha precisa ter pelo menos 6 caracteres.");
+  if(!d.nome)return amsg("Informe seu nome.");if(!d.email)return amsg("Informe o e-mail.");if(d.senha.length<8||!/[a-z]/i.test(d.senha)||!/\d/.test(d.senha))return amsg("A senha precisa ter pelo menos 8 caracteres, com letras e números.");
   busyA(1);amsg("");
   try{const j=await http(CFG.url+"/auth/v1/signup",{method:"POST",headers:hdr(),body:JSON.stringify({email:d.email,password:d.senha,data:{app:"cotacao",nome:d.nome,cargo:d.cargo,tel:d.tel}})});
    if(j&&j.access_token){saveSess(j);await afterAuth()}else{authView("login");amsg("Conta criada. Confirme o e-mail que você recebeu e depois entre.")}}
