@@ -177,7 +177,7 @@ a.b{text-decoration:none;display:inline-flex;align-items:center;justify-content:
  </div>
  <div id="auNova" hidden>
   <p style="margin-top:0">Crie a sua senha nova.</p>
-  <label for="nSenha">Senha nova (mínimo 6)</label><input id="nSenha" type="password" autocomplete="new-password">
+  <label for="nSenha">Senha nova (mínimo 8, com letras e números)</label><input id="nSenha" type="password" autocomplete="new-password">
   <label for="nSenha2">Repita a senha nova</label><input id="nSenha2" type="password" autocomplete="new-password">
   <button class="b p w" id="nSalvar" style="margin-top:16px">Salvar e entrar</button>
  </div>
@@ -185,7 +185,7 @@ a.b{text-decoration:none;display:inline-flex;align-items:center;justify-content:
   <label for="cNome">Nome completo</label><input id="cNome" autocomplete="name">
   <label for="cTel">Celular (WhatsApp)</label><input id="cTel" inputmode="tel" autocomplete="tel">
   <label for="cEmail">E-mail</label><input id="cEmail" type="email" autocomplete="username" inputmode="email">
-  <label for="cSenha">Senha (mínimo 6)</label><input id="cSenha" type="password" autocomplete="new-password">
+  <label for="cSenha">Senha (mínimo 8, com letras e números)</label><input id="cSenha" type="password" autocomplete="new-password">
   <button class="b p w" id="cCriar" style="margin-top:16px">Criar conta</button>
   <button class="lk" id="cVolta">Já tenho conta. Entrar</button>
  </div>
@@ -212,7 +212,7 @@ a.b{text-decoration:none;display:inline-flex;align-items:center;justify-content:
 <script>
 (function(){
 "use strict";
-const VERSAO="Fase 3 · v10.4 · Importar carteira";
+const VERSAO="Fase 3 · v10.5 · Senha forte";
 const CFG={url:"https://iexsmqkxozajtpqtgxsv.supabase.co",key:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlleHNtcWt4b3phanRwcXRneHN2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ1NzIxNDQsImV4cCI6MjExMDE0ODE0NH0.OMFYzxrXqKEFBDFCAu6K38c5rFlPtzVPjls1NYCj3Lc"};
 const $=id=>document.getElementById(id);
 let DEMO=!/(netlify\.app|workers\.dev)$/.test(location.hostname);const MEM={};
@@ -250,11 +250,13 @@ async function rest(path,o={}){
  const tok=await token();
  try{return await run(tok)}catch(e){if(e.status===401&&SESS){await refresh();return run(SESS.access_token)}throw e}}
 const rpc=(fn,args)=>rest("rpc/"+fn,{method:"POST",body:args||{}});
+const SENHA_REGRA="A senha precisa ter pelo menos 8 caracteres, com letras e números.";
+const senhaFraca=p=>p.length<8||!/[a-z]/i.test(p)||!/\d/.test(p);
 const errTxt=e=>{const m=(e&&e.message)||"";
  if(e&&e.net)return "Sem conexão com a internet.";
  if(/Invalid login/i.test(m))return "E-mail ou senha incorretos.";
  if(/already (been )?registered|already exists/i.test(m))return "Você já tem conta: é a mesma dos apps de Cotação e de Coleta. Toque em Entrar e use a mesma senha. Se esqueceu, toque em \"Esqueci minha senha\".";
- if(/Password should|at least 6/i.test(m))return "A senha precisa ter pelo menos 6 caracteres.";
+ if(/Password should|weak.?password|at least \d+ char/i.test(m))return SENHA_REGRA;
  if(/rate limit|too many/i.test(m))return "Muitas tentativas. Aguarde um pouco.";
  if(/not confirmed/i.test(m))return "Confirme seu e-mail antes de entrar (veja a caixa de entrada).";
  return m||"Erro inesperado."};
@@ -272,6 +274,7 @@ $("aEntrar").onclick=async()=>{const em=$("aEmail").value.trim(),pw=$("aSenha").
 $("aSenha").onkeydown=e=>{if(e.key==="Enter")$("aEntrar").click()};
 $("cCriar").onclick=async()=>{const nome=$("cNome").value.trim(),tel=$("cTel").value.trim(),em=$("cEmail").value.trim(),pw=$("cSenha").value;
  if(!nome||!em||!pw)return amsg("Preencha nome, e-mail e senha.");
+ if(senhaFraca(pw))return amsg(SENHA_REGRA);
  $("cCriar").disabled=true;amsg("");
  try{const j=await http(CFG.url+"/auth/v1/signup",{method:"POST",headers:hdr(),body:JSON.stringify({email:em,password:pw,data:{app:"assistente",tipo:"equipe",nome,tel}})});
   const ids=j&&(j.identities||(j.user&&j.user.identities));
@@ -288,7 +291,7 @@ $("eEnviar").onclick=async()=>{const em=$("eEmail").value.trim();if(!em)return a
   authView("auLogin");$("aEmail").value=em;amsg("Se este e-mail tiver cadastro, chega em alguns minutos um link para criar a senha nova. Veja também o spam. Abra o link no celular onde vai usar o app.")}
  catch(e){amsg(errTxt(e))}finally{$("eEnviar").disabled=false}};
 $("nSalvar").onclick=async()=>{const a=$("nSenha").value,b=$("nSenha2").value;
- if(a.length<6)return amsg("A senha precisa ter pelo menos 6 caracteres.");if(a!==b)return amsg("As duas senhas não estão iguais.");
+ if(senhaFraca(a))return amsg(SENHA_REGRA);if(a!==b)return amsg("As duas senhas não estão iguais.");
  if(!RECUP)return authView("auEsq");
  $("nSalvar").disabled=true;amsg("");
  try{const u=await http(CFG.url+"/auth/v1/user",{method:"PUT",headers:hdr(RECUP.access_token),body:JSON.stringify({password:a})});
