@@ -230,7 +230,7 @@
         ${campo("nome", "Seu nome *", "text", 'autocomplete="name" required maxlength="80"')}
         ${campo("telefone", "Telefone / WhatsApp", "tel", 'inputmode="tel" maxlength="20"')}
         ${campo("email", "E-mail *", "email", 'autocomplete="username" required')}
-        ${campo("senha", "Crie uma senha (mínimo 6) *", "password", 'autocomplete="new-password" minlength="6" required')}
+        ${campo("senha", "Crie uma senha (mínimo 8, com letras e números) *", "password", 'autocomplete="new-password" minlength="8" required')}
         ${eq ? "" : `<div class="sep"></div>
         ${campo("empresa", "Nome da empresa *", "text", 'required maxlength="120"')}
         ${campo("cnpj", "CNPJ", "text", 'inputmode="numeric" maxlength="20"')}
