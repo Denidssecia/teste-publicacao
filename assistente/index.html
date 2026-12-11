@@ -219,7 +219,7 @@ a.b{text-decoration:none;display:inline-flex;align-items:center;justify-content:
 <script>
 (function(){
 "use strict";
-const VERSAO="Fase 3 · v10.7 · Catálogo com fotos";
+const VERSAO="Fase 3 · v10.7.1 · Ficha pelo WhatsApp do cliente";
 const CFG={url:"https://iexsmqkxozajtpqtgxsv.supabase.co",key:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlleHNtcWt4b3phanRwcXRneHN2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ1NzIxNDQsImV4cCI6MjExMDE0ODE0NH0.OMFYzxrXqKEFBDFCAu6K38c5rFlPtzVPjls1NYCj3Lc"};
 const $=id=>document.getElementById(id);
 let DEMO=!/(netlify\.app|workers\.dev)$/.test(location.hostname);const MEM={};
@@ -1151,9 +1151,20 @@ async function vCatItem(ik){
 function catWhats(p,F,med,spec){
  const base=DEMO?"https://publicacao.denilson-prosseguir.workers.dev/assistente/":location.href.split("#")[0].split("?")[0].replace(/[^/]*$/,"");
  const tx=[`*${F.m} ${F.mod}* · ${med||cqLimpa(p)}`,F.tags.join(" · "),"",...F.u.map(t=>"• "+t),...(spec?["","*Ficha técnica*",...spec.map(r=>r[0]+": "+r[1])]:[]),"","Foto: "+base+catImg(F.fo[0][1]),"",((EU&&EU.nome)?EU.nome+" · ":"")+"Alta Performance Recauchutadora"].join("\n");
- uso("ficha_whats",F.mod);
- if(DEMO){abrirSheet(`<h2>Ficha para o WhatsApp</h2><textarea style="width:100%;min-height:300px;font-size:14px">${esc(tx)}</textarea><p class="hint">Na demonstração o WhatsApp não abre.</p><button class="b p w" id="ctwF">Fechar</button>`);$("ctwF").onclick=()=>history.back();return}
- window.open("https://wa.me/?text="+encodeURIComponent(tx),"_blank")}
+ const abre=tel=>{uso("ficha_whats",F.mod);
+  if(DEMO){setTimeout(()=>{abrirSheet(`<h2>Ficha para o WhatsApp</h2><div class="hint">Iria para o WhatsApp ${esc(tel)}</div><textarea style="width:100%;min-height:300px;font-size:14px">${esc(tx)}</textarea><p class="hint">Na demonstração o WhatsApp não abre.</p><button class="b p w" id="ctwF">Fechar</button>`);$("ctwF").onclick=()=>history.back()},150);return}
+  window.open("https://wa.me/"+(tel.length<=11?"55":"")+tel+"?text="+encodeURIComponent(tx),"_blank")};
+ abrirSheet(`<h2>Enviar ficha para</h2><input id="cwQ" type="search" placeholder="Buscar cliente por nome, cidade ou CNPJ" autocomplete="off"><div id="cwR" style="margin-top:10px"></div>
+ <label for="cwT" style="display:block;margin-top:12px">Ou digite o WhatsApp</label><div class="row"><input id="cwT" inputmode="tel" placeholder="(21) 99999-9999"><button class="b p" id="cwOk" style="flex:none">Enviar</button></div>`);
+ const pinta=()=>{const q=sem($("cwQ").value).trim();let r=CLI.slice();
+  if(q)r=r.filter(c=>sem([c.nome,c.razao_social,c.cidade,c.bairro].join(" ")).includes(q)||dig(c.cnpj).includes(dig(q)||"#"));
+  else r=r.filter(meu).concat(r.filter(c=>!meu(c)));
+  $("cwR").innerHTML=r.length?`<div class="ls">${r.slice(0,40).map(liCli).join("")}</div>`:`<div class="empty">Nenhum cliente encontrado.</div>`;
+  $("cwR").querySelectorAll(".li").forEach(e=>e.onclick=()=>{const c=CLI.find(x=>x.id===e.dataset.id)||{},tel=dig(c.whatsapp||c.telefone);
+   if(tel.length<10){toast("Este cliente não tem WhatsApp cadastrado. Digite o número abaixo.");$("cwT").focus();return}
+   history.back();abre(tel)})};
+ $("cwQ").oninput=pinta;pinta();
+ $("cwOk").onclick=()=>{const t=dig($("cwT").value);if(t.length<10)return toast("Digite o número com DDD");history.back();abre(t)}}
 
 // ---------- Fase 4 (parte 4): Cotação completa — pneus, recapagem, serviços e acessórios na mesma cotação ----------
 // Lê as tabelas de preço e as promoções do app de Cotação (só leitura). O app de Cotação continua separado e não é alterado.
