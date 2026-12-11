@@ -219,7 +219,7 @@ a.b{text-decoration:none;display:inline-flex;align-items:center;justify-content:
 <script>
 (function(){
 "use strict";
-const VERSAO="Fase 3 · v10.9 · Ficha técnica em PDF e telefone oficial";
+const VERSAO="Fase 3 · v10.9.1 · Desenhos dos veículos";
 const CFG={url:"https://iexsmqkxozajtpqtgxsv.supabase.co",key:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlleHNtcWt4b3phanRwcXRneHN2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ1NzIxNDQsImV4cCI6MjExMDE0ODE0NH0.OMFYzxrXqKEFBDFCAu6K38c5rFlPtzVPjls1NYCj3Lc"};
 const $=id=>document.getElementById(id);
 let DEMO=!/(netlify\.app|workers\.dev)$/.test(location.hostname);const MEM={};
@@ -1166,23 +1166,62 @@ function catImgDados(src,fmt,corta){return new Promise((ok,no)=>{const im=new Im
   const c2=document.createElement("canvas");c2.width=sw;c2.height=sh;const x2=c2.getContext("2d");x2.fillStyle="#fff";x2.fillRect(0,0,sw,sh);x2.drawImage(c,sx,sy,sw,sh,0,0,sw,sh);
   ok({d:c2.toDataURL(fmt==="PNG"?"image/png":"image/jpeg",.9),w:sw,h:sh})}catch(e){no(e)}};
  im.onerror=()=>no(new Error("imagem"));im.src=src})}
-// v10.9: desenhos dos veículos (traço simples, no estilo das fichas Bridgestone)
+// v10.9.1: desenhos dos veículos com mais detalhe (cabine, vidros, porta, retrovisor, farol, para-choque, rodas com aro, eixo duplo)
 function catVeiculos(p,F){const t=(F.tags||[]).join(" ").toLowerCase(),u=(F.u||[]).join(" ").toLowerCase();
  if(p.c==="Passeio"){if(/van|utilit/.test(t))return[["van","Van e utilitário"]];if(/caminhonete|suv/.test(t))return /caminhonete/.test(t)?[["suv","SUV"],["picape","Caminhonete"]]:[["suv","SUV"]];return[["carro","Carro de passeio"]]}
  if(/semirreboque|carreta/.test(t+" "+u))return[["carreta","Carreta"]];
  if(/micro-ônibus|veículos leves/.test(t+" "+u))return[["leve","Caminhão leve"],["micro","Micro-ônibus"]];
  const L=[["caminhao","Caminhão"]];if(/betoneira|lixo/.test(u))L.push(["betoneira","Betoneira e lixo"]);if(/ônibus/.test(t+" "+u))L.push(["onibus","Ônibus"]);return L}
-function catVeic(d,tp,x,y,C){d.setDrawColor(...C).setLineWidth(.55).setFillColor(255,255,255);const rd=(cx,r=1.9)=>{d.circle(cx,y+12.6,r,"FD");d.circle(cx,y+12.6,.6,"F")};
- const cab=(x0,w)=>{d.lines([[0,-6.5],[w-2.2,0],[2.2,3],[0,3.5]],x0,y+11,[1,1],"S",true);d.rect(x0+1,y+5.4,w-3.6,2.6,"S")};
- if(tp==="caminhao"){d.rect(x+0,y+1.5,15,9.5,"S");cab(x+15.6,8);d.line(x,y+11,x+23.6,y+11);rd(x+4);rd(x+8.6);rd(x+19.8)}
- else if(tp==="leve"){d.rect(x+3,y+3.5,12,7.5,"S");cab(x+15.6,7.4);d.line(x+3,y+11,x+23,y+11);rd(x+7);rd(x+19.5)}
- else if(tp==="carreta"){d.rect(x-2,y+1.5,18,9.5,"S");cab(x+16.6,7.4);rd(x+2);rd(x+6.4);rd(x+20.4);d.line(x+16,y+9,x+16.6,y+9)}
- else if(tp==="betoneira"){d.ellipse(x+8,y+6.2,7.2,4.2,"S");d.line(x+1,y+11,x+15,y+11);d.line(x+2,y+9.5,x+1,y+11);cab(x+15.6,8);d.line(x+15,y+11,x+23.6,y+11);rd(x+5);rd(x+9.6);rd(x+19.8)}
- else if(tp==="onibus"||tp==="micro"){const w=tp==="micro"?19:25,x0=x+(tp==="micro"?2.5:-0.5);d.roundedRect(x0,y+1.5,w,9.5,1.6,1.6,"S");const n=tp==="micro"?4:6,ww=(w-4)/n;for(let i=0;i<n;i++)d.rect(x0+1.4+i*ww,y+3.2,ww-1,3.2,"S");d.rect(x0+w-3,y+6.8,2,4.2,"S");rd(x0+4.5);rd(x0+w-5)}
- else if(tp==="van"){d.lines([[16,0],[3.5,3],[2.5,2.2],[0,4.5],[-22,0],[0,-9.7]],x+0.5,y+1.8,[1,1],"S",true);d.rect(x+2,y+3.4,11,3,"S");d.line(x+17,y+3,x+19.5,y+5.4);rd(x+5.5);rd(x+18.2)}
- else if(tp==="suv"){d.lines([[3,-4],[10,0],[4,4],[5.5,1],[0,4],[-23,0],[0.5,-5]],x+0.5,y+7,[1,1],"S",true);d.line(x+4.5,y+6.8,x+17,y+6.8);d.line(x+11,y+3.2,x+11,y+6.8);rd(x+5.5);rd(x+18.5)}
- else if(tp==="picape"){d.lines([[2,-4.5],[8.5,0],[1.5,4.5],[11,0],[0,5.5],[-23,0],[0,-5.5]],x+0.5,y+6.5,[1,1],"S",true);d.line(x+4,y+6.3,x+11.5,y+6.3);rd(x+5.5);rd(x+18.5)}
- else{d.lines([[3.5,-3.8],[9,0],[4,3.8],[5,1],[0,3.6],[-22.5,0],[0,-3.6]],x+0.8,y+7.2,[1,1],"S",true);d.line(x+5,y+7,x+16.5,y+7);d.line(x+10.5,y+3.6,x+10.5,y+7);rd(x+5.5);rd(x+18.5)}}
+function catVeic(d0,tp,x,y,C,k){k=k||1;const X=v=>x+(v-x)*k,Y=v=>y+(v-y)*k,d=k===1?d0:{};
+ if(k!==1){const R=()=>d;d.setDrawColor=(...a)=>(d0.setDrawColor(...a),d);d.setFillColor=(...a)=>(d0.setFillColor(...a),d);d.setLineWidth=w=>(d0.setLineWidth(w*k),d);
+  d.line=(a,b,c,e)=>(d0.line(X(a),Y(b),X(c),Y(e)),d);d.rect=(a,b,w,h,st)=>(d0.rect(X(a),Y(b),w*k,h*k,st),d);d.roundedRect=(a,b,w,h,r1,r2,st)=>(d0.roundedRect(X(a),Y(b),w*k,h*k,r1*k,r2*k,st),d);
+  d.circle=(a,b,r,st)=>(d0.circle(X(a),Y(b),r*k,st),d);d.lines=(L,a,b,sc,st,cl)=>(d0.lines(L.map(q=>[q[0]*k,q[1]*k]),X(a),Y(b),sc,st,cl),d)}
+ const W=[255,255,255],LW=.45;d.setDrawColor(...C).setLineWidth(LW).setFillColor(...W);const G=y+14.3,yr=G-2.1;
+ const P=(pts,st)=>{const L=[];for(let i=1;i<pts.length;i++)L.push([pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]]);d.lines(L,pts[0][0],pts[0][1],[1,1],st||"S",true)};
+ const rd=(cx,r=2.1)=>{d.setFillColor(...W);d.setLineWidth(LW);d.circle(cx,yr,r+.55,"F");d.circle(cx,yr,r,"FD");d.setLineWidth(.3);d.circle(cx,yr,r*.55,"S");d.setFillColor(...C);d.circle(cx,yr,.38,"F");d.setFillColor(...W);d.setLineWidth(LW)};
+ const fa=(cx,r=2.1)=>{d.setFillColor(...W);d.rect(cx-r-.9,yr-.2,2*r+1.8,2.6,"F")};
+ const luz=(x0,y0,w=1,h=.9)=>{d.setFillColor(...C);d.rect(x0,y0,w,h,"F");d.setFillColor(...W)};
+ const esp=(x0,y0,dir=1)=>{d.setLineWidth(.35);d.line(x0,y0+.6,x0+dir*.9,y0+.6);d.rect(dir>0?x0+.8:x0-1.4,y0,.6,2,"S");d.setLineWidth(LW)};
+ // cabine de caminhão (frente à direita): x0 = traseira da cabine, w = comprimento, tp0 = topo
+ const cab=(x0,w,tp0,base)=>{P([[x0,base],[x0,tp0+.6],[x0+.6,tp0],[x0+w-1.8,tp0],[x0+w,tp0+2.6],[x0+w,base]]);
+  P([[x0+w-3.9,tp0+1],[x0+w-1.9,tp0+1],[x0+w-.7,tp0+3.6],[x0+w-3.9,tp0+3.6]]);
+  P([[x0+1.2,tp0+1],[x0+w-4.8,tp0+1],[x0+w-4.8,tp0+3.6],[x0+1.2,tp0+3.6]]);
+  d.setLineWidth(.3);d.rect(x0+1,tp0+.6,w-4.6,base-tp0-1.8,"S");d.line(x0+w-5.6,tp0+5.2,x0+w-4.7,tp0+5.2);d.line(x0+w-.6,tp0+4.6,x0+w-.6,base-2.4);d.setLineWidth(LW);
+  esp(x0+w,tp0+1.6);luz(x0+w-1.1,base-2.2);d.setFillColor(...C);d.rect(x0+w-2.4,base-.6,3,1.1,"F");d.setFillColor(...W)};
+ const chassi=(a,b)=>{d.setLineWidth(.7);d.line(a,G-2.6,b,G-2.6);d.setLineWidth(LW)};
+ if(tp==="caminhao"){d.rect(x-1,y+1.2,16,10.6,"S");d.setLineWidth(.3);for(let i=1;i<4;i++)d.line(x-1+i*4,y+1.2,x-1+i*4,y+11.8);d.setLineWidth(LW);
+  chassi(x-1.5,x+18);cab(x+15.6,8.4,y+2.4,G-2);fa(x+2.6);fa(x+7.2);fa(x+20.4);rd(x+2.6);rd(x+7.2);rd(x+20.4);d.setLineWidth(.35);d.line(x-1.6,G-3.4,x-1.6,G-1.2);d.setLineWidth(LW)}
+ else if(tp==="leve"){d.rect(x+2,y+3.6,13,8.2,"S");chassi(x+1.6,x+17);cab(x+15.6,7.6,y+4,G-2);fa(x+6.4,1.8);fa(x+20,1.8);rd(x+6.4,1.8);rd(x+20,1.8)}
+ else if(tp==="carreta"){d.rect(x-3,y+1,18.6,10.4,"S");d.setLineWidth(.3);d.line(x-3,y+3,x+15.6,y+3);d.setLineWidth(LW);chassi(x-3,x+18);
+  d.line(x+15.6,y+10,x+17,y+10);cab(x+17,7.2,y+2.4,G-2);d.setLineWidth(.35);d.line(x+9.6,y+11.4,x+9.6,G-.2);d.line(x+8.9,G-.2,x+10.3,G-.2);d.setLineWidth(LW);
+  [x+.2,x+4.4,x+15.2,x+21.4].forEach(c=>{fa(c,1.9);rd(c,1.9)})}
+ else if(tp==="betoneira"){chassi(x-1,x+18);d.setLineWidth(.6);d.line(x+.2,y+10.2,x+15,y+10.2);d.setLineWidth(LW);
+  P([[x+1,y+9.6],[x+.4,y+6.6],[x+3.4,y+2.6],[x+11,y+1.6],[x+14.6,y+3.8],[x+15,y+8.6],[x+12,y+9.6]]);d.setLineWidth(.3);
+  d.line(x+4.6,y+2.4,x+7.6,y+9.6);d.line(x+8.4,y+1.8,x+11,y+9.6);d.line(x+11.6,y+1.8,x+13.6,y+8.4);d.setLineWidth(LW);
+  P([[x-.6,y+3.8],[x+1.4,y+2.8],[x+1.8,y+4.2]]);cab(x+15.6,8.2,y+2.6,G-2);fa(x+3.4);fa(x+7.8);fa(x+20.2);rd(x+3.4);rd(x+7.8);rd(x+20.2)}
+ else if(tp==="onibus"||tp==="micro"){const mi=tp==="micro",w=mi?20:25.6,x0=x+(mi?2:-.8),tp0=y+(mi?2.8:1.4),b=G-1.6;
+  P([[x0,b],[x0,tp0+1.2],[x0+.8,tp0],[x0+w-2.2,tp0],[x0+w,tp0+1.8],[x0+w,b]]);
+  P([[x0+w-2.6,tp0+1],[x0+w-.8,tp0+1],[x0+w-.4,tp0+5.6],[x0+w-2.6,tp0+5.6]]);
+  const n=mi?4:6,ww=(w-5.4)/n;for(let i=0;i<n;i++)d.roundedRect(x0+1+i*ww,tp0+1,ww-.7,3.6,.4,.4,"S");
+  d.setLineWidth(.3);d.rect(x0+w-5,tp0+1,2,b-tp0-1.6,"S");d.line(x0+w-4,tp0+1,x0+w-4,b-.6);d.line(x0+.6,tp0+6.4,x0+w-5.4,tp0+6.4);d.setLineWidth(LW);
+  esp(x0+w,tp0+.8);luz(x0+w-1,b-2.4);d.setFillColor(...C);d.rect(x0+w-2.6,b-.5,3,1,"F");d.rect(x0-.4,b-.5,2.4,1,"F");d.setFillColor(...W);
+  const r=mi?1.8:2.1;[x0+(mi?4:4.4),x0+w-(mi?4.6:6.2)].forEach(c=>{fa(c,r);rd(c,r)})}
+ else if(tp==="van"){const b=G-1.6;P([[x+.4,b],[x+.4,y+3.6],[x+1.4,y+2.4],[x+15.6,y+2.4],[x+19.6,y+6.4],[x+23,y+7.6],[x+23.6,y+9],[x+23.6,b]]);
+  P([[x+16.2,y+3.4],[x+19,y+6.6],[x+16.2,y+6.6]]);d.roundedRect(x+2,y+3.4,5.6,3.2,.4,.4,"S");d.roundedRect(x+8.4,y+3.4,6.8,3.2,.4,.4,"S");
+  d.setLineWidth(.3);d.line(x+15.8,y+3,x+15.8,b);d.line(x+8,y+3,x+8,b);d.line(x+14,y+8,x+15,y+8);d.setLineWidth(LW);esp(x+19.4,y+6.2);
+  luz(x+22.6,y+8.2,1,.8);d.setFillColor(...C);d.rect(x+21.6,b-.5,2.4,1,"F");d.rect(x,b-.5,1.8,1,"F");d.setFillColor(...W);fa(x+5,1.9);fa(x+19,1.9);rd(x+5,1.9);rd(x+19,1.9)}
+ else if(tp==="suv"){const b=G-1.6;P([[x+.4,b],[x+.4,y+6.2],[x+2.4,y+5.6],[x+4.6,y+2.4],[x+14.2,y+2.4],[x+17.6,y+5.6],[x+22.6,y+6.6],[x+23.6,y+8],[x+23.6,b]]);
+  P([[x+3.4,y+5.6],[x+5.2,y+3.3],[x+9.6,y+3.3],[x+9.6,y+5.6]]);P([[x+10.4,y+5.6],[x+10.4,y+3.3],[x+13.8,y+3.3],[x+16.2,y+5.6]]);
+  d.setLineWidth(.3);d.line(x+10,y+5.6,x+10,b-.4);d.line(x+16.4,y+5.8,x+16.4,b-.4);d.line(x+7.6,y+7.2,x+8.6,y+7.2);d.line(x+13.6,y+7.2,x+14.6,y+7.2);d.setLineWidth(.6);d.line(x+5,y+1.8,x+13.6,y+1.8);d.setLineWidth(LW);
+  esp(x+17.2,y+4.8);luz(x+22.4,y+7.2,1.2,.8);d.setFillColor(...C);d.rect(x+21.8,b-.5,2.2,1,"F");d.rect(x,b-.5,1.8,1,"F");d.setFillColor(...W);fa(x+5,2.1);fa(x+19,2.1);rd(x+5);rd(x+19)}
+ else if(tp==="picape"){const b=G-1.6;P([[x+.4,b],[x+.4,y+6.2],[x+9.2,y+6.2],[x+9.2,y+5.4],[x+10.6,y+2.4],[x+16,y+2.4],[x+18.4,y+5.6],[x+22.8,y+6.6],[x+23.6,y+8],[x+23.6,b]]);
+  P([[x+11.4,y+5.6],[x+12,y+3.3],[x+15.6,y+3.3],[x+17.4,y+5.6]]);d.setLineWidth(.3);d.line(x+9.2,y+6.2,x+9.2,b-.4);d.line(x+17.6,y+5.8,x+17.6,b-.4);d.line(x+.8,y+7.4,x+8.8,y+7.4);d.line(x+15.4,y+7.2,x+16.4,y+7.2);d.setLineWidth(LW);
+  esp(x+18.2,y+4.8);luz(x+22.4,y+7.2,1.2,.8);d.setFillColor(...C);d.rect(x+21.8,b-.5,2.2,1,"F");d.rect(x,b-.5,1.8,1,"F");d.setFillColor(...W);fa(x+5,2.1);fa(x+19,2.1);rd(x+5);rd(x+19)}
+ else{const b=G-1.8;P([[x+.4,b],[x+.4,y+7.8],[x+1.4,y+6.8],[x+5,y+6.2],[x+8,y+3.6],[x+15,y+3.6],[x+18.2,y+6.4],[x+22.8,y+7.2],[x+23.6,y+8.6],[x+23.6,b]]);
+  P([[x+6.4,y+6.2],[x+8.6,y+4.4],[x+11.2,y+4.4],[x+11.2,y+6.2]]);P([[x+12,y+6.2],[x+12,y+4.4],[x+14.6,y+4.4],[x+16.6,y+6.2]]);
+  d.setLineWidth(.3);d.line(x+11.6,y+6.2,x+11.6,b-.4);d.line(x+16.8,y+6.4,x+16.8,b-.4);d.line(x+9,y+7.6,x+10,y+7.6);d.line(x+14.4,y+7.6,x+15.4,y+7.6);d.setLineWidth(LW);
+  esp(x+17.8,y+5.6);luz(x+22.4,y+7.8,1.2,.7);d.setFillColor(...C);d.rect(x+21.8,b-.5,2.2,1,"F");d.rect(x,b-.5,1.8,1,"F");d.setFillColor(...W);fa(x+5,2);fa(x+19,2);rd(x+5,2);rd(x+19,2)}
+ d.setLineWidth(.25);d.setDrawColor(190,198,206);d.line(x-3,G+.1,x+25,G+.1);d.setDrawColor(...C).setLineWidth(.55)}
 const catPdfArq=(F,med)=>"Ficha_"+(F.mod+(med?"_"+med:"")).replace(/[^\w.]+/g,"_").replace(/_+/g,"_")+".pdf";
 async function catPdf(p,F,med,spec){await cqLibs();const v=await cqVendedor();
  const{jsPDF}=window.jspdf,d=new jsPDF({unit:"mm",format:"a4"}),W=210,M=16,AZ=[31,78,121],NV=[15,61,94],LJ=[232,93,4],CZ=[110,118,128],TX=[27,36,48],wh=[255,255,255];
@@ -1217,8 +1256,8 @@ async function catPdf(p,F,med,spec){await cqLibs();const v=await cqVendedor();
   if(t[2])d.setFont("helvetica","normal").setFontSize(7).setTextColor(255,190,140).text(t[2],x0+sw/2,ry+14.6,{align:"center"})});ry+=17}
  const VE=catVeiculos(p,F);if(VE.length){const nl=fotos.length<2,ix=nl?M:rx,iw=nl?fw:rw;let iy=nl?yb+5:ry+5;
   d.setFont("helvetica","bold").setFontSize(7.5).setTextColor(...CZ).text("IDEAL PARA",ix,iy+1.5);iy+=3.5;
-  const cw=Math.min(28,iw/VE.length);VE.forEach((t,i)=>{const x0=ix+i*cw;catVeic(d,t[0],x0+(cw-24)/2,iy,NV);d.setFont("helvetica","normal").setFontSize(7.3).setTextColor(...CZ).text(t[1],x0+cw/2,iy+17.4,{align:"center"})});
-  if(nl)yb=iy+19;else ry=iy+19}
+  const cw=Math.min(31,iw/VE.length),kv=Math.min(1,(cw-1.5)/29.5);VE.forEach((t,i)=>{const x0=ix+i*cw;catVeic(d,t[0],x0+cw/2-11.3*kv,iy+.4,NV,kv);d.setFont("helvetica","normal").setFontSize(7.3).setTextColor(...CZ).text(t[1],x0+cw/2,iy+14.8*kv+3,{align:"center"})});
+  iy+=14.8*kv+4.6;if(nl)yb=iy;else ry=iy}
  let y=Math.max(yb,ry)+8;const FIM=297-38;
  // especificações
  const rod=()=>{d.setFont("helvetica","normal").setFontSize(7.5).setTextColor(...CZ).text("Imagens e dados técnicos: Bridgestone do Brasil (sites e catálogos oficiais). Valores de referência do fabricante, sujeitos a alteração.",W/2,283.2,{align:"center"}).text(CQ_END,W/2,286.8,{align:"center"}).text("Emitida em "+dmy(hojeISO())+"  ·  Página "+d.internal.getCurrentPageInfo().pageNumber,W/2,290.4,{align:"center"})};
@@ -1457,7 +1496,9 @@ function cqTexto(v){const G=cqGrupos(),L=["*ALTA PERFORMANCE RECAUCHUTADORA*","C
  G.forEach(g=>{L.push("*"+g.n+"*");g.its.forEach(o=>L.push("• "+o.qty+"x "+o.name+" — "+brl(o.price)+(o.qty>1?" (= "+brl(o.qty*o.price)+")":"")));if(G.length>1)L.push("_Subtotal: "+brl(g.its.reduce((a,o)=>a+o.qty*o.price,0))+"_");L.push("")});
  L.push("*TOTAL GERAL: "+brl(cqTot())+"*","");cqCond().forEach(([a,b])=>L.push(a+" "+b));L.push("",v.nome+(v.tel?" · "+v.tel:""));return L.join("\n")}
 async function cqWhats(){if(!cqPronta())return;const v=await cqVendedor(),tx=cqTexto(v);
- const cli=CLI.find(x=>x.id===CQ.emp.id)||{},tel=dig(cli.whatsapp||cli.telefone);
+ const cli=CLI.find(x=>x.id===CQ.emp.id)||{};let tel=dig(cli.whatsapp||cli.telefone);
+ // v10.9.1: cliente sem telefone na ficha: pede o número antes de abrir o WhatsApp
+ if(!tel&&!DEMO){tel=dig(prompt("Este cliente não tem WhatsApp na ficha. Digite o número com DDD:")||"");if(tel.length<10){toast("Sem número, o WhatsApp não foi aberto.",3500);return}}
  await cqRegistra("enviada");
  if(DEMO){abrirSheet(`<h2>Texto para o WhatsApp</h2><textarea style="width:100%;min-height:300px;font-size:14px">${esc(tx)}</textarea><p class="hint">Na demonstração o WhatsApp não abre. A cotação entrou na ficha.</p><button class="b p w" id="wxF">Fechar</button>`);$("wxF").onclick=()=>history.back();return}
  window.open("https://wa.me/"+(tel?(tel.length<=11?"55":"")+tel:"")+"?text="+encodeURIComponent(tx),"_blank");toast("Cotação registrada na ficha")}
