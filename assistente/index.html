@@ -219,7 +219,7 @@ a.b{text-decoration:none;display:inline-flex;align-items:center;justify-content:
 <script>
 (function(){
 "use strict";
-const VERSAO="Fase 3 · v10.9.1 · Desenhos dos veículos";
+const VERSAO="Fase 3 · v10.9.2 · Enviar ficha e telefone do cadastro";
 const CFG={url:"https://iexsmqkxozajtpqtgxsv.supabase.co",key:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlleHNtcWt4b3phanRwcXRneHN2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ1NzIxNDQsImV4cCI6MjExMDE0ODE0NH0.OMFYzxrXqKEFBDFCAu6K38c5rFlPtzVPjls1NYCj3Lc"};
 const $=id=>document.getElementById(id);
 let DEMO=!/(netlify\.app|workers\.dev)$/.test(location.hostname);const MEM={};
@@ -1143,7 +1143,7 @@ async function vCatItem(ik){
  ${F?`<div style="font:600 20px var(--fn)">${esc(cqLimpa(p))}</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">${F.tags.map(t=>`<span class="pill">${esc(t)}</span>`).join("")}</div>`:""}
  <div class="ctPr" id="ctPr"></div>
  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><button class="b" id="ctMn" aria-label="Menos" style="min-height:44px;padding:4px 16px">−</button><b id="ctQt" style="font:700 24px var(--fn);min-width:2ch;text-align:center"></b><button class="b" id="ctMa" aria-label="Mais" style="min-height:44px;padding:4px 16px">+</button><div style="margin-left:auto;text-align:right"><span class="hint" style="margin:0">Total</span><br><b id="ctTt" style="font:700 26px var(--fn);color:var(--az);white-space:nowrap"></b></div></div>
- <div class="row" style="margin-top:12px"><button class="b p" id="ctCot">💲 Cotar para um cliente</button>${F?`<button class="b" id="ctWa">📄 Ficha em PDF</button>`:""}</div>
+ <div class="row" style="margin-top:12px"><button class="b p" id="ctCot">💲 Cotar para um cliente</button>${F?`<button class="b" id="ctWa">📤 Enviar ficha</button>`:""}</div>
  </div></div>
  ${spec?`<h3>Ficha técnica · ${esc(med)}</h3><div class="ls">${spec.map(r=>`<div class="li" style="cursor:default"><div class="m"><small>${esc(r[0])}</small></div><div class="r"><b>${esc(r[1])}</b></div></div>`).join("")}</div>${spF?"":`<p class="hint">Dados tirados da descrição do produto na tabela.${F?"":" Este modelo ainda não tem foto no catálogo."}</p>`}`:F?`<p class="hint">Ficha técnica da medida ${esc(med||"")} ainda não cadastrada.</p>`:`<p class="hint">Este produto ainda não tem foto e ficha técnica no catálogo.</p>`}
  ${F?`<h3>Para que serve</h3><div class="card"><ul style="margin:0;padding-left:20px">${F.u.map(t=>`<li>${esc(t)}</li>`).join("")}</ul></div>`:""}`);
@@ -1332,11 +1332,10 @@ function cqCond(){const L=[["Validade da proposta:",CQ.val]];if(CQ.pt)L.push(["P
  L.push([(tem("Recapagem")?"Entrega/Coleta":"Entregas")+":",CQ.ent]);return L}
 // v10.9: nome e telefone de QUEM ESTÁ LOGADO (cadastro da Cotação). Sem telefone no cadastro, o app pede uma vez e guarda neste aparelho.
 const telFmt=t=>{const d=String(t||"").replace(/\D/g,"").replace(/^55(?=\d{10,11}$)/,"");return d.length===11?"("+d.slice(0,2)+") "+d.slice(2,7)+"-"+d.slice(7):d.length===10?"("+d.slice(0,2)+") "+d.slice(2,6)+"-"+d.slice(6):String(t||"")};
-async function cqVendedor(){let v=LS.get("ac_cq_vend");
- if(!v||v.id!==EU.id||!v.tel){const t0=v&&v.id===EU.id?v.tel||"":"";v={id:EU.id,nome:EU.nome||"",cargo:"Vendedor Externo",tel:t0};
-  try{const r=DEMO?[]:await rest("profiles?id=eq."+EU.id+"&select=nome,cargo,tel");if(r&&r[0])v={id:EU.id,nome:r[0].nome||v.nome,cargo:r[0].cargo||v.cargo,tel:r[0].tel||t0}}catch(e){}
-  if(!v.tel&&!DEMO){const t=String(prompt("Seu telefone/WhatsApp com DDD (vai na cotação e na ficha técnica, junto com o telefone da empresa):")||"").replace(/\D/g,"");if(t.length>=10)v.tel=t}
-  LS.set("ac_cq_vend",v)}
+async function cqVendedor(){const c=LS.get("ac_cq_vend");let v={id:EU.id,nome:EU.nome||"",cargo:"Vendedor Externo",tel:""};
+ // v10.9.2: telefone do vendedor = o do CADASTRO dele (profiles). O app não pergunta nada. Sem internet, usa o último lido do cadastro.
+ if(c&&c.id===EU.id&&c.src==="p")v=c;
+ try{const r=DEMO?[]:await rest("profiles?id=eq."+EU.id+"&select=nome,cargo,tel");if(r&&r[0]){v={id:EU.id,nome:r[0].nome||v.nome,cargo:r[0].cargo||v.cargo,tel:r[0].tel||"",src:"p"};LS.set("ac_cq_vend",v)}}catch(e){}
  return Object.assign({},v,{tel:telFmt(v.tel)})}
 
 // abre a escolha: cotação completa (dentro do Assistente) ou o app de Cotação separado
