@@ -1145,7 +1145,7 @@ async function vCatItem(ik){
  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><button class="b" id="ctMn" aria-label="Menos" style="min-height:44px;padding:4px 16px">−</button><b id="ctQt" style="font:700 24px var(--fn);min-width:2ch;text-align:center"></b><button class="b" id="ctMa" aria-label="Mais" style="min-height:44px;padding:4px 16px">+</button><div style="margin-left:auto;text-align:right"><span class="hint" style="margin:0">Total</span><br><b id="ctTt" style="font:700 26px var(--fn);color:var(--az);white-space:nowrap"></b></div></div>
  <div class="row" style="margin-top:12px"><button class="b p" id="ctCot">💲 Cotar para um cliente</button>${F?`<button class="b" id="ctWa">📤 Enviar ficha</button>`:""}</div>
  </div></div>
- ${spec?`<h3>Ficha técnica · ${esc(med)}</h3><div class="ls">${spec.map(r=>`<div class="li" style="cursor:default"><div class="m"><small>${esc(r[0])}</small></div><div class="r"><b>${esc(r[1])}</b></div></div>`).join("")}</div>`:F?`<p class="hint">Ficha técnica da medida ${esc(med||"")} ainda não cadastrada.</p>`:`<p class="hint">Este produto ainda não tem foto e ficha técnica no catálogo.</p>`}
+ ${spec?`<h3>Ficha técnica · ${esc(med)}</h3><div class="ls">${spec.map(r=>`<div class="li" style="cursor:default"><div class="m"><small>${esc(r[0])}</small></div><div class="r"><b>${esc(r[1])}</b></div></div>`).join("")}</div>${spF?"":`<p class="hint">Dados tirados da descrição do produto na tabela.${F?"":" Este modelo ainda não tem foto no catálogo."}</p>`}`:F?`<p class="hint">Ficha técnica da medida ${esc(med||"")} ainda não cadastrada.</p>`:`<p class="hint">Este produto ainda não tem foto e ficha técnica no catálogo.</p>`}
  ${F?`<h3>Para que serve</h3><div class="card"><ul style="margin:0;padding-left:20px">${F.u.map(t=>`<li>${esc(t)}</li>`).join("")}</ul></div>`:""}`);
  const pinta=()=>{const i=CATS.t,t=P[i],r=!srv&&cqPromo(p.ik,L[i],t),v=r?r.v:t;
   $("ctPr").innerHTML=P.map((x,j)=>{const rr=!srv&&x!=null&&cqPromo(p.ik,L[j],x);return `<button data-t="${j}"${j===i?' class="on"':""}${x==null?" disabled":""}><span>${esc(L[j]||"")}</span><b>${x==null?"—":esc(brl(rr?rr.v:x))}</b>${rr?`<small>🏷 promoção</small>`:""}</button>`}).join("");
@@ -1153,26 +1153,28 @@ async function vCatItem(ik){
  pinta();
  $("ctPr").onclick=e=>{const b=e.target.closest("button");if(!b||b.disabled)return;CATS.t=+b.dataset.t;pinta()};
  $("ctMn").onclick=()=>{if(CATS.qt>1){CATS.qt--;pinta()}};$("ctMa").onclick=()=>{CATS.qt++;pinta()};
- if(F){const ab=document.querySelector(".ctAb");ab.onclick=e=>{const b=e.target.closest("button");if(!b)return;CATS.v=+b.dataset.v;ab.querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));$("ctImg").src=catImg(F.fo[CATS.v][1])};
-  $("ctWa").onclick=()=>catWhats(p,F,med,spec)}
+ if(F){const ab=document.querySelector(".ctAb");if(ab)ab.onclick=e=>{const b=e.target.closest("button");if(!b)return;CATS.v=+b.dataset.v;ab.querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));$("ctImg").src=catImg(F.fo[CATS.v][1])};
+  const arq=FO?catFoto(F,med):null;$("ctWa").onclick=()=>catWhats(p,F,med,spec,arq)}
  $("ctCot").onclick=()=>escolherCliente(id=>{CAT_ADD={ik:p.ik,t:CATS.t,q:CATS.qt};ir("cotar",id)})}
-function catWhats(p,F,med,spec){
+// v10.8: "Enviar ficha" abre o menu de compartilhar do celular (igual ao Enviar PDF da cotação): foto do pneu + texto.
+// O vendedor escolhe o WhatsApp e o contato lá dentro. Sem suporte a arquivo, compartilha só o texto com o link da foto.
+function catFoto(F,med){const k=F.fo[0][1];
+ return fetch(catImg(k)).then(r=>{if(!r.ok)throw 0;return r.blob()}).then(b=>new Promise((ok,no)=>{const u=URL.createObjectURL(b),im=new Image();
+  im.onload=()=>{try{const c=document.createElement("canvas");c.width=im.naturalWidth;c.height=im.naturalHeight;const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0);URL.revokeObjectURL(u);
+   c.toBlob(j=>j?ok(new File([j],(F.mod+(med?" "+med:"")).replace(/[^\w.-]+/g,"-")+".jpg",{type:"image/jpeg"})):no(0),"image/jpeg",.88)}catch(e){no(e)}};
+  im.onerror=()=>{URL.revokeObjectURL(u);no(0)};im.src=u})).catch(()=>null)}
+async function catWhats(p,F,med,spec,arq){
  const base=DEMO?"https://publicacao.denilson-prosseguir.workers.dev/assistente/":location.href.split("#")[0].split("?")[0].replace(/[^/]*$/,"");
- const tx=[`*${F.m} ${F.mod}* · ${med||cqLimpa(p)}`,F.tags.join(" · "),"",...F.u.map(t=>"• "+t),...(spec?["","*Ficha técnica*",...spec.map(r=>r[0]+": "+r[1])]:[]),"","Foto: "+base+catImg(F.fo[0][1]),"",((EU&&EU.nome)?EU.nome+" · ":"")+"Alta Performance Recauchutadora"].join("\n");
- const abre=tel=>{uso("ficha_whats",F.mod);
-  if(DEMO){setTimeout(()=>{abrirSheet(`<h2>Ficha para o WhatsApp</h2><div class="hint">Iria para o WhatsApp ${esc(tel)}</div><textarea style="width:100%;min-height:300px;font-size:14px">${esc(tx)}</textarea><p class="hint">Na demonstração o WhatsApp não abre.</p><button class="b p w" id="ctwF">Fechar</button>`);$("ctwF").onclick=()=>history.back()},150);return}
-  window.open("https://wa.me/"+(tel.length<=11?"55":"")+tel+"?text="+encodeURIComponent(tx),"_blank")};
- abrirSheet(`<h2>Enviar ficha para</h2><input id="cwQ" type="search" placeholder="Buscar cliente por nome, cidade ou CNPJ" autocomplete="off"><div id="cwR" style="margin-top:10px"></div>
- <label for="cwT" style="display:block;margin-top:12px">Ou digite o WhatsApp</label><div class="row"><input id="cwT" inputmode="tel" placeholder="(21) 99999-9999"><button class="b p" id="cwOk" style="flex:none">Enviar</button></div>`);
- const pinta=()=>{const q=sem($("cwQ").value).trim();let r=CLI.slice();
-  if(q)r=r.filter(c=>sem([c.nome,c.razao_social,c.cidade,c.bairro].join(" ")).includes(q)||dig(c.cnpj).includes(dig(q)||"#"));
-  else r=r.filter(meu).concat(r.filter(c=>!meu(c)));
-  $("cwR").innerHTML=r.length?`<div class="ls">${r.slice(0,40).map(liCli).join("")}</div>`:`<div class="empty">Nenhum cliente encontrado.</div>`;
-  $("cwR").querySelectorAll(".li").forEach(e=>e.onclick=()=>{const c=CLI.find(x=>x.id===e.dataset.id)||{},tel=dig(c.whatsapp||c.telefone);
-   if(tel.length<10){toast("Este cliente não tem WhatsApp cadastrado. Digite o número abaixo.");$("cwT").focus();return}
-   history.back();abre(tel)})};
- $("cwQ").oninput=pinta;pinta();
- $("cwOk").onclick=()=>{const t=dig($("cwT").value);if(t.length<10)return toast("Digite o número com DDD");history.back();abre(t)}}
+ const lk=F.fo.length?base+catImg(F.fo[0][1]):"";
+ const corpo=[`*${F.m} ${F.mod}* · ${med||cqLimpa(p)}`,F.tags.join(" · "),"",...F.u.map(t=>"• "+t),...(spec?["","*Ficha técnica*",...spec.map(r=>r[0]+": "+r[1])]:[])];
+ const fim=["",((EU&&EU.nome)?EU.nome+" · ":"")+"Alta Performance Recauchutadora"];
+ const txF=corpo.concat(fim).join("\n"),txL=corpo.concat(lk?["","Foto: "+lk]:[],fim).join("\n");
+ uso("ficha_whats",F.mod);
+ if(DEMO){abrirSheet(`<h2>Enviar ficha</h2><div class="hint">No celular abre o menu de compartilhar (WhatsApp, e-mail…) com a foto e este texto.</div><textarea style="width:100%;min-height:300px;font-size:14px">${esc(txF)}</textarea><p class="hint">Na demonstração o envio fica desligado.</p><button class="b p w" id="ctwF">Fechar</button>`);$("ctwF").onclick=()=>history.back();return}
+ let f=null;try{f=arq?await arq:null}catch(e){}
+ try{if(f&&navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],text:txF,title:F.m+" "+F.mod});return}}catch(e){if(e&&e.name==="AbortError")return}
+ try{if(navigator.share){await navigator.share({text:txL,title:F.m+" "+F.mod});return}}catch(e){if(e&&e.name==="AbortError")return}
+ try{await navigator.clipboard.writeText(txL);toast("Ficha copiada. Cole no WhatsApp do cliente.",4000)}catch(e){abrirSheet(`<h2>Ficha</h2><textarea style="width:100%;min-height:300px;font-size:14px">${esc(txL)}</textarea><button class="b p w" id="ctwF">Fechar</button>`);$("ctwF").onclick=()=>history.back()}}
 
 // ---------- Fase 4 (parte 4): Cotação completa — pneus, recapagem, serviços e acessórios na mesma cotação ----------
 // Lê as tabelas de preço e as promoções do app de Cotação (só leitura). O app de Cotação continua separado e não é alterado.
