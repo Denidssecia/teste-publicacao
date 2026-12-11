@@ -1156,25 +1156,101 @@ async function vCatItem(ik){
  if(F){const ab=document.querySelector(".ctAb");if(ab)ab.onclick=e=>{const b=e.target.closest("button");if(!b)return;CATS.v=+b.dataset.v;ab.querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));$("ctImg").src=catImg(F.fo[CATS.v][1])};
   $("ctWa").onclick=()=>catWhats(p,F,med,spec)}
  $("ctCot").onclick=()=>escolherCliente(id=>{CAT_ADD={ik:p.ik,t:CATS.t,q:CATS.qt};ir("cotar",id)})}
-// v10.8: "Enviar ficha" abre o menu de compartilhar do celular (igual ao Enviar PDF da cotação): foto do pneu + texto.
-// O vendedor escolhe o WhatsApp e o contato lá dentro. Sem suporte a arquivo, compartilha só o texto com o link da foto.
-function catFoto(F,med){const k=F.fo[0][1];
- return fetch(catImg(k)).then(r=>{if(!r.ok)throw 0;return r.blob()}).then(b=>new Promise((ok,no)=>{const u=URL.createObjectURL(b),im=new Image();
-  im.onload=()=>{try{const c=document.createElement("canvas");c.width=im.naturalWidth;c.height=im.naturalHeight;const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0);URL.revokeObjectURL(u);
-   c.toBlob(j=>j?ok(new File([j],(F.mod+(med?" "+med:"")).replace(/[^\w.-]+/g,"-")+".jpg",{type:"image/jpeg"})):no(0),"image/jpeg",.88)}catch(e){no(e)}};
-  im.onerror=()=>{URL.revokeObjectURL(u);no(0)};im.src=u})).catch(()=>null)}
-async function catWhats(p,F,med,spec,arq){
- const base=DEMO?"https://publicacao.denilson-prosseguir.workers.dev/assistente/":location.href.split("#")[0].split("?")[0].replace(/[^/]*$/,"");
- const lk=F.fo.length?base+catImg(F.fo[0][1]):"";
- const corpo=[`*${F.m} ${F.mod}* · ${med||cqLimpa(p)}`,F.tags.join(" · "),"",...F.u.map(t=>"• "+t),...(spec?["","*Ficha técnica*",...spec.map(r=>r[0]+": "+r[1])]:[])];
- const fim=["",((EU&&EU.nome)?EU.nome+" · ":"")+"Alta Performance Recauchutadora"];
- const txF=corpo.concat(fim).join("\n"),txL=corpo.concat(lk?["","Foto: "+lk]:[],fim).join("\n");
- uso("ficha_whats",F.mod);
- if(DEMO){abrirSheet(`<h2>Enviar ficha</h2><div class="hint">No celular abre o menu de compartilhar (WhatsApp, e-mail…) com a foto e este texto.</div><textarea style="width:100%;min-height:300px;font-size:14px">${esc(txF)}</textarea><p class="hint">Na demonstração o envio fica desligado.</p><button class="b p w" id="ctwF">Fechar</button>`);$("ctwF").onclick=()=>history.back();return}
- let f=null;try{f=arq?await arq:null}catch(e){}
- try{if(f&&navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],text:txF,title:F.m+" "+F.mod});return}}catch(e){if(e&&e.name==="AbortError")return}
- try{if(navigator.share){await navigator.share({text:txL,title:F.m+" "+F.mod});return}}catch(e){if(e&&e.name==="AbortError")return}
- try{await navigator.clipboard.writeText(txL);toast("Ficha copiada. Cole no WhatsApp do cliente.",4000)}catch(e){abrirSheet(`<h2>Ficha</h2><textarea style="width:100%;min-height:300px;font-size:14px">${esc(txL)}</textarea><button class="b p w" id="ctwF">Fechar</button>`);$("ctwF").onclick=()=>history.back()}}
+// v10.9: "Enviar ficha" gera uma FICHA TÉCNICA EM PDF (mesmo padrão da cotação) e abre o menu de compartilhar do celular.
+function catImgDados(src,fmt,corta){return new Promise((ok,no)=>{const im=new Image();im.crossOrigin="anonymous";
+ im.onload=()=>{try{let w=im.naturalWidth||512,h=im.naturalHeight||512;if(corta){w=h=600}
+  const c=document.createElement("canvas");c.width=w;c.height=h;const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,w,h);x.drawImage(im,0,0,w,h);
+  let sx=0,sy=0,sw=w,sh=h;if(corta){const D=x.getImageData(0,0,w,h).data;let x0=w,y0=h,x1=0,y1=0;
+   for(let yy=0;yy<h;yy+=2)for(let xx=0;xx<w;xx+=2){const i=(yy*w+xx)*4;if(D[i]<235||D[i+1]<235||D[i+2]<235){if(xx<x0)x0=xx;if(xx>x1)x1=xx;if(yy<y0)y0=yy;if(yy>y1)y1=yy}}
+   if(x1>x0){sx=Math.max(0,x0-6);sy=Math.max(0,y0-6);sw=Math.min(w,x1+6)-sx;sh=Math.min(h,y1+6)-sy}}
+  const c2=document.createElement("canvas");c2.width=sw;c2.height=sh;const x2=c2.getContext("2d");x2.fillStyle="#fff";x2.fillRect(0,0,sw,sh);x2.drawImage(c,sx,sy,sw,sh,0,0,sw,sh);
+  ok({d:c2.toDataURL(fmt==="PNG"?"image/png":"image/jpeg",.9),w:sw,h:sh})}catch(e){no(e)}};
+ im.onerror=()=>no(new Error("imagem"));im.src=src})}
+// v10.9: desenhos dos veículos (traço simples, no estilo das fichas Bridgestone)
+function catVeiculos(p,F){const t=(F.tags||[]).join(" ").toLowerCase(),u=(F.u||[]).join(" ").toLowerCase();
+ if(p.c==="Passeio"){if(/van|utilit/.test(t))return[["van","Van e utilitário"]];if(/caminhonete|suv/.test(t))return /caminhonete/.test(t)?[["suv","SUV"],["picape","Caminhonete"]]:[["suv","SUV"]];return[["carro","Carro de passeio"]]}
+ if(/semirreboque|carreta/.test(t+" "+u))return[["carreta","Carreta"]];
+ if(/micro-ônibus|veículos leves/.test(t+" "+u))return[["leve","Caminhão leve"],["micro","Micro-ônibus"]];
+ const L=[["caminhao","Caminhão"]];if(/betoneira|lixo/.test(u))L.push(["betoneira","Betoneira e lixo"]);if(/ônibus/.test(t+" "+u))L.push(["onibus","Ônibus"]);return L}
+function catVeic(d,tp,x,y,C){d.setDrawColor(...C).setLineWidth(.55).setFillColor(255,255,255);const rd=(cx,r=1.9)=>{d.circle(cx,y+12.6,r,"FD");d.circle(cx,y+12.6,.6,"F")};
+ const cab=(x0,w)=>{d.lines([[0,-6.5],[w-2.2,0],[2.2,3],[0,3.5]],x0,y+11,[1,1],"S",true);d.rect(x0+1,y+5.4,w-3.6,2.6,"S")};
+ if(tp==="caminhao"){d.rect(x+0,y+1.5,15,9.5,"S");cab(x+15.6,8);d.line(x,y+11,x+23.6,y+11);rd(x+4);rd(x+8.6);rd(x+19.8)}
+ else if(tp==="leve"){d.rect(x+3,y+3.5,12,7.5,"S");cab(x+15.6,7.4);d.line(x+3,y+11,x+23,y+11);rd(x+7);rd(x+19.5)}
+ else if(tp==="carreta"){d.rect(x-2,y+1.5,18,9.5,"S");cab(x+16.6,7.4);rd(x+2);rd(x+6.4);rd(x+20.4);d.line(x+16,y+9,x+16.6,y+9)}
+ else if(tp==="betoneira"){d.ellipse(x+8,y+6.2,7.2,4.2,"S");d.line(x+1,y+11,x+15,y+11);d.line(x+2,y+9.5,x+1,y+11);cab(x+15.6,8);d.line(x+15,y+11,x+23.6,y+11);rd(x+5);rd(x+9.6);rd(x+19.8)}
+ else if(tp==="onibus"||tp==="micro"){const w=tp==="micro"?19:25,x0=x+(tp==="micro"?2.5:-0.5);d.roundedRect(x0,y+1.5,w,9.5,1.6,1.6,"S");const n=tp==="micro"?4:6,ww=(w-4)/n;for(let i=0;i<n;i++)d.rect(x0+1.4+i*ww,y+3.2,ww-1,3.2,"S");d.rect(x0+w-3,y+6.8,2,4.2,"S");rd(x0+4.5);rd(x0+w-5)}
+ else if(tp==="van"){d.lines([[16,0],[3.5,3],[2.5,2.2],[0,4.5],[-22,0],[0,-9.7]],x+0.5,y+1.8,[1,1],"S",true);d.rect(x+2,y+3.4,11,3,"S");d.line(x+17,y+3,x+19.5,y+5.4);rd(x+5.5);rd(x+18.2)}
+ else if(tp==="suv"){d.lines([[3,-4],[10,0],[4,4],[5.5,1],[0,4],[-23,0],[0.5,-5]],x+0.5,y+7,[1,1],"S",true);d.line(x+4.5,y+6.8,x+17,y+6.8);d.line(x+11,y+3.2,x+11,y+6.8);rd(x+5.5);rd(x+18.5)}
+ else if(tp==="picape"){d.lines([[2,-4.5],[8.5,0],[1.5,4.5],[11,0],[0,5.5],[-23,0],[0,-5.5]],x+0.5,y+6.5,[1,1],"S",true);d.line(x+4,y+6.3,x+11.5,y+6.3);rd(x+5.5);rd(x+18.5)}
+ else{d.lines([[3.5,-3.8],[9,0],[4,3.8],[5,1],[0,3.6],[-22.5,0],[0,-3.6]],x+0.8,y+7.2,[1,1],"S",true);d.line(x+5,y+7,x+16.5,y+7);d.line(x+10.5,y+3.6,x+10.5,y+7);rd(x+5.5);rd(x+18.5)}}
+const catPdfArq=(F,med)=>"Ficha_"+(F.mod+(med?"_"+med:"")).replace(/[^\w.]+/g,"_").replace(/_+/g,"_")+".pdf";
+async function catPdf(p,F,med,spec){await cqLibs();const v=await cqVendedor();
+ const{jsPDF}=window.jspdf,d=new jsPDF({unit:"mm",format:"a4"}),W=210,M=16,AZ=[31,78,121],NV=[15,61,94],LJ=[232,93,4],CZ=[110,118,128],TX=[27,36,48],wh=[255,255,255];
+ const fotos=[];for(const f of F.fo.slice(0,3)){try{fotos.push({n:f[0],...await catImgDados(catImg(f[1]),"JPEG")})}catch(e){}}
+ let logo=null;try{logo=await catImgDados("icon.svg","JPEG",true)}catch(e){}
+ // cabeçalho
+ if(logo){const lw=50,lh=lw*logo.h/logo.w;d.addImage(logo.d,"JPEG",M,9+(16-lh)/2,lw,lh)}else d.setFont("helvetica","bold").setFontSize(15).setTextColor(...AZ).text("ALTA PERFORMANCE",M,18);
+ d.setFont("helvetica","bold").setFontSize(13).setTextColor(...NV).text("FICHA TÉCNICA DO PNEU",W-M,15,{align:"right"});
+ d.setFont("helvetica","normal").setFontSize(8.5).setTextColor(...CZ).text("Revenda autorizada Bridgestone · Firestone",W-M,20.5,{align:"right"});
+ d.setDrawColor(...NV).setLineWidth(.7).line(M,28,W-M,28);d.setDrawColor(...LJ).setLineWidth(.7).line(M,28.9,M+34,28.9);
+ // título
+ d.setFont("helvetica","bold").setFontSize(10).setTextColor(...LJ).text(F.m.toUpperCase(),M,38);
+ d.setFontSize(28).setTextColor(...NV).text(F.mod,M,49);
+ d.setFontSize(13).setTextColor(...TX).text(med?"Medida "+med:cqLimpa(p),M,57);
+ let tx=M;d.setFont("helvetica","bold").setFontSize(8.5);F.tags.forEach(t=>{const w=d.getTextWidth(t)+6;if(tx+w>W-M)return;d.setFillColor(232,238,246).roundedRect(tx,61,w,6,3,3,"F");d.setTextColor(...NV).text(t,tx+3,65.1);tx+=w+2.5});
+ // foto + para que serve
+ const fy=72,fw=86,fh=fotos.length>1?62:68;
+ d.setDrawColor(215,222,232).setLineWidth(.3).setFillColor(255,255,255).roundedRect(M,fy,fw,fh,3,3,"FD");
+ if(fotos[0]){const f=fotos[0],r=Math.min((fw-8)/f.w,(fh-8)/f.h),iw=f.w*r,ih=f.h*r;d.addImage(f.d,"JPEG",M+(fw-iw)/2,fy+(fh-ih)/2,iw,ih)}
+ let yb=fy+fh;
+ if(fotos.length>1){const tw=(fw-4*(fotos.length-1))/fotos.length,th=20;fotos.forEach((f,i)=>{const x0=M+i*(tw+4),y0=yb+3;d.setDrawColor(215,222,232).setLineWidth(.3).setFillColor(255,255,255).roundedRect(x0,y0,tw,th,2,2,"FD");const r=Math.min((tw-4)/f.w,(th-4)/f.h);d.addImage(f.d,"JPEG",x0+(tw-f.w*r)/2,y0+(th-f.h*r)/2,f.w*r,f.h*r);d.setFont("helvetica","normal").setFontSize(7.5).setTextColor(...CZ).text(f.n,x0+tw/2,y0+th+3.6,{align:"center"})});yb+=3+20+5}
+ const rx=M+fw+8,rw=W-M-rx;let ry=fy+4;
+ d.setFont("helvetica","bold").setFontSize(10.5).setTextColor(...LJ).text("PARA QUE SERVE",rx,ry);ry+=2.5;d.setDrawColor(...LJ).setLineWidth(.4).line(rx,ry,rx+30,ry);ry+=6;
+ d.setFont("helvetica","normal").setFontSize(10).setTextColor(...TX);
+ F.u.forEach((t,i)=>{const ls=d.splitTextToSize(t,rw-5);d.setFillColor(...(i===0?NV:LJ)).circle(rx+1.2,ry-1.2,.9,"F");d.setFont("helvetica",i===0?"bold":"normal").text(ls,rx+5,ry);ry+=ls.length*4.6+2.6});
+ const sv=k=>{const r=(spec||[]).find(x=>x[0]===k);return r?r[1]:""},vel=sv("Velocidade").match(/^(\w+)\s*\(at[ée]\s*(.+)\)/);
+ const ST=[["ÍNDICE DE CARGA",sv("Índice de carga").replace(/\s*\(.*\)/,""),(sv("Índice de carga").match(/\((.*) por pneu\)/)||[])[1]||""],["VELOCIDADE",vel?vel[1]:sv("Velocidade"),vel?"até "+vel[2]:""],
+  sv("Profundidade do sulco")?["SULCO",sv("Profundidade do sulco"),sv("Lonas")?sv("Lonas")+" lonas":""]:sv("Lonas")?["LONAS",sv("Lonas"),""]:sv("Construção")?["CONSTRUÇÃO",sv("Construção").replace(/ \(.*\)/,""),""]:null].filter(x=>x&&x[1]);
+ if(ST.length){ry+=1;const sw=(rw-2*(ST.length-1))/ST.length;ST.forEach((t,i)=>{const x0=rx+i*(sw+2);d.setFillColor(...NV).roundedRect(x0,ry,sw,17,2,2,"F");
+  d.setFont("helvetica","normal").setFontSize(6.5).setTextColor(190,205,222).text(t[0],x0+sw/2,ry+4.6,{align:"center"});
+  d.setFont("helvetica","bold").setFontSize(t[1].length>8?11:14).setTextColor(...wh).text(t[1],x0+sw/2,ry+10.6,{align:"center"});
+  if(t[2])d.setFont("helvetica","normal").setFontSize(7).setTextColor(255,190,140).text(t[2],x0+sw/2,ry+14.6,{align:"center"})});ry+=17}
+ const VE=catVeiculos(p,F);if(VE.length){const nl=fotos.length<2,ix=nl?M:rx,iw=nl?fw:rw;let iy=nl?yb+5:ry+5;
+  d.setFont("helvetica","bold").setFontSize(7.5).setTextColor(...CZ).text("IDEAL PARA",ix,iy+1.5);iy+=3.5;
+  const cw=Math.min(28,iw/VE.length);VE.forEach((t,i)=>{const x0=ix+i*cw;catVeic(d,t[0],x0+(cw-24)/2,iy,NV);d.setFont("helvetica","normal").setFontSize(7.3).setTextColor(...CZ).text(t[1],x0+cw/2,iy+17.4,{align:"center"})});
+  if(nl)yb=iy+19;else ry=iy+19}
+ let y=Math.max(yb,ry)+8;const FIM=297-38;
+ // especificações
+ const rod=()=>{d.setFont("helvetica","normal").setFontSize(7.5).setTextColor(...CZ).text("Imagens e dados técnicos: Bridgestone do Brasil (sites e catálogos oficiais). Valores de referência do fabricante, sujeitos a alteração.",W/2,283.2,{align:"center"}).text(CQ_END,W/2,286.8,{align:"center"}).text("Emitida em "+dmy(hojeISO())+"  ·  Página "+d.internal.getCurrentPageInfo().pageNumber,W/2,290.4,{align:"center"})};
+ if(spec&&spec.length){d.setFont("helvetica","bold").setFontSize(12).setTextColor(...NV).text("Especificações técnicas"+(med?" · "+med:""),M,y);
+  const mil=t=>String(t).replace(/\b(\d{1,2})\.?(\d{3}) kg/g,"$1.$2 kg"),L=spec.filter(r=>r[0]!=="Medida").map(r=>[r[0],mil(r[1])]),body=[];for(let i=0;i<L.length;i+=2)body.push([L[i][0],L[i][1],L[i+1]?L[i+1][0]:"",L[i+1]?L[i+1][1]:""]);
+  d.autoTable({startY:y+3,theme:"plain",margin:{left:M,right:M,bottom:38},body,styles:{fontSize:8.8,cellPadding:{top:1.3,bottom:1.3,left:3,right:3},textColor:TX,valign:"middle"},
+   columnStyles:{0:{textColor:CZ,cellWidth:44},1:{fontStyle:"bold",cellWidth:45},2:{textColor:CZ,cellWidth:44},3:{fontStyle:"bold"}},
+   didParseCell:h=>{if(h.row.index%2===0)h.cell.styles.fillColor=[244,246,249]},didDrawPage:rod});y=d.lastAutoTable.finalY+6.5}
+ const ms=Object.keys(F.f||{});
+ if(ms.length>1){const col=(a,k)=>{const r=(a||[]).find(x=>x[0]===k);return r?r[1]:"–"};
+  if(y>FIM-14-ms.length*5.4){d.addPage();y=20}
+  d.setFont("helvetica","bold").setFontSize(12).setTextColor(...NV).text("Medidas disponíveis do "+F.mod,M,y);
+  d.autoTable({startY:y+3,theme:"grid",margin:{left:M,right:M,bottom:38},head:[["Medida","Índice de carga","Velocidade","Lonas","Sulco","Carga máx. simples / dupla"]],
+   body:ms.map(k=>{const a=F.f[k],s=col(a,"Carga máx. eixo simples"),dp=col(a,"Carga máx. eixo duplo");const mi=t=>t.replace(/\b(\d{1,2})\.?(\d{3}) kg/g,"$1.$2 kg");return[k,col(a,"Índice de carga"),col(a,"Velocidade").replace(/\s*\(.*\)/,""),col(a,"Lonas"),col(a,"Profundidade do sulco"),s==="–"?"–":mi(s)+" / "+mi(dp)]}),
+   styles:{fontSize:8.6,cellPadding:1.4,lineColor:[205,214,226],lineWidth:.2,textColor:TX,halign:"center"},headStyles:{fillColor:NV,textColor:wh,fontStyle:"bold",halign:"center"},
+   didParseCell:h=>{if(h.section==="body"&&h.cell.raw===med){h.row.cells&&Object.values(h.row.cells).forEach(c=>{c.styles.fillColor=[255,236,222];c.styles.fontStyle="bold"})}},didDrawPage:rod});y=d.lastAutoTable.finalY+8}
+ // consultor
+ const npg=d.internal.getNumberOfPages();for(let pg=1;pg<=npg;pg++){d.setPage(pg);
+ const cy=261;d.setFillColor(...NV).roundedRect(M,cy,W-2*M,18,3,3,"F");d.setFillColor(...LJ).rect(M,cy,3,18,"F");
+ d.setFont("helvetica","normal").setFontSize(8.5).setTextColor(190,205,222).text("FALE COM SEU CONSULTOR",M+8,cy+6.5);
+ d.setFont("helvetica","bold").setFontSize(12).setTextColor(...wh).text(v.nome||"Alta Performance",M+8,cy+13);
+ d.setFont("helvetica","normal").setFontSize(10).text([v.cargo,v.tel].filter(Boolean).join("  ·  "),W-M-6,cy+10.5,{align:"right"});
+ if(pg===1&&!(spec&&spec.length)&&ms.length<2)rod()}
+ return d}
+async function catWhats(p,F,med,spec){const bt=$("ctWa");if(bt)bt.disabled=true;
+ try{uso("ficha_pdf",F.mod);const d=await catPdf(p,F,med,spec),nm=catPdfArq(F,med),buf=d.output("arraybuffer");
+  if(DEMO){window.__catPdf=buf;toast("Ficha em PDF gerada. Na demonstração o envio fica desligado.",4500);return}
+  const pf=new File([buf],nm,{type:"application/pdf"});
+  try{if(navigator.canShare&&navigator.canShare({files:[pf]})){await navigator.share({files:[pf],title:nm});return}}catch(e){if(e&&e.name==="AbortError")return}
+  const u=URL.createObjectURL(pf),l=document.createElement("a");l.href=u;l.download=nm;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast("Ficha em PDF baixada")}
+ catch(e){toast(e.message||"Não consegui gerar a ficha em PDF.")}
+ finally{if($("ctWa"))$("ctWa").disabled=false}}
 
 // ---------- Fase 4 (parte 4): Cotação completa — pneus, recapagem, serviços e acessórios na mesma cotação ----------
 // Lê as tabelas de preço e as promoções do app de Cotação (só leitura). O app de Cotação continua separado e não é alterado.
