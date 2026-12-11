@@ -219,7 +219,7 @@ a.b{text-decoration:none;display:inline-flex;align-items:center;justify-content:
 <script>
 (function(){
 "use strict";
-const VERSAO="Fase 3 · v10.9.3 · Prévia da ficha";
+const VERSAO="Fase 3 · v10.9.4 · Telefone do vendedor pelo cadastro";
 const CFG={url:"https://iexsmqkxozajtpqtgxsv.supabase.co",key:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlleHNtcWt4b3phanRwcXRneHN2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ1NzIxNDQsImV4cCI6MjExMDE0ODE0NH0.OMFYzxrXqKEFBDFCAu6K38c5rFlPtzVPjls1NYCj3Lc"};
 const $=id=>document.getElementById(id);
 let DEMO=!/(netlify\.app|workers\.dev)$/.test(location.hostname);const MEM={};
@@ -1348,6 +1348,9 @@ async function cqVendedor(){const c=LS.get("ac_cq_vend");let v={id:EU.id,nome:EU
  // v10.9.2: telefone do vendedor = o do CADASTRO dele (profiles). O app não pergunta nada. Sem internet, usa o último lido do cadastro.
  if(c&&c.id===EU.id&&c.src==="p")v=c;
  try{const r=DEMO?[]:await rest("profiles?id=eq."+EU.id+"&select=nome,cargo,tel");if(r&&r[0]){v={id:EU.id,nome:r[0].nome||v.nome,cargo:r[0].cargo||v.cargo,tel:r[0].tel||"",src:"p"};LS.set("ac_cq_vend",v)}}catch(e){}
+ // v10.9.4: o telefone também fica no CADASTRO DA CONTA (o que a pessoa digitou ao se inscrever: "telefone" ou "tel"). Se a tabela da Cotação estiver sem, usa esse.
+ if(!dig(v.tel)&&!DEMO){try{const u=await http(CFG.url+"/auth/v1/user",{method:"GET",headers:hdr(await token())}),m=(u&&u.user_metadata)||{},t=dig(m.telefone||m.tel||m.whatsapp||u.phone||"");
+   if(t.length>=10){v=Object.assign({},v,{tel:t,src:"p"});LS.set("ac_cq_vend",v)}}catch(e){}}
  return Object.assign({},v,{tel:telFmt(v.tel)})}
 
 // abre a escolha: cotação completa (dentro do Assistente) ou o app de Cotação separado
