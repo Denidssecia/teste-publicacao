@@ -219,7 +219,7 @@ a.b{text-decoration:none;display:inline-flex;align-items:center;justify-content:
 <script>
 (function(){
 "use strict";
-const VERSAO="Fase 3 · v10.7.1 · Ficha pelo WhatsApp do cliente";
+const VERSAO="Fase 3 · v10.8 · Catálogo Bridgestone e Firestone";
 const CFG={url:"https://iexsmqkxozajtpqtgxsv.supabase.co",key:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlleHNtcWt4b3phanRwcXRneHN2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ1NzIxNDQsImV4cCI6MjExMDE0ODE0NH0.OMFYzxrXqKEFBDFCAu6K38c5rFlPtzVPjls1NYCj3Lc"};
 const $=id=>document.getElementById(id);
 let DEMO=!/(netlify\.app|workers\.dev)$/.test(location.hostname);const MEM={};
@@ -1090,22 +1090,30 @@ function vMais(){
 
 // ---------- Catálogo (v10.7): fotos e fichas oficiais do site comercial da Bridgestone ----------
 // Fotos em /assistente/catalogo/ (copiadas do site uma vez). Preços sempre das price_tables (as mesmas da cotação).
-const CATF=[
- {re:/\bR167E\b/,m:"Bridgestone",mod:"R167E",fo:[["Ângulo","r167e-60"],["Banda","r167e-180"]],tags:["Urbano","Todas as posições","Garantia R3 Bandag"],
-  u:["Ônibus urbano, caminhão de lixo e betoneira, rodando em baixa velocidade na cidade.","Carcaça nova com mais recapabilidade e mais quilometragem que a versão anterior.","Tecnologia Cooling Fin no talão, que baixa a temperatura do pneu."],
-  f:{"275/80R22.5":[["Medida","275/80R22.5"],["Índice de carga","149/146"],["Velocidade","J (100 km/h)"],["Lonas","16"],["Peso","63 kg"],["Aplicação","Urbano"],["Posição","Todas"],["Ruído externo","73 dB"],["Resistência ao rolamento","D"],["Aderência em pista molhada","D"],["Garantia de quilometragem","Disponível"],["Garantia de carcaça","R3, até a 3ª recapagem Bandag"]]}},
- {re:/\bFS440Z?\b/,m:"Firestone",mod:"FS440",fo:[["Ângulo","fs440-60"],["Banda","fs440-90"],["Lateral","fs440-180"]],tags:["Rodoviário","Direcional, livre e tração moderada","Caminhão e ônibus"],
-  u:["Eixos direcional, livre e de tração moderada de caminhão e ônibus, em rodovia pavimentada de curta, média e longa distância.","Até 20% mais quilometragem que o FS400.","Ombros arredondados, que resistem ao arraste lateral e evitam arrancamento da banda.","Maior recapabilidade, com a mesma tecnologia de carcaça dos pneus Bridgestone."],
-  f:{"275/80R22.5":[["Medida","275/80R22.5"],["Índice de carga","149/146"],["Velocidade","L (120 km/h)"],["Construção","Sem câmara"],["Peso","57 kg"],["Aplicação","Transporte especializado, longas distâncias"],["Ruído externo","73 dB"],["Resistência ao rolamento","D"],["Aderência em pista molhada","A"],["Garantia de quilometragem","Disponível"]]}}
-];
+// v10.8: fichas em catalogo/fichas.json (carregadas ao abrir o catálogo), para não inchar o app.
+let CATF=[],CATF_OK=null;
+function catCarrega(){if(CATF_OK)return CATF_OK;
+ CATF_OK=fetch("catalogo/fichas.json",{cache:"no-cache"}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{CATF=(j.modelos||[]).map(x=>Object.assign({},x,{re:new RegExp(String(x.re).replace(/~/g,"\\b").replace(/_/g,"\\s?"),"i")}));return CATF}).catch(()=>{CATF_OK=null;return CATF});
+ return CATF_OK}
 const catF=p=>p&&(p.c==="Carga"||p.c==="Passeio")?CATF.find(x=>x.re.test(p.n||""))||null:null;
-const catMed=p=>{const m=String(p.n||"").match(/(\d{3}\/\d{2})\s?R\s?(\d{2}(?:[.,]\d)?)/);return m?m[1]+"R"+m[2].replace(",","."):""};
+const catMed=p=>{const n=String(p.n||"").replace(/(\d)\s?R\s?(\d)/g,"$1R$2"),m=n.match(/\d{3}\/\d{2}R\d{2}(?:[.,]\d)?C?|\d{1,2}[.,]\d{2}R\d{2}(?:[.,]\d)?|\b\d{2,3}R\d{2}(?:[.,]\d)?C?/);return m?m[0].replace(",","."):""};
+const CAT_VEL={D:65,G:90,J:100,K:110,L:120,M:130,N:140,P:150,Q:160,R:170,S:180,T:190,U:200,H:210,V:240,W:270,Y:300};
+const CAT_IC=[387,400,412,425,437,450,462,475,487,500,515,530,545,560,580,600,615,630,650,670,690,710,730,750,775,800,825,850,875,900,925,950,975,1000,1030,1060,1090,1120,1150,1180,1215,1250,1285,1320,1360,1400,1450,1500,1550,1600,1650,1700,1750,1800,1850,1900,1950,2000,2060,2120,2180,2240,2300,2360,2430,2500,2575,2650,2725,2800,2900,3000,3075,3150,3250,3350,3450,3550,3650,3750];
+const catIcKg=n=>{const v=CAT_IC[n-75];return v?v.toLocaleString("pt-BR")+" kg":""};
+// Ficha mínima tirada do nome do produto (medida, índice de carga, velocidade), para pneus sem ficha oficial da medida.
+function catNome(p,med){if(!med||(p.c!=="Carga"&&p.c!=="Passeio"))return null;
+ const n=String(p.n||"").toUpperCase().replace(/(\d)\s?R\s?(\d)/g,"$1R$2"),r=[["Medida",med]];
+ const resto=n.replace(/\d{3}\/\d{2}R\d{2}(?:[.,]\d)?C?|\d{1,2}[.,]\d{2}R\d{2}(?:[.,]\d)?|\b\d{2,3}R\d{2}(?:[.,]\d)?C?/,"");
+ const m=p.c==="Carga"?resto.match(/\b[A-Z]?(\d{3})\/?(\d{3})\s?([DGJKLM])\b/):resto.match(/\b(?:BL)?(\d{2,3})(?:\/(\d{2,3}))?\s?([HJKLMNPQRSTUVWY])(?:XL)?\b/);
+ if(m){const a=+m[1];if(a>=60&&a<=170){r.push(["Índice de carga",m[1]+(m[2]?"/"+m[2]:"")+(catIcKg(a)?" ("+catIcKg(a)+" por pneu)":"")]);r.push(["Velocidade",m[3]+(CAT_VEL[m[3]]?" (até "+CAT_VEL[m[3]]+" km/h)":"")])}}
+ if(p.c==="Passeio"){if(/XL\b/.test(resto))r.push(["Construção","Reforçado (XL)"]);if(/RUN\s?FLAT|\bRFT\b/.test(resto))r.push(["Run flat","Sim, roda vazio por um trecho"]);if(/NRFT/.test(resto))r.push(["Run flat","Não"]);if(/\d C\b|R\d{2}C\b/.test(n))r.push(["Uso","Van e utilitário (C)"])}
+ return r.length>1?r:null}
 const catImg=k=>"catalogo/"+k+".webp";
 const CATS={q:"",g:"Tudo",t:0,v:0,qt:4};
 let CAT_ADD=null;
 async function vCatalogo(){
  V(`<div class="empty">Carregando o catálogo…</div>`);
- try{await cqTabelas()}catch(e){V(`<div class="empty">${esc(e.net?"Sem internet e as tabelas de preço ainda não foram baixadas neste aparelho.":errTxt(e))}</div>`);return}
+ try{await Promise.all([cqTabelas(),catCarrega()])}catch(e){V(`<div class="empty">${esc(e.net?"Sem internet e as tabelas de preço ainda não foram baixadas neste aparelho.":errTxt(e))}</div>`);return}
  if(ST.v!=="catalogo")return;
  if(!CQCAT||!CQCAT.length){V(`<div class="empty">Sua conta não tem acesso às tabelas de preço.<br>Peça para liberar seu acesso no app de Cotação (o mesmo e-mail do Assistente).</div>`);return}
  V(`<input id="ctQ" type="search" autocomplete="off" placeholder="Medida, modelo, marca ou código (ex.: 275 R167E)" value="${esc(CATS.q)}">
@@ -1116,26 +1124,26 @@ async function vCatalogo(){
  $("ctR").onclick=e=>{const d=e.target.closest("[data-ik]");if(d){CATS.t=0;CATS.v=0;CATS.qt=4;ir("catitem",d.dataset.ik)}};
  catLista()}
 function catLista(){const el=$("ctR");if(!el)return;const q=CATS.q.trim().split(/\s+/).filter(Boolean).map(cqNorm);let out=[];
- if(!q.length&&CATS.g==="Tudo"){out=CQCAT.filter(catF).slice(0,40);
-  el.innerHTML=`<h3 style="margin-top:4px">Com foto e ficha técnica</h3>`+(out.length?`<div class="ls">${out.map(catLi).join("")}</div>`:`<div class="empty">Nenhum ainda.</div>`)+`<p class="hint">Digite uma medida, modelo ou marca para ver todos os produtos das tabelas.</p>`;return}
+ if(!q.length&&CATS.g==="Tudo"){const vi=new Set();out=CQCAT.filter(p=>{const F=catF(p);if(!F||vi.has(F.mod))return false;vi.add(F.mod);return true});
+  el.innerHTML=`<h3 style="margin-top:4px">Modelos com foto e ficha técnica (${out.length})</h3><p class="hint" style="margin-top:0">Um de cada modelo. Toque para ver; digite a medida para ver todas.</p>`+(out.length?`<div class="ls">${out.map(catLi).join("")}</div>`:`<div class="empty">Nenhum ainda.</div>`)+`<p class="hint">Digite uma medida, modelo ou marca para ver todos os produtos das tabelas.</p>`;return}
  for(const p of CQCAT){if(out.length>=40)break;if(CATS.g!=="Tudo"&&p.c!==CATS.g)continue;if(q.every(x=>p._i.includes(x)))out.push(p)}
  out.sort((a,b)=>(catF(b)?1:0)-(catF(a)?1:0));
  el.innerHTML=out.length?`<div class="ls">${out.map(catLi).join("")}</div>`+(out.length>=40?`<div class="hint">Mostrando os 40 primeiros. Digite mais para afinar.</div>`:""):`<div class="empty">Nada encontrado.</div>`}
 function catLi(p){const F=catF(p),v=p.c==="Serviços"?(p.p||[]).find(x=>x!=null):(p.p||[])[0];
- return `<div class="li" data-ik="${esc(p.ik)}">${F?`<img class="ctTh" src="${catImg(F.fo[0][1])}" alt="">`:`<span class="ctTh ctSem">${p.c==="Recapagem"?"♻️":p.c==="Serviços"?"🔧":p.c==="Acessórios"?"🔋":"🛞"}</span>`}<div class="m"><b>${esc(cqLimpa(p))}</b><small>${esc(p.g||"")}${F?" · com ficha técnica":""}</small></div><div class="r"><b>${v==null?"":esc(brl(v))}</b></div></div>`}
+ return `<div class="li" data-ik="${esc(p.ik)}">${F&&F.fo.length?`<img class="ctTh" src="${catImg(F.fo[0][1])}" alt="" loading="lazy">`:`<span class="ctTh ctSem">${p.c==="Recapagem"?"♻️":p.c==="Serviços"?"🔧":p.c==="Acessórios"?"🔋":"🛞"}</span>`}<div class="m"><b>${esc(cqLimpa(p))}</b><small>${esc(p.g||"")}${F?" · com ficha técnica":""}</small></div><div class="r"><b>${v==null?"":esc(brl(v))}</b></div></div>`}
 async function vCatItem(ik){
- if(!CQCAT){V(`<div class="empty">Carregando…</div>`);try{await cqTabelas()}catch(e){}if(ST.v!=="catitem")return}
+ if(!CQCAT||!CATF.length){V(`<div class="empty">Carregando…</div>`);try{await Promise.all([cqTabelas(),catCarrega()])}catch(e){}if(ST.v!=="catitem")return}
  const p=CQMAP[ik];if(!p){V(`<div class="empty">Produto não encontrado nas tabelas.</div>`);return}
- const F=catF(p),med=catMed(p),spec=F&&F.f[med],srv=p.c==="Serviços",L=p.l||[],P=p.p||[];
- if(P[CATS.t]==null)CATS.t=Math.max(0,P.findIndex(x=>x!=null));if(F&&!F.fo[CATS.v])CATS.v=0;
- V(`<div class="card ctC">${F?`<div class="ctFo"><div class="ctAb">${F.fo.map((f,i)=>`<button data-v="${i}"${i===CATS.v?' class="on"':""}>${esc(f[0])}</button>`).join("")}</div><img id="ctImg" src="${catImg(F.fo[CATS.v][1])}" alt="Pneu ${esc(F.m+" "+F.mod)}"><small>Foto oficial · site Bridgestone</small></div>`:""}
+ const F=catF(p),med=catMed(p),spF=F&&F.f&&F.f[med],spec=spF||catNome(p,med),srv=p.c==="Serviços",L=p.l||[],P=p.p||[];
+ if(P[CATS.t]==null)CATS.t=Math.max(0,P.findIndex(x=>x!=null));if(F&&!F.fo[CATS.v])CATS.v=0;const FO=!!(F&&F.fo.length);
+ V(`<div class="card ctC">${F&&F.fo.length?`<div class="ctFo"><div class="ctAb">${F.fo.map((f,i)=>`<button data-v="${i}"${i===CATS.v?' class="on"':""}>${esc(f[0])}</button>`).join("")}</div><img id="ctImg" src="${catImg(F.fo[CATS.v][1])}" alt="Pneu ${esc(F.m+" "+F.mod)}"><small>Foto oficial · site ${esc(F.src||"Bridgestone")}</small></div>`:""}
  <div style="padding:12px 14px 14px">
  <div class="hint" style="margin:0">${esc(F?F.m:(p.g||""))} · código ${esc(p.k||"—")}</div>
  <h2 style="margin:2px 0 0;font:700 34px/1.05 var(--fn);color:var(--az)">${esc(F?F.mod:cqLimpa(p))}</h2>
  ${F?`<div style="font:600 20px var(--fn)">${esc(cqLimpa(p))}</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">${F.tags.map(t=>`<span class="pill">${esc(t)}</span>`).join("")}</div>`:""}
  <div class="ctPr" id="ctPr"></div>
  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><button class="b" id="ctMn" aria-label="Menos" style="min-height:44px;padding:4px 16px">−</button><b id="ctQt" style="font:700 24px var(--fn);min-width:2ch;text-align:center"></b><button class="b" id="ctMa" aria-label="Mais" style="min-height:44px;padding:4px 16px">+</button><div style="margin-left:auto;text-align:right"><span class="hint" style="margin:0">Total</span><br><b id="ctTt" style="font:700 26px var(--fn);color:var(--az);white-space:nowrap"></b></div></div>
- <div class="row" style="margin-top:12px"><button class="b p" id="ctCot">💲 Cotar para um cliente</button>${F?`<button class="b" id="ctWa">💬 Enviar ficha</button>`:""}</div>
+ <div class="row" style="margin-top:12px"><button class="b p" id="ctCot">💲 Cotar para um cliente</button>${F?`<button class="b" id="ctWa">📤 Enviar ficha</button>`:""}</div>
  </div></div>
  ${spec?`<h3>Ficha técnica · ${esc(med)}</h3><div class="ls">${spec.map(r=>`<div class="li" style="cursor:default"><div class="m"><small>${esc(r[0])}</small></div><div class="r"><b>${esc(r[1])}</b></div></div>`).join("")}</div>`:F?`<p class="hint">Ficha técnica da medida ${esc(med||"")} ainda não cadastrada.</p>`:`<p class="hint">Este produto ainda não tem foto e ficha técnica no catálogo.</p>`}
  ${F?`<h3>Para que serve</h3><div class="card"><ul style="margin:0;padding-left:20px">${F.u.map(t=>`<li>${esc(t)}</li>`).join("")}</ul></div>`:""}`);
