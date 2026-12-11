@@ -106,6 +106,12 @@ table.pv{width:100%;border-collapse:collapse;font-size:13px}table.pv td,table.pv
 .mod i{font-style:normal;font-size:30px;line-height:1}.mod b{font:700 17px/1.05 var(--fn)}
 .mod small{font-size:11px;color:var(--mu)}.mod.off{border-top-color:var(--bd)}.mod.off i,.mod.off b{opacity:.55}
 .mod:active{background:var(--cl)}
+.ctTh{width:44px;height:52px;object-fit:contain;background:#fff;border-radius:6px;flex:none;border:1px solid var(--bd)}.ctSem{display:flex;align-items:center;justify-content:center;font-size:24px;background:var(--cl2)}
+.ctC{padding:0;overflow:hidden}.ctFo{background:#fff;position:relative;display:flex;justify-content:center;align-items:center;padding:56px 12px 30px;min-height:280px;border-bottom:1px solid var(--bd)}
+.ctFo img{width:min(80%,320px);max-height:340px;height:auto;object-fit:contain}.ctFo small{position:absolute;left:10px;bottom:8px;color:#5d6b7c;font-size:12px}
+.ctAb{position:absolute;top:10px;left:10px;display:flex;gap:6px;flex-wrap:wrap}.ctAb button{border:0;border-radius:8px;padding:8px 12px;background:#eef4fa;color:#0f3d5e;font:600 16px var(--fn)}.ctAb button.on{background:#0f3d5e;color:#fff}
+.ctPr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}.ctPr button{border:1px solid var(--bd);border-radius:10px;padding:8px 10px;background:var(--card);color:var(--tx);text-align:left}
+.ctPr button.on{border-color:var(--or);box-shadow:inset 0 0 0 1px var(--or)}.ctPr button:disabled{opacity:.5}.ctPr span{display:block;font-size:13px;color:var(--mu)}.ctPr b{font:700 22px var(--fn);white-space:nowrap}.ctPr small{display:block;color:var(--ok);font-size:12px}
 .sw{display:flex;align-items:center;gap:8px;margin:8px 0}.sw input{width:22px;height:22px}
 .dt{display:flex;flex-wrap:wrap;gap:4px;margin:5px 0 2px;white-space:normal}.dt .pill{font-size:14px;text-decoration:none;color:var(--tx)}.dt .rs{background:var(--az);color:#fff}.dt .ob{background:#fdecea;color:#8a1c14}
 .ths{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;white-space:normal}.th{width:72px;height:72px;object-fit:cover;border-radius:10px;border:1px solid var(--bd);background:var(--cl2);cursor:pointer}
@@ -213,7 +219,7 @@ a.b{text-decoration:none;display:inline-flex;align-items:center;justify-content:
 <script>
 (function(){
 "use strict";
-const VERSAO="Fase 3 · v10.6 · Dois semáforos";
+const VERSAO="Fase 3 · v10.7 · Catálogo com fotos";
 const CFG={url:"https://iexsmqkxozajtpqtgxsv.supabase.co",key:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlleHNtcWt4b3phanRwcXRneHN2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ1NzIxNDQsImV4cCI6MjExMDE0ODE0NH0.OMFYzxrXqKEFBDFCAu6K38c5rFlPtzVPjls1NYCj3Lc"};
 const $=id=>document.getElementById(id);
 let DEMO=!/(netlify\.app|workers\.dev)$/.test(location.hostname);const MEM={};
@@ -368,9 +374,9 @@ function ir(v,a,voltando){
  if(raiz)ST.base=v;ST.v=v;ST.a=a;
  document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===(raiz?v:ST.base)));
  $("nav").hidden=!raiz||OPER();$("hBack").hidden=raiz;$("hLogo").hidden=!raiz;$("v").classList.toggle("lg",v==="central"||v==="importar"||v==="importarv");$("v").classList.remove("pc");
- $("hTit").textContent=raiz?(OPER()?"Central de dados":"Assistente Comercial"):({ficha:"Ficha do cliente",editar:a?"Editar cliente":"Novo cliente",equipe:"Equipe",importar:"Importar carteira",importarv:"Importar vendas",vendas:"Vendas e ciclo de compra",central:"Central de dados",painel:"Painel do gestor",cotar:"Cotação completa",uso:"Uso do app"}[v]||"");
+ $("hTit").textContent=raiz?(OPER()?"Central de dados":"Assistente Comercial"):({ficha:"Ficha do cliente",editar:a?"Editar cliente":"Novo cliente",equipe:"Equipe",importar:"Importar carteira",importarv:"Importar vendas",vendas:"Vendas e ciclo de compra",central:"Central de dados",painel:"Painel do gestor",cotar:"Cotação completa",uso:"Uso do app",catalogo:"Catálogo",catitem:"Produto"}[v]||"");
  $("hSub").textContent=raiz?"ALTA PERFORMANCE":"";
- scrollTo(0,0);({hoje:vHoje,agenda:vAgenda,clientes:vClientes,mais:vMais,ficha:vFicha,editar:vEditar,equipe:vEquipe,importar:vImportar,importarv:vImportarV,vendas:vVendas,central:vCentral,painel:vPainel,cotar:vCotar,uso:vUso}[v])(a);uso("tela",null)}
+ scrollTo(0,0);({hoje:vHoje,agenda:vAgenda,clientes:vClientes,mais:vMais,ficha:vFicha,editar:vEditar,equipe:vEquipe,importar:vImportar,importarv:vImportarV,vendas:vVendas,central:vCentral,painel:vPainel,cotar:vCotar,uso:vUso,catalogo:vCatalogo,catitem:vCatItem}[v])(a);uso("tela",null)}
 function abrirApp(){$("auth").hidden=true;$("app").hidden=false;$("net").hidden=DEMO||navigator.onLine;$("demoBar").hidden=!DEMO;
  vcMostrar();if(vcColeta()){vcTelaColeta();return}
  if(OPER()){ULT_USO=Date.now();vigia();ir("central");return}
@@ -395,7 +401,7 @@ const MOD=[
  {k:"coleta",ic:"🚚",t:"Pedido de coleta",ok:1},
  {k:"agenda",ic:"📅",t:"Agenda",ok:1},
  {k:"cpk",ic:"📊",t:"CPK e recapabilidade",f:7,d:"cálculo de CPK na frente do cliente e índice de recapabilidade por marca e medida"},
- {k:"catalogo",ic:"🛞",t:"Catálogo e estoque",f:6,d:"pneus, recapagem, baterias, óleos e serviços, com ficha técnica e estoque do dia"},
+ {k:"catalogo",ic:"🛞",t:"Catálogo",ok:1},
  {k:"prospeccao",ic:"🎯",t:"Prospecção",f:9,d:"busca de empresas por região com inteligência artificial e funil de vendas"},
  {k:"documentos",ic:"📁",t:"Documentos",f:10,d:"apresentação, fichas técnicas e documentos da empresa para enviar em um toque"},
  {k:"painel",ic:"📈",t:"Painel do gestor",ok:1,g:1},
@@ -431,7 +437,7 @@ function abrirModulo(m){
  if(m.k==="clientes"){ST.filtro="todos";ir("clientes");return}
  if(m.k==="agenda"){ir("agenda");return}
  if(m.k==="visita"){escolherCliente(id=>anotar(id));return}
- if(m.k==="equipe"||m.k==="importar"||m.k==="central"||m.k==="painel"||m.k==="vendas"){ir(m.k);return}
+ if(m.k==="equipe"||m.k==="importar"||m.k==="central"||m.k==="painel"||m.k==="vendas"||m.k==="catalogo"){ir(m.k);return}
  if(m.k==="cotacao"){cqEscolha(null);return}
  if(m.k==="coleta"){escolherCliente(id=>novaColeta(id));return}
  abrirSheet(`<div style="text-align:center;font-size:44px">${m.ic}</div><h2 style="text-align:center">${esc(m.t)}</h2><p style="text-align:center">Chega na <b>Fase ${m.f}</b>: ${esc(m.d)}.</p><button class="b p w" id="mFecha">Entendi</button>`);$("mFecha").onclick=()=>history.back()}
@@ -1082,6 +1088,73 @@ function vMais(){
  $("mAj").onclick=ajuda;
  $("mSair").onclick=async()=>{if(await perg(DEMO?"Sair da demonstração?":"Sair do app neste aparelho?","Sair"))sair()}}
 
+// ---------- Catálogo (v10.7): fotos e fichas oficiais do site comercial da Bridgestone ----------
+// Fotos em /assistente/catalogo/ (copiadas do site uma vez). Preços sempre das price_tables (as mesmas da cotação).
+const CATF=[
+ {re:/\bR167E\b/,m:"Bridgestone",mod:"R167E",fo:[["Ângulo","r167e-60"],["Banda","r167e-180"]],tags:["Urbano","Todas as posições","Garantia R3 Bandag"],
+  u:["Ônibus urbano, caminhão de lixo e betoneira, rodando em baixa velocidade na cidade.","Carcaça nova com mais recapabilidade e mais quilometragem que a versão anterior.","Tecnologia Cooling Fin no talão, que baixa a temperatura do pneu."],
+  f:{"275/80R22.5":[["Medida","275/80R22.5"],["Índice de carga","149/146"],["Velocidade","J (100 km/h)"],["Lonas","16"],["Peso","63 kg"],["Aplicação","Urbano"],["Posição","Todas"],["Ruído externo","73 dB"],["Resistência ao rolamento","D"],["Aderência em pista molhada","D"],["Garantia de quilometragem","Disponível"],["Garantia de carcaça","R3, até a 3ª recapagem Bandag"]]}},
+ {re:/\bFS440Z?\b/,m:"Firestone",mod:"FS440",fo:[["Ângulo","fs440-60"],["Banda","fs440-90"],["Lateral","fs440-180"]],tags:["Rodoviário","Direcional, livre e tração moderada","Caminhão e ônibus"],
+  u:["Eixos direcional, livre e de tração moderada de caminhão e ônibus, em rodovia pavimentada de curta, média e longa distância.","Até 20% mais quilometragem que o FS400.","Ombros arredondados, que resistem ao arraste lateral e evitam arrancamento da banda.","Maior recapabilidade, com a mesma tecnologia de carcaça dos pneus Bridgestone."],
+  f:{"275/80R22.5":[["Medida","275/80R22.5"],["Índice de carga","149/146"],["Velocidade","L (120 km/h)"],["Construção","Sem câmara"],["Peso","57 kg"],["Aplicação","Transporte especializado, longas distâncias"],["Ruído externo","73 dB"],["Resistência ao rolamento","D"],["Aderência em pista molhada","A"],["Garantia de quilometragem","Disponível"]]}}
+];
+const catF=p=>p&&(p.c==="Carga"||p.c==="Passeio")?CATF.find(x=>x.re.test(p.n||""))||null:null;
+const catMed=p=>{const m=String(p.n||"").match(/(\d{3}\/\d{2})\s?R\s?(\d{2}(?:[.,]\d)?)/);return m?m[1]+"R"+m[2].replace(",","."):""};
+const catImg=k=>"catalogo/"+k+".webp";
+const CATS={q:"",g:"Tudo",t:0,v:0,qt:4};
+let CAT_ADD=null;
+async function vCatalogo(){
+ V(`<div class="empty">Carregando o catálogo…</div>`);
+ try{await cqTabelas()}catch(e){V(`<div class="empty">${esc(e.net?"Sem internet e as tabelas de preço ainda não foram baixadas neste aparelho.":errTxt(e))}</div>`);return}
+ if(ST.v!=="catalogo")return;
+ if(!CQCAT||!CQCAT.length){V(`<div class="empty">Sua conta não tem acesso às tabelas de preço.<br>Peça para liberar seu acesso no app de Cotação (o mesmo e-mail do Assistente).</div>`);return}
+ V(`<input id="ctQ" type="search" autocomplete="off" placeholder="Medida, modelo, marca ou código (ex.: 275 R167E)" value="${esc(CATS.q)}">
+ <div class="chips" id="ctG">${["Tudo",...CQ_GR.filter(g=>g[0]!=="Livre").map(g=>g[0])].map(k=>`<button data-g="${esc(k)}"${CATS.g===k?' class="on"':""}>${esc(k==="Tudo"?"Tudo":(CQ_GR.find(g=>g[0]===k)||[k,k])[1])}</button>`).join("")}</div>
+ <div id="ctR"></div><p class="hint">Preços das tabelas ${esc(CQREF||"vigentes")}, as mesmas da cotação. Fotos e fichas técnicas do site comercial da Bridgestone.</p>`);
+ $("ctQ").oninput=e=>{CATS.q=e.target.value;catLista()};
+ $("ctG").onclick=e=>{const b=e.target.closest("button");if(!b)return;CATS.g=b.dataset.g;$("ctG").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));catLista()};
+ $("ctR").onclick=e=>{const d=e.target.closest("[data-ik]");if(d){CATS.t=0;CATS.v=0;CATS.qt=4;ir("catitem",d.dataset.ik)}};
+ catLista()}
+function catLista(){const el=$("ctR");if(!el)return;const q=CATS.q.trim().split(/\s+/).filter(Boolean).map(cqNorm);let out=[];
+ if(!q.length&&CATS.g==="Tudo"){out=CQCAT.filter(catF).slice(0,40);
+  el.innerHTML=`<h3 style="margin-top:4px">Com foto e ficha técnica</h3>`+(out.length?`<div class="ls">${out.map(catLi).join("")}</div>`:`<div class="empty">Nenhum ainda.</div>`)+`<p class="hint">Digite uma medida, modelo ou marca para ver todos os produtos das tabelas.</p>`;return}
+ for(const p of CQCAT){if(out.length>=40)break;if(CATS.g!=="Tudo"&&p.c!==CATS.g)continue;if(q.every(x=>p._i.includes(x)))out.push(p)}
+ out.sort((a,b)=>(catF(b)?1:0)-(catF(a)?1:0));
+ el.innerHTML=out.length?`<div class="ls">${out.map(catLi).join("")}</div>`+(out.length>=40?`<div class="hint">Mostrando os 40 primeiros. Digite mais para afinar.</div>`:""):`<div class="empty">Nada encontrado.</div>`}
+function catLi(p){const F=catF(p),v=p.c==="Serviços"?(p.p||[]).find(x=>x!=null):(p.p||[])[0];
+ return `<div class="li" data-ik="${esc(p.ik)}">${F?`<img class="ctTh" src="${catImg(F.fo[0][1])}" alt="">`:`<span class="ctTh ctSem">${p.c==="Recapagem"?"♻️":p.c==="Serviços"?"🔧":p.c==="Acessórios"?"🔋":"🛞"}</span>`}<div class="m"><b>${esc(cqLimpa(p))}</b><small>${esc(p.g||"")}${F?" · com ficha técnica":""}</small></div><div class="r"><b>${v==null?"":esc(brl(v))}</b></div></div>`}
+async function vCatItem(ik){
+ if(!CQCAT){V(`<div class="empty">Carregando…</div>`);try{await cqTabelas()}catch(e){}if(ST.v!=="catitem")return}
+ const p=CQMAP[ik];if(!p){V(`<div class="empty">Produto não encontrado nas tabelas.</div>`);return}
+ const F=catF(p),med=catMed(p),spec=F&&F.f[med],srv=p.c==="Serviços",L=p.l||[],P=p.p||[];
+ if(P[CATS.t]==null)CATS.t=Math.max(0,P.findIndex(x=>x!=null));if(F&&!F.fo[CATS.v])CATS.v=0;
+ V(`<div class="card ctC">${F?`<div class="ctFo"><div class="ctAb">${F.fo.map((f,i)=>`<button data-v="${i}"${i===CATS.v?' class="on"':""}>${esc(f[0])}</button>`).join("")}</div><img id="ctImg" src="${catImg(F.fo[CATS.v][1])}" alt="Pneu ${esc(F.m+" "+F.mod)}"><small>Foto oficial · site Bridgestone</small></div>`:""}
+ <div style="padding:12px 14px 14px">
+ <div class="hint" style="margin:0">${esc(F?F.m:(p.g||""))} · código ${esc(p.k||"—")}</div>
+ <h2 style="margin:2px 0 0;font:700 34px/1.05 var(--fn);color:var(--az)">${esc(F?F.mod:cqLimpa(p))}</h2>
+ ${F?`<div style="font:600 20px var(--fn)">${esc(cqLimpa(p))}</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">${F.tags.map(t=>`<span class="pill">${esc(t)}</span>`).join("")}</div>`:""}
+ <div class="ctPr" id="ctPr"></div>
+ <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><button class="b" id="ctMn" aria-label="Menos" style="min-height:44px;padding:4px 16px">−</button><b id="ctQt" style="font:700 24px var(--fn);min-width:2ch;text-align:center"></b><button class="b" id="ctMa" aria-label="Mais" style="min-height:44px;padding:4px 16px">+</button><div style="margin-left:auto;text-align:right"><span class="hint" style="margin:0">Total</span><br><b id="ctTt" style="font:700 26px var(--fn);color:var(--az);white-space:nowrap"></b></div></div>
+ <div class="row" style="margin-top:12px"><button class="b p" id="ctCot">💲 Cotar para um cliente</button>${F?`<button class="b" id="ctWa">💬 Enviar ficha</button>`:""}</div>
+ </div></div>
+ ${spec?`<h3>Ficha técnica · ${esc(med)}</h3><div class="ls">${spec.map(r=>`<div class="li" style="cursor:default"><div class="m"><small>${esc(r[0])}</small></div><div class="r"><b>${esc(r[1])}</b></div></div>`).join("")}</div>`:F?`<p class="hint">Ficha técnica da medida ${esc(med||"")} ainda não cadastrada.</p>`:`<p class="hint">Este produto ainda não tem foto e ficha técnica no catálogo.</p>`}
+ ${F?`<h3>Para que serve</h3><div class="card"><ul style="margin:0;padding-left:20px">${F.u.map(t=>`<li>${esc(t)}</li>`).join("")}</ul></div>`:""}`);
+ const pinta=()=>{const i=CATS.t,t=P[i],r=!srv&&cqPromo(p.ik,L[i],t),v=r?r.v:t;
+  $("ctPr").innerHTML=P.map((x,j)=>{const rr=!srv&&x!=null&&cqPromo(p.ik,L[j],x);return `<button data-t="${j}"${j===i?' class="on"':""}${x==null?" disabled":""}><span>${esc(L[j]||"")}</span><b>${x==null?"—":esc(brl(rr?rr.v:x))}</b>${rr?`<small>🏷 promoção</small>`:""}</button>`}).join("");
+  $("ctQt").textContent=CATS.qt;$("ctTt").textContent=v==null?"—":brl(v*CATS.qt)};
+ pinta();
+ $("ctPr").onclick=e=>{const b=e.target.closest("button");if(!b||b.disabled)return;CATS.t=+b.dataset.t;pinta()};
+ $("ctMn").onclick=()=>{if(CATS.qt>1){CATS.qt--;pinta()}};$("ctMa").onclick=()=>{CATS.qt++;pinta()};
+ if(F){const ab=document.querySelector(".ctAb");ab.onclick=e=>{const b=e.target.closest("button");if(!b)return;CATS.v=+b.dataset.v;ab.querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));$("ctImg").src=catImg(F.fo[CATS.v][1])};
+  $("ctWa").onclick=()=>catWhats(p,F,med,spec)}
+ $("ctCot").onclick=()=>escolherCliente(id=>{CAT_ADD={ik:p.ik,t:CATS.t,q:CATS.qt};ir("cotar",id)})}
+function catWhats(p,F,med,spec){
+ const base=DEMO?"https://publicacao.denilson-prosseguir.workers.dev/assistente/":location.href.split("#")[0].split("?")[0].replace(/[^/]*$/,"");
+ const tx=[`*${F.m} ${F.mod}* · ${med||cqLimpa(p)}`,F.tags.join(" · "),"",...F.u.map(t=>"• "+t),...(spec?["","*Ficha técnica*",...spec.map(r=>r[0]+": "+r[1])]:[]),"","Foto: "+base+catImg(F.fo[0][1]),"",((EU&&EU.nome)?EU.nome+" · ":"")+"Alta Performance Recauchutadora"].join("\n");
+ uso("ficha_whats",F.mod);
+ if(DEMO){abrirSheet(`<h2>Ficha para o WhatsApp</h2><textarea style="width:100%;min-height:300px;font-size:14px">${esc(tx)}</textarea><p class="hint">Na demonstração o WhatsApp não abre.</p><button class="b p w" id="ctwF">Fechar</button>`);$("ctwF").onclick=()=>history.back();return}
+ window.open("https://wa.me/?text="+encodeURIComponent(tx),"_blank")}
+
 // ---------- Fase 4 (parte 4): Cotação completa — pneus, recapagem, serviços e acessórios na mesma cotação ----------
 // Lê as tabelas de preço e as promoções do app de Cotação (só leitura). O app de Cotação continua separado e não é alterado.
 const CQ_GR=[["Carga","Pneus de carga"],["Passeio","Pneus de passeio"],["Recapagem","Recapagem"],["Serviços","Serviços"],["Acessórios","Acessórios"],["Livre","Outros itens"]];
@@ -1147,6 +1220,7 @@ async function vCotar(empId){
  if(ST.v!=="cotar")return;
  if(!CQCAT||!CQCAT.length){V(`<div class="empty">Sua conta não tem acesso às tabelas de preço.<br>Peça para liberar seu acesso no app de Cotação (o mesmo e-mail do Assistente).</div>`);return}
  CQ.itens.forEach(o=>{if(o.ik||o.c==="Livre")return;const p=CQCAT.find(x=>x.c===o.c&&cqLimpa(x)===o.name);if(p)o.ik=p.ik});
+ if(CAT_ADD){const a=CAT_ADD,p=CQMAP[a.ik];CAT_ADD=null;if(p){const o={id:CQN++,ik:p.ik,c:p.c,name:cqLimpa(p),qty:a.q};if(p.c==="Serviços"){o.tier=a.t;o.price=p.p[a.t]||0;o.ptab=o.price}else cqPreco(o,p,a.t);CQ.itens.push(o);cqSalva();setTimeout(()=>toast("Adicionado: "+a.q+" × "+o.name),400)}}
  cqPinta()}
 
 function cqPinta(){
@@ -1553,7 +1627,7 @@ function dadosDemo(){
 const nomeU=id=>{const p=D.eq.find(x=>x.id===id);return p?p.nome:null};
 const DEMO_TAB=(function(){const L4=["À vista","1x a 4x","5x a 6x","Cartão até 10x"],L3=["À vista","Até 3x","Até 6x"],LI=["À vista","Até 6x","Cartão 7x a 10x"],LS6=["Até 6x"],LA=["Até 4x s/ juros"],LC=["Passeio","Leve / Van / Caminhonete / SUV","Meia carga","Linha pesada"];
  const t=(fonte,itens)=>({fonte,ref:"EXEMPLO",vigencia:hojeISO(),itens:itens.map((x,i)=>({...x,ik:fonte+"|"+(x.k||i)}))});
- return [t("carga_bs",[{c:"Carga",g:"Carga Bridgestone",k:"D1",n:"PNEU 295/80R22.5 R268 ECOPIA BRIDGESTONE 152/148M",l:L4,p:[2890,2976.7,3065.99,3157.97]},{c:"Carga",g:"Carga Bridgestone",k:"D2",n:"PNEU 275/80R22.5 M729 BRIDGESTONE 149/146L",l:L4,p:[2650,2729.5,2811.39,2895.73]},{c:"Carga",g:"Carga Bridgestone",k:"D3",n:"PNEU 275/80R22.5 FS591 FIRESTONE 149/146L",l:L4,p:[2390,2461.7,2535.55,2611.62]},{c:"Carga",g:"Carga Bridgestone",k:"D4",n:"PNEU 215/75R17.5 D300 DAYTON 126/124L",l:L4,p:[1099,1131.97,1165.93,1200.91]}]),
+ return [t("carga_bs",[{c:"Carga",g:"Carga Bridgestone",k:"D1",n:"PNEU 295/80R22.5 R268 ECOPIA BRIDGESTONE 152/148M",l:L4,p:[2890,2976.7,3065.99,3157.97]},{c:"Carga",g:"Carga Bridgestone",k:"D2",n:"PNEU 275/80R22.5 M729 BRIDGESTONE 149/146L",l:L4,p:[2650,2729.5,2811.39,2895.73]},{c:"Carga",g:"Carga Bridgestone",k:"D3",n:"PNEU 275/80R22.5 FS591 FIRESTONE 149/146L",l:L4,p:[2390,2461.7,2535.55,2611.62]},{c:"Carga",g:"Carga Bridgestone",k:"D5",n:"PNEU 275/80R22.5 R167E 16J",l:L4,p:[2500,2575,2652.25,2731.82]},{c:"Carga",g:"Carga Bridgestone",k:"D6",n:"PNEU 275/80R22.5 FS440Z 149/146L",l:L4,p:[2300,2369,2440.07,2513.27]},{c:"Carga",g:"Carga Bridgestone",k:"D4",n:"PNEU 215/75R17.5 D300 DAYTON 126/124L",l:L4,p:[1099,1131.97,1165.93,1200.91]}]),
   t("carga_outras",[{c:"Carga",g:"Carga importados",k:"I1",n:"PNEU 295/80R22.5 GALLANT GL111",l:LI,p:[1690,1690,1774.5]}]),
   t("passeio_bs",[{c:"Passeio",g:"Passeio Bridgestone/Firestone",k:"P1",n:"PNEU 175/65R14 F-700 82T",l:L3,p:[331.17,341.11,351.34]},{c:"Passeio",g:"Passeio Bridgestone/Firestone",k:"P2",n:"PNEU 205/55R16 TURANZA 91V",l:L3,p:[689,709.67,730.96]}]),
   t("recapagem",[{c:"Recapagem",g:"Direcional",k:"BDV2",n:"295/80R22,5 · Direcional BDV2",l:LS6,p:[905.5]},{c:"Recapagem",g:"Tração",k:"BDL2",n:"295/80R22,5 · Tração BDL2",l:LS6,p:[949.9]},{c:"Recapagem",g:"Direcional",k:"BTL-9",n:"275/80R22,5 · Direcional BTL-9",l:LS6,p:[832.81]},{c:"Recapagem",g:"Tração",k:"D4300",n:"275/80R22,5 · Tração D4300",l:LS6,p:[889]},{c:"Recapagem",g:"Conserto",k:"CONS",n:"Conserto – todas as medidas",l:LS6,p:[190]}]),
