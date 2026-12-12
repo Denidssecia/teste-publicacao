@@ -2354,6 +2354,7 @@ async function vPainel(){if(!VE()){V(`<div class="empty">Só o gestor vê o pain
  pintaPainel()}
 function pintaPainel(){if(ST.v!=="painel")return;const pc=pcTela();PN.ult=pc;
  $("v").classList.toggle("lg",pc);$("v").classList.toggle("pc",pc);
+ if(pc)return pintaPainelPC();$("nav").hidden=false;document.body.style.paddingBottom="";
  const hj=hojeISO(),ini=somaDias(-PN.dias),VD=PN.vend,dia=s=>String(s||"").slice(0,10);
  const eq=(EQUIPE||[]).filter(p=>p.papel==="vendedor"&&p.ativo),nomeV=id=>{const p=(EQUIPE||[]).find(x=>x.id===id);return p?(p.nome||p.email):"Sem vendedor"};
  const nomeC=id=>(CLI.find(c=>c.id===id)||{}).nome;
@@ -2375,7 +2376,7 @@ function pintaPainel(){if(ST.v!=="painel")return;const pc=pcTela();PN.ult=pc;
   const ul=evT.filter(e=>e.por===p.id&&CT.includes(e.tipo)).map(e=>e.em).sort().pop();
   return {p,cl:cl.length,at:cl.filter(c=>semaforo(c).c==="vd").length,pa:cl.filter(c=>semaforo(c).c==="vm").length,ct:ev.filter(e=>CT.includes(e.tipo)).length,vi:ev.filter(e=>e.tipo==="visita").length,ab:cc.filter(c=>c.sit==="aberta").length,abv:soma(cc.filter(c=>c.sit==="aberta")),gv:soma(g),cv:pct(g.length,pd.length),ar:atr.filter(e=>e.por===p.id).length,ul}});
  const tVend=pc?`<div style="overflow:auto"><table class="ar"><tr><th>Vendedor</th><th>Clientes</th><th>Ativos</th><th>Parados</th><th>Contatos</th><th>Visitas</th><th>Cot. abertas</th><th>Ganho</th><th>Conversão</th><th>Retornos atrasados</th><th>Último contato</th></tr>${rv.map(r=>`<tr><td><b>${esc(r.p.nome||r.p.email)}</b>${r.p.interno?' <span class="hint">(interno)</span>':""}</td><td class="n">${r.cl}</td><td class="n">${r.at}</td><td class="n"${r.pa?' style="color:var(--rd)"':""}>${r.pa}</td><td class="n">${r.ct}</td><td class="n">${r.vi}</td><td class="n">${r.ab}${r.abv?" · "+esc(brl(r.abv)):""}</td><td class="n">${esc(brl(r.gv))}</td><td class="n">${r.cv==null?"–":r.cv+"%"}</td><td class="n"${r.ar?' style="color:var(--rd)"':""}>${r.ar}</td><td>${r.ul?esc(dmy(r.ul))+" ("+dias(r.ul)+"d)":"–"}</td></tr>`).join("")}</table></div>`
-  :`<div class="ls">${rv.map(r=>`<div class="li" style="cursor:default"><div class="m"><b>${esc(r.p.nome||r.p.email)}</b><small>${r.ct} contatos · ${r.vi} visitas · ${r.ab} cot. abertas</small><small>Ganho ${esc(brl(r.gv))}${r.cv!=null?" · conversão "+r.cv+"%":""}${r.pa?" · "+r.pa+" parados":""}</small></div><div class="r"${r.ar?' style="color:var(--rd)"':""}>${r.ar?r.ar+" atras.":""}</div></div>`).join("")}</div>`;
+  :`<div class="ls">${rv.map(r=>`<div class="li" style="cursor:default"><div class="m"><b>${esc(r.p.nome||r.p.email)}</b><small>${r.ct} interações · ${r.ab} cot. abertas</small><small>Vendas fechadas ${esc(brl(r.gv))}${r.cv!=null?" · conversão "+r.cv+"%":""}${r.pa?" · "+r.pa+" parados":""}</small></div><div class="r"${r.ar?' style="color:var(--rd)"':""}>${r.ar?r.ar+" atras.":""}</div></div>`).join("")}</div>`;
  const tAb=cAb.length?(pc?`<div style="overflow:auto"><table class="ar"><tr><th>Cliente</th><th>O que foi cotado</th><th>Vendedor</th><th>Valor</th><th>Aberta há</th><th>Retorno</th></tr>${cAb.slice(0,lim).map(c=>{const r=c.dados.retorno&&!c.dados.retorno_ok?c.dados.retorno:null;return `<tr data-id="${esc(c.empresa_id)}"><td><b>${esc(c.cliente||"")}</b></td><td>${esc(cotTit(c))}</td><td>${esc(c.quem)}</td><td class="n">${esc(brl(c.dados.total))}</td><td class="n">${dias(c.em)}d</td><td${r&&r<hj?' style="color:var(--rd)"':""}>${r?esc(dmy(r)):"–"}</td></tr>`}).join("")}</table></div>`
   :`<div class="ls">${cAb.slice(0,lim).map(c=>`<div class="li" data-id="${esc(c.empresa_id)}"><div class="m"><b>${esc(c.cliente||"")}</b><small>${esc(cotTit(c))}</small><small>${esc(c.quem)} · aberta há ${dias(c.em)}d</small></div><div class="r"><b>${esc(brl(c.dados.total))}</b></div></div>`).join("")}</div>`)+(cAb.length>lim?`<p class="hint">Mostrando as ${lim} mais antigas de ${cAb.length}.</p>`:""):`<p class="hint">Nenhuma cotação aberta.</p>`;
  const fechadas=cG.concat(cP).sort((a,b)=>String(b.dados.fechada_em||b.em).localeCompare(String(a.dados.fechada_em||a.em)));
@@ -2383,26 +2384,26 @@ function pintaPainel(){if(ST.v!=="painel")return;const pc=pcTela();PN.ult=pc;
  const tPar=parSem.length?`<div class="ls">${parSem.slice(0,lim).map(liCli).join("")}</div>${parSem.length>lim?`<p class="hint">Mais ${parSem.length-lim} cliente(s) na lista de Clientes › Parados.</p>`:""}`:`<p class="hint">Todos os clientes parados receberam contato no período.</p>`;
  const unD=evT.filter(e=>{const d=e.dados||{};return d.unidade_definir&&d.retorno&&!d.retorno_ok}).sort((a,b)=>a.dados.retorno.localeCompare(b.dados.retorno));
  const tUn=unD.length?`<div class="ls">${unD.slice(0,lim).map(e=>`<div class="li" data-id="${esc(e.empresa_id)}"><span style="color:#a86b00;display:inline-flex">${ico("alerta")}</span><div class="m"><b>${esc(e.cliente||"")}</b><small>${esc(e.dados.proximo||"Retornar")} · ${esc(e.quem)} · ${esc(dmy(e.dados.retorno))}</small></div></div>`).join("")}</div>`:"";
- const tAtr=atr.length?`<div class="ls">${atr.sort((a,b)=>a.dados.retorno.localeCompare(b.dados.retorno)).slice(0,lim).map(e=>`<div class="li" data-id="${esc(e.empresa_id)}"><span style="font-size:20px">${ICON[e.tipo]||"📌"}</span><div class="m"><b>${esc(e.cliente||"")}</b><small>${esc(e.dados.proximo||"Retornar")} · ${esc(e.quem)}</small></div><div class="r" style="color:var(--rd)">${dias(e.dados.retorno)}d</div></div>`).join("")}</div>`:`<p class="hint">Nenhum retorno atrasado.</p>`;
+ const tAtr=atr.length?`<div class="ls">${atr.sort((a,b)=>a.dados.retorno.localeCompare(b.dados.retorno)).slice(0,lim).map(e=>`<div class="li" data-id="${esc(e.empresa_id)}"><span style="font-size:20px">${ICON[e.tipo]||"📌"}</span><div class="m"><b>${esc(e.cliente||"")}</b><small>${esc(e.dados.proximo||"Retornar")} · ${esc(e.quem)}</small></div><div class="r" style="color:var(--rd)">${dias(e.dados.retorno)}d</div></div>`).join("")}</div>`:`<p class="hint">Nenhum retorno pendente.</p>`;
  V(`<div class="ptop"><div class="chips" id="pDias">${[7,30,90].map(n=>`<button data-d="${n}"${PN.dias===n?' class="on"':""}>${n} dias</button>`).join("")}</div>
  <select id="pVend" aria-label="Vendedor"><option value="">Toda a equipe</option>${eq.map(p=>`<option value="${esc(p.id)}"${PN.vend===p.id?" selected":""}>${esc(p.nome||p.email)}</option>`).join("")}</select>
  <button class="b" id="pModo" style="min-height:40px;font-size:16px">${pc?"📱 Ver versão celular":"🖥️ Ver versão computador"}</button></div>
  <p class="hint" style="margin:-4px 0 10px">${pc?"Versão computador":"Versão celular"} · ${PN.modo==="auto"?"escolhida pelo tamanho da tela":`escolhida por você <button class="lk" id="pAuto" style="display:inline;width:auto;padding:0">voltar ao automático</button>`}</p>
  <div class="pk">
   <div class="k"><b>${cli.length}</b><span>Clientes na carteira</span><small>${car.vd} ativos · ${car.am} atenção · ${car.vm} parados</small></div>
-  <div class="k"><b>${ctt.length}</b><span>Contatos em ${PN.dias} dias</span><small>${vis} visitas · ${ctt.length-vis} ligações/WhatsApp</small></div>
+  <div class="k"><b>${ctt.length}</b><span>Interações em ${PN.dias} dias</span><small>${vis} visitas · ${ctt.length-vis} ligações/WhatsApp</small></div>
   <div class="k or"><b>${cAb.length}</b><span>Cotações abertas</span><small>${esc(brl(soma(cAb)))} em negociação</small></div>
-  <div class="k ok"><b>${esc(brl(soma(cG)))}</b><span>Cotações ganhas</span><small>${cG.length} em ${PN.dias} dias</small></div>
+  <div class="k ok"><b>${esc(brl(soma(cG)))}</b><span>Vendas fechadas</span><small>${cG.length} em ${PN.dias} dias</small></div>
   <div class="k"><b>${conv==null?"–":conv+"%"}</b><span>Conversão</span><small>${cG.length} ganhas de ${cG.length+cP.length} decididas</small></div>
-  <div class="k${atr.length?" rd":""}"><b>${atr.length}</b><span>Retornos atrasados</span><small>visitas e cotações sem retorno</small></div>
+  <div class="k${atr.length?" rd":""}"><b>${atr.length}</b><span>Retornos pendentes</span><small>combinados que passaram da data</small></div>
   ${pc?`<div class="k rd"><b>${cP.length}</b><span>Cotações perdidas</span><small>${esc(brl(soma(cP)))} em ${PN.dias} dias</small></div>
   <div class="k${parSem.length?" rd":""}"><b>${parSem.length}</b><span>Parados sem contato</span><small>nenhum contato em ${PN.dias} dias</small></div>`:""}
  </div>
  <div class="pg">
   ${sec("Equipe",tVend,{full:1})}
   ${sec("Cotações abertas ("+cAb.length+")",tAb,{full:1})}
-  ${sec("Retornos atrasados ("+atr.length+")",tAtr,{fecha:1})}${unD.length?sec("Retornos sem unidade definida ("+unD.length+")",tUn,{fecha:1}):""}
-  ${sec("Ganhas e perdidas",tFe,{fecha:1})}
+  ${sec("Retornos pendentes ("+atr.length+")",tAtr,{fecha:1})}${unD.length?sec("Retornos sem unidade definida ("+unD.length+")",tUn,{fecha:1}):""}
+  ${sec("Fechadas e perdidas",tFe,{fecha:1})}
   ${sec("Por que perdemos",barras(mot),{fecha:1})}
   ${sec("Objeções mais ouvidas",barras(obj),{fecha:1})}
   ${sec("Concorrentes citados",barras(conc),{fecha:1})}
