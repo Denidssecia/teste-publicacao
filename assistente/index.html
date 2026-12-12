@@ -68,6 +68,7 @@ button{font:inherit;cursor:pointer}
 .kp b{display:block;font:700 28px/1 var(--fn)}.kp span{font-size:14px;line-height:1.15;color:var(--mu)}
 .kpt{font:700 15px var(--fn);color:var(--mu);margin:2px 0 5px}.kp+.kpt{margin-top:10px}.kp button{padding:8px 4px}
 .kp button{border:0;color:#fff;box-shadow:0 2px 6px rgba(0,0,0,.18)}.kp b{color:#fff}.kp span{color:#fff;opacity:.95;font-weight:600}
+.kp button{height:76px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;overflow:hidden}.kp span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:13.5px;line-height:1.1;min-height:2.2em}
 .kp .vd{background:#1f8a4c}.kp .am{background:#c07f00}.kp .vm{background:#c0392b}.kp .cz{background:#6b7785}.kp button:active{filter:brightness(.9)}
 .fh .nm{font:700 28px/1.05 var(--fn);color:var(--az);margin:0 0 4px}
 .fh .sub{color:var(--mu);font-size:15px}
@@ -78,6 +79,15 @@ button{font:inherit;cursor:pointer}
 .tabs{display:flex;gap:4px;overflow-x:auto;margin:4px 0 10px;border-bottom:2px solid var(--bd);-webkit-mask-image:linear-gradient(to right,#000 85%,transparent);mask-image:linear-gradient(to right,#000 85%,transparent);padding-inline-end:32px;scrollbar-width:none}
 .tabs button{border:0;background:transparent;color:var(--mu);font:600 18px var(--fn);padding:8px 10px;min-height:48px;white-space:nowrap;border-bottom:3px solid transparent;margin-bottom:-2px;flex:none}
 .tabs button.on{color:var(--az);border-color:var(--or)}
+.cpkRc{margin-top:10px;padding:8px 10px 10px;border:1px solid var(--bd);border-radius:10px;background:var(--bg)}.cpkRc>b{color:var(--az);font:700 16px var(--fn)}.cpkRc label{margin-top:6px}
+#fTabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;overflow:visible;-webkit-mask-image:none;mask-image:none;padding:0;border-bottom:0}
+#fTabs button{white-space:normal;line-height:1.1;font-size:15.5px;padding:6px 2px;min-height:48px;border:1px solid var(--bd);border-radius:10px;margin:0;background:var(--card)}
+#fTabs button.on{background:var(--az);border-color:var(--az);color:#fff}
+:root[data-tema=escuro] #fTabs button.on{color:#0b1a28}
+@media (prefers-color-scheme:dark){:root:not([data-tema=claro]) #fTabs button.on{color:#0b1a28}}
+.un{display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--bd)}.un:last-child{border-bottom:0}
+.undef{width:100%;border:0;text-align:left;font-family:inherit;display:flex;gap:8px;align-items:center;margin-top:8px;padding:8px 10px;border-radius:10px;background:#fff4d6;color:#7a5200;font-weight:600;font-size:15px}
+.comb{border-left:4px solid var(--or)}.comb dl{margin:0}
 .kv{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;font-size:15px}
 .kv dt{color:var(--mu)}.kv dd{margin:0;word-break:break-word}
 .ev{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--bd)}
@@ -183,6 +193,9 @@ a.b{text-decoration:none;display:inline-flex;align-items:center;justify-content:
 .lnh{display:grid;gap:6px}.ln{display:flex;gap:10px;align-items:center;border:1px solid var(--bd);border-left:5px solid var(--cz);border-radius:10px;padding:8px 10px}.ln .ic{font-size:22px}.ln b{display:block;font:700 17px var(--fn)}.ln small{color:var(--mu)}.ln.ok{border-left-color:var(--ok)}.ln.pa{border-left-color:var(--am)}.ln.nv{border-left-color:var(--or);background:var(--cl2)}.vbar{display:grid;grid-template-columns:48px 1fr auto;gap:8px;align-items:center;font-size:13px;padding:2px 0}.vbar i{display:block;height:12px;border-radius:6px;background:var(--az)}.vbar b{font-weight:600}.vmap{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
 /* etapa 4: cotação e catálogo no novo padrão */
 .ico.s{width:20px;height:20px}
+.chips.grd{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.chips.grd button{padding:6px 4px;border-radius:12px;font-size:16px;min-width:0}
+.cqtb{display:inline-flex;align-items:center;gap:6px;flex:none!important;border:1px solid var(--bd);background:var(--card);color:var(--az);border-radius:99px;padding:6px 12px;min-height:40px;font:600 15px var(--fn)}
+.cqoff{display:inline-flex;align-items:center;gap:4px;color:#b45309;font-size:14px;font-weight:600}
 .chips.rol{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent);padding-right:24px}.chips.rol::-webkit-scrollbar{display:none}.chips.rol button{flex:none}
 .abar{position:sticky;bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:5;display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:8px;box-shadow:0 4px 18px rgba(0,0,0,.15);margin-top:12px}
 .abar{flex-wrap:wrap;row-gap:6px}.abar .tt{flex:1 0 100%;display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:0 4px;line-height:1.1}.abar .tt b{font:700 24px var(--fn);color:var(--az);white-space:nowrap}.abar .tt span{font-size:15px;color:var(--mu)}.abar .b.p{flex:1}
@@ -258,7 +271,7 @@ details.cqd>summary{list-style:none;cursor:pointer;min-height:48px;display:flex;
 <script>
 (function(){
 "use strict";
-const VERSAO="Fase 5 · v13 · Cotação, catálogo, ficha, CPK e visita rápida";
+const VERSAO="Fase 6 · v14 · Bandas, CPK por recapagem, unidades e combinados";
 const CFG={url:"https://iexsmqkxozajtpqtgxsv.supabase.co",key:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlleHNtcWt4b3phanRwcXRneHN2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ1NzIxNDQsImV4cCI6MjExMDE0ODE0NH0.OMFYzxrXqKEFBDFCAu6K38c5rFlPtzVPjls1NYCj3Lc"};
 const $=id=>document.getElementById(id);
 const temaAtual=()=>{try{return localStorage.getItem("ac_tema")||"auto"}catch(e){return "auto"}};const temaAplica=t=>{t=t||temaAtual();if(t==="auto")document.documentElement.removeAttribute("data-tema");else document.documentElement.setAttribute("data-tema",t)};temaAplica();
@@ -397,8 +410,10 @@ async function equipeLista(){if(EQUIPE)return EQUIPE;try{EQUIPE=await rpc("ac_eq
 function fila(){return LS.get("ac_fila")||[]}
 async function enviarFila(){const f=fila();if(!f.length||!navigator.onLine)return;const resto=[];
  for(const it of f){try{await gravarRegistro(it)}catch(e){if(e.net)resto.push(it)}}
- guardaFila(resto)||guardaFila(resto.map(x=>({...x,_fotos:[]})));if(resto.length<f.length)toast((f.length-resto.length)+" registro(s) enviado(s)")}
-function guardaFila(q){if(DEMO){LS.set("ac_fila",q);return true}try{localStorage.setItem("ac_fila",JSON.stringify(q));return true}catch(e){return false}}
+ guardaFila(resto)||guardaFila(resto.map(x=>({...x,_fotos:[]})));if(resto.length<f.length)toast((f.length-resto.length)+" registro(s) enviado(s)");netTxt()}
+// faixa "sem internet": mostra quantos registros esperam o sinal voltar
+function netTxt(){const el=$("net");if(!el)return;const n=(fila()||[]).length;el.textContent="Sem internet — usando os dados guardados no aparelho"+(n?" · "+n+" registro(s) esperando o sinal":"")}
+function guardaFila(q){let ok=true;if(DEMO)LS.set("ac_fila",q);else try{localStorage.setItem("ac_fila",JSON.stringify(q))}catch(e){ok=false}try{netTxt()}catch(e){}return ok}
 async function gravarRegistro(it){const r={...it},fotos=r._fotos||[];delete r._fotos;r.dados={...(r.dados||{})};
  if(fotos.length){const ps=[];for(const u of fotos)ps.push(await subirFoto(r.empresa_id,u));r.dados.fotos=ps}
  await rest("eventos",{method:"POST",body:r,prefer:"return=minimal"})}
@@ -421,12 +436,15 @@ function ir(v,a,voltando){
  $("hTit").textContent=raiz?(OPER()?"Central de dados":({hoje:"Assistente Comercial",agenda:"Agenda",clientes:"Clientes",catalogo:"Catálogo",mais:"Mais"}[v]||"Assistente Comercial")):({ficha:"Ficha do cliente",editar:a?"Editar cliente":"Novo cliente",equipe:"Equipe",importar:"Importar carteira",importarv:"Importar vendas",vendas:"Vendas e ciclo de compra",central:"Central de dados",painel:"Painel do gestor",cotar:"Cotação completa",uso:"Uso do app",catalogo:"Catálogo",catitem:"Produto",cpk:"Custo por km (CPK)"}[v]||"");
  $("hSub").textContent=raiz?"ALTA PERFORMANCE":"";
  scrollTo(0,0);({hoje:vHoje,agenda:vAgenda,clientes:vClientes,mais:vMais,ficha:vFicha,editar:vEditar,equipe:vEquipe,importar:vImportar,importarv:vImportarV,vendas:vVendas,central:vCentral,painel:vPainel,cotar:vCotar,uso:vUso,catalogo:vCatalogo,catitem:vCatItem,cpk:vCpk}[v])(a);if(troca){const el=$("v");el.classList.remove("ent");void el.offsetWidth;el.classList.add("ent")}uso("tela",null)}
-function abrirApp(){$("auth").hidden=true;$("app").hidden=false;$("net").hidden=DEMO||navigator.onLine;$("demoBar").hidden=!DEMO;
+function abrirApp(){$("auth").hidden=true;$("app").hidden=false;$("net").hidden=DEMO||navigator.onLine;netTxt();$("demoBar").hidden=!DEMO;
  vcMostrar();if(vcColeta()){vcTelaColeta();return}
  if(OPER()){ULT_USO=Date.now();vigia();ir("central");return}
  ir("hoje");if(EU&&(EU.papel==="gestor"||EU.papel==="supervisor")&&VE())ir("painel");else ofereceTour();
  carregarClientes().then(()=>{if(ST.v==="hoje"||ST.v==="clientes")ir(ST.v,ST.a,true)});enviarFila();
- if(!DEMO)setTimeout(()=>{if(navigator.onLine){cqLibs().catch(()=>{});cqVendedorRede().catch(()=>{});cqTabelas().catch(()=>{})}},2500)}
+ if(!DEMO)setTimeout(()=>{if(navigator.onLine){cqLibs().catch(()=>{});cqVendedorRede().catch(()=>{});cqTabelas().catch(()=>{});catGuardaFotos()}},2500)}
+// v14: baixa por trás (uma de cada vez) a foto principal de cada modelo, para a vitrine do catálogo abrir sem internet
+async function catGuardaFotos(){if(LS.get("ac_fotos_ok")===VERSAO||(navigator.connection&&navigator.connection.saveData))return;try{await catCarrega();const fs=[...new Set((CATF||[]).map(f=>f.fo[0]&&f.fo[0][1]).filter(Boolean))];
+ for(const k of fs){if(!navigator.onLine)return;try{await fetch(catImg(k))}catch(e){}await new Promise(r=>setTimeout(r,150))}LS.set("ac_fotos_ok",VERSAO)}catch(e){}}
 const V=html=>{$("v").innerHTML=html};
 const OPER=()=>!!(EU&&EU.papel==="operador");
 const VE=()=>!!(EU&&(EU.gestor||EU.ve_tudo));
@@ -475,7 +493,7 @@ let RET=LS.get("ac_ret")||[],RET_TODOS=false;
 async function pintaRetornos(){const desenha=()=>{const el=$("hRet");if(!el)return;if(!RET.length){el.innerHTML="";return}
   const at=RET.filter(r=>dias(r.retorno)>0).length;
   el.innerHTML=`<h3>Retornos combinados${at?` <span style="color:var(--rd)">· ${at} atrasado(s)</span>`:""}</h3><div class="ls" style="margin-bottom:12px">${RET.slice(0,RET_TODOS?50:3).map(r=>{const d=dias(r.retorno);const q=d>0?`<span style="color:var(--rd)">atrasado ${d}d</span>`:d===0?"<b>hoje</b>":"em "+(-d)+"d";
-   return `<div class="li" data-id="${esc(r.empresa_id)}"><span style="color:var(--az);display:inline-flex">${ICON[r.tipo]||ico("pin")}</span><div class="m"><b>${esc(r.nome)}</b><small>${esc(r.proximo||"Retornar")} · ${esc(dmy(r.retorno))}</small></div><div class="r">${q}</div></div>`}).join("")}${RET.length>3?`<button class="b w" id="hRetMais" style="margin-top:6px">${RET_TODOS?"Mostrar só os 3 mais urgentes":"Ver todos os "+RET.length+" retornos"}</button>`:""}</div>`;
+   return `<div class="li" data-id="${esc(r.empresa_id)}"><span style="color:var(--az);display:inline-flex">${ICON[r.tipo]||ico("pin")}</span><div class="m"><b>${esc(r.nome)}</b><small>${esc(r.proximo||"Retornar")} · ${esc(dmy(r.retorno))}${r.unidade?" · "+esc(r.unidade):""}</small>${r.unidade_definir?`<small style="color:#a86b00;font-weight:600">Unidade a definir</small>`:""}</div><div class="r">${q}</div></div>`}).join("")}${RET.length>3?`<button class="b w" id="hRetMais" style="margin-top:6px">${RET_TODOS?"Mostrar só os 3 mais urgentes":"Ver todos os "+RET.length+" retornos"}</button>`:""}</div>`;
   const mb=$("hRetMais");if(mb)mb.onclick=()=>{RET_TODOS=!RET_TODOS;desenha()};
   el.querySelectorAll(".li").forEach(e=>e.onclick=()=>ir("ficha",e.dataset.id))};
  desenha();try{RET=await rpc("ac_retornos")||[];LS.set("ac_ret",RET);if(ST.v==="hoje")desenha()}catch(e){}}
@@ -623,7 +641,7 @@ async function agSugerir(){let pd=+(LS.get("ac_ag_pd")||4);await agFeriados();
    p.sort((a,b)=>String(a.cidade).localeCompare(String(b.cidade))||String(a.bairro).localeCompare(String(b.bairro)))});
   return {plano,sobra:cand.length}};
  const pinta=()=>{const {plano,sobra}=monta(),ds=Object.keys(plano),novos=ds.reduce((s,d)=>s+plano[d].filter(x=>!x.ja).length,0);
-  $("sgCorpo").innerHTML=ds.length?ds.map(d=>`<div class="hint" style="margin:10px 0 4px;font-weight:700">${dSem(d)} ${dCurta(d)} · ${[...new Set(plano[d].map(x=>x.cidade).filter(Boolean))].join(", ")||"—"}</div>${plano[d].length?plano[d].map(x=>`<div style="padding:3px 0">${x.ja?"✔️":x.ret?"📌":"➕"} ${esc(x.nome)} <span class="hint">${esc(x.bairro||"")}</span></div>`).join(""):`<div class="hint">nada a sugerir</div>`}`).join("")+(sobra?`<p class="hint" style="margin-top:10px">Ficaram ${sobra} cliente(s) vencendo para a próxima semana.</p>`:""):`<div class="empty">Esta semana já passou. Avance para a próxima semana.</div>`;
+  $("sgCorpo").innerHTML=ds.length?ds.map(d=>`<div class="hint" style="margin:10px 0 4px;font-weight:700">${dSem(d)} ${dCurta(d)} · ${[...new Set(plano[d].map(x=>x.cidade).filter(Boolean))].join(", ")||"—"}</div>${plano[d].length?plano[d].map(x=>`<div style="padding:3px 0">${x.ja?"✔️":x.ret?"📌":"➕"} ${esc(x.nome)} <span class="hint">${esc([x.bairro,x.cidade].filter(Boolean).join(", ")||"sem endereço na ficha")}</span></div>`).join(""):`<div class="hint">nada a sugerir</div>`}`).join("")+(ds.some(d=>plano[d].some(x=>!x.cidade))?`<p class="hint" style="margin-top:10px">Quem está "sem endereço na ficha" entra sem critério de região. Preencha bairro e cidade na ficha para o app juntar os clientes por região.</p>`:"")+(sobra?`<p class="hint" style="margin-top:10px">Ficaram ${sobra} cliente(s) vencendo para a próxima semana.</p>`:""):`<div class="empty">Esta semana já passou. Avance para a próxima semana.</div>`;
   $("sgOk").textContent=novos?"Confirmar "+novos+" visita"+(novos>1?"s":""):"Nada novo para agendar";$("sgOk").disabled=!novos;$("sgOk")._p=plano};
  abrirSheet(`<h2>Sugerir a semana</h2><p class="hint" style="margin-top:0">Segunda a sexta, sem feriados. ✔️ já agendada · 📌 retorno combinado · ➕ sugestão (cliente vencido, com compra prevista para os próximos 7 dias ou atrasada, juntando a mesma cidade e bairro no mesmo dia)</p>
  <label>Visitas por dia</label><div class="chips" id="sgPd">${[2,3,4,5,6].map(n=>`<button data-n="${n}" class="${n===pd?"on":""}">${n}</button>`).join("")}</div>
@@ -658,7 +676,7 @@ function aposRetorno(empId,rd,txt){const c=CLI.find(x=>x.id===empId)||{};
 function vClientes(){
  const temMeus=CLI.some(meu);if(!temMeus)ST.dono="todos";
  V(`<input id="q" type="search" placeholder="Buscar por nome, CNPJ, cidade, bairro…" value="${esc(ST.q)}" autocomplete="off">
- <div class="chips" id="cDono">${temMeus?`<button data-d="meus">Minha carteira</button>`:""}<button data-d="todos">Todos</button></div>
+ <div class="chips" id="cDono">${temMeus?`<button data-d="meus">Minha carteira</button>`:""}<button data-d="todos">Todos</button><span style="flex:1"></span><button id="cOrd" aria-label="Mudar a ordem da lista"></button></div>
  ${semChips("cSem")}<div class="chips" id="cFil"></div>
  <div id="res"></div><button class="fab" id="fabNovo">+ Novo cliente</button>`);
  const pinta=()=>{const L=SEMLAB[semAtual()];$("cFil").innerHTML=`<button data-f="todos">Todos</button><button data-f="vd">🟢 ${L.vd}</button><button data-f="am">🟡 ${L.am}</button><button data-f="vm">🔴 ${L.vm}</button><button data-f="cz">⚪ ${L.cz}</button>`;$("cSem").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.s===semAtual()));$("cDono").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.d===ST.dono));$("cFil").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.f===ST.filtro));lista()};
