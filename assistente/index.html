@@ -1385,6 +1385,121 @@ function opRota(){const chips=opChips(d=>opParadas(opMot(d)).length,["parada","p
  ${ps.length>1?`<p class="hint" style="margin:0 0 4px">Ordem sugerida, saindo da empresa (você pode mudar):</p><div class="chips" style="margin-top:0"><button data-or="perto" class="${OP.ordem==="perto"?"on":""}">Perto primeiro</button><button data-or="longe" class="${OP.ordem==="longe"?"on":""}">Longe primeiro</button></div>`:""}
  ${links.map(([r,u])=>`<a class="b p w" style="margin-bottom:8px;text-decoration:none" href="${u}" target="_blank" rel="noopener">${ico("pin")} Abrir rota no Google Maps${links.length>1?" (paradas "+r+")":""}</a>`).join("")}
  ${ps.length?ps.map(card).join(""):`<div class="empty">${OP.dia==="atr"?"Nada atrasado.":"Nenhuma parada neste dia."}</div>`}`}
+// ---- ações
+const opP=id=>OP.ped.find(x=>String(x.id)===String(id));
+async function opDepois(msg){try{await opCarrega(true)}catch(e){}if(ST.v==="operacao")opPinta();if(msg)toast(msg,3500)}
+async function opAcao(a,id,b){const p=opP(id);
+ if(a==="definir")return opDefinir(p,p.status==="Confirmado");if(a==="coletar")return opColetar(p);if(a==="receber")return opReceber(p);
+ if(a==="tarefa")return opTarefa(OP.tar.find(t=>String(t.id)===id));if(a==="feita")return opFeita(OP.tar.find(t=>String(t.id)===id));
+ if(a==="cancTar"){const t=OP.tar.find(x=>String(x.id)===id);if(!await perg("Cancelar a tarefa avulsa de "+(t.cliente||"")+"? Ela sai da rota do motorista.","Cancelar tarefa"))return;
+  try{await opApi("cancTar",{id});opDepois("Tarefa cancelada")}catch(e){toast(errTxt(e))}return}
+ if(a==="avancar")return opAvancar(p,b)}
+async function opAvancar(p,b){const nx=opNx(p.status);if(!nx)return;
+ if(nx==="Coletado")return opColetar(p);
+ if(nx==="Devolvido"){const t=opTot(p);
+  abrirSheet(`<h2>Entregar pedido nº ${esc(p.num)}</h2><p class="hint" style="margin-top:-6px">${esc((p.empresas||{}).nome||"")} · ${t} pneus coletados</p>
+  <label for="oRep">Pneus devolvidos sem recapagem (sem condição de recapar)</label><input id="oRep" type="number" inputmode="numeric" min="0" max="${t}" value="${esc(p.reprovados||0)}">
+  <div class="card" style="display:flex;justify-content:space-between;margin-top:10px"><span>Pneus recapados</span><b id="oRok">${t-(p.reprovados||0)}</b></div>
+  <button class="b p w" id="oOk">${ico("bandeira")} Confirmar entrega</button><button class="b w" id="oVo" style="margin-top:8px">Voltar</button>`);
+  $("oRep").oninput=()=>{const r=parseInt($("oRep").value||"0");$("oRok").textContent=r>=0&&r<=t?t-r:"—"};$("oVo").onclick=()=>history.back();
+  $("oOk").onclick=async()=>{const r=parseInt($("oRep").value||"0");if(!(r>=0&&r<=t))return toast("Informe de 0 a "+t);$("oOk").disabled=true;
+   try{await opApi("avancar",{id:p.id,status:"Devolvido",reprovados:r});history.back();opDepois(`Pedido nº ${p.num} entregue: ${t-r} recapados${r?", "+r+" sem recapagem":""}`)}catch(e){$("oOk").disabled=false;toast(errTxt(e),5000)}};return}
+ const txt=nx==="Confirmado"?`Confirmar a coleta do pedido nº ${p.num} (${(p.empresas||{}).nome||""}, ${opTot(p)} pneus) para ${opDs(p.coleta_prevista)}?`:`Pedido nº ${p.num}: os pneus saíram para a entrega?`;
+ if(!await perg(txt,nx==="Confirmado"?"Confirmar":"Saiu para entrega"))return;if(b)b.disabled=true;
+ try{await opApi("avancar",{id:p.id,status:nx});opDepois(`Pedido nº ${p.num}: ${opRot(nx)}`)}catch(e){if(b)b.disabled=false;toast(errTxt(e),5000)}}
+function opColetar(p){if(opFalta(p)){if(OPMEX())return opDefinir(p,true);return toast("Falta a banda exata deste pedido. Avise a logística.",4500)}
+ const t=opTot(p);
+ sheetTroca(`<h2>Coleta · pedido nº ${esc(p.num)}</h2><p class="hint" style="margin-top:-6px">${esc((p.empresas||{}).nome||"")} · pedido de ${t} pneus</p><p class="hint">${esc(opItTxt(p))}</p>
+ <label for="oQ">Quantos pneus foram coletados?</label><input id="oQ" type="number" inputmode="numeric" min="0" max="999" value="${t}">
+ <label for="oOc">Ocorrência</label><select id="oOc"><option value="">Nenhuma</option>${OP_OC.map(o=>`<option>${esc(o)}</option>`).join("")}</select>
+ <label for="oOb">Observação</label><input id="oOb" maxlength="120" placeholder="Obrigatória se a quantidade for diferente">
+ <button class="b p w" id="oOk" style="margin-top:12px">${ico("ok")} Confirmar coleta</button><button class="b w" id="oNao" style="margin-top:8px;color:var(--rd)">Não consegui coletar</button><button class="b w" id="oVo" style="margin-top:8px">Voltar</button>`);
+ const oc=()=>[$("oOc").value,$("oOb").value.trim()].filter(Boolean).join(" · ").slice(0,300);
+ $("oVo").onclick=()=>history.back();
+ $("oOk").onclick=async()=>{const q=parseInt($("oQ").value||"-1");if(!(q>=1&&q<=999))return toast("Informe quantos pneus foram coletados (1 a 999)");if(q!==t&&!oc())return toast("A quantidade é diferente do pedido: informe a ocorrência");
+  $("oOk").disabled=true;try{await opApi("coletar",{id:p.id,qtd:q,oc:oc()});history.back();opDepois(`Pedido nº ${p.num}: coletado (${q} pneus)`)}catch(e){$("oOk").disabled=false;toast(errTxt(e),5000)}};
+ $("oNao").onclick=async()=>{if(!oc())return toast("Escolha a ocorrência ou escreva o motivo");$("oNao").disabled=true;
+  try{await opApi("coletar",{id:p.id,qtd:0,oc:oc()});history.back();opDepois("Ocorrência registrada. A logística vê no pedido.")}catch(e){$("oNao").disabled=false;toast(errTxt(e),5000)}}}
+function opReceber(p){const ref=opRef(p);
+ sheetTroca(`<h2>Conferir · pedido nº ${esc(p.num)}</h2><p class="hint" style="margin-top:-6px">${esc((p.empresas||{}).nome||"")} · o motorista trouxe ${opPl(ref,"pneu","pneus")}</p><p class="hint">${esc(opItTxt(p))}</p>
+ <label for="oQ">Quantos pneus chegaram?</label><input id="oQ" type="number" inputmode="numeric" min="0" max="999" value="${p.qtd_recebida!=null?p.qtd_recebida:ref}">
+ <label for="oOb">Observação</label><input id="oOb" maxlength="200" value="${esc(p.obs_recebimento||"")}" placeholder="Obrigatória se a quantidade for diferente">
+ <button class="b p w" id="oOk" style="margin-top:12px">${ico("ok")} Confirmar conferência</button><button class="b w" id="oVo" style="margin-top:8px">Voltar</button>`);
+ $("oVo").onclick=()=>history.back();
+ $("oOk").onclick=async()=>{const q=parseInt($("oQ").value||"-1"),o=$("oOb").value.trim();if(!(q>=0&&q<=999))return toast("Informe de 0 a 999 pneus");if(q!==ref&&!o)return toast(`É diferente do que o motorista trouxe (${ref}): escreva o motivo`);
+  $("oOk").disabled=true;try{await opApi("receber",{id:p.id,qtd:q,obs:o});history.back();opDepois(q===ref?`Pedido nº ${p.num} conferido`:`Pedido nº ${p.num} conferido com diferença. A logística vê no pedido.`)}catch(e){$("oOk").disabled=false;toast(errTxt(e),5000)}}}
+async function opDefinir(p,coletarDepois){let C;try{C=await opCat()}catch(e){return toast(errTxt(e))}
+ const its=(p.itens||[]).map(i=>({qtd:i.qtd,cli:i.medida,banda:i.banda,me:i.medida_exata||"",be:i.banda_exata||""}));
+ const medDe=cli=>{const l=C.m.filter(m=>m.cliente===cli);return l.length?l:C.m},bdDe=me=>C.mb.filter(x=>x.medida===me).map(x=>C.b.find(b=>b.codigo===x.banda)).filter(Boolean);
+ const des=()=>{its.forEach(i=>{const ms=medDe(i.cli);if(!i.me&&ms.length===1)i.me=ms[0].codigo;if(i.be&&!bdDe(i.me).some(b=>b.codigo===i.be))i.be=""});
+  $("oIt").innerHTML=its.map((i,k)=>`<div class="card" style="padding:8px;margin:0 0 8px"><div class="hint" style="margin:0 0 4px">Pedido do cliente: ${esc(i.cli)} · ${esc(i.banda==="Definir pela Alta Performance"?"banda a definir pela AP":i.banda)}</div>
+  <div class="row" style="gap:6px"><input type="number" inputmode="numeric" min="1" max="999" data-k="qtd" data-i="${k}" value="${esc(i.qtd)}" style="flex:0 0 72px" aria-label="Quantidade"><select data-k="me" data-i="${k}" aria-label="Medida exata"><option value="">Medida exata…</option>${medDe(i.cli).map(m=>`<option${m.codigo===i.me?" selected":""}>${esc(m.codigo)}</option>`).join("")}</select></div>
+  <div class="row" style="gap:6px;margin-top:6px"><select data-k="be" data-i="${k}" aria-label="Banda exata"${i.me?"":" disabled"}><option value="">${i.me?"Banda exata…":"Escolha a medida antes"}</option>${["Tração","Direcional","Mista","Arrasto"].map(tp=>{const bs=bdDe(i.me).filter(b=>b.tipo===tp);return bs.length?`<optgroup label="${tp}${tp===i.banda?" (pedida)":""}">${bs.map(b=>`<option${b.codigo===i.be?" selected":""}>${esc(b.codigo)}</option>`).join("")}</optgroup>`:""}).join("")}</select>
+  <button class="b" data-dv="${k}" style="flex:0 0 auto" aria-label="Dividir linha">½</button>${its.length>1?`<button class="b" data-x="${k}" style="flex:0 0 auto" aria-label="Tirar linha">✕</button>`:""}</div></div>`).join("");
+  $("oIt").querySelectorAll("[data-k]").forEach(e=>e.onchange=e.oninput=()=>{const i=its[+e.dataset.i];i[e.dataset.k]=e.value;if(e.dataset.k==="me"){i.be="";des()}else tot()});
+  $("oIt").querySelectorAll("[data-dv]").forEach(b=>b.onclick=()=>{const k=+b.dataset.dv,i=its[k],q=parseInt(i.qtd)||0,m=Math.floor(q/2)||1;i.qtd=Math.max(q-m,1);its.splice(k+1,0,{...i,qtd:m,be:""});des()});
+  $("oIt").querySelectorAll("[data-x]").forEach(b=>b.onclick=()=>{its.splice(+b.dataset.x,1);des()});tot()};
+ const tot=()=>{const t=its.reduce((s,i)=>s+(parseInt(i.qtd)||0),0);$("oTot").textContent=t+" pneus"+(t!==opTot(p)?` (o pedido tinha ${opTot(p)})`:"")};
+ sheetTroca(`<h2>Medida e banda exatas · nº ${esc(p.num)}</h2><p class="hint" style="margin-top:-6px">${esc((p.empresas||{}).nome||"")}. Escolha a medida e a banda de cada linha. Use ½ para dividir (ex.: 2 B736 + 2 BDL2).</p>
+ <div id="oIt"></div><p class="hint" id="oTot" style="text-align:center"></p>
+ <button class="b p w" id="oOk">${coletarDepois?"Salvar e registrar coleta":"Salvar bandas"}</button><button class="b w" id="oVo" style="margin-top:8px">Voltar</button>`);
+ $("oVo").onclick=()=>history.back();des();
+ $("oOk").onclick=async()=>{const li=its.map(i=>({qtd:parseInt(i.qtd),medida_exata:i.me,banda_exata:i.be}));
+  if(li.some(i=>!(i.qtd>=1)))return toast("Informe a quantidade de cada linha");if(li.some(i=>!i.medida_exata||!i.banda_exata))return toast("Escolha a medida e a banda exata de todas as linhas");
+  $("oOk").disabled=true;try{await opApi("definir",{id:p.id,itens:li});await opCarrega(true);const np=opP(p.id);if(coletarDepois&&np&&np.status==="Confirmado"){opPinta();opColetar(np)}else{history.back();opDepois("Bandas salvas")}}
+  catch(e){$("oOk").disabled=false;toast(errTxt(e),5000)}}}
+async function opTarefa(t){
+ if(!OP.emps){try{OP.emps=await opApi("emps")}catch(e){OP.emps=[]}}
+ const ds=opDias().filter(d=>d>=hojeISO()),f={tipo:t?t.tipo:"Entregar",emp:"",loc:t?t.local_id||"":"",data:t?t.data:ds[0]};
+ if(f.loc){const e=OP.emps.find(e=>(e.locais||[]).some(l=>l.id===f.loc));if(e)f.emp=e.id}
+ const des=()=>{const e=OP.emps.find(x=>x.id===f.emp),ls=e?e.locais||[]:[];
+  $("oCli").innerHTML=f.emp?(ls.length?`<label for="oLoc">Local</label><select id="oLoc">${ls.map(l=>`<option value="${esc(l.id)}"${l.id===f.loc?" selected":""}>${esc(l.nome)} · ${esc([l.endereco,l.cidade].filter(Boolean).join(", "))}</option>`).join("")}</select>`:`<p class="hint">Este cliente não tem local cadastrado: preencha o endereço abaixo.</p>`):"";
+  const livre=!f.emp||!ls.length;$("oLivre").hidden=!livre;const lo=$("oLoc");if(lo){f.loc=lo.value;lo.onchange=()=>f.loc=lo.value}else f.loc=""};
+ sheetTroca(`<h2>${t?"Editar tarefa avulsa":"Nova tarefa avulsa"}</h2><p class="hint" style="margin-top:-6px">Para pneu novo ou outro produto. O motorista vê na rota do dia. Não mexe em cotação nem estoque.</p>
+ <label for="oTp">Tipo</label><select id="oTp">${["Entregar","Coletar","Outro"].map(x=>`<option${x===f.tipo?" selected":""}>${x}</option>`).join("")}</select>
+ <label for="oDs">O que fazer</label><input id="oDs" maxlength="200" value="${esc(t?t.descricao:"")}" placeholder="Ex.: entregar 4 pneus novos 295/80R22.5">
+ <label for="oEm">Cliente da carteira (opcional)</label><select id="oEm"><option value="">Outro endereço (digitar)</option>${OP.emps.map(e=>`<option value="${esc(e.id)}"${e.id===f.emp?" selected":""}>${esc(e.nome)}</option>`).join("")}</select>
+ <div id="oCli"></div>
+ <div id="oLivre"><label for="oNm">Nome do cliente ou local</label><input id="oNm" maxlength="120" value="${esc(t&&!t.local_id?t.cliente:"")}">
+ <label for="oEn">Endereço (rua e número)</label><input id="oEn" maxlength="160" value="${esc(t&&!t.local_id?t.endereco||"":"")}">
+ <div class="g2"><div><label for="oBa">Bairro</label><input id="oBa" maxlength="80" value="${esc(t&&!t.local_id?t.bairro||"":"")}"></div><div><label for="oCi">Cidade</label><input id="oCi" maxlength="80" value="${esc(t&&!t.local_id?t.cidade||"":"")}"></div></div>
+ <p class="hint" style="margin:4px 0 0">Confira o endereço: é por ele que o motorista chega.</p></div>
+ <label for="oCt">Contato no local (opcional)</label><input id="oCt" maxlength="80" value="${esc(t?t.contato||"":"")}" placeholder="Nome e telefone">
+ <label>Dia</label><div class="chips" id="oDia">${ds.map(d=>`<button type="button" data-d="${d}" class="${d===f.data?"on":""}">${esc(d===hojeISO()?"hoje":opDs(d))}</button>`).join("")}</div>
+ <button class="b p w" id="oOk">${t?"Salvar tarefa":"Criar tarefa"}</button><button class="b w" id="oVo" style="margin-top:8px">Voltar</button>`);
+ $("oEm").onchange=()=>{f.emp=$("oEm").value;f.loc="";des()};
+ $("oDia").querySelectorAll("button").forEach(b=>b.onclick=()=>{f.data=b.dataset.d;$("oDia").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b))});
+ $("oVo").onclick=()=>history.back();des();
+ $("oOk").onclick=async()=>{const v=k=>$(k).value.trim(),x={tipo:$("oTp").value,descricao:v("oDs"),contato:v("oCt"),data:f.data};
+  if(!x.descricao)return toast("Escreva o que o motorista deve fazer");
+  if(f.loc)x.local_id=f.loc;else{Object.assign(x,{cliente:v("oNm"),endereco:v("oEn"),bairro:v("oBa"),cidade:v("oCi")});if(!x.cliente||!x.endereco||!x.cidade)return toast("Informe cliente, endereço e cidade")}
+  $("oOk").disabled=true;try{await opApi("tarefa",{id:t?t.id:null,t:x});history.back();opDepois(t?"Tarefa salva":"Tarefa criada. Já aparece na rota do motorista.")}catch(e){$("oOk").disabled=false;toast(errTxt(e),5000)}}}
+function opFeita(t){if(!t)return;
+ sheetTroca(`<h2>${esc(t.tipo==="Outro"?"Tarefa":t.tipo)} · tarefa avulsa</h2><p class="hint" style="margin-top:-6px">${esc(t.cliente||"")} · ${esc(t.descricao||"")}</p>
+ <label for="oOb">Observação (opcional)</label><input id="oOb" maxlength="120" placeholder="Ex.: entregue ao Paulo, na portaria">
+ <button class="b p w" id="oOk" style="margin-top:12px">${ico("ok")} Confirmar: feito</button><button class="b w" id="oNao" style="margin-top:8px;color:var(--rd)">Não consegui fazer</button><button class="b w" id="oVo" style="margin-top:8px">Voltar</button>`);
+ $("oVo").onclick=()=>history.back();
+ $("oOk").onclick=async()=>{$("oOk").disabled=true;try{await opApi("feita",{id:t.id,feita:true,oc:$("oOb").value.trim()});history.back();opDepois("Tarefa concluída")}catch(e){$("oOk").disabled=false;toast(errTxt(e),5000)}};
+ $("oNao").onclick=async()=>{const o=$("oOb").value.trim();if(!o)return toast("Escreva o motivo na observação");$("oNao").disabled=true;
+  try{await opApi("feita",{id:t.id,feita:false,oc:o});history.back();opDepois("Ocorrência registrada. A logística foi avisada.")}catch(e){$("oNao").disabled=false;toast(errTxt(e),5000)}}}
+function opDetalhe(id){const p=opP(id);if(!p)return;const l=p.locais||{},i=COL_ST.indexOf(p.status);
+ abrirSheet(`<h2>Pedido de coleta nº ${esc(p.num)}</h2><p class="hint" style="margin-top:-6px">${esc((p.empresas||{}).nome||"")}${p.lancado_por?" · aberto pelo vendedor":""}</p>
+ <div class="op-passos">${["Solicitado","Confirmado","Coletado","Em rota","Entregue"].map((n,k)=>`<div class="${k<=i?"f":""}${k===i?" a":""}">${n}</div>`).join("")}</div>
+ <div class="card">${kv([["Local",[l.nome,l.endereco,l.bairro,l.cidade].filter(Boolean).join(" · ")],["Coleta prevista",opDs(p.coleta_prevista)],["Coletado em",dmy(p.coletado_em)],["Entrega prevista",p.devolucao_prevista?opDs(p.devolucao_prevista):""],["Entregue em",dmy(p.devolvido_em)],["Sem recapagem",p.status==="Devolvido"?String(p.reprovados||0):""],["Enviado em",dthm(p.criado_em)]])}</div>
+ <div class="card"><h3 style="margin-top:0">Pneus · ${opTot(p)}</h3>${(p.itens||[]).map(y=>`<div style="padding:3px 0"><b>${esc(y.qtd)}×</b> ${esc(y.medida_exata||y.medida)} · ${y.banda_exata?`<b>${esc(y.banda_exata)}</b> <small class="hint">${esc(y.banda)}</small>`:`${esc(y.banda)} <span style="color:var(--rd)">(a definir)</span>`}</div>`).join("")}
+ ${p.qtd_coletada!=null?`<p class="hint">Coletados: ${p.qtd_coletada}${p.qtd_recebida!=null?" · conferidos: "+p.qtd_recebida:""}</p>`:""}${p.ocorrencia?`<div class="op-av">${ico("alerta")} ${esc(p.ocorrencia)}</div>`:""}${p.obs_recebimento?`<div class="op-av">Recebimento: ${esc(p.obs_recebimento)}</div>`:""}</div>
+ ${OPMEX()&&opFalta(p)>=0&&["Solicitado","Confirmado","Coletado"].includes(p.status)?`<button class="b w" id="oDef" style="margin-bottom:8px">${ico("pneu")} ${opFalta(p)?"Definir":"Alterar"} medida e banda exatas</button>`:""}
+ ${!OPPAP()&&p.empresa_id?`<button class="b w" id="oFi" style="margin-bottom:8px">${ico("cli")} Abrir ficha do cliente</button>`:""}
+ <button class="b w" id="oFe">Fechar</button>`);
+ $("oFe").onclick=()=>history.back();const d=$("oDef");if(d)d.onclick=()=>opDefinir(p);
+ const fi=$("oFi");if(fi)fi.onclick=()=>{history.back();setTimeout(()=>{ST.fTab="coletas";ir("ficha",p.empresa_id)},120)}}
+function opConta(){abrirSheet(`<h2>${esc(EU.nome||"Minha conta")}</h2><p class="hint" style="margin-top:-6px;word-break:break-all">${esc(EU.email||"")} · ${esc(OPNOME[EU.papel]||EU.papel)}</p>
+ <label>Aparência</label><div class="chips" id="oTema">${[["auto","Automático"],["claro","Claro"],["escuro","Escuro"]].map(([k,t])=>`<button data-t="${k}" class="${temaAtual()===k?"on":""}">${t}</button>`).join("")}</div>
+ ${EU.ver_como?`<button class="b w" id="oVc" style="margin-top:8px">🎭 Trocar de perfil (modo teste)</button>`:""}
+ <button class="b w" id="oSair" style="margin-top:12px;color:var(--rd)">Sair da conta</button><button class="b w" id="oFe" style="margin-top:8px">Fechar</button>`);
+ $("oFe").onclick=()=>history.back();$("oSair").onclick=()=>{fecharSheet();sair()};const vc=$("oVc");if(vc)vc.onclick=()=>{fecharSheet();vcEscolher()};
+ $("oTema").querySelectorAll("button").forEach(b=>b.onclick=()=>{try{localStorage.setItem("ac_tema",b.dataset.t)}catch(x){}temaAplica(b.dataset.t);$("oTema").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b))})}
+setInterval(()=>{if(ST.v==="operacao"&&!document.hidden&&navigator.onLine&&$("sheet").hidden)opCarrega(true).then(()=>{if(ST.v==="operacao"&&$("sheet").hidden)opPinta()}).catch(()=>{})},90000);
 // ---------- Mais ----------
 function instalado(){try{return matchMedia("(display-mode: standalone)").matches||matchMedia("(display-mode: fullscreen)").matches||navigator.standalone===true}catch(e){return false}}
 function vMais(){
