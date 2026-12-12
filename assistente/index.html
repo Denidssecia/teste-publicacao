@@ -2415,6 +2415,109 @@ function pintaPainel(){if(ST.v!=="painel")return;const pc=pcTela();PN.ult=pc;
  if($("pAuto"))$("pAuto").onclick=()=>{PN.modo="auto";LS.set("ac_pmodo","auto");pintaPainel()};
  $("v").querySelectorAll("[data-id]").forEach(e=>e.onclick=()=>ir("ficha",e.dataset.id))}
 
+// ---------- v19: Painel do gestor — versão computador (painel de gestão) ----------
+const PCI={geral:'<path d="M4 13h6V4H4zM14 20h6v-9h-6zM14 8h6V4h-6zM4 20h6v-3H4z"/>',cli:'<path d="M4 6h16M4 12h16M4 18h10"/>',vend:'<path d="M4 19V5M4 19h16M8 15l4-4 3 3 5-6"/>',uso:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/>',eq:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5 6.5-5s5.7 1.5 6.5 5M16 4.5a3.5 3.5 0 0 1 0 7M18 15c2 .6 3.2 2.2 3.5 5"/>',dados:'<path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v4h16v-4"/>',meta:'<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H4.5a3 3 0 0 0 3.5 4M16 6h3.5a3 3 0 0 1-3.5 4M12 13v4M8.5 20h7"/>',cel:'<rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18h2"/>',app:'<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/>',pdf:'<path d="M7 3h8l4 4v14H7zM15 3v4h4M10 13h6M10 17h6"/>'};
+const pnIco=k=>`<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${PCI[k]}</svg>`;
+const pnMil=v=>{v=+v||0;return v>=1000?"R$ "+(v/1000).toLocaleString("pt-BR",{maximumFractionDigits:1})+" mil":"R$ "+Math.round(v).toLocaleString("pt-BR")};
+const pnR=v=>"R$ "+Math.round(+v||0).toLocaleString("pt-BR");
+let PNTIP=false;
+function pnTip(){if(PNTIP)return;PNTIP=true;const t=document.createElement("div");t.id="pTip";document.body.appendChild(t);
+ document.addEventListener("mousemove",e=>{const a=e.target.closest&&e.target.closest("[data-tip]");if(!a||ST.v!=="painel"){t.style.opacity=0;return}
+  t.innerHTML=a.dataset.tip;t.style.opacity=1;t.style.left=Math.min(e.clientX+14,innerWidth-260)+"px";t.style.top=(e.clientY+16)+"px"})}
+function pintaPainelPC(){pnTip();PN.rk=PN.rk||"gv";PN.why=PN.why||"mot";
+ $("nav").hidden=true;document.body.style.paddingBottom="24px";
+ const hj=hojeISO(),N=PN.dias,VD=PN.vend,dia=s=>String(s||"").slice(0,10),i1=somaDias(-N),i0=somaDias(-2*N),emP=(d,a,b)=>d>=a&&(b==null||d<b);
+ const EQ=(EQUIPE||[]).filter(p=>p.papel==="vendedor"&&p.ativo),nomeV=id=>{const p=(EQUIPE||[]).find(x=>x.id===id);return p?(p.nome||p.email):"Sem vendedor"},prim=s=>String(s||"").split(" ")[0];
+ const nomeC=id=>(CLI.find(c=>c.id===id)||{}).nome;
+ const EV=((PN.dados&&PN.dados.eventos)||[]).map(e=>({...e,quem:e.quem||nomeV(e.por),cliente:e.cliente||nomeC(e.empresa_id)}));
+ const CT=["visita","ligacao","whatsapp","email"],CS=cotacoes(EV),fd=c=>dia(c.dados.fechada_em||c.em),soma=x=>x.reduce((t,c)=>t+(+c.dados.total||0),0);
+ const med=(vid,a,b)=>{const ev=EV.filter(e=>(!vid||e.por===vid)&&emP(dia(e.em),a,b)),cs=CS.filter(c=>!vid||c.por===vid),it=ev.filter(e=>CT.includes(e.tipo));
+  const g=cs.filter(c=>c.sit==="ganha"&&emP(fd(c),a,b)),p=cs.filter(c=>c.sit==="perdida"&&emP(fd(c),a,b));
+  return{ev,it:it.length,vi:it.filter(e=>e.tipo==="visita").length,gv:soma(g),g:g.length,np:p.length,pv:soma(p),pl:p,en:cs.filter(c=>emP(dia(c.em),a,b)).length,cv:g.length+p.length>=5?Math.round(g.length/(g.length+p.length)*100):null}};
+ const C=med(VD,i1,null),A=med(VD,i0,i1);
+ const W=[];for(let k=11;k>=0;k--){const a=somaDias(-7*k-6),b=somaDias(-7*k+1),m=med(VD,a,b);W.push({a,b:somaDias(-7*k),gv:m.gv,it:m.it})}
+ const cAb=CS.filter(c=>c.sit==="aberta"&&(!VD||c.por===VD)).sort((a,b)=>String(a.em).localeCompare(String(b.em)));
+ const vist={},ATR=EV.filter(e=>{if(VD&&e.por!==VD)return false;const d=e.dados||{};if(!d.retorno||d.retorno_ok||d.retorno>=hj)return false;const k=d.cotacao_id||e.id;if(vist[k])return false;return vist[k]=1})
+  .map(e=>{const d=e.dados,k=d.cotacao_id||e.id,ct=CS.find(c=>c.id===k||(c.ids||[]).includes(e.id)||c.dados.cotacao_id===k);return{e,v:+((ct&&ct.dados.total)||d.total)||0,dd:dias(d.retorno)}}).sort((a,b)=>b.v-a.v||b.dd-a.dd);
+ const UND=EV.filter(e=>{const d=e.dados||{};return(!VD||e.por===VD)&&d.unidade_definir&&d.retorno&&!d.retorno_ok});
+ const sm=c=>semaforo(c).c,cliDe=id=>CLI.filter(c=>c.vendedor_id===id);
+ const R=EQ.map(p=>{const m=med(p.id,i1,null),a=med(p.id,i0,i1),cl=cliDe(p.id);return{p,...m,up:a.gv?(m.gv-a.gv)/a.gv:null,cl:cl.length,pa:cl.filter(c=>sm(c)==="vm").length,cart:["vd","am","vm","cz"].map(k=>cl.filter(c=>sm(c)===k).length)}});
+ // indicadores
+ const dl=(c,a)=>{if(!a)return`<span class="pd0">sem base no período anterior</span>`;const p=Math.round((c-a)/a*100);return`<span class="${p>0?"pup":p<0?"pdn":"pd0"}">${p>0?"▲":p<0?"▼":"="} ${Math.abs(p)}% <i>vs período anterior</i></span>`};
+ const spk=(arr,cor)=>{const mx=Math.max(...arr,1),mn=Math.min(...arr);return`<svg class="spk" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><polyline points="${arr.map((v,i)=>(i/(arr.length-1)*100).toFixed(1)+","+(28-(v-mn)/((mx-mn)||1)*24).toFixed(1)).join(" ")}" fill="none" stroke="${cor}" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>`};
+ const quem=VD?prim(nomeV(VD)):"A equipe",pp=A.gv?Math.round((C.gv-A.gv)/A.gv*100):null;
+ const head=C.gv?`${esc(quem)} fechou ${pnMil(C.gv)} em vendas nos últimos ${N} dias${pp==null?"":`, ${Math.abs(pp)}% ${pp>=0?"acima":"abaixo"} do período anterior`}`:`${VD?esc(quem)+" ainda não tem":"Ainda não há"} vendas fechadas registradas nos últimos ${N} dias`;
+ const K=[["Vendas fechadas",pnMil(C.gv),dl(C.gv,A.gv),spk(W.map(w=>w.gv),"var(--or)"),1],
+  ["Em negociação",pnMil(soma(cAb)),`<span class="pd0">${cAb.length} ${cAb.length===1?"cotação aberta":"cotações abertas"}</span>`,""],
+  ["Conversão",C.cv==null?"–":C.cv+"%",C.cv==null?`<span class="pd0">poucas cotações decididas no período</span>`:A.cv==null?`<span class="pd0">${C.g} fechadas de ${C.g+C.np} decididas</span>`:dl(C.cv,A.cv),""],
+  ["Interações com clientes",C.it,dl(C.it,A.it)+`<span class="pd0">todo tipo de contato</span>`,spk(W.map(w=>w.it),"var(--az)")],
+  ["Retornos pendentes",ATR.length,`<span class="${ATR.length?"pam":"pup"}">${ATR.length?"pedem sua atenção":"tudo em dia"}</span>`,""]];
+ // semanas
+ const gmx=Math.max(...W.map(w=>w.gv),1)*1.12,stp=[1e3,2e3,5e3,1e4,2e4,5e4,1e5,2e5,5e5].find(s=>gmx/s<=4)||1e6;let gl="";for(let y=stp;y<gmx;y+=stp)gl+=`<span class="pgx" style="bottom:${y/gmx*100}%">${y>=1000?(y/1000).toLocaleString("pt-BR")+" mil":y}</span>`;
+ const gtop=Math.max(...W.map(w=>w.gv));
+ const sem12=W.map((w,i)=>`<div class="${i===11?"cur":""}" data-tip="<b>Semana de ${esc(dmy(w.a).slice(0,5))} a ${esc(dmy(w.b).slice(0,5))}</b><br>Vendas fechadas: ${esc(pnR(w.gv))}<br>Interações: ${w.it}"><i style="height:${w.gv/gmx*100}%"></i>${w.gv&&(i===11||w.gv===gtop)?`<em>${esc(pnMil(w.gv))}</em>`:""}</div>`).join("");
+ const F=[["Interações",C.it,""],["Cotações enviadas",C.en,""],["Decididas",C.g+C.np,""],["Fechadas",C.g,"g"]];
+ const fun=F.map(([t,v,cl],i)=>`<div><div class="pfl"><span>${t}</span><b>${v}</b></div><div class="pft ${cl}"><i style="width:${F[0][1]?Math.max(2,v/F[0][1]*100):0}%"></i></div>${i&&F[i-1][1]?`<small>${Math.round(v/F[i-1][1]*100)}% da etapa anterior</small>`:""}</div>`).join("")+`<small>Perdidas no período: ${C.np}${C.pv?" · "+esc(pnR(C.pv)):""}</small>`;
+ // atenção
+ const atn=ATR.slice(0,7).map(x=>{const e=x.e,d=e.dados;return`<div class="pai" data-id="${esc(e.empresa_id)}"><span class="pav">${esc(prim(e.quem).slice(0,2).toUpperCase())}</span><div><b>${esc(e.cliente||"")}</b><small>${esc(d.proximo||"Retornar")} · ${esc(prim(e.quem))}</small></div><div class="pv">${x.v?esc(pnR(x.v)):"–"}<small>combinado para ${esc(dmy(d.retorno))}</small></div></div>`}).join("")
+  +UND.slice(0,3).map(e=>`<div class="pai am" data-id="${esc(e.empresa_id)}"><span class="pav">${esc(prim(e.quem).slice(0,2).toUpperCase())}</span><div><b>${esc(e.cliente||"")}</b><small>Retorno sem unidade definida · ${esc(prim(e.quem))}</small></div><div class="pv"><small>${esc(dmy(e.dados.retorno))}</small></div></div>`).join("");
+ // ranking e destaques
+ const rk=R.filter(r=>r[PN.rk]!=null).sort((a,b)=>b[PN.rk]-a[PN.rk]),rmx=Math.max(...rk.map(r=>r[PN.rk]||0),1),rf=r=>PN.rk==="gv"?pnMil(r.gv):PN.rk==="cv"?r.cv+"%":r.it;
+ const rank=rk.length?rk.map((r,i)=>`<div class="prr${VD===r.p.id?" sel":""}" data-tip="<b>${esc(r.p.nome||r.p.email)}</b><br>Vendas fechadas ${esc(pnR(r.gv))}<br>${r.it} interações (${r.vi} visitas)"><span class="pps">${i+1}º</span><span>${esc(prim(r.p.nome||r.p.email))}</span><span class="pbt"><i style="width:${(r[PN.rk]||0)/rmx*100}%"></i></span><b>${esc(String(rf(r)))}</b></div>`).join(""):`<p class="hint">${PN.rk==="cv"?"A conversão aparece para quem tiver 5 ou mais cotações decididas no período.":"Nada registrado no período."}</p>`;
+ const us=new Set(),pk=(f,ok)=>{const r=R.filter(x=>ok(x)&&!us.has(x.p.id)).sort(f)[0];if(r)us.add(r.p.id);return r};
+ const D=[[pk((a,b)=>b.gv-a.gv,x=>x.gv>0),"Maior valor em vendas fechadas",r=>pnMil(r.gv)],[pk((a,b)=>b.it-a.it,x=>x.it>0),"Mais interações com clientes",r=>r.it+" interações"],[pk((a,b)=>b.up-a.up,x=>x.up!=null&&x.up>0),"Maior crescimento",r=>"+"+Math.round(r.up*100)+"% em vendas fechadas"]].filter(x=>x[0]);
+ const dest=D.length?D.map(([r,t,f])=>`<div class="pai ok"><span class="pav">${esc(prim(r.p.nome||r.p.email).slice(0,2).toUpperCase())}</span><div><b>${esc(prim(r.p.nome||r.p.email))}</b><small>${t}</small></div><div class="pv pok">${esc(f(r))}</div></div>`).join(""):`<p class="hint">Os destaques aparecem quando houver vendas fechadas e interações registradas no período.</p>`;
+ // carteira
+ const RC=VD?R.filter(r=>r.p.id===VD):R,ctot=RC.reduce((t,r)=>t+r.cl,0),cpar=RC.reduce((t,r)=>t+r.cart[2],0),CC=[["Ativos","var(--ok)"],["Atenção","var(--am)"],["Parados","var(--rd)"],["Sem compra registrada","var(--cz)"]];
+ const cart=RC.map(r=>`<div class="pch"><span>${esc(prim(r.p.nome||r.p.email))}</span><span class="pst" data-tip="<b>${esc(r.p.nome||r.p.email)}</b><br>${r.cart.map((n,i)=>n+" "+CC[i][0].toLowerCase()).join(" · ")}">${r.cl?r.cart.map((n,i)=>n?`<i style="width:${n/r.cl*100}%;background:${CC[i][1]}"></i>`:"").join(""):`<i style="width:100%;background:var(--cl2)"></i>`}</span><b>${r.cl}</b></div>`).join("");
+ const com=new Set(C.ev.filter(e=>CT.includes(e.tipo)).map(e=>e.empresa_id)),parSem=CLI.filter(c=>(!VD||c.vendedor_id===VD)&&sm(c)==="vm"&&!com.has(c.id)).sort((a,b)=>semaforo(b).d-semaforo(a).d);
+ // motivos
+ const conta=(arr,f)=>{const o={};arr.forEach(e=>[].concat(f(e)||[]).forEach(k=>{k=String(k||"").trim();if(k)o[k]=(o[k]||0)+1}));return Object.entries(o).sort((x,y)=>y[1]-x[1]).slice(0,7)};
+ const WH={mot:["Por que perdemos",conta(C.pl,c=>c.dados.motivo_perda)],obj:["O que o cliente diz",conta(C.ev,e=>(e.dados||{}).objecoes)],con:["Quem aparece na disputa",conta(C.ev.concat(C.pl),e=>{const c=(e.dados||{}).concorrente;return c?cap1(String(c).trim()):null})]},wh=WH[PN.why][1],wmx=wh.length?wh[0][1]:1,wtot=wh.reduce((t,x)=>t+x[1],0);
+ const why=wh.length?wh.map(([k,n],i)=>`<div class="pwr${i?"":" top"}"><span>${esc(k)}</span><span class="pbt"><i style="width:${n/wmx*100}%"></i></span><b>${n}</b></div>`).join("")+(wtot<5?`<p class="hint">Poucos registros no período: leia como sinal, não como tendência.</p>`:""):`<p class="hint">Nada registrado no período.</p>`;
+ // tabelas
+ const tmx=Math.max(...R.map(r=>r.gv),1);
+ const tEq=`<table class="ptb"><thead><tr><th>Vendedor</th><th class="n">Clientes</th><th class="n">Interações</th><th class="n">Cotações</th><th class="n">Conversão</th><th>Vendas fechadas</th><th class="n">Parados</th></tr></thead><tbody>${R.map(r=>`<tr data-v="${esc(r.p.id)}"${VD&&VD!==r.p.id?' class="fad"':""}><td><b>${esc(r.p.nome||r.p.email)}</b>${r.p.interno?' <span class="hint">interno</span>':""}</td><td class="n">${r.cl}</td><td class="n">${r.it}</td><td class="n">${r.en}</td><td class="n">${r.cv==null?"–":r.cv+"%"}</td><td class="n">${esc(pnMil(r.gv))}<span class="pmi"><i style="width:${r.gv/tmx*100}%"></i></span></td><td class="n${r.pa?" prd":""}">${r.pa}</td></tr>`).join("")}</tbody></table>`;
+ const tAb=cAb.length?`<table class="ptb"><thead><tr><th>Cliente</th><th>Vendedor</th><th class="n">Valor</th><th class="n">Aberta há</th><th>Retorno</th></tr></thead><tbody>${cAb.slice(0,12).map(c=>{const r=c.dados.retorno&&!c.dados.retorno_ok?c.dados.retorno:null,dd=dias(c.em);return`<tr data-id="${esc(c.empresa_id)}"><td><b>${esc(c.cliente||"")}</b><small>${esc(cotTit(c))}</small></td><td>${esc(prim(c.quem))}</td><td class="n">${esc(pnR(c.dados.total))}</td><td class="n${dd>30?" prd":""}">${dd} ${dd===1?"dia":"dias"}</td><td${r&&r<hj?' class="prd"':""}>${r?esc(dmy(r)):"–"}</td></tr>`}).join("")}</tbody></table>${cAb.length>12?`<p class="hint">Mostrando as 12 mais antigas de ${cAb.length}.</p>`:""}`:`<p class="hint">Nenhuma cotação aberta.</p>`;
+ const nav=[["geral","Visão geral",null,1],["cli","Clientes","clientes"],["vend","Vendas e ciclo de compra","vendas"],["uso","Uso do app","uso"]].concat(EU.gestor?[["eq","Equipe e acessos","equipe"],["dados","Central de dados","central"]]:[]);
+ const dt=new Date().toLocaleDateString("pt-BR",{weekday:"long",day:"numeric",month:"long"});
+ V(`<div class="pcw"><aside class="pside" aria-label="Painel da gestão"><div class="psb"><b>Painel da gestão</b><span>Alta Performance</span></div>
+ ${nav.map(([k,t,go,on])=>`<button${on?' class="on"':""}${go?` data-go="${go}"`:""}>${pnIco(k)}<span>${t}</span></button>`).join("")}
+ <button disabled>${pnIco("meta")}<span>Metas e desafios</span><em>em breve</em></button>
+ <div class="psf"><button id="pModo">${pnIco("cel")}<span>Ver versão celular</span></button><button data-go="hoje">${pnIco("app")}<span>Abrir o app</span></button>
+ ${PN.modo==="pc"?`<button id="pAuto"><span class="hint" style="color:inherit">Voltar ao automático</span></button>`:""}</div></aside>
+ <div class="pcm">
+ <section class="ptp"><div><p>${esc(cap1(dt))} · ${esc(VD?nomeV(VD):"equipe toda")} · últimos ${N} dias</p><h1>${head}</h1></div>
+  <div class="pctl"><div class="pseg" id="pDias">${[7,30,90].map(n=>`<button data-d="${n}"${N===n?' class="on"':""}>${n} dias</button>`).join("")}</div>
+  <select id="pVend" aria-label="Vendedor"><option value="">Toda a equipe</option>${EQ.map(p=>`<option value="${esc(p.id)}"${VD===p.id?" selected":""}>${esc(p.nome||p.email)}</option>`).join("")}</select>
+  <button class="b p" id="pPdf">${pnIco("pdf")} Salvar relatório em PDF</button></div></section>
+ <p class="hint pnot">As setas comparam com o período anterior de mesmo tamanho. Vendas fechadas = cotações marcadas como fechadas no app; o faturamento da empresa entra pelo relatório de vendas.</p>
+ <section class="pkk">${K.map(([t,v,d,s,h])=>`<div class="pkv${h?" hero":""}"><span>${t}</span><b>${esc(String(v))}</b>${d}${s||'<svg class="spk" viewBox="0 0 100 30"></svg>'}</div>`).join("")}</section>
+ <section class="pr21"><div class="pcd"><div class="phd"><h2>Vendas fechadas por semana</h2><small>últimas 12 semanas · semana atual em laranja</small></div><div class="pcols">${gl}${sem12}</div><div class="pxl">${W.map((w,i)=>`<span>${i%2?"":esc(dmy(w.a).slice(0,5))}</span>`).join("")}</div></div>
+  <div class="pcd"><div class="phd"><h2>Funil do período</h2><small>da interação à venda</small></div><div class="pfn">${fun}</div></div></section>
+ <section class="pr11"><div class="pcd"><div class="phd"><h2>O que merece sua atenção hoje</h2><small>${ATR.length?ATR.length+" retorno"+(ATR.length>1?"s":"")+" combinado"+(ATR.length>1?"s":"")+" que passaram da data · maiores valores primeiro":"nenhum retorno pendente"}</small></div><div class="pacl">${atn||`<p class="hint">Tudo em dia. Nenhum retorno combinado passou da data.</p>`}</div>${ATR.length>7?`<p class="hint">Mais ${ATR.length-7} na lista de retornos de cada vendedor.</p>`:""}</div>
+  <div class="pcd"><div class="phd"><h2>Ranking da equipe</h2><div class="ptab" id="pRk">${[["gv","Vendas fechadas"],["it","Interações"],["cv","Conversão"]].map(x=>`<button data-k="${x[0]}"${PN.rk===x[0]?' class="on"':""}>${x[1]}</button>`).join("")}</div></div><div class="prk">${rank}</div>
+  <h3 class="pdh">Destaques do período</h3><div class="pacl">${dest}</div><div class="ptea">Em breve: meta semanal e desafio com premiação. O ranking acima já é o placar.</div></div></section>
+ <section class="pr11"><div class="pcd"><div class="phd"><h2>Saúde da carteira</h2><small>${ctot} clientes · ${cpar} parados</small></div><div class="pcar">${cart||`<p class="hint">Nenhum vendedor ativo.</p>`}</div>
+  <div class="plg">${CC.map(c=>`<span style="--c:${c[1]}">${c[0]}</span>`).join("")}</div>
+  ${parSem.length?`<h3 class="pdh">Parados sem interação no período (${parSem.length})</h3><div class="ls">${parSem.slice(0,5).map(liCli).join("")}</div>`:""}</div>
+  <div class="pcd"><div class="phd"><h2>${WH[PN.why][0]}</h2><div class="ptab" id="pWhy">${[["mot","Motivos de perda"],["obj","Objeções"],["con","Concorrentes"]].map(x=>`<button data-k="${x[0]}"${PN.why===x[0]?' class="on"':""}>${x[1]}</button>`).join("")}</div></div><div class="pwh">${why}</div></div></section>
+ <section class="pr11"><div class="pcd"><div class="phd"><h2>Equipe no período</h2><small>clique no nome para filtrar o painel</small></div><div class="scroll">${tEq}</div></div>
+  <div class="pcd"><div class="phd"><h2>Cotações abertas</h2><small>${cAb.length} · ${esc(pnR(soma(cAb)))}</small></div><div class="scroll">${tAb}</div></div></section>
+ <p class="hint" style="text-align:center">Clique num cliente para abrir a ficha. As cotações são marcadas como fechadas ou perdidas na ficha do cliente.</p>
+ </div></div>`);
+ const v=$("v");
+ $("pDias").onclick=e=>{const b=e.target.closest("button");if(b){PN.dias=+b.dataset.d;vPainel()}};
+ $("pVend").onchange=()=>{PN.vend=$("pVend").value;pintaPainel()};
+ $("pRk").onclick=e=>{const b=e.target.closest("button");if(b){PN.rk=b.dataset.k;pintaPainel()}};
+ $("pWhy").onclick=e=>{const b=e.target.closest("button");if(b){PN.why=b.dataset.k;pintaPainel()}};
+ $("pPdf").onclick=()=>{try{print()}catch(e){toast("Não consegui abrir a impressão.")}};
+ $("pModo").onclick=()=>{PN.modo="cel";LS.set("ac_pmodo","cel");pintaPainel();scrollTo(0,0)};
+ if($("pAuto"))$("pAuto").onclick=()=>{PN.modo="auto";LS.set("ac_pmodo","auto");pintaPainel()};
+ v.querySelectorAll(".pside [data-go]").forEach(b=>b.onclick=()=>ir(b.dataset.go));
+ v.querySelectorAll("tr[data-v]").forEach(r=>r.onclick=()=>{PN.vend=PN.vend===r.dataset.v?"":r.dataset.v;pintaPainel();scrollTo(0,0)});
+ v.querySelectorAll("[data-id]").forEach(e=>e.onclick=()=>ir("ficha",e.dataset.id))}
+
 // ---------- Equipe (gestor) ----------
 async function vEquipe(){V(`<div class="sk" role="status" aria-label="Carregando"><i></i><i></i><i></i></div>`);EQUIPE=null;const eq=await equipeLista();
  const PAP={vendedor:"Vendedor",gestor:"Gestor",supervisor:"Supervisor",logistica:"Logística",recebimento:"Recebimento",motorista:"Motorista",cliente:"Aguardando liberação",adm:"Administrador",operador:"Operador de dados"};
