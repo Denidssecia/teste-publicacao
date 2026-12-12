@@ -900,7 +900,7 @@ function abaColetas(f){const rec=recap(f.pedidos),pode=f.pode_coleta!==false;
  if(pode){$("kNovo").onclick=()=>colForm(f,null);$("kLoc").onclick=()=>locForm(f,null)}
  $("fCorpo").querySelectorAll("[data-loc]").forEach(e=>e.onclick=()=>locForm(f,f.locais.find(l=>l.id===e.dataset.loc)));
  $("fCorpo").querySelectorAll("[data-ped]").forEach(e=>e.onclick=()=>{const p=f.pedidos.find(x=>String(x.id)===e.dataset.ped);if(p)colDetalhe(f,p)});fgPintaFicha(f)}
-const fgDoPedido=async id=>await rest(`pedido_pneus?pedido_id=eq.${encodeURIComponent(id)}&select=${encodeURIComponent("n,medida,banda,sem_marcacao,reprovado,pneus(fogo))")}&order=n`)||[];
+const fgDoPedido=async id=>await rest(`pedido_pneus?pedido_id=eq.${encodeURIComponent(id)}&select=${encodeURIComponent("n,medida,banda,sem_marcacao,reprovado,pneus(fogo)")}&order=n`)||[];
 function colDetalhe(f,p){const H=p.hist||[],quando=s=>{const h=H.filter(x=>x.status===s).pop();return h?dthm(h.em):""};
  const passos=p.status==="Cancelado"?[["Solicitado",quando("Solicitado")||dthm(p.criado_em),1],["Cancelado",quando("Cancelado"),1]]
   :COL_ST.map((s,i)=>[s,quando(s)||(s==="Solicitado"?dthm(p.criado_em):s==="Coletado"&&p.coletado_em?dmy(p.coletado_em):s==="Devolvido"&&p.devolvido_em?dmy(p.devolvido_em):""),i<=COL_ST.indexOf(p.status)]);
@@ -910,10 +910,11 @@ function colDetalhe(f,p){const H=p.hist||[],quando=s=>{const h=H.filter(x=>x.sta
  ${p.ocorrencia?`<div class="card" style="border-left:4px solid var(--rd)"><b>Ocorrência:</b> ${esc(p.ocorrencia)}</div>`:""}
  ${p.alterado?`<p class="hint">Pedido alterado depois de confirmado: a logística confere de novo.</p>`:""}
  <div class="card"><h3 style="margin-top:0">Pneus · ${esc(p.qtd)}</h3>${(p.itens||[]).length?(p.itens||[]).map(i=>`<div style="padding:3px 0"><b>${esc(i.qtd)}×</b> ${esc(i.medida)} · ${esc(i.banda)}${i.banda_exata?" ("+esc(i.banda_exata)+")":""}</div>`).join(""):`<p class="hint">Sem detalhe dos pneus.</p>`}
- ${p.qtd_coletada!=null?`<p class="hint">Coletados: ${esc(p.qtd_coletada)}${p.qtd_recebida!=null?" · conferidos na recapagem: "+esc(p.qtd_recebida):""}${p.reprovados?" · sem recapagem: "+esc(p.reprovados):""}</p>`:""}</div>
+ ${p.qtd_coletada!=null?`<p class="hint">Coletados: ${esc(p.qtd_coletada)}${p.qtd_recebida!=null?" · conferidos na recapagem: "+esc(p.qtd_recebida):""}${p.reprovados?" · sem recapagem: "+esc(p.reprovados):""}</p>`:""}<div id="kFgD"></div></div>
  ${p.pode?`<button class="b p w" id="kAlt">✏️ Alterar pedido</button><button class="b w" id="kCan" style="margin-top:8px;color:var(--rd)">✖️ Cancelar pedido</button>`:COL_ST.slice(0,2).includes(p.status)?`<p class="hint">Prazo para alterar ou cancelar encerrado (até ${esc((COLB&&COLB.corte)||17)}h do dia útil anterior à coleta). Fale com a logística.</p>`:""}
  <button class="b w" id="kFecha" style="margin-top:8px">Fechar</button>`);
  $("kFecha").onclick=()=>history.back();
+ fgDoPedido(p.id).then(L=>{const el=$("kFgD");if(!el)return;const F=fgDe({pedido_pneus:L});el.innerHTML=F.length?`<h3 style="margin:12px 0 0">Números de fogo · ${F.filter(r=>r.fogo).length} de ${F.length}</h3>${fgChips(F)}`:COL_ST.slice(0,2).includes(p.status)?`<p class="hint" style="margin-top:8px">Números de fogo: ainda não lançados. O motorista lança na coleta${p.pode?", ou você em Alterar pedido":""}.</p>`:""}).catch(()=>{});
  if(p.pode){$("kAlt").onclick=()=>colForm(f,p);
   $("kCan").onclick=async()=>{if(!await perg("Cancelar o pedido de coleta nº "+p.num+"?","Cancelar pedido"))return;
    try{await rpc("ac_coleta_cancelar",{p_id:p.id});toast("Pedido cancelado");colDepois(f)}catch(e){toast(errTxt(e))}}}}
@@ -921,6 +922,8 @@ function colDepois(f){history.back();ST.fTab="coletas";setTimeout(()=>{if(ST.v==
 async function colForm(f,p){let B;try{B=await colBase()}catch(e){return toast(errTxt(e))}
  if(!f.locais.length){toast("Cadastre primeiro o local onde o motorista vai buscar os pneus");return locForm(f,null,nf=>colForm(nf,null))}
  const its=p&&(p.itens||[]).length?p.itens.map(i=>({qtd:i.qtd,medida:i.medida,banda:i.banda})):[{qtd:"",medida:"",banda:"Tração"}];
+ let FJ=[];if(p){try{FJ=fgDe({pedido_pneus:await fgDoPedido(p.id)})}catch(e){}}
+ let FL=FJ.slice(),FS=null;const fgRe=()=>{const nv=fgDosItens(its),sg=nv.map(r=>r.medida+"|"+r.banda).join(";");if(sg===FS)return;FS=sg;nv.forEach((r,i)=>{if(FL[i])r.fogo=FL[i].fogo});FL=nv;const el=$("kFg");if(el){el.innerHTML=FL.length?fgHtml(FL,false):`<p class="hint">Informe os pneus acima.</p>`;fgLiga(el,FL)}};
  const dIni=p?p.coleta_prevista:B.minimo,minD=p&&p.coleta_prevista<B.minimo?p.coleta_prevista:B.minimo;
  sheetTroca(`<h2>${p?"Alterar pedido nº "+esc(p.num):"Pedir coleta"}</h2><p class="hint" style="margin-top:-6px">${esc(f.cliente.nome)}</p>
  <div class="hint" style="margin:10px 0 4px">Local de coleta</div><select id="kL">${f.locais.map(l=>`<option value="${esc(l.id)}">${esc(l.nome)} · ${esc(locTxt(l))}</option>`).join("")}</select>
@@ -928,13 +931,14 @@ async function colForm(f,p){let B;try{B=await colBase()}catch(e){return toast(er
  <p class="hint" id="kDh">Primeira data possível: ${esc(dmy(B.minimo))}. Pedido até ${esc(B.corte)}h do dia útil anterior. Só dias úteis.</p>
  <div class="hint" style="margin:10px 0 4px">Pneus</div><div id="kI"></div><button class="b w" id="kAdd">+ Outra medida</button>
  <p class="hint" id="kTot" style="text-align:center"></p>
+ <div class="card" style="padding:10px 12px"><h3 style="margin:0 0 2px">Números de fogo</h3><p class="hint" style="margin:0 0 4px">Se os pneus já estão separados, anote o número de cada um. Pode deixar em branco: o motorista completa na coleta.</p><div id="kFg"></div></div>
  <button class="b p w" id="kOk">${p?"Salvar alteração":"Enviar pedido"}</button><button class="b w" id="kVolta" style="margin-top:8px">Voltar</button>`);
  if(p&&p.local_id)$("kL").value=p.local_id;
  const desenha=()=>{$("kI").innerHTML=its.map((it,i)=>`<div class="card" style="padding:8px;margin:0 0 8px"><div class="row" style="gap:6px"><input type="number" inputmode="numeric" min="1" max="999" placeholder="Qtd" data-k="qtd" data-i="${i}" value="${esc(it.qtd)}" style="flex:0 0 72px"><select data-k="medida" data-i="${i}"><option value="">Medida…</option>${B.medidas.map(m=>`<option${m===it.medida?" selected":""}>${esc(m)}</option>`).join("")}</select></div>
   <div class="row" style="gap:6px;margin-top:6px"><select data-k="banda" data-i="${i}">${BANDAS.map(b=>`<option${b===it.banda?" selected":""}>${esc(b)}</option>`).join("")}</select>${its.length>1?`<button class="b" data-x="${i}" style="flex:0 0 auto" aria-label="Tirar">✕</button>`:""}</div></div>`).join("");
   $("kI").querySelectorAll("[data-k]").forEach(e=>e.oninput=e.onchange=()=>{its[+e.dataset.i][e.dataset.k]=e.value;tot()});
   $("kI").querySelectorAll("[data-x]").forEach(b=>b.onclick=()=>{its.splice(+b.dataset.x,1);desenha()});tot()};
- const tot=()=>{const t=its.reduce((s,i)=>s+(parseInt(i.qtd)||0),0);$("kTot").textContent=t?t+" pneu(s) no pedido"+(t<B.min_pneus?" · abaixo do mínimo de "+B.min_pneus+": a logística avalia":""):""};
+ const tot=()=>{const t=its.reduce((s,i)=>s+(parseInt(i.qtd)||0),0);fgRe();$("kTot").textContent=t?t+" pneu(s) no pedido"+(t<B.min_pneus?" · abaixo do mínimo de "+B.min_pneus+": a logística avalia":""):""};
  const util=d=>{const w=new Date(d+"T12:00:00").getDay();return w>0&&w<6&&!(B.feriados||[]).includes(d)};
  $("kD").onchange=()=>{const d=$("kD").value;$("kDh").style.color=d&&!util(d)?"var(--rd)":"";if(d&&!util(d))$("kDh").textContent="Essa data não é dia útil. Escolha de segunda a sexta, fora de feriado."};
  $("kAdd").onclick=()=>{its.push({qtd:"",medida:its[its.length-1].medida,banda:"Tração"});desenha()};
@@ -944,9 +948,11 @@ async function colForm(f,p){let B;try{B=await colBase()}catch(e){return toast(er
   if(!li.length)return toast("Informe os pneus");if(li.some(i=>!(parseInt(i.qtd)>0)))return toast("Informe a quantidade de cada medida");if(li.some(i=>!i.medida))return toast("Escolha a medida de cada linha");
   const t=li.reduce((s,i)=>s+parseInt(i.qtd),0);
   if(t<B.min_pneus&&!await perg("Pedido com menos de "+B.min_pneus+" pneus fica pendente para a logística avaliar. Enviar assim?","Enviar"))return;
+  const temFg=FL.some(r=>fgUp(r.fogo));if(temFg&&!await fgValida(FL,true))return;
   $("kOk").disabled=true;
-  try{await rpc("ac_coleta_salvar",{p_id:p?p.id:null,p_local:$("kL").value,p_coleta:d,p_itens:li.map(i=>({qtd:parseInt(i.qtd),medida:i.medida,banda:i.banda}))});
-   toast(p?"Pedido alterado":"Pedido enviado. A logística vai confirmar.",4000);colDepois(f)}
+  try{const pid=await rpc("ac_coleta_salvar",{p_id:p?p.id:null,p_local:$("kL").value,p_coleta:d,p_itens:li.map(i=>({qtd:parseInt(i.qtd),medida:i.medida,banda:i.banda}))});
+   let aviso="";if(temFg||FJ.length){try{await rpc("registrar_fogos",{p_pedido:pid||(p&&p.id),p_pneus:temFg?fgEnvia(FL):[]})}catch(e){aviso=" Atenção: os números de fogo NÃO foram salvos ("+errTxt(e)+"). Abra o pedido e tente de novo."}}
+   toast((p?"Pedido alterado":"Pedido enviado. A logística vai confirmar.")+(temFg&&!aviso?" Números de fogo salvos.":"")+aviso,aviso?7000:4000);colDepois(f)}
   catch(e){$("kOk").disabled=false;toast(e.net?"Sem internet: o pedido NÃO foi enviado. Tente de novo quando tiver sinal.":errTxt(e),5000)}};
  desenha()}
 function locForm(f,l,depois){const c=f.cliente,n=!l&&!f.locais.length;
@@ -1291,7 +1297,7 @@ const opItTxt=p=>(p.itens||[]).map(y=>`${y.qtd}× ${y.medida_exata||y.medida} ${
 async function opApi(fn,a){
  if(DEMO)return opDemo(fn,a||{});
  if(fn==="carrega"){const d30=opAddD(hojeISO(),-30);
-  const sel=encodeURIComponent("*,itens(id,medida,banda,qtd,medida_exata,banda_exata),locais(*),empresas(id,nome)");
+  const sel=encodeURIComponent("*,itens(id,medida,banda,qtd,medida_exata,banda_exata),locais(*),empresas(id,nome),pedido_pneus(n,medida,banda,sem_marcacao,reprovado,pneus(fogo))");
   const [ped,tar,fer]=await Promise.all([
    rest(`pedidos?select=${sel}&or=${encodeURIComponent(`(status.in.(Solicitado,Confirmado,Coletado,"Em rota de devolução"),devolvido_em.gte.${d30})`)}&order=num.desc&limit=1000`),
    rest(`tarefas?select=*&or=${encodeURIComponent(`(status.eq.Pendente,data.gte.${d30})`)}&order=data,num&limit=500`).catch(()=>[]),
@@ -1303,7 +1309,7 @@ async function opApi(fn,a){
   const r=await rest("pedidos?id=eq."+a.id,{method:"PATCH",body,prefer:"return=representation"});if(!r||!r.length)throw new Error("Sem permissão para alterar este pedido");return r}
  const map={coletar:["registrar_coleta",{p_pedido:a.id,p_qtd:a.qtd,p_ocorrencia:a.oc||null}],receber:["registrar_recebimento",{p_pedido:a.id,p_qtd:a.qtd,p_obs:a.obs||null}],
   definir:["definir_itens",{p_pedido:a.id,p_itens:a.itens}],tarefa:["salvar_tarefa",{p_id:a.id||null,p:a.t}],
-  feita:["concluir_tarefa",{p_id:a.id,p_feita:!!a.feita,p_ocorrencia:a.oc||null}],cancTar:["cancelar_tarefa",{p_id:a.id}]};
+  feita:["concluir_tarefa",{p_id:a.id,p_feita:!!a.feita,p_ocorrencia:a.oc||null}],cancTar:["cancelar_tarefa",{p_id:a.id}],fogos:["registrar_fogos",{p_pedido:a.id,p_pneus:a.pneus}]};
  const x=map[fn];return rpc(x[0],x[1])}
 async function opCarrega(forca){
  if(!forca&&OP.ok&&Date.now()-OP.em<20000)return;
@@ -1355,6 +1361,7 @@ function opCartao(p,tipo){const h=hojeISO(),l=p.locais||{},atr=opAtr(p,h),falta=
  <div class="op-meta"><span class="pill${atr?" ruim":quando.indexOf(opDs(h))>0?" hj":""}">${ico("age")}${esc(quando)}${atr?" · atrasado":""}</span><span class="pill">${ico("pneu")}${opTot(p)} pneus</span></div>
  ${p.ocorrencia?`<div class="op-av">${ico("alerta")} Motorista: ${p.qtd_coletada!=null?`coletou ${p.qtd_coletada} de ${opTot(p)} · `:"não coletou · "}${esc(p.ocorrencia)}</div>`:""}
  ${p.qtd_recebida!=null?`<div class="${p.qtd_recebida!==opRef(p)?"op-av":"hint"}">${ico("ok")} Recebimento conferiu ${p.qtd_recebida}${p.obs_recebimento?" · "+esc(p.obs_recebimento):""}</div>`:p.status==="Coletado"?`<div class="hint">Aguardando conferência do recebimento</div>`:""}
+ ${(()=>{const c=fgConta(p);return c.n?`<div class="hint">${ico("pneu")} Nº de fogo: ${c.c} de ${c.n}${c.r?` · ${c.r} sem recapagem`:""}</div>`:["Confirmado","Coletado"].includes(p.status)?`<div class="hint">Números de fogo ainda não lançados</div>`:""})()}
  ${falta&&["Solicitado","Confirmado","Coletado"].includes(p.status)?`<div class="op-falta">${ico("alerta")} Banda exata a definir em ${opPl(falta,"pneu","pneus")}</div>`:""}
  ${bt?`<div class="op-bt">${bt}</div>`:""}</div>`}
 // ---- Logística e gestor: coletas e entregas do dia
@@ -1433,10 +1440,10 @@ async function opAcao(a,id,b){const p=opP(id);
  if(a==="avancar")return opAvancar(p,b)}
 async function opAvancar(p,b){const nx=opNx(p.status);if(!nx)return;
  if(nx==="Coletado")return opColetar(p);
- if(nx==="Devolvido"){const t=opTot(p);
+ if(nx==="Devolvido"){const t=opTot(p),r0=p.reprovados!=null&&p.reprovados!==0?p.reprovados:fgConta(p).r;
   abrirSheet(`<h2>Entregar pedido nº ${esc(p.num)}</h2><p class="hint" style="margin-top:-6px">${esc((p.empresas||{}).nome||"")} · ${t} pneus coletados</p>
-  <label for="oRep">Pneus devolvidos sem recapagem (sem condição de recapar)</label><input id="oRep" type="number" inputmode="numeric" min="0" max="${t}" value="${esc(p.reprovados||0)}">
-  <div class="card" style="display:flex;justify-content:space-between;margin-top:10px"><span>Pneus recapados</span><b id="oRok">${t-(p.reprovados||0)}</b></div>
+  <label for="oRep">Pneus devolvidos sem recapagem (sem condição de recapar)</label><input id="oRep" type="number" inputmode="numeric" min="0" max="${t}" value="${esc(r0||0)}">${fgConta(p).r?`<p class="hint" style="margin:4px 0 0">O recebimento marcou ${fgConta(p).r} sem recapagem.</p>`:""}
+  <div class="card" style="display:flex;justify-content:space-between;margin-top:10px"><span>Pneus recapados</span><b id="oRok">${t-(r0||0)}</b></div>
   <button class="b p w" id="oOk">${ico("bandeira")} Confirmar entrega</button><button class="b w" id="oVo" style="margin-top:8px">Voltar</button>`);
   $("oRep").oninput=()=>{const r=parseInt($("oRep").value||"0");$("oRok").textContent=r>=0&&r<=t?t-r:"—"};$("oVo").onclick=()=>history.back();
   $("oOk").onclick=async()=>{const r=parseInt($("oRep").value||"0");if(!(r>=0&&r<=t))return toast("Informe de 0 a "+t);$("oOk").disabled=true;
@@ -1450,21 +1457,29 @@ function opColetar(p){if(opFalta(p)){if(OPMEX())return opDefinir(p,true);return 
  <label for="oQ">Quantos pneus foram coletados?</label><input id="oQ" type="number" inputmode="numeric" min="0" max="999" value="${t}">
  <label for="oOc">Ocorrência</label><select id="oOc"><option value="">Nenhuma</option>${OP_OC.map(o=>`<option>${esc(o)}</option>`).join("")}</select>
  <label for="oOb">Observação</label><input id="oOb" maxlength="120" placeholder="Obrigatória se a quantidade for diferente">
+ <h3 style="margin:16px 0 2px">Números de fogo</h3><p class="hint" style="margin:0 0 4px">Anote o número gravado em cada pneu. Sem número legível, deixe em branco.</p><div id="oFg"></div>
  <button class="b p w" id="oOk" style="margin-top:12px">${ico("ok")} Confirmar coleta</button><button class="b w" id="oNao" style="margin-top:8px;color:var(--rd)">Não consegui coletar</button><button class="b w" id="oVo" style="margin-top:8px">Voltar</button>`);
  const oc=()=>[$("oOc").value,$("oOb").value.trim()].filter(Boolean).join(" · ").slice(0,300);
+ const L=fgBase(p,t),fg=()=>{$("oFg").innerHTML=fgHtml(L,false);fgLiga($("oFg"),L)};fg();
+ $("oQ").oninput=()=>{const q=parseInt($("oQ").value||"0");if(q>=0&&q<=300&&q!==L.length){fgTam(L,q);fg()}};
  $("oVo").onclick=()=>history.back();
  $("oOk").onclick=async()=>{const q=parseInt($("oQ").value||"-1");if(!(q>=1&&q<=999))return toast("Informe quantos pneus foram coletados (1 a 999)");if(q!==t&&!oc())return toast("A quantidade é diferente do pedido: informe a ocorrência");
-  $("oOk").disabled=true;try{await opApi("coletar",{id:p.id,qtd:q,oc:oc()});history.back();opDepois(`Pedido nº ${p.num}: coletado (${q} pneus)`)}catch(e){$("oOk").disabled=false;toast(errTxt(e),5000)}};
+  fgTam(L,Math.min(q,300));if(!await fgValida(L))return;
+  $("oOk").disabled=true;try{await opApi("fogos",{id:p.id,pneus:fgEnvia(L)});await opApi("coletar",{id:p.id,qtd:q,oc:oc()});history.back();opDepois(`Pedido nº ${p.num}: coletado (${q} pneus)`)}catch(e){$("oOk").disabled=false;toast(errTxt(e),5000)}};
  $("oNao").onclick=async()=>{if(!oc())return toast("Escolha a ocorrência ou escreva o motivo");$("oNao").disabled=true;
   try{await opApi("coletar",{id:p.id,qtd:0,oc:oc()});history.back();opDepois("Ocorrência registrada. A logística vê no pedido.")}catch(e){$("oNao").disabled=false;toast(errTxt(e),5000)}}}
 function opReceber(p){const ref=opRef(p);
  sheetTroca(`<h2>Conferir · pedido nº ${esc(p.num)}</h2><p class="hint" style="margin-top:-6px">${esc((p.empresas||{}).nome||"")} · o motorista trouxe ${opPl(ref,"pneu","pneus")}</p><p class="hint">${esc(opItTxt(p))}</p>
  <label for="oQ">Quantos pneus chegaram?</label><input id="oQ" type="number" inputmode="numeric" min="0" max="999" value="${p.qtd_recebida!=null?p.qtd_recebida:ref}">
  <label for="oOb">Observação</label><input id="oOb" maxlength="200" value="${esc(p.obs_recebimento||"")}" placeholder="Obrigatória se a quantidade for diferente">
+ <h3 style="margin:16px 0 2px">Números de fogo</h3><p class="hint" style="margin:0 0 4px">Confira com o que chegou e corrija se preciso. Marque <b>Sem recap.</b> no pneu sem condição de recapar.</p><div id="oFg"></div>
  <button class="b p w" id="oOk" style="margin-top:12px">${ico("ok")} Confirmar conferência</button><button class="b w" id="oVo" style="margin-top:8px">Voltar</button>`);
+ const n0=p.qtd_recebida!=null?p.qtd_recebida:ref,L=fgBase(p,Math.max(n0,fgDe(p).length)),fg=()=>{$("oFg").innerHTML=fgHtml(L,true);fgLiga($("oFg"),L)};fg();
+ $("oQ").oninput=()=>{const q=parseInt($("oQ").value||"0");if(q>=0&&q<=300&&q!==L.length){fgTam(L,q);fg()}};
  $("oVo").onclick=()=>history.back();
  $("oOk").onclick=async()=>{const q=parseInt($("oQ").value||"-1"),o=$("oOb").value.trim();if(!(q>=0&&q<=999))return toast("Informe de 0 a 999 pneus");if(q!==ref&&!o)return toast(`É diferente do que o motorista trouxe (${ref}): escreva o motivo`);
-  $("oOk").disabled=true;try{await opApi("receber",{id:p.id,qtd:q,obs:o});history.back();opDepois(q===ref?`Pedido nº ${p.num} conferido`:`Pedido nº ${p.num} conferido com diferença. A logística vê no pedido.`)}catch(e){$("oOk").disabled=false;toast(errTxt(e),5000)}}}
+  fgTam(L,Math.min(q,300));if(!await fgValida(L))return;
+  $("oOk").disabled=true;try{await opApi("fogos",{id:p.id,pneus:fgEnvia(L)});await opApi("receber",{id:p.id,qtd:q,obs:o});history.back();opDepois(q===ref?`Pedido nº ${p.num} conferido`:`Pedido nº ${p.num} conferido com diferença. A logística vê no pedido.`)}catch(e){$("oOk").disabled=false;toast(errTxt(e),5000)}}}
 async function opDefinir(p,coletarDepois){let C;try{C=await opCat()}catch(e){return toast(errTxt(e))}
  const its=(p.itens||[]).map(i=>({qtd:i.qtd,cli:i.medida,banda:i.banda,me:i.medida_exata||"",be:i.banda_exata||""}));
  const medDe=cli=>{const l=C.m.filter(m=>m.cliente===cli);return l.length?l:C.m},bdDe=me=>C.mb.filter(x=>x.medida===me).map(x=>C.b.find(b=>b.codigo===x.banda)).filter(Boolean);
@@ -1524,11 +1539,13 @@ function opDetalhe(id){const p=opP(id);if(!p)return;const l=p.locais||{},i=COL_S
  <div class="op-passos">${["Solicitado","Confirmado","Coletado","Em rota","Entregue"].map((n,k)=>`<div class="${k<=i?"f":""}${k===i?" a":""}">${n}</div>`).join("")}</div>
  <div class="card">${kv([["Local",[l.nome,l.endereco,l.bairro,l.cidade].filter(Boolean).join(" · ")],["Coleta prevista",opDs(p.coleta_prevista)],["Coletado em",dmy(p.coletado_em)],["Entrega prevista",p.devolucao_prevista?opDs(p.devolucao_prevista):""],["Entregue em",dmy(p.devolvido_em)],["Sem recapagem",p.status==="Devolvido"?String(p.reprovados||0):""],["Enviado em",dthm(p.criado_em)]])}</div>
  <div class="card"><h3 style="margin-top:0">Pneus · ${opTot(p)}</h3>${(p.itens||[]).map(y=>`<div style="padding:3px 0"><b>${esc(y.qtd)}×</b> ${esc(y.medida_exata||y.medida)} · ${y.banda_exata?`<b>${esc(y.banda_exata)}</b> <small class="hint">${esc(y.banda)}</small>`:`${esc(y.banda)} <span style="color:var(--rd)">(a definir)</span>`}</div>`).join("")}
- ${p.qtd_coletada!=null?`<p class="hint">Coletados: ${p.qtd_coletada}${p.qtd_recebida!=null?" · conferidos: "+p.qtd_recebida:""}</p>`:""}${p.ocorrencia?`<div class="op-av">${ico("alerta")} ${esc(p.ocorrencia)}</div>`:""}${p.obs_recebimento?`<div class="op-av">Recebimento: ${esc(p.obs_recebimento)}</div>`:""}</div>
+ ${p.qtd_coletada!=null?`<p class="hint">Coletados: ${p.qtd_coletada}${p.qtd_recebida!=null?" · conferidos: "+p.qtd_recebida:""}</p>`:""}${p.ocorrencia?`<div class="op-av">${ico("alerta")} ${esc(p.ocorrencia)}</div>`:""}${p.obs_recebimento?`<div class="op-av">Recebimento: ${esc(p.obs_recebimento)}</div>`:""}
+ ${fgDe(p).length?`<h3 style="margin:12px 0 0">Números de fogo · ${fgConta(p).c} de ${fgConta(p).n}</h3>${fgChips(fgDe(p))}`:""}</div>
+ ${fgPodeOp(p)?`<button class="b w" id="oFgB" style="margin-bottom:8px">${ico("pneu")} ${fgDe(p).length?"Conferir":"Lançar"} números de fogo</button>`:""}
  ${OPMEX()&&opFalta(p)>=0&&["Solicitado","Confirmado","Coletado"].includes(p.status)?`<button class="b w" id="oDef" style="margin-bottom:8px">${ico("pneu")} ${opFalta(p)?"Definir":"Alterar"} medida e banda exatas</button>`:""}
  ${!OPPAP()&&p.empresa_id?`<button class="b w" id="oFi" style="margin-bottom:8px">${ico("cli")} Abrir ficha do cliente</button>`:""}
  <button class="b w" id="oFe">Fechar</button>`);
- $("oFe").onclick=()=>history.back();const d=$("oDef");if(d)d.onclick=()=>opDefinir(p);
+ $("oFe").onclick=()=>history.back();const d=$("oDef");if(d)d.onclick=()=>opDefinir(p);const fb=$("oFgB");if(fb)fb.onclick=()=>opFogos(p);
  const fi=$("oFi");if(fi)fi.onclick=()=>{history.back();setTimeout(()=>{ST.fTab="coletas";ir("ficha",p.empresa_id)},120)}}
 function opConta(){abrirSheet(`<h2>${esc(EU.nome||"Minha conta")}</h2><p class="hint" style="margin-top:-6px;word-break:break-all">${esc(EU.email||"")} · ${esc(OPNOME[EU.papel]||EU.papel)}</p>
  <label>Aparência</label><div class="chips" id="oTema">${[["auto","Automático"],["claro","Claro"],["escuro","Escuro"]].map(([k,t])=>`<button data-t="${k}" class="${temaAtual()===k?"on":""}">${t}</button>`).join("")}</div>
