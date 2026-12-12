@@ -1061,14 +1061,10 @@ function registrar(empId,tipo){
  <button class="b w" id="nAuto" style="margin-top:8px">Preencher os campos pelo texto</button>
  <label>Objeções (pode marcar mais de uma)</label><div class="chips" id="nObj">${OBJ.map(r=>`<button data-o="${esc(r)}">${esc(r)}</button>`).join("")}</div>
  <div class="g2"><div><label for="nConc">Concorrente citado</label><input id="nConc" placeholder="Nome ou marca"></div><div><label for="nPc">Preço do concorrente</label><input id="nPc" placeholder="R$"></div></div>
- <label for="nProx">Próximo passo</label><input id="nProx" placeholder="Ex.: levar cotação de 8 pneus 295">
- <label>Retornar em</label><div class="chips" id="nRet">${[["1","Amanhã"],["7","7 dias"],["15","15 dias"],["30","30 dias"],["0","Sem retorno"]].map(x=>`<button data-d="${x[0]}">${x[1]}</button>`).join("")}</div>
- <input id="nRetD" type="date" aria-label="Data do retorno">
  <label>Fotos (pneu, carcaça, frota, pneu do concorrente)</label><div class="ths" id="nFotos"></div>
- <div class="row" style="margin-top:8px"><label class="b" style="margin:0;color:var(--tx);font:600 18px var(--fn)">📷 Câmera<input id="nFotoC" type="file" accept="image/*" capture="environment" hidden></label><label class="b" style="margin:0;color:var(--tx);font:600 18px var(--fn)">🖼 Galeria<input id="nFotoG" type="file" accept="image/*" multiple hidden></label></div>
- <div class="row" style="margin-top:16px"><button class="b" id="nCanc">Cancelar</button><button class="b p" id="nOk">Salvar</button></div>`);
+ <div class="row" style="margin-top:8px"><label class="b" style="margin:0;color:var(--tx);font:600 18px var(--fn)">${ico("foto")}Câmera<input id="nFotoC" type="file" accept="image/*" capture="environment" hidden></label><label class="b" style="margin:0;color:var(--tx);font:600 18px var(--fn)">${ico("galeria")}Galeria<input id="nFotoG" type="file" accept="image/*" multiple hidden></label></div></details>`);
  function pintaCk(){const el=$("nCk");if(!el)return;if(R.tipo!=="visita"){el.innerHTML="";return}
-  el.innerHTML=R.checkin?`📍 Check-in às ${new Date(R.checkin.em).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})} · precisão de ${Math.round(R.checkin.prec)} m`:R._ck==="busca"?"📍 Pegando a localização para o check-in…":`📍 Sem localização no check-in.<button class="lk" id="nCkT">Tentar de novo</button>`;
+  el.innerHTML=R.checkin?`${ico("pin")} Check-in às ${new Date(R.checkin.em).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})} · precisão de ${Math.round(R.checkin.prec)} m`:R._ck==="busca"?ico("pin")+" Pegando a localização para o check-in…":`${ico("pin")} Sem localização no check-in.<button class="lk" id="nCkT">Tentar de novo</button>`;
   const t=$("nCkT");if(t)t.onclick=()=>checkin()}
  function checkin(){if(!navigator.geolocation){R._ck="erro";pintaCk();return}R._ck="busca";pintaCk();
   try{navigator.geolocation.getCurrentPosition(p=>{R.checkin={lat:+p.coords.latitude.toFixed(6),lng:+p.coords.longitude.toFixed(6),prec:p.coords.accuracy,em:new Date().toISOString()};R._ck="ok";pintaCk()},()=>{R._ck="erro";pintaCk()},{enableHighAccuracy:true,timeout:15000,maximumAge:60000})}catch(e){R._ck="erro";pintaCk()}}
@@ -1078,7 +1074,7 @@ function registrar(empId,tipo){
  $("nTipo").onclick=e=>{const b=e.target.closest("button");if(b){R.tipo=b.dataset.t;pt()}};
  $("nRes").onclick=e=>{const b=e.target.closest("button");if(b){R.resultado=R.resultado===b.dataset.r?"":b.dataset.r;pr()}};
  $("nObj").onclick=e=>{const b=e.target.closest("button");if(b){const o=b.dataset.o;R.objecoes=R.objecoes.includes(o)?R.objecoes.filter(x=>x!==o):R.objecoes.concat(o);pr()}};
- $("nRet").onclick=e=>{const b=e.target.closest("button");if(!b)return;R._rd=b.dataset.d;const n=+b.dataset.d;$("nRetD").value=n?somaDias(n):"";pRet()};
+ $("nRet").onclick=e=>{const b=e.target.closest("button");if(!b)return;R._rd=b.dataset.d;const n=+b.dataset.d,x=n?somaDias(n):"";$("nRetD").value=x&&!util(x)?proxUtil(x):x;pRet()};
  $("nRetD").onchange=()=>{R._rd=null;pRet()};
  const auto=avisa=>{const x=extrair($("nTx").value);let n=0;
   if(x.contato&&!$("nCont").value){$("nCont").value=x.contato;n++}
@@ -1102,7 +1098,7 @@ function registrar(empId,tipo){
   r.onend=()=>{REC=null;const m=$("nMic");if(!m)return;m.classList.remove("rec");const n=auto(false);$("nMicTx").textContent=n?"Preenchi "+n+" campo(s) pelo que você falou. Confira e toque em Salvar.":"Confira o texto, marque os campos e toque em Salvar."};
   r.onerror=e=>{if(e.error==="not-allowed")toast("Permita o uso do microfone para ditar.")};
   try{r.start();REC=r;$("nMic").classList.add("rec");$("nMicTx").textContent="Ouvindo… toque de novo para parar."}catch(e){}};
- $("nOk").onclick=async()=>{paraMic();const tx=$("nTx").value.trim(),d={};
+ $("nOk").onclick=async()=>{paraMic();if($("nTx").value.trim())auto(false);const tx=$("nTx").value.trim(),d={};
   const ct=$("nCont").value.trim(),cc=$("nConc").value.trim(),pc=$("nPc").value.trim(),px=$("nProx").value.trim(),rd=$("nRetD").value;
   if(ct)d.contato=ct;if(R.resultado)d.resultado=R.resultado;if(R.objecoes.length)d.objecoes=R.objecoes.slice();if(cc)d.concorrente=cc;if(pc)d.preco_concorrente=pc;if(px)d.proximo=px;if(rd)d.retorno=rd;if(R.tipo==="visita"&&R.checkin)d.checkin=R.checkin;
   if(!tx&&!Object.keys(d).length&&!R.fotos.length)return toast("Dite, escreva ou marque o que aconteceu.");
@@ -1193,13 +1189,14 @@ function vMais(){
  <div style="margin-top:6px"><span class="pill">${esc(EU.papel==="adm"?"Administrador":EU.papel==="supervisor"?"Supervisor":EU.papel==="gestor"?"Gerente":EU.papel==="vendedor"?(EU.interno?"Vendedor interno":"Vendedor externo"):EU.papel)}</span>${EU.gestor&&EU.papel!=="gestor"?` <span class="pill">Gestor</span>`:""}</div></div>
  <button class="b w" id="mAtual">🔄 Atualizar dados</button><p class="hint" style="margin-top:4px">${em?"Última atualização: "+esc(dthm(em)):""}${fila().length?" · "+fila().length+" registro(s) aguardando sinal":""}</p>
  ${VE()?`<h3>${EU.gestor?"Gestor":"Supervisor"}</h3><button class="b w" id="mPn" style="margin-bottom:8px">📈 Painel do gestor</button><button class="b w" id="mVd" style="margin-bottom:8px">💰 Vendas e ciclo de compra</button>${EU.gestor?`<button class="b w" id="mEq" style="margin-bottom:8px">👥 Equipe e acessos</button><button class="b w" id="mImp" style="margin-bottom:8px">🗂️ Central de dados (planilhas e relatórios)</button>`:""}<button class="b w" id="mUso">📊 Uso do app pela equipe</button>`:""}
- <h3>Atalhos</h3><button class="b w" id="mAg">📅 Agenda de visitas</button>
+ <h3>Atalhos</h3><button class="b w" id="mAg">📅 Agenda de visitas</button><button class="b w" id="mCpk" style="margin-top:8px">${ico("calc")}Calcular CPK</button>
  <h3>Aparência</h3><div class="tema" id="mTema">${[["auto","Automático"],["claro","Claro"],["escuro","Escuro"]].map(([k,t])=>`<button class="b${temaAtual()===k?" p":""}" data-t="${k}">${t}</button>`).join("")}</div><p class="hint" style="margin-top:4px">Escuro ajuda à noite no carro. Automático segue o celular.</p>
  <h3>Ajuda</h3><button class="b w" id="mAj">❓ Me mostra como</button>
  ${(EU.pode_ver_como||(EU.ver_como&&EU.pode_ver_como!==false))&&!EU.ver_como?`<h3>Modo teste</h3><button class="b w" id="mVc">🎭 Ver como outro perfil</button><p class="hint">Troque de perfil para testar o fluxo completo: cliente, logística, motorista, recebimento, vendedor, supervisor, gestor e operador.</p>`:""}
  ${instalado()?"":`<h3>Instalar no celular</h3><p class="hint">No Chrome do Android: menu ⋮ › "Adicionar à tela inicial". O app abre em tela cheia, com o ícone da Alta Performance.</p>`}
  <button class="b w rd" id="mSair" style="margin-top:16px">Sair</button>
  <p class="hint" style="text-align:center;margin-top:16px">Assistente Comercial Alta Performance · ${VERSAO}</p>`);
+ if($("mCpk"))$("mCpk").onclick=()=>ir("cpk");
  $("mAtual").onclick=async()=>{$("mAtual").disabled=true;EQUIPE=null;await enviarFila();await carregarClientes();try{EU=await rpc("ac_eu");LS.set("ac_eu",EU)}catch(e){}toast(CLI.length+" clientes atualizados");vMais()};
 
  if($("mVc"))$("mVc").onclick=vcEscolher;
@@ -1237,7 +1234,7 @@ async function vCatalogo(){
  if(ST.v!=="catalogo")return;
  if(!CQCAT||!CQCAT.length){V(`<div class="empty">Sua conta não tem acesso às tabelas de preço.<br>Peça para liberar seu acesso no app de Cotação (o mesmo e-mail do Assistente).</div>`);return}
  V(`<input id="ctQ" type="search" autocomplete="off" placeholder="Medida, modelo, marca ou código (ex.: 275 R167E)" value="${esc(CATS.q)}">
- <div class="chips" id="ctG">${["Tudo",...CQ_GR.filter(g=>g[0]!=="Livre").map(g=>g[0])].map(k=>`<button data-g="${esc(k)}"${CATS.g===k?' class="on"':""}>${esc(k==="Tudo"?"Tudo":(CQ_GR.find(g=>g[0]===k)||[k,k])[1])}</button>`).join("")}</div>
+ <div class="chips rol" id="ctG">${["Tudo",...CQ_GR.filter(g=>g[0]!=="Livre").map(g=>g[0])].map(k=>`<button data-g="${esc(k)}"${CATS.g===k?' class="on"':""}>${esc(k==="Tudo"?"Tudo":(CQ_GR.find(g=>g[0]===k)||[k,k])[1])}</button>`).join("")}</div>
  <div id="ctR"></div><p class="hint">Preços das tabelas ${esc(CQREF||"vigentes")}, as mesmas da cotação. Fotos e fichas técnicas do site comercial da Bridgestone.</p>`);
  $("ctQ").oninput=e=>{CATS.q=e.target.value;catLista()};
  $("ctG").onclick=e=>{const b=e.target.closest("button");if(!b)return;CATS.g=b.dataset.g;$("ctG").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));catLista()};
@@ -1245,12 +1242,14 @@ async function vCatalogo(){
  catLista()}
 function catLista(){const el=$("ctR");if(!el)return;const q=CATS.q.trim().split(/\s+/).filter(Boolean).map(cqNorm);let out=[];
  if(!q.length&&CATS.g==="Tudo"){const vi=new Set();out=CQCAT.filter(p=>{const F=catF(p);if(!F||vi.has(F.mod))return false;vi.add(F.mod);return true});
-  el.innerHTML=`<h3 style="margin-top:4px">Modelos com foto e ficha técnica (${out.length})</h3><p class="hint" style="margin-top:0">Um de cada modelo. Toque para ver; digite a medida para ver todas.</p>`+(out.length?`<div class="ls">${out.map(catLi).join("")}</div>`:`<div class="empty">Nenhum ainda.</div>`)+`<p class="hint">Digite uma medida, modelo ou marca para ver todos os produtos das tabelas.</p>`;return}
+  el.innerHTML=`<h3 style="margin-top:4px">Modelos com foto e ficha técnica (${out.length})</h3><p class="hint" style="margin-top:0">Um de cada modelo. Digite a medida para ver todas.</p>`+(out.length?`<div class="ctGr">${out.map(catCa).join("")}</div>`:`<div class="empty">Nenhum ainda.</div>`)+`<p class="hint">Digite uma medida, modelo ou marca para ver todos os produtos das tabelas.</p>`;return}
  for(const p of CQCAT){if(out.length>=40)break;if(CATS.g!=="Tudo"&&p.c!==CATS.g)continue;if(q.every(x=>p._i.includes(x)))out.push(p)}
  out.sort((a,b)=>(catF(b)?1:0)-(catF(a)?1:0));
  el.innerHTML=out.length?`<div class="ls">${out.map(catLi).join("")}</div>`+(out.length>=40?`<div class="hint">Mostrando os 40 primeiros. Digite mais para afinar.</div>`:""):`<div class="empty">Nada encontrado.</div>`}
 function catLi(p){const F=catF(p),v=p.c==="Serviços"?(p.p||[]).find(x=>x!=null):(p.p||[])[0];
- return `<div class="li" data-ik="${esc(p.ik)}">${F&&F.fo.length?`<img class="ctTh" src="${catImg(F.fo[0][1])}" alt="" loading="lazy">`:`<span class="ctTh ctSem">${p.c==="Recapagem"?"♻️":p.c==="Serviços"?"🔧":p.c==="Acessórios"?"🔋":"🛞"}</span>`}<div class="m"><b>${esc(cqLimpa(p))}</b><small>${esc(p.g||"")}${F?" · com ficha técnica":""}</small></div><div class="r"><b>${v==null?"":esc(brl(v))}</b></div></div>`}
+ return `<div class="li" data-ik="${esc(p.ik)}">${F&&F.fo.length?`<img class="ctTh" src="${catImg(F.fo[0][1])}" alt="" loading="lazy">`:`<span class="ctTh ctSem">${ico(p.c==="Recapagem"?"recap":p.c==="Serviços"?"chave":p.c==="Acessórios"?"bat":"pneu")}</span>`}<div class="m"><b>${esc(cqLimpa(p))}</b><small>${esc(p.g||"")}${F?" · com ficha técnica":""}</small></div><div class="r"><b>${v==null?"":esc(brl(v))}</b></div></div>`}function catCa(p){const F=catF(p),v=(p.p||[])[0];
+ return `<button class="ctCa" data-ik="${esc(p.ik)}"><img src="${catImg(F.fo[0][1])}" alt="" loading="lazy"><b>${esc(F.mod)}</b><small>${esc(F.m)} · ${esc(catMed(p)||cqLimpa(p))}</small><span class="pr">${v==null?"":esc(brl(v))}</span></button>`}
+
 async function vCatItem(ik){
  if(!CQCAT||!CATF.length){V(`<div class="sk" role="status" aria-label="Carregando"><i></i><i></i><i></i></div>`);try{await Promise.all([cqTabelas(),catCarrega()])}catch(e){}if(ST.v!=="catitem")return}
  const p=CQMAP[ik];if(!p){V(`<div class="empty">Produto não encontrado nas tabelas.</div>`);return}
@@ -1262,13 +1261,13 @@ async function vCatItem(ik){
  <h2 style="margin:2px 0 0;font:700 34px/1.05 var(--fn);color:var(--az)">${esc(F?F.mod:cqLimpa(p))}</h2>
  ${F?`<div style="font:600 20px var(--fn)">${esc(cqLimpa(p))}</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">${F.tags.map(t=>`<span class="pill">${esc(t)}</span>`).join("")}</div>`:""}
  <div class="ctPr" id="ctPr"></div>
- <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><button class="b" id="ctMn" aria-label="Menos" style="min-height:44px;padding:4px 16px">−</button><b id="ctQt" style="font:700 24px var(--fn);min-width:2ch;text-align:center"></b><button class="b" id="ctMa" aria-label="Mais" style="min-height:44px;padding:4px 16px">+</button><div style="margin-left:auto;text-align:right"><span class="hint" style="margin:0">Total</span><br><b id="ctTt" style="font:700 26px var(--fn);color:var(--az);white-space:nowrap"></b></div></div>
- <div class="row" style="margin-top:12px"><button class="b p" id="ctCot">💲 Cotar para um cliente</button>${F?`<button class="b" id="ctPv">👁 Prévia</button><button class="b" id="ctWa">📤 Enviar ficha</button>`:""}</div>
+ <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><button class="b" id="ctMn" aria-label="Menos um" style="min-width:52px;padding:4px">${ico("menos")}</button><b id="ctQt" style="font:700 24px var(--fn);min-width:2ch;text-align:center"></b><button class="b" id="ctMa" aria-label="Mais um" style="min-width:52px;padding:4px">${ico("mais3")}</button><div style="margin-left:auto;text-align:right"><span class="hint" style="margin:0">Total</span><br><b id="ctTt" style="font:700 26px var(--fn);color:var(--az);white-space:nowrap"></b></div></div>
  </div></div>
  ${spec?`<h3>Ficha técnica · ${esc(med)}</h3><div class="ls">${spec.map(r=>`<div class="li" style="cursor:default"><div class="m"><small>${esc(r[0])}</small></div><div class="r"><b>${esc(r[1])}</b></div></div>`).join("")}</div>${spF?"":`<p class="hint">Dados tirados da descrição do produto na tabela.${F?"":" Este modelo ainda não tem foto no catálogo."}</p>`}`:F?`<p class="hint">Ficha técnica da medida ${esc(med||"")} ainda não cadastrada.</p>`:`<p class="hint">Este produto ainda não tem foto e ficha técnica no catálogo.</p>`}
- ${F?`<h3>Para que serve</h3><div class="card"><ul style="margin:0;padding-left:20px">${F.u.map(t=>`<li>${esc(t)}</li>`).join("")}</ul></div>`:""}`);
+ ${F?`<h3>Para que serve</h3><div class="card"><ul style="margin:0;padding-left:20px">${F.u.map(t=>`<li>${esc(t)}</li>`).join("")}</ul></div>`:""}
+ <div class="abar">${F?`<button class="b bi" id="ctPv" aria-label="Prévia da ficha" title="Prévia">${ico("olho")}</button><button class="b" id="ctWa" style="flex:1;padding:6px 8px;white-space:nowrap">${ico("env")}Enviar ficha</button>`:""}<button class="b p" id="ctCot"${F?"":' style="flex:1"'}>${ico("cot")}Cotar</button></div>`);
  const pinta=()=>{const i=CATS.t,t=P[i],r=!srv&&cqPromo(p.ik,L[i],t),v=r?r.v:t;
-  $("ctPr").innerHTML=P.map((x,j)=>{const rr=!srv&&x!=null&&cqPromo(p.ik,L[j],x);return `<button data-t="${j}"${j===i?' class="on"':""}${x==null?" disabled":""}><span>${esc(L[j]||"")}</span><b>${x==null?"—":esc(brl(rr?rr.v:x))}</b>${rr?`<small>🏷 promoção</small>`:""}</button>`}).join("");
+  $("ctPr").innerHTML=P.map((x,j)=>{const rr=!srv&&x!=null&&cqPromo(p.ik,L[j],x);return `<button data-t="${j}"${j===i?' class="on"':""}${x==null?" disabled":""}><span>${esc(L[j]||"")}</span><b>${x==null?"—":esc(brl(rr?rr.v:x))}</b>${rr?`<small>promoção</small>`:""}</button>`}).join("");
   $("ctQt").textContent=CATS.qt;$("ctTt").textContent=v==null?"—":brl(v*CATS.qt)};
  pinta();
  $("ctPr").onclick=e=>{const b=e.target.closest("button");if(!b||b.disabled)return;CATS.t=+b.dataset.t;pinta()};
@@ -1433,8 +1432,8 @@ let CQ=null,CQCAT=null,CQMAP={},CQPROMO=[],CQREF="",CQF={g:"Tudo",q:""},CQN=1,CQ
 const CQ_FONTE={carga_bs:"pneus de carga",passeio_bs:"pneus de passeio",carga_outras:"carga outras marcas",passeio_outras:"passeio outras marcas",recapagem:"recapagem",servicos:"serviços",acessorios:"acessórios"};
 function cqTabTxt(){const g={};(CQTABS||[]).forEach(t=>{const k=t.ref||"?";(g[k]=g[k]||{v:t.vig,n:[]}).n.push(CQ_FONTE[t.fonte]||t.fonte);if(t.vig&&(!g[k].v||t.vig<g[k].v))g[k].v=t.vig});
  const ls=Object.entries(g).map(([r,o])=>`<div><b>${esc(r)}</b>${o.v?" (desde "+esc(dmy(o.v))+")":""}: ${esc(o.n.join(", "))}</div>`).join("");
- const av=CQVELHA&&CQBX?`<div style="color:#b45309;font-weight:600;margin-top:4px">⚠ Sem internet: usando a tabela guardada neste aparelho em ${esc(new Date(CQBX).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}))}. Se saiu tabela nova, confira o preço quando o sinal voltar.</div>`:"";
- return `<div class="cqtab" style="font-size:15px;line-height:1.35;margin-top:8px;padding:8px 10px;border-radius:10px;background:var(--bg2,#eef3f8)"><div style="font-weight:700;color:var(--az)">📋 Tabela de preço em uso</div>${ls||"<div>Tabelas vigentes</div>"}${av}</div>`}
+ const av=CQVELHA&&CQBX?`<div style="color:#b45309;font-weight:600;margin-top:4px;display:flex;gap:6px"><svg class="ico s" viewBox="0 0 24 24" aria-hidden="true">${ICO.alerta}</svg><span>Sem internet: usando a tabela guardada neste aparelho em ${esc(new Date(CQBX).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}))}. Se saiu tabela nova, confira o preço quando o sinal voltar.</span></div>`:"";
+ return `<div class="cqtab" style="font-size:15px;line-height:1.35;margin-top:8px;padding:8px 10px;border-radius:10px;background:var(--bg2,#eef3f8)"><div style="font-weight:700;color:var(--az);display:flex;gap:6px;align-items:center"><svg class="ico s" viewBox="0 0 24 24" aria-hidden="true">${ICO.tab}</svg>Tabela de preço em uso</div>${ls||"<div>Tabelas vigentes</div>"}${av}</div>`}
 const cqAuto=n=>n===0?"à vista.":n<=6?`em ${n} parcelas no boleto bancário.`:`em ${n}x no cartão de crédito.`;
 const cqRng=l=>{let m;l=String(l||"");if(/vista/i.test(l))return[0,0];if(m=l.match(/(\d+)x a (\d+)x/))return[+m[1],+m[2]];if(/cart/i.test(l)&&(m=l.match(/(\d+)x/)))return[7,+m[1]];if(m=l.match(/at[eé]\s*(\d+)x/i))return[1,+m[1]];return[0,99]};
 function cqPick(p,n){const R=(p.l||[""]).map(cqRng);let b=-1;R.forEach((r,i)=>{if(n>=r[0]&&n<=r[1]&&(b<0||r[1]<R[b][1]))b=i});if(b>=0)return b;let c=0,dm=1e9;R.forEach((r,i)=>{const d=n<r[0]?r[0]-n:n-r[1];if(d<dm){dm=d;c=i}});return c}
@@ -1457,7 +1456,7 @@ async function cqTabelas(){
 const cqChave=id=>"ac_cq_"+id;
 function cqNovo(cli){return {id:"cq"+Date.now().toString(36),emp:{id:cli.id,nome:cli.nome},ct:"",dt:hojeISO(),cls:3,par:3,pt:cqAuto(3),val:"7 dias.",ent:"de segunda a sexta-feira.",itens:[]}}
 const cqSalva=()=>{if(CQ)LS.set(cqChave(CQ.emp.id),CQ)};
-const cqTot=()=>CQ.itens.reduce((a,o)=>a+(+o.qty||0)*(+o.price||0),0);
+const cqLin=o=>Math.round((+o.qty||0)*(+o.price||0)*100)/100;const cqTot=()=>Math.round(CQ.itens.reduce((a,o)=>a+cqLin(o),0)*100)/100;
 const cqGr=o=>o.c&&CQ_GR.some(g=>g[0]===o.c)?o.c:"Livre";
 const cqGrupos=()=>CQ_GR.map(([k,n])=>({k,n,its:CQ.itens.filter(o=>cqGr(o)===k)})).filter(g=>g.its.length);
 const cqTitulo=()=>cqGrupos().map(g=>g.n).join(" + ")||"Cotação";
@@ -1505,25 +1504,24 @@ async function vCotar(empId){
 
 function cqPinta(){
  const pars=[[0,"À vista"],...[1,2,3,4,5,6].map(n=>[n,n+"x boleto"]),...[7,8,9,10].map(n=>[n,n+"x cartão"])];
- V(`<div class="card"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><div><div class="hint" style="margin:0">${CQ.edit?"Editando a cotação enviada · para":"Cotação completa para"}</div><b style="font:700 22px/1.15 var(--fn);color:var(--az)">${esc(CQ.emp.nome)}</b></div><button class="b" id="cqNova" style="flex:none;font-size:16px">🗑 Nova</button></div>
- <div class="g2" style="margin-top:6px"><div><label for="cqCt">Contato (opcional)</label><input id="cqCt" value="${esc(CQ.ct)}" placeholder="Com quem falou"></div><div><label for="cqDt">Data</label><input id="cqDt" type="date" value="${esc(CQ.dt)}"></div></div>
+ const cop=!CQ.itens.length&&LS.get("ac_cq_ult_"+CQ.emp.id);
+ V(`<div class="card" style="padding:12px 14px"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><div style="min-width:0"><div class="hint" style="margin:0">${CQ.edit?"Editando a cotação enviada · para":"Cotação para"}</div><b style="font:700 22px/1.15 var(--fn);color:var(--az)">${esc(CQ.emp.nome)}</b></div><button class="b" id="cqNova" style="flex:none;font-size:16px">${ico("lixo")}Nova</button></div>
+ <div class="g2" style="margin-top:4px"><div><label for="cqPar">Pagamento</label><select id="cqPar">${pars.map(([n,t])=>`<option value="${n}"${CQ.par===n?" selected":""}>${t}</option>`).join("")}</select></div>
+ <div id="cqClsB"><label for="cqCls">Veículo (serviços)</label><select id="cqCls">${CQ_CLS.map((t,i)=>`<option value="${i}"${CQ.cls===i?" selected":""}>${esc(t)}</option>`).join("")}</select></div></div>
  ${cqTabTxt()}</div>
- <div class="card"><h3 style="margin-top:0">Adicionar itens</h3>
- <div class="chips" id="cqG">${["Tudo",...CQ_GR.filter(g=>g[0]!=="Livre").map(g=>g[0])].map(k=>`<button data-g="${esc(k)}"${CQF.g===k?' class="on"':""}>${esc(k==="Tudo"?"Tudo":(CQ_GR.find(g=>g[0]===k)||[k,k])[1])}</button>`).join("")}</div>
- <input id="cqQ" type="search" autocomplete="off" placeholder="Medida, marca, banda, serviço… (ex.: 295 R268, BDV2, alinhamento, Moura)" value="${esc(CQF.q)}">
- <div id="cqR" class="ls" style="margin-top:8px"></div>
- <button class="b w" id="cqLivre" style="margin-top:8px">+ Item livre (digitar descrição e valor)</button>${!CQ.itens.length&&LS.get("ac_cq_ult_"+CQ.emp.id)?`<button class="b w" id="cqCop" style="margin-top:8px">📋 Copiar os itens da última cotação</button>`:""}</div>
+ <div class="card"><label for="cqQ" class="hint" style="margin:0 0 4px">Adicionar itens</label><input id="cqQ" type="search" autocomplete="off" enterkeyhint="search" placeholder="Medida, marca, banda, serviço (ex.: 295 R268)" value="${esc(CQF.q)}">
+ <div class="chips rol" id="cqG">${["Tudo",...CQ_GR.filter(g=>g[0]!=="Livre").map(g=>g[0])].map(k=>`<button data-g="${esc(k)}"${CQF.g===k?' class="on"':""}>${esc(k==="Tudo"?"Tudo":(CQ_GR.find(g=>g[0]===k)||[k,k])[1])}</button>`).join("")}</div>
+ <div id="cqR" class="ls"></div>
+ <div class="row" style="margin-top:8px"><button class="b" id="cqLivre">${ico("mais3")}Item livre</button>${cop?`<button class="b" id="cqCop">${ico("copia")}Repetir a última</button>`:""}</div></div>
  <div class="card"><h3 style="margin-top:0">Itens da cotação</h3><div id="cqI"></div></div>
- <div class="card"><h3 style="margin-top:0">Condições</h3>
- <div class="g2"><div><label for="cqPar">Pagamento</label><select id="cqPar">${pars.map(([n,t])=>`<option value="${n}"${CQ.par===n?" selected":""}>${t}</option>`).join("")}</select></div>
- <div id="cqClsB"><label for="cqCls">Categoria do veículo (serviços)</label><select id="cqCls">${CQ_CLS.map((t,i)=>`<option value="${i}"${CQ.cls===i?" selected":""}>${esc(t)}</option>`).join("")}</select></div></div>
+ <details class="card cqd" id="cqCd"><summary>Contato, data e condições<small id="cqCs"></small></summary>
+ <div class="g2"><div><label for="cqCt">Contato (opcional)</label><input id="cqCt" value="${esc(CQ.ct)}" placeholder="Com quem falou"></div><div><label for="cqDt">Data</label><input id="cqDt" type="date" value="${esc(CQ.dt)}"></div></div>
  <label for="cqPt">Texto do pagamento</label><input id="cqPt" value="${esc(CQ.pt)}">
- <div class="g2"><div><label for="cqVal">Validade</label><input id="cqVal" value="${esc(CQ.val)}"></div><div><label for="cqEnt">Entregas</label><input id="cqEnt" value="${esc(CQ.ent)}"></div></div></div>
- <div class="card" style="position:sticky;bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:5;box-shadow:0 4px 18px rgba(0,0,0,.15)">
- <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><span class="hint" id="cqQt" style="margin:0"></span><b id="cqTt" style="font:700 26px var(--fn);color:var(--az)"></b></div>
- <div class="row" style="margin-top:8px"><button class="b" id="cqPrev">👁 Prévia</button><button class="b" id="cqWa">💬 WhatsApp</button><button class="b p" id="cqPdf">📄 Enviar PDF</button></div>
- <button class="lk" id="cqSalvar" style="margin-top:4px;min-height:44px;padding:0">Salvar na ficha sem enviar</button></div>`);
- const lig=(id,k,f)=>$(id).oninput=e=>{CQ[k]=f?f(e.target.value):e.target.value;cqSalva()};
+ <div class="g2"><div><label for="cqVal">Validade</label><input id="cqVal" value="${esc(CQ.val)}"></div><div><label for="cqEnt">Entregas</label><input id="cqEnt" value="${esc(CQ.ent)}"></div></div></details>
+ <button class="lk" id="cqSalvar" style="min-height:48px;padding:0;display:flex;align-items:center;gap:6px;justify-content:center;width:100%">${ico("salva")}Salvar na ficha sem enviar</button>
+ <div class="abar"><div class="tt"><span id="cqQt"></span><b id="cqTt"></b></div><button class="b bi" id="cqPrev" aria-label="Prévia da cotação" title="Prévia">${ico("olho")}</button><button class="b bi" id="cqWa" aria-label="Enviar pelo WhatsApp" title="WhatsApp">${ico("wa")}</button><button class="b p" id="cqPdf">${ico("env")}Enviar PDF</button></div>`);
+ const resumo=()=>{const e=$("cqCs");if(e)e.textContent=(CQ.ct.trim()?CQ.ct.trim()+" · ":"")+dmy(CQ.dt)+" · validade "+String(CQ.val||"").replace(/\.$/,"")};
+ const lig=(id,k,f)=>$(id).oninput=e=>{CQ[k]=f?f(e.target.value):e.target.value;cqSalva();resumo()};resumo();
  lig("cqCt","ct");lig("cqDt","dt");lig("cqPt","pt");lig("cqVal","val");lig("cqEnt","ent");
  $("cqG").onclick=e=>{const b=e.target.closest("button");if(!b)return;CQF.g=b.dataset.g;$("cqG").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));cqBusca()};
  $("cqQ").oninput=e=>{CQF.q=e.target.value;cqBusca()};
@@ -1539,15 +1537,15 @@ function cqPinta(){
  if($("cqCop"))$("cqCop").onclick=()=>{const u=LS.get("ac_cq_ult_"+CQ.emp.id);if(!u||!u.itens)return;CQ.itens=u.itens.map(o=>({...o,id:CQN++}));if(!CQ.ct)CQ.ct=u.ct||"";if(u.par!=null){CQ.par=u.par;CQ.pt=u.pt}if(u.cls!=null)CQ.cls=u.cls;cqSalva();cqPinta();toast(CQ.itens.length+" item(ns) copiado(s). Ajuste e envie.")};
  $("cqPrev").onclick=cqPrevia;$("cqPdf").onclick=cqPdf;$("cqWa").onclick=cqWhats;
  $("cqSalvar").onclick=async()=>{if(!cqPronta())return;await cqRegistra("salva");toast("Cotação salva na ficha")};
- cqBusca();cqItens()}
+ cqBusca();cqItens();if(!CQ.itens.length&&!CQF.q&&matchMedia("(pointer:coarse)").matches)setTimeout(()=>{const q=$("cqQ");if(q&&ST.v==="cotar")q.focus()},250)}
 
 function cqBusca(){const el=$("cqR");if(!el)return;const q=CQF.q.trim().split(/\s+/).filter(Boolean).map(cqNorm);
- if(!q.length&&CQF.g==="Tudo"){el.innerHTML=`<div class="hint" style="margin:4px 0">Escolha um grupo acima ou digite para buscar.</div>`;return}
+ if(!q.length&&CQF.g==="Tudo"){el.innerHTML=`<div class="hint" style="margin:4px 0">Digite a medida ou o nome, ou escolha um grupo.</div>`;return}
  const out=[];for(const p of CQCAT){if(out.length>=40)break;if(CQF.g!=="Tudo"&&p.c!==CQF.g)continue;if(q.every(x=>p._i.includes(x)))out.push(p)}
  el.innerHTML=out.length?out.map(p=>{let pr,tag="";
   if(p.c==="Serviços"){const v=p.p[CQ.cls];pr=v==null?`<span class="hint" style="margin:0">não faz p/ ${esc(CQ_CLS[CQ.cls].split(" /")[0])}</span>`:esc(brl(v))}
-  else{const i=cqPick(p,CQ.par),t=p.p[i],r=cqPromo(p.ik,p.l[i],t);pr=esc(brl(r?r.v:t));if(r)tag=` <span class="pill" style="font-size:12px;padding:1px 6px">🏷 promo</span>`}
-  return `<div class="li" data-ik="${esc(p.ik)}"><div class="m"><b>${esc(cqLimpa(p))}</b><small>${esc(p.g)}${p.sc?" · sucata "+esc(brl(p.sc)):""}${tag}</small></div><div class="r"><b>${pr}</b><br><span style="font-size:22px;color:var(--or)">＋</span></div></div>`}).join("")+(out.length>=40?`<div class="hint">Mostrando os 40 primeiros. Digite mais para afinar.</div>`:"")
+  else{const i=cqPick(p,CQ.par),t=p.p[i],r=cqPromo(p.ik,p.l[i],t);pr=esc(brl(r?r.v:t));if(r)tag=` <span class="pill" style="font-size:14px;padding:1px 8px;color:var(--ok)">promoção</span>`}
+  return `<div class="li" data-ik="${esc(p.ik)}"><div class="m"><b>${esc(cqLimpa(p))}</b><small>${esc(p.g)}${p.sc?" · sucata "+esc(brl(p.sc)):""}${tag}</small></div><div class="r"><b>${pr}</b><br><span style="color:var(--or);display:inline-flex">${ico("mais3")}</span></div></div>`}).join("")+(out.length>=40?`<div class="hint">Mostrando os 40 primeiros. Digite mais para afinar.</div>`:"")
   :`<div class="hint" style="margin:4px 0">Nada encontrado.</div>`}
 
 function cqAdd(p){if(!p)return;const o={id:CQN++,ik:p.ik,c:p.c,name:cqLimpa(p),qty:1};
@@ -1558,24 +1556,25 @@ function cqAdd(p){if(!p)return;const o={id:CQN++,ik:p.ik,c:p.c,name:cqLimpa(p),q
  cqSalva();cqItens();toast((ja?"Mais 1: ":"Adicionado: ")+o.name)}
 
 function cqItens(){const el=$("cqI");if(!el)return;const G=cqGrupos(),n=G.length;let k=0;
- el.innerHTML=CQ.itens.length?G.map(g=>{const st=g.its.reduce((a,o)=>a+(+o.qty||0)*(+o.price||0),0);
+ el.innerHTML=CQ.itens.length?G.map(g=>{const st=g.its.reduce((a,o)=>a+cqLin(o),0);
   return `<div style="display:flex;justify-content:space-between;align-items:baseline;margin:10px 0 4px;border-bottom:2px solid var(--az)"><b style="font:700 17px var(--fn);color:var(--az);text-transform:uppercase">${esc(g.n)}</b>${n>1?`<span class="hint" style="margin:0">subtotal <b>${esc(brl(st))}</b></span>`:""}</div>`+
   g.its.map(o=>{k++;const p=CQMAP[o.ik],cols=p&&o.c!=="Serviços"&&p.l&&p.l.length>1;
-   return `<div class="it" data-id="${o.id}" style="border:1px solid var(--bd);border-radius:10px;padding:8px;margin:6px 0;background:var(--card)">
-   <div class="row" style="align-items:center"><b style="flex:none;color:var(--mu)">${k}</b><input data-f="name" placeholder="Descrição" value="${esc(o.name)}"><button class="b" data-f="rm" aria-label="Remover" style="flex:none;min-height:48px;min-width:48px;padding:4px 10px">✕</button></div>
-   ${o.pfim?`<div class="hint" style="margin:4px 0 0;color:var(--ok)">🏷 Preço promocional${o.pfim!=="vigente"?" até "+esc(dmy(o.pfim)):""} · tabela ${esc(brl(o.ptab))}</div>`:""}
+   return `<div class="it cqit" data-id="${o.id}">
+   <div class="row" style="align-items:center"><b style="flex:none;color:var(--mu)">${k}</b><input data-f="name" placeholder="Descrição" value="${esc(o.name)}"><button class="b" data-f="rm" aria-label="Remover item" style="flex:none;min-height:48px;min-width:48px;padding:4px">${ico("xis")}</button></div>
+   ${o.pfim?`<div class="hint" style="margin:4px 0 0;color:var(--ok);display:flex;gap:4px;align-items:center"><svg class="ico s" viewBox="0 0 24 24" aria-hidden="true">${ICO.promo}</svg>Preço promocional${o.pfim!=="vigente"?" até "+esc(dmy(o.pfim)):""} · tabela ${esc(brl(o.ptab))}</div>`:""}
    ${cols?`<select data-f="tier" style="margin-top:6px" aria-label="Coluna da tabela">${p.l.map((l,j)=>{const pr=cqPromo(p.ik,l,p.p[j]);return `<option value="${j}"${j===o.tier?" selected":""}>${esc(l)} · ${esc(brl(pr?pr.v:p.p[j]))}${pr?" (promoção)":""}</option>`}).join("")}</select>`:""}
-   <div style="display:flex;gap:8px;margin-top:8px;align-items:flex-end"><div style="flex:none"><label style="margin:0 0 2px">Quantidade</label><div style="display:flex;align-items:center;gap:4px"><button class="b" data-f="m" aria-label="Menos um" style="min-height:48px;min-width:48px;padding:4px 10px">−</button><input data-f="qty" inputmode="numeric" value="${esc(o.qty)}" style="width:56px;min-height:48px;text-align:center" aria-label="Quantidade"><button class="b" data-f="a" aria-label="Mais um" style="min-height:48px;min-width:48px;padding:4px 10px">+</button></div></div>
+   <div style="display:flex;gap:8px;margin-top:8px;align-items:flex-end"><div style="flex:none"><label style="margin:0 0 2px">Quantidade</label><div style="display:flex;align-items:center;gap:4px"><button class="b" data-f="m" aria-label="Menos um" style="min-height:48px;min-width:48px;padding:4px">${ico("menos")}</button><input data-f="qty" inputmode="numeric" value="${esc(o.qty)}" style="width:56px;min-height:48px;text-align:center" aria-label="Quantidade"><button class="b" data-f="a" aria-label="Mais um" style="min-height:48px;min-width:48px;padding:4px">${ico("mais3")}</button></div></div>
    <div style="flex:1;min-width:0"><label style="margin:0 0 2px">Preço unitário (R$)</label><input data-f="price" inputmode="decimal" value="${esc((+o.price||0).toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2}))}" aria-label="Preço unitário" style="width:100%;min-height:48px;font-size:18px;font-weight:700;text-align:right"></div></div>
-   <div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:6px"><span class="hint" style="margin:0">Total do item</span><b data-s="${o.id}" style="font:700 20px var(--fn);color:var(--az)">${esc(brl((+o.qty||0)*(+o.price||0)))}</b></div></div>`}).join("")}).join("")
+   <div class="qch" role="group" aria-label="Quantidade rápida"><span>Qtd.</span>${[2,4,6,8,10].map(n=>`<button data-f="q" data-n="${n}"${+o.qty===n?' class="on"':""}>${n}</button>`).join("")}</div><div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:6px"><span class="hint" style="margin:0">Total do item</span><b data-s="${o.id}" style="font:700 20px var(--fn);color:var(--az)">${esc(brl(cqLin(o)))}</b></div></div>`}).join("")}).join("")
   :`<div class="hint">Nenhum item ainda. Busque acima e toque no item para adicionar. Pode misturar pneus, recapagem, serviços e acessórios.</div>`;
  const ach=e=>{const r=e.target.closest("[data-id]");return r&&CQ.itens.find(o=>String(o.id)===r.dataset.id)};
  el.oninput=e=>{const o=ach(e),f=e.target.dataset.f;if(!o)return;
   if(f==="name")o.name=e.target.value;else if(f==="qty")o.qty=Math.max(0,parseInt(e.target.value)||0);else if(f==="price"){o.price=valorBR(e.target.value)||0;o.man=1;delete o.pfim}
-  const s=el.querySelector(`[data-s="${o.id}"]`);if(s)s.textContent=brl((+o.qty||0)*(+o.price||0));cqSalva();cqTotais()};
+  const s=el.querySelector(`[data-s="${o.id}"]`);if(s)s.textContent=brl(cqLin(o));cqSalva();cqTotais()};
  el.onchange=e=>{const o=ach(e);if(o&&e.target.dataset.f==="tier"){cqPreco(o,CQMAP[o.ik],+e.target.value);o.man=1;cqSalva();cqItens()}
   else if(o&&e.target.dataset.f==="price")cqItens()};
- el.onclick=e=>{const o=ach(e),f=e.target.dataset.f;if(!o||!f)return;
+ el.onclick=e=>{const o=ach(e),bt=e.target.closest("[data-f]"),f=bt&&bt.tagName==="BUTTON"&&bt.dataset.f;if(!o||!f)return;
+  if(f==="q"){o.qty=+bt.dataset.n;cqSalva();cqItens();return}
   if(f==="rm"){CQ.itens=CQ.itens.filter(x=>x!==o);cqSalva();cqItens()}
   else if(f==="m"||f==="a"){o.qty=Math.max(0,(+o.qty||0)+(f==="a"?1:-1));cqSalva();cqItens()}};
  const cb=$("cqClsB");if(cb)cb.style.opacity=CQ.itens.some(o=>o.c==="Serviços")?1:.6;
