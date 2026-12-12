@@ -219,7 +219,7 @@ a.b{text-decoration:none;display:inline-flex;align-items:center;justify-content:
 <script>
 (function(){
 "use strict";
-const VERSAO="Fase 3 · v10.9.4 · Telefone do vendedor pelo cadastro";
+const VERSAO="Fase 3 · v10.10 · Preço certo, tabela à vista e PDF sem internet";
 const CFG={url:"https://iexsmqkxozajtpqtgxsv.supabase.co",key:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlleHNtcWt4b3phanRwcXRneHN2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ1NzIxNDQsImV4cCI6MjExMDE0ODE0NH0.OMFYzxrXqKEFBDFCAu6K38c5rFlPtzVPjls1NYCj3Lc"};
 const $=id=>document.getElementById(id);
 let DEMO=!/(netlify\.app|workers\.dev)$/.test(location.hostname);const MEM={};
@@ -381,7 +381,8 @@ function abrirApp(){$("auth").hidden=true;$("app").hidden=false;$("net").hidden=
  vcMostrar();if(vcColeta()){vcTelaColeta();return}
  if(OPER()){ULT_USO=Date.now();vigia();ir("central");return}
  ir("hoje");if(EU&&(EU.papel==="gestor"||EU.papel==="supervisor")&&VE())ir("painel");else ofereceTour();
- carregarClientes().then(()=>{if(ST.v==="hoje"||ST.v==="clientes")ir(ST.v,ST.a,true)});enviarFila()}
+ carregarClientes().then(()=>{if(ST.v==="hoje"||ST.v==="clientes")ir(ST.v,ST.a,true)});enviarFila();
+ if(!DEMO)setTimeout(()=>{if(navigator.onLine){cqLibs().catch(()=>{});cqVendedorRede().catch(()=>{});cqTabelas().catch(()=>{})}},2500)}
 const V=html=>{$("v").innerHTML=html};
 const OPER=()=>!!(EU&&EU.papel==="operador");
 const VE=()=>!!(EU&&(EU.gestor||EU.ve_tudo));
@@ -802,7 +803,7 @@ async function registrarCotacao(m){if(DEMO||!EU||!m.cli)return;const nm=sem(m.cl
 // ---------- Fase 4 (parte 2): cotação ganha / perdida e lembrete de retorno ----------
 const SIT={aberta:["Aberta","ab"],ganha:["Ganha","gn"],perdida:["Perdida","pd"]};
 const MOTPERDA=["Preço","Prazo de entrega","Comprou do concorrente","Desistiu / adiou","Sem estoque","Pagamento / crédito","Outro"];
-const valorBR=s=>{s=String(s||"").replace(/[^\d,.-]/g,"");if(!s)return null;if(s.includes(","))s=s.replace(/\./g,"").replace(",",".");const n=parseFloat(s);return isNaN(n)?null:n};
+const valorBR=s=>{s=String(s||"").replace(/[^\d,.-]/g,"");if(!s)return null;if(s.includes(","))s=s.replace(/\./g,"").replace(",",".");else if(/^-?[1-9]\d{0,2}(\.\d{3})+$/.test(s))s=s.replace(/\./g,"");const n=parseFloat(s);return isNaN(n)?null:n};
 // junta os registros da mesma cotação (salva + enviada) e guarda a situação decidida
 function cotacoes(evs){const g={};
  (evs||[]).filter(e=>e.tipo==="cotacao").slice().sort((a,b)=>String(a.em).localeCompare(String(b.em))).forEach(e=>{const d=e.dados||{},k=d.cotacao_id||e.id,x=g[k];
@@ -1308,7 +1309,13 @@ async function catWhats(p,F,med,spec){const bt=$("ctWa");if(bt)bt.disabled=true;
 const CQ_GR=[["Carga","Pneus de carga"],["Passeio","Pneus de passeio"],["Recapagem","Recapagem"],["Serviços","Serviços"],["Acessórios","Acessórios"],["Livre","Outros itens"]];
 const CQ_CLS=["Passeio","Leve / Van / Caminhonete / SUV","Meia carga","Linha pesada"];
 const CQ_END="Alta Performance Recauchutadora — Rua Oliveiros Rodrigues Alves, nº 991, Posse, Nova Iguaçu — RJ  |  Tel.: (21) 3540-5823";
-let CQ=null,CQCAT=null,CQMAP={},CQPROMO=[],CQREF="",CQF={g:"Tudo",q:""},CQN=1;
+let CQ=null,CQCAT=null,CQMAP={},CQPROMO=[],CQREF="",CQF={g:"Tudo",q:""},CQN=1,CQTABS=[],CQBX=null,CQVELHA=false;
+// v10.10: tabela não vence na virada do mês (pode valer por mais tempo). O app mostra qual tabela está em uso e só avisa quando, sem internet, está usando a cópia guardada no aparelho.
+const CQ_FONTE={carga_bs:"pneus de carga",passeio_bs:"pneus de passeio",carga_outras:"carga outras marcas",passeio_outras:"passeio outras marcas",recapagem:"recapagem",servicos:"serviços",acessorios:"acessórios"};
+function cqTabTxt(){const g={};(CQTABS||[]).forEach(t=>{const k=t.ref||"?";(g[k]=g[k]||{v:t.vig,n:[]}).n.push(CQ_FONTE[t.fonte]||t.fonte);if(t.vig&&(!g[k].v||t.vig<g[k].v))g[k].v=t.vig});
+ const ls=Object.entries(g).map(([r,o])=>`<div><b>${esc(r)}</b>${o.v?" (desde "+esc(dmy(o.v))+")":""}: ${esc(o.n.join(", "))}</div>`).join("");
+ const av=CQVELHA&&CQBX?`<div style="color:#b45309;font-weight:600;margin-top:4px">⚠ Sem internet: usando a tabela guardada neste aparelho em ${esc(new Date(CQBX).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}))}. Se saiu tabela nova, confira o preço quando o sinal voltar.</div>`:"";
+ return `<div class="cqtab" style="font-size:15px;line-height:1.35;margin-top:8px;padding:8px 10px;border-radius:10px;background:var(--bg2,#eef3f8)"><div style="font-weight:700;color:var(--az)">📋 Tabela de preço em uso</div>${ls||"<div>Tabelas vigentes</div>"}${av}</div>`}
 const cqAuto=n=>n===0?"à vista.":n<=6?`em ${n} parcelas no boleto bancário.`:`em ${n}x no cartão de crédito.`;
 const cqRng=l=>{let m;l=String(l||"");if(/vista/i.test(l))return[0,0];if(m=l.match(/(\d+)x a (\d+)x/))return[+m[1],+m[2]];if(/cart/i.test(l)&&(m=l.match(/(\d+)x/)))return[7,+m[1]];if(m=l.match(/at[eé]\s*(\d+)x/i))return[1,+m[1]];return[0,99]};
 function cqPick(p,n){const R=(p.l||[""]).map(cqRng);let b=-1;R.forEach((r,i)=>{if(n>=r[0]&&n<=r[1]&&(b<0||r[1]<R[b][1]))b=i});if(b>=0)return b;let c=0,dm=1e9;R.forEach((r,i)=>{const d=n<r[0]?r[0]-n:n-r[1];if(d<dm){dm=d;c=i}});return c}
@@ -1321,12 +1328,12 @@ function cqPromo(ik,label,ptab){if(!ik||label==null)return null;const r=cqRng(la
  return null}
 function cqIndexa(){CQMAP={};(CQCAT||[]).forEach(p=>{p._i=p._i||cqNorm(p.n+" "+p.k+" "+p.g);CQMAP[p.ik]=p})}
 async function cqTabelas(){
- if(!CQCAT){const c=LS.get("ac_cq_tab");if(c&&c.itens&&c.itens.length){CQCAT=c.itens;CQREF=c.ref||"";CQPROMO=c.promo||[];cqIndexa()}}
+ if(!CQCAT){const c=LS.get("ac_cq_tab");if(c&&c.itens&&c.itens.length){CQCAT=c.itens;CQREF=c.ref||"";CQPROMO=c.promo||[];CQTABS=c.tabs||[];CQBX=c.bx||null;cqIndexa()}}
  try{const [t,pm]=await Promise.all([rest("price_tables?ativa=eq.true&select=fonte,ref,vigencia,itens"),rest("promocoes?ativa=eq.true&select=id,titulo,inicio,fim,ativa,itens").catch(()=>[])]);
   if(Array.isArray(t)&&t.length){const it=[];t.forEach(x=>(x.itens||[]).forEach(p=>{if(p&&p.ik&&p.k!=="SRV")it.push(p)}));
-   CQCAT=it;CQREF=[...new Set(t.filter(x=>x.fonte!=="recapagem"&&x.fonte!=="servicos").map(x=>x.ref))].join(" / ");CQPROMO=Array.isArray(pm)?pm:[];cqIndexa();
-   LS.set("ac_cq_tab",{itens:CQCAT.map(p=>{const o={...p};delete o._i;return o}),ref:CQREF,promo:CQPROMO})}}
- catch(e){if(!CQCAT)throw e}
+   CQCAT=it;CQREF=[...new Set(t.filter(x=>x.fonte!=="recapagem"&&x.fonte!=="servicos").map(x=>x.ref))].join(" / ");CQPROMO=Array.isArray(pm)?pm:[];cqIndexa();CQTABS=t.map(x=>({fonte:x.fonte,ref:x.ref,vig:x.vigencia}));CQBX=Date.now();CQVELHA=false;
+   LS.set("ac_cq_tab",{itens:CQCAT.map(p=>{const o={...p};delete o._i;return o}),ref:CQREF,promo:CQPROMO,tabs:CQTABS,bx:CQBX})}}
+ catch(e){if(!CQCAT)throw e;CQVELHA=true}
  return CQCAT}
 const cqChave=id=>"ac_cq_"+id;
 function cqNovo(cli){return {id:"cq"+Date.now().toString(36),emp:{id:cli.id,nome:cli.nome},ct:"",dt:hojeISO(),cls:3,par:3,pt:cqAuto(3),val:"7 dias.",ent:"de segunda a sexta-feira.",itens:[]}}
@@ -1344,7 +1351,8 @@ function cqCond(){const L=[["Validade da proposta:",CQ.val]];if(CQ.pt)L.push(["P
  L.push([(tem("Recapagem")?"Entrega/Coleta":"Entregas")+":",CQ.ent]);return L}
 // v10.9: nome e telefone de QUEM ESTÁ LOGADO (cadastro da Cotação). Sem telefone no cadastro, o app pede uma vez e guarda neste aparelho.
 const telFmt=t=>{const d=String(t||"").replace(/\D/g,"").replace(/^55(?=\d{10,11}$)/,"");return d.length===11?"("+d.slice(0,2)+") "+d.slice(2,7)+"-"+d.slice(7):d.length===10?"("+d.slice(0,2)+") "+d.slice(2,6)+"-"+d.slice(6):String(t||"")};
-async function cqVendedor(){const c=LS.get("ac_cq_vend");let v={id:EU.id,nome:EU.nome||"",cargo:"Vendedor Externo",tel:""};
+async function cqVendedor(){const c=LS.get("ac_cq_vend");if(c&&c.id===EU.id&&c.src==="p"&&dig(c.tel)&&!cqVendedor.rodando){cqVendedor.rodando=1;cqVendedorRede().finally(()=>{cqVendedor.rodando=0});return Object.assign({},c,{tel:telFmt(c.tel)})}return cqVendedorRede()}
+async function cqVendedorRede(){const c=LS.get("ac_cq_vend");let v={id:EU.id,nome:EU.nome||"",cargo:"Vendedor Externo",tel:""};
  // v10.9.2: telefone do vendedor = o do CADASTRO dele (profiles). O app não pergunta nada. Sem internet, usa o último lido do cadastro.
  if(c&&c.id===EU.id&&c.src==="p")v=c;
  try{const r=DEMO?[]:await rest("profiles?id=eq."+EU.id+"&select=nome,cargo,tel");if(r&&r[0]){v={id:EU.id,nome:r[0].nome||v.nome,cargo:r[0].cargo||v.cargo,tel:r[0].tel||"",src:"p"};LS.set("ac_cq_vend",v)}}catch(e){}
@@ -1380,7 +1388,7 @@ function cqPinta(){
  const pars=[[0,"À vista"],...[1,2,3,4,5,6].map(n=>[n,n+"x boleto"]),...[7,8,9,10].map(n=>[n,n+"x cartão"])];
  V(`<div class="card"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><div><div class="hint" style="margin:0">${CQ.edit?"Editando a cotação enviada · para":"Cotação completa para"}</div><b style="font:700 22px/1.15 var(--fn);color:var(--az)">${esc(CQ.emp.nome)}</b></div><button class="b" id="cqNova" style="flex:none;min-height:38px;font-size:15px">🗑 Nova</button></div>
  <div class="g2" style="margin-top:6px"><div><label for="cqCt">Contato (opcional)</label><input id="cqCt" value="${esc(CQ.ct)}" placeholder="Com quem falou"></div><div><label for="cqDt">Data</label><input id="cqDt" type="date" value="${esc(CQ.dt)}"></div></div>
- <div class="hint" style="margin-top:6px">Tabelas ${esc(CQREF||"vigentes")} · os preços vêm das mesmas tabelas do app de Cotação.</div></div>
+ ${cqTabTxt()}</div>
  <div class="card"><h3 style="margin-top:0">Adicionar itens</h3>
  <div class="chips" id="cqG">${["Tudo",...CQ_GR.filter(g=>g[0]!=="Livre").map(g=>g[0])].map(k=>`<button data-g="${esc(k)}"${CQF.g===k?' class="on"':""}>${esc(k==="Tudo"?"Tudo":(CQ_GR.find(g=>g[0]===k)||[k,k])[1])}</button>`).join("")}</div>
  <input id="cqQ" type="search" autocomplete="off" placeholder="Medida, marca, banda, serviço… (ex.: 295 R268, BDV2, alinhamento, Moura)" value="${esc(CQF.q)}">
@@ -1435,11 +1443,12 @@ function cqItens(){const el=$("cqI");if(!el)return;const G=cqGrupos(),n=G.length
   return `<div style="display:flex;justify-content:space-between;align-items:baseline;margin:10px 0 4px;border-bottom:2px solid var(--az)"><b style="font:700 17px var(--fn);color:var(--az);text-transform:uppercase">${esc(g.n)}</b>${n>1?`<span class="hint" style="margin:0">subtotal <b>${esc(brl(st))}</b></span>`:""}</div>`+
   g.its.map(o=>{k++;const p=CQMAP[o.ik],cols=p&&o.c!=="Serviços"&&p.l&&p.l.length>1;
    return `<div class="it" data-id="${o.id}" style="border:1px solid var(--bd);border-radius:10px;padding:8px;margin:6px 0;background:var(--card)">
-   <div class="row" style="align-items:center"><b style="flex:none;color:var(--mu)">${k}</b><input data-f="name" placeholder="Descrição" value="${esc(o.name)}"><button class="b" data-f="rm" aria-label="Remover" style="flex:none;min-height:38px;padding:4px 10px">✕</button></div>
+   <div class="row" style="align-items:center"><b style="flex:none;color:var(--mu)">${k}</b><input data-f="name" placeholder="Descrição" value="${esc(o.name)}"><button class="b" data-f="rm" aria-label="Remover" style="flex:none;min-height:48px;min-width:48px;padding:4px 10px">✕</button></div>
    ${o.pfim?`<div class="hint" style="margin:4px 0 0;color:var(--ok)">🏷 Preço promocional${o.pfim!=="vigente"?" até "+esc(dmy(o.pfim)):""} · tabela ${esc(brl(o.ptab))}</div>`:""}
-   ${cols?`<select data-f="tier" style="margin-top:6px" aria-label="Coluna da tabela">${p.l.map((l,j)=>`<option value="${j}"${j===o.tier?" selected":""}>${esc(l)} · ${esc(brl(p.p[j]))}</option>`).join("")}</select>`:""}
-   <div class="row" style="margin-top:6px;align-items:center"><div style="display:flex;flex:none;align-items:center;gap:4px"><button class="b" data-f="m" style="min-height:38px;padding:4px 12px">−</button><input data-f="qty" inputmode="numeric" value="${esc(o.qty)}" style="width:54px;text-align:center" aria-label="Quantidade"><button class="b" data-f="a" style="min-height:38px;padding:4px 12px">+</button></div>
-   <input data-f="price" inputmode="decimal" value="${esc((+o.price||0).toFixed(2).replace(".",","))}" aria-label="Preço unitário"><b data-s="${o.id}" style="flex:none;min-width:92px;text-align:right">${esc(brl((+o.qty||0)*(+o.price||0)))}</b></div></div>`}).join("")}).join("")
+   ${cols?`<select data-f="tier" style="margin-top:6px" aria-label="Coluna da tabela">${p.l.map((l,j)=>{const pr=cqPromo(p.ik,l,p.p[j]);return `<option value="${j}"${j===o.tier?" selected":""}>${esc(l)} · ${esc(brl(pr?pr.v:p.p[j]))}${pr?" (promoção)":""}</option>`}).join("")}</select>`:""}
+   <div style="display:flex;gap:8px;margin-top:8px;align-items:flex-end"><div style="flex:none"><label style="margin:0 0 2px">Quantidade</label><div style="display:flex;align-items:center;gap:4px"><button class="b" data-f="m" aria-label="Menos um" style="min-height:48px;min-width:48px;padding:4px 10px">−</button><input data-f="qty" inputmode="numeric" value="${esc(o.qty)}" style="width:56px;min-height:48px;text-align:center" aria-label="Quantidade"><button class="b" data-f="a" aria-label="Mais um" style="min-height:48px;min-width:48px;padding:4px 10px">+</button></div></div>
+   <div style="flex:1;min-width:0"><label style="margin:0 0 2px">Preço unitário (R$)</label><input data-f="price" inputmode="decimal" value="${esc((+o.price||0).toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2}))}" aria-label="Preço unitário" style="width:100%;min-height:48px;font-size:18px;font-weight:700;text-align:right"></div></div>
+   <div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:6px"><span class="hint" style="margin:0">Total do item</span><b data-s="${o.id}" style="font:700 20px var(--fn);color:var(--az)">${esc(brl((+o.qty||0)*(+o.price||0)))}</b></div></div>`}).join("")}).join("")
   :`<div class="hint">Nenhum item ainda. Busque acima e toque no item para adicionar. Pode misturar pneus, recapagem, serviços e acessórios.</div>`;
  const ach=e=>{const r=e.target.closest("[data-id]");return r&&CQ.itens.find(o=>String(o.id)===r.dataset.id)};
  el.oninput=e=>{const o=ach(e),f=e.target.dataset.f;if(!o)return;
@@ -1499,7 +1508,7 @@ async function cqPdf(){if(!cqPronta())return;const bt=$("cqPdf");if(bt)bt.disabl
   for(const[a,b]of C){d.setFontSize(10).setTextColor(0).setFont("helvetica","bold").text("• "+a,18,y);const x=18+d.getTextWidth("• "+a)+2;const ls=d.setFont("helvetica","normal").splitTextToSize(String(b),W-18-x);d.text(ls,x,y);y+=6*ls.length}
   y+=7;d.setFont("helvetica","normal").text("Atenciosamente,",18,y);d.setFont("helvetica","bold").text(v.nome||"",18,y+6);d.setFont("helvetica","normal").text(v.cargo+(v.tel?" · "+v.tel:""),18,y+12);
   const buf=d.output("arraybuffer"),nm=cqArq();
-  await cqRegistra("enviada");
+  cqRegistra("enviada");
   if(DEMO){toast("PDF gerado. Na demonstração o envio fica desligado; a cotação entrou na ficha.",4500);return}
   const pf=new File([buf],nm,{type:"application/pdf"});
   try{if(navigator.canShare&&navigator.canShare({files:[pf]})){await navigator.share({files:[pf],title:nm});toast("Cotação enviada e registrada na ficha");return}}catch(e){if(e&&e.name==="AbortError"){toast("Envio cancelado. A cotação ficou registrada na ficha.");return}}
@@ -1513,7 +1522,7 @@ async function cqWhats(){if(!cqPronta())return;const v=await cqVendedor(),tx=cqT
  const cli=CLI.find(x=>x.id===CQ.emp.id)||{};let tel=dig(cli.whatsapp||cli.telefone);
  // v10.9.1: cliente sem telefone na ficha: pede o número antes de abrir o WhatsApp
  if(!tel&&!DEMO){tel=dig(prompt("Este cliente não tem WhatsApp na ficha. Digite o número com DDD:")||"");if(tel.length<10){toast("Sem número, o WhatsApp não foi aberto.",3500);return}}
- await cqRegistra("enviada");
+ cqRegistra("enviada");
  if(DEMO){abrirSheet(`<h2>Texto para o WhatsApp</h2><textarea style="width:100%;min-height:300px;font-size:14px">${esc(tx)}</textarea><p class="hint">Na demonstração o WhatsApp não abre. A cotação entrou na ficha.</p><button class="b p w" id="wxF">Fechar</button>`);$("wxF").onclick=()=>history.back();return}
  window.open("https://wa.me/"+(tel?(tel.length<=11?"55":"")+tel:"")+"?text="+encodeURIComponent(tx),"_blank");toast("Cotação registrada na ficha")}
 async function cqRegistra(acao){const G=cqGrupos(),tot=cqTot(),tit=cqTitulo();
