@@ -1500,6 +1500,42 @@ function opConta(){abrirSheet(`<h2>${esc(EU.nome||"Minha conta")}</h2><p class="
  $("oFe").onclick=()=>history.back();$("oSair").onclick=()=>{fecharSheet();sair()};const vc=$("oVc");if(vc)vc.onclick=()=>{fecharSheet();vcEscolher()};
  $("oTema").querySelectorAll("button").forEach(b=>b.onclick=()=>{try{localStorage.setItem("ac_tema",b.dataset.t)}catch(x){}temaAplica(b.dataset.t);$("oTema").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b))})}
 setInterval(()=>{if(ST.v==="operacao"&&!document.hidden&&navigator.onLine&&$("sheet").hidden)opCarrega(true).then(()=>{if(ST.v==="operacao"&&$("sheet").hidden)opPinta()}).catch(()=>{})},90000);
+// ---- modo demonstração da operação
+function opDemo(fn,a){
+ if(!D.op){const h=hojeISO(),u=n=>{let d=h,k=0;while(k<n){d=opAddD(d,1);const w=new Date(d+"T12:00:00Z").getUTCDay();if(w>0&&w<6)k++}return d},ant=n=>{let d=h,k=0;while(k<n){d=opAddD(d,-1);const w=new Date(d+"T12:00:00Z").getUTCDay();if(w>0&&w<6)k++}return d};
+  const E=(D.emp||[]).slice(0,8),L=[{nome:"Garagem principal",endereco:"Av. Governador Roberto Silveira, 1000",bairro:"Centro",cidade:"Nova Iguaçu"},{nome:"Garagem Areia Branca",endereco:"Estrada Manoel de Sá, 500",bairro:"Areia Branca",cidade:"Belford Roxo"},{nome:"Pátio Campo Grande",endereco:"Estrada do Mendanha, 2200",bairro:"Campo Grande",cidade:"Rio de Janeiro"},{nome:"Sede",endereco:"Rod. Washington Luiz, 3500",bairro:"Jardim Primavera",cidade:"Duque de Caxias"},{nome:"Filial Queimados",endereco:"Av. Irmãos Guinle, 80",bairro:"Centro",cidade:"Queimados"},{nome:"Garagem Seropédica",endereco:"Rod. BR-465, km 47",bairro:"Ecologia",cidade:"Seropédica"}];
+  const loc=k=>({id:"ol"+k,...L[k%L.length]}),emp=k=>({id:(E[k%E.length]||{}).id||"d1",nome:(E[k%E.length]||{}).nome||"Cliente "+k});
+  const it=(q,m,b,me,be)=>({id:"oi"+Math.random().toString(36).slice(2,7),qtd:q,medida:m,banda:b,medida_exata:me||null,banda_exata:be||null});
+  const P=(n,k,st,cp,dv,its,x)=>({id:"op"+n,num:n,status:st,empresa_id:emp(k).id,empresas:emp(k),local_id:loc(k).id,locais:loc(k),coleta_prevista:cp,devolucao_prevista:dv,criado_em:new Date().toISOString(),pendente:false,itens:its,...(x||{})});
+  D.op={ped:[P(401,0,"Solicitado",u(1),u(3),[it(6,"295/80R22.5","Tração")]),P(402,1,"Solicitado",u(1),u(3),[it(1,"900-20","Definir pela Alta Performance")],{pendente:true,lancado_por:"u1"}),
+   P(395,2,"Confirmado",h,u(2),[it(4,"295/80R22.5","Tração","295/80R22.5","B736"),it(2,"295/80R22.5","Direcional","295/80R22.5","BDV2")]),P(396,3,"Confirmado",h,u(2),[it(8,"1000-20","Tração")]),
+   P(390,4,"Confirmado",ant(1),u(1),[it(5,"275/80R22.5","Mista","275/80R22.5","BRMS2")],{ocorrencia:"Cliente ausente ou local fechado"}),
+   P(388,5,"Coletado",ant(2),h,[it(10,"295/80R22.5","Tração","295/80R22.5","BDL2")],{coletado_em:ant(2),qtd_coletada:10}),P(389,0,"Coletado",ant(1),u(1),[it(6,"215/75R17.5","Tração","215/75R17.5","LIGHT D")],{coletado_em:ant(1),qtd_coletada:5,ocorrencia:"Menos pneus que o pedido · 1 pneu ficou no cliente"}),
+   P(386,1,"Coletado",ant(3),h,[it(12,"295/80R22.5","Tração","295/80R22.5","B736")],{coletado_em:ant(3),qtd_coletada:12,qtd_recebida:12,recebido_em:new Date().toISOString()}),
+   P(384,2,"Em rota de devolução",ant(4),h,[it(8,"275/80R22.5","Tração","275/80R22.5","BDL2")],{coletado_em:ant(4),qtd_coletada:8,qtd_recebida:8,recebido_em:ant(3)+"T10:00:00"}),
+   P(380,3,"Devolvido",ant(8),ant(5),[it(10,"295/80R22.5","Tração","295/80R22.5","B736")],{coletado_em:ant(8),devolvido_em:ant(5),qtd_coletada:10,qtd_recebida:10,recebido_em:ant(7)+"T09:00:00",reprovados:1})],
+   tar:[{id:"ot1",num:12,tipo:"Entregar",descricao:"4 pneus novos 295/80R22.5 R268",cliente:emp(4).nome,endereco:L[4].endereco,bairro:L[4].bairro,cidade:L[4].cidade,contato:"Paulo (21) 99999-0000",data:h,status:"Pendente"}],
+   cat:{m:[["275/80R22.5","275/80R22.5"],["295/80R22.5","295/80R22.5"],["215/75R17.5","215/75R17.5"],["235/75R17.5","235/75R17.5"],["750X16","750-16"],["900R20","900-20"],["900X20","900-20"],["1000R20","1000-20"],["1000X20","1000-20"],["1100R22","1100-22"],["1100X22","1100-22"]].map(([c,cl])=>({codigo:c,cliente:cl})),
+    b:[["BTL3","Arrasto"],["BTL-9","Direcional"],["BDV2","Direcional"],["B440","Direcional"],["BRLT2","Direcional"],["LIGHT S","Direcional"],["BRMS","Mista"],["BRMS2","Mista"],["BZY","Mista"],["LIGHT D","Tração"],["BDL2","Tração"],["B736","Tração"],["CNT-MB","Tração"],["CB","Tração"]].map(([c,t])=>({codigo:c,tipo:t}))}};
+  const C=D.op.cat;C.mb=[];C.m.forEach(m=>{const x=/X/.test(m.codigo),l=/R17|750|900/.test(m.codigo);C.b.forEach(b=>{if(x?["LIGHT S","LIGHT D","CB","CNT-MB"].includes(b.codigo):l?["BRLT2","LIGHT D","CNT-MB","BZY","B440","BRMS"].includes(b.codigo):!["LIGHT S","CB","BRLT2","BRMS"].includes(b.codigo))C.mb.push({medida:m.codigo,banda:b.codigo})})})}
+ const O=D.op,g=id=>{const p=O.ped.find(x=>x.id===id);if(!p)throw new Error("Pedido não encontrado");return p},h=hojeISO(),cp=x=>JSON.parse(JSON.stringify(x));
+ const papelOk=l=>{const pp=EU.papel==="adm"||EU.gestor?"gestor":EU.papel;if(!l.includes(pp))throw new Error("Sem permissão")};
+ return new Promise(r=>setTimeout(r,150)).then(()=>{switch(fn){
+  case "carrega":return{ped:cp(O.ped),tar:cp(O.tar),fer:["2026-12-25","2027-01-01"]};
+  case "cat":return O.cat;
+  case "emps":return(D.emp||[]).slice(0,12).map((e,k)=>({id:e.id,nome:e.nome,locais:[{id:"ol"+k,nome:"Garagem",endereco:e.endereco||"Rua Principal, 100",bairro:e.bairro||"",cidade:e.cidade||"Nova Iguaçu"}]}));
+  case "avancar":{papelOk(["logistica","gestor","motorista"]);const p=g(a.id),nx=opNx(p.status);if(a.status!==nx)throw new Error("Mudança de status não permitida");if(EU.papel==="motorista"&&nx!=="Devolvido")throw new Error("O motorista só registra coleta (Coletei) e entrega (Entreguei)");
+   p.status=nx;if(nx==="Confirmado")p.pendente=false;if(nx==="Devolvido"){p.devolvido_em=h;p.reprovados=a.reprovados||0}return[p]}
+  case "coletar":{papelOk(["motorista","logistica","gestor"]);const p=g(a.id);if(p.status!=="Confirmado")throw new Error("Só dá para registrar coleta de pedido confirmado");if(a.qtd===0&&!a.oc)throw new Error("Informe o motivo de não ter coletado");
+   if(a.qtd>0&&opFalta(p))throw new Error("Falta definir a banda exata deste pedido. Avise a logística.");if(a.qtd>0){p.status="Coletado";p.coletado_em=h;p.qtd_coletada=a.qtd}p.ocorrencia=a.oc||null;return null}
+  case "receber":{papelOk(["recebimento","logistica","gestor"]);const p=g(a.id);if(p.status!=="Coletado")throw new Error("Só dá para conferir pedido coletado");p.qtd_recebida=a.qtd;p.obs_recebimento=a.obs||null;p.recebido_em=new Date().toISOString();return null}
+  case "definir":{papelOk(["logistica","gestor"]);const p=g(a.id);p.itens=a.itens.map(i=>{const m=O.cat.m.find(x=>x.codigo===i.medida_exata),b=O.cat.b.find(x=>x.codigo===i.banda_exata);return{qtd:i.qtd,medida:m.cliente,banda:b.tipo,medida_exata:i.medida_exata,banda_exata:i.banda_exata}});return null}
+  case "tarefa":{papelOk(["logistica","gestor"]);let t=a.id&&O.tar.find(x=>x.id===a.id);if(!t){t={id:"ot"+(D.n++),num:O.tar.length+13,status:"Pendente"};O.tar.push(t)}const x=a.t;
+   if(x.local_id){const e=(D.emp||[]).find((e,k)=>"ol"+k===x.local_id)||{};Object.assign(t,{local_id:x.local_id,cliente:e.nome||"Cliente",endereco:e.endereco||"Rua Principal, 100",bairro:e.bairro||"",cidade:e.cidade||"Nova Iguaçu"})}else Object.assign(t,{local_id:null,cliente:x.cliente,endereco:x.endereco,bairro:x.bairro,cidade:x.cidade});
+   Object.assign(t,{tipo:x.tipo,descricao:x.descricao,contato:x.contato,data:x.data});return t.id}
+  case "feita":{papelOk(["motorista","logistica","gestor"]);const t=O.tar.find(x=>x.id===a.id);if(a.feita){t.status="Feita";t.feita_em=new Date().toISOString()}t.ocorrencia=a.oc||null;return null}
+  case "cancTar":{papelOk(["logistica","gestor"]);O.tar.find(x=>x.id===a.id).status="Cancelada";return null}}})}
+
 // ---------- Mais ----------
 function instalado(){try{return matchMedia("(display-mode: standalone)").matches||matchMedia("(display-mode: fullscreen)").matches||navigator.standalone===true}catch(e){return false}}
 function vMais(){
