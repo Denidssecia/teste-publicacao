@@ -1646,6 +1646,130 @@ function fgHistorico(p){if(!p)return;const H=(p.pedido_pneus||[]).filter(x=>x.pe
  sheetTroca(`<h2>Pneu ${esc(p.fogo)}</h2><p class="hint" style="margin-top:-6px">${esc(p.medida||"")} · ${opPl(fgVidas(p),"recapagem","recapagens")} pela Alta Performance</p>
  <div class="card">${H.length?H.map(x=>`<div class="ev"><div class="ic">${COL_IC[x.pedidos.status]||ico("col")}</div><div class="tx"><b>Pedido nº ${esc(x.pedidos.num)} · ${esc(fgSit(x))}</b><small>${esc([x.banda,x.pedidos.coletado_em?"coletado "+dmy(x.pedidos.coletado_em):"",x.pedidos.devolvido_em?"devolvido "+dmy(x.pedidos.devolvido_em):""].filter(Boolean).join(" · "))}</small></div></div>`).join(""):`<p class="hint">Sem pedidos.</p>`}</div>
  <button class="b w" id="kFecha" style="margin-top:8px">Fechar</button>`);$("kFecha").onclick=()=>history.back()}
+// ---- Coleta por voz: entende a frase ditada no microfone do teclado ----
+// Ex.: "Michelin X Incity 295 fogo 11, 25 e 32" · "Pirelli 275/80 R22,5 fogo quarenta e um" · "sem número 2" · "fogo 50 51" (usa a última marca/medida)
+const FG_MARCAS=[["Michelin",/^(michelin|mich?elin|mixelin|michelan|michele?n)$/],["Bridgestone",/^(bridgestone|brid?gestone|bridstone|brigestone|bridge)$/],["Firestone",/^(firestone|faiastone|fireston|faierstone)$/],
+ ["Goodyear",/^(goodyear|gudiar|gudyear|goodiar|gudiear|budia|gudia|goodyar)$/],["Pirelli",/^(pirelli|pireli|pireli?s)$/],["Continental",/^(continental|conti)$/],["Dunlop",/^(dunlop|danlop|dunlopi)$/],
+ ["Yokohama",/^(yokohama|iocorama|yocohama)$/],["Hankook",/^(hankook|hancook|rankook|hankuk)$/],["Kumho",/^(kumho|kumro|cumho)$/],["Westlake",/^(westlake|uestlake|westleik)$/],["Linglong",/^(linglong|ling)$/],
+ ["Aeolus",/^(aeolus|eolus)$/],["Triangle",/^(triangle|traiangle|triangulo)$/],["Sailun",/^(sailun|sailum)$/],["Xbri",/^(xbri|xibri|chibri)$/],["Dayton",/^(dayton|deiton)$/],["Fate",/^(fate)$/],
+ ["Double Coin",/^(doublecoin)$/],["Doublestar",/^(doublestar|dablestar)$/],["Roadshine",/^(roadshine|rodshine)$/],["Goodride",/^(goodride|gudraid)$/],["Hifly",/^(hifly|raifly)$/],["Sunfull",/^(sunfull|sanful)$/],
+ ["Durable",/^(durable)$/],["Kapsen",/^(kapsen)$/],["Amulet",/^(amulet)$/],["Royal Black",/^(royalblack)$/],["BFGoodrich",/^(bfgoodrich|goodrich)$/],["Toyo",/^(toyo)$/],["Maxxis",/^(maxxis|maxis)$/]];
+const FG_NUM={zero:0,um:1,uma:1,dois:2,duas:2,tres:3,quatro:4,cinco:5,seis:6,sete:7,oito:8,nove:9,dez:10,onze:11,doze:12,treze:13,quatorze:14,catorze:14,quinze:15,dezesseis:16,dezasseis:16,dezessete:17,dezoito:18,dezenove:19,
+ vinte:20,trinta:30,quarenta:40,cinquenta:50,sessenta:60,setenta:70,oitenta:80,noventa:90,cem:100,cento:100,duzentos:200,trezentos:300,quatrocentos:400,quinhentos:500,seiscentos:600,setecentos:700,oitocentos:800,novecentos:900};
+const fgSem=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+// "onze, vinte e cinco e trinta e dois" -> "11, 25 e 32"
+function fgPalavrasNum(t){const tk=t.split(/(\s+|,|;)/),out=[];let cur=null,e=false,pend=[];
+ const solta=()=>{if(cur!=null){out.push(String(cur));if(e)out.push(" e ");}else if(e)out.push(" e ");cur=null;e=false};
+ for(const w of tk){const k=w.trim();if(!k){if(cur==null)out.push(w);continue}
+  if(k==="e"&&cur!=null){e=true;continue}
+  if(k==="mil"&&cur!=null){cur*=1000;e=false;continue}
+  if(k==="mil"){cur=1000;continue}
+  const v=FG_NUM[k];
+  if(v!=null){if(cur!=null&&e&&((cur%10===0&&v<10)||(cur%100===0&&v<100)||(cur%1000===0&&v<1000))){cur+=v;e=false;continue}
+   if(cur!=null){solta();out.push(" ")}cur=v;e=false;continue}
+  solta();out.push(w)}
+ solta();return out.join("").replace(/\s+/g," ").trim()}
+const FG_CHAVE=/\b(numeros? de fogo|numeros?|fogos?|fogo)\b/;
+const FG_LIXO=/\b(coleta|coletar|coletei|de|do|da|pneus?|marca|modelo|medida|aro|o|a|com|numero|n)\b/g;
+// medidas que o app conhece (do pedido e do cadastro), para completar "295" -> "295/80R22.5"
+function fgMedida(seg,conhecidas){let s=seg.replace(/(\d),(\d)/g,"$1.$2");let m;
+ if((m=s.match(/\b(\d{3})\s*(?:\/|barra|por|x)?\s*(\d{2})\s*(?:r|aro|radial)?\s*(\d{2}(?:\.5)?)\b/)))return{med:`${m[1]}/${m[2]}R${m[3]}`,txt:m[0],idx:m.index};
+ if((m=s.match(/\b(\d{3,4})\s*(?:x|por|-|\/)\s*(\d{2})\b/))){const c=`${m[1]}-${m[2]}`,k=(conhecidas||[]).find(x=>fgSem(x).replace(/[^0-9]/g,"")===m[1]+m[2]);return{med:k||c,txt:m[0],idx:m.index}}
+ for(const m of s.matchAll(/\b(\d{3,4})\b/g)){const k=(conhecidas||[]).filter(x=>fgSem(x).replace(/[^0-9a-z]/g,"").startsWith(m[1]));if(k.length)return{med:k[0],txt:m[0],idx:m.index,duvida:k.length>1}}
+ return null}
+// Lê uma frase. ult = {marca, modelo, medida} da frase anterior. Devolve {pneus:[{fogo,marca,modelo,medida}], ult, aviso}
+function fgLeFrase(frase,ult,conhecidas){ult=ult||{};let t=fgPalavrasNum(fgSem(frase).replace(/[.!?]+$/,"").replace(/(\d)\.(\d{3})\b/g,"$1$2"));
+ const r={pneus:[],ult:{...ult},aviso:""};
+ // sem número: "sem numero 3" / "3 sem numero"
+ let sm=t.match(/(?:(\d+)\s+pneus?\s+)?sem (?:numero|fogo|marcacao)(?:\s+(\d+))?/);
+ let semN=0;if(sm){semN=+(sm[1]||sm[2]||1);t=t.replace(sm[0]," ")}
+ // separa o trecho dos números de fogo
+ let ante=t,fogos="";const k=t.match(FG_CHAVE);if(k){ante=t.slice(0,k.index);fogos=t.slice(k.index+k[0].length)}
+ // marca
+ const pal=ante.split(/[\s,;]+/).filter(Boolean);let marca=null,iM=-1;
+ for(let i=0;i<pal.length&&!marca;i++){const w=pal[i].replace(/[^a-z0-9]/g,""),w2=w+(pal[i+1]||"").replace(/[^a-z0-9]/g,"");
+  for(const [n,re] of FG_MARCAS){if(re.test(w2)&&w2!==w){marca=n;iM=i;pal.splice(i+1,1);break}if(re.test(w)){marca=n;iM=i;break}}}
+ // medida
+ const md=fgMedida(ante,conhecidas);let medida=md?md.med:null;if(md&&md.duvida)r.aviso=`Medida ${md.med}: confira.`;
+ // modelo = o que sobra entre a marca e a medida
+ let modelo=null;if(marca){const am=md?ante.slice(0,md.idx):ante,pm=am.split(/[\s,;]+/).filter(Boolean);let resto=pm.slice(iM+1).join(" ").replace(/[^a-z0-9 -]/g," ");resto=resto.replace(FG_LIXO," ").replace(/\s+/g," ").trim();
+  if(resto)modelo=resto.split(" ").map(x=>/^[a-z]{1,2}\d*$/.test(x)||/\d/.test(x)?x.toUpperCase():x[0].toUpperCase()+x.slice(1)).join(" ").slice(0,60)}
+ if(marca){r.ult.marca=marca;r.ult.modelo=modelo||null}
+ else if(modelo)r.ult.modelo=modelo;
+ if(medida)r.ult.medida=medida;
+ // números de fogo: sem a palavra-chave, usa os números que não fazem parte da medida
+ if(!k){let s=ante;if(md)s=s.replace(md.txt,(m)=>" ".repeat(m.length));fogos=s.replace(/[a-z]{3,}/g," ")}
+ const toks=fogos.replace(/(\d),(\d)/g,"$1 $2").split(/[\s,;]+|\be\b/).filter(x=>x&&x!=="e");const lista=[];
+ for(let i=0;i<toks.length;i++){let x=toks[i].replace(/[^a-z0-9-]/g,"");if(!x)continue;
+  if(/^[a-z]$/.test(x)&&toks[i+1]&&/^[a-z]?\d/.test(toks[i+1])){x=x+toks[++i].replace(/[^a-z0-9-]/g,"")}
+  else if(/^[a-z]$/.test(x)&&toks[i+1]&&/^[a-z]$/.test(toks[i+1])&&toks[i+2]&&/^\d/.test(toks[i+2])){x=x+toks[i+1]+toks[i+2];i+=2}
+  if(!/\d/.test(x))continue;lista.push(x.toUpperCase().replace(/^-+|-+$/g,"").slice(0,20))}
+ const base={marca:r.ult.marca||"",modelo:r.ult.modelo||"",medida:r.ult.medida||""};
+ lista.forEach(f=>r.pneus.push({...base,fogo:f}));for(let i=0;i<semN;i++)r.pneus.push({...base,fogo:""});
+ if(!r.pneus.length&&!r.aviso)r.aviso="Não entendi os números de fogo. Fale \"fogo\" antes dos números.";
+ return r}
+// ---- Coleta por voz: lista pneu a pneu + conferência final ----
+function fgMedsConhecidas(itens,extra){const s=new Set();(itens||[]).forEach(i=>{if(i.medida_exata)s.add(i.medida_exata);if(i.medida)s.add(i.medida)});(extra||[]).forEach(x=>{if(x)s.add(x)});
+ ((typeof COLB!=="undefined"&&COLB&&COLB.medidas)||[]).forEach(m=>s.add(m));((OP.cat&&OP.cat.m)||[]).forEach(m=>s.add(m.cliente||m.codigo));return[...s]}
+function fgBandaDe(itens,med){const i=(itens||[]).find(x=>(x.medida_exata||x.medida)===med)||(itens||[]).find(x=>x.medida===med);return i?(i.banda_exata||i.banda||""):""}
+const fgDesc=r=>[r.marca,r.modelo,r.medida].filter(Boolean).join(" · ");
+// el: onde desenhar · L: lista (muda no lugar) · o: {alvo:()=>n, meds:[], itens:()=>[]}
+function fgVoz(el,L,o){o=o||{};const ul=L[L.length-1];let ult=ul?{marca:ul.marca,modelo:ul.modelo,medida:ul.medida}:{},ed=-1;
+ el.innerHTML=`<div class="fv-cont" id="fvC"></div>
+ <div class="fv-in"><textarea id="fvT" rows="2" placeholder="Toque aqui, use o 🎤 do teclado e fale. Ex.: Michelin X Incity 295, fogo 11, 25 e 32" autocapitalize="sentences" enterkeyhint="done" aria-label="Fale ou digite marca, modelo, medida e números de fogo"></textarea>
+ <div class="row" style="gap:6px;margin-top:6px"><button class="b p" id="fvAdd">${ico("mais2")} Adicionar</button><button class="b" id="fvSem">+ Sem número</button></div></div>
+ <div id="fvMsg" class="fv-msg" aria-live="polite"></div><div id="fvL"></div>
+ <datalist id="fvMar">${FG_MARCAS.map(m=>`<option value="${esc(m[0])}">`).join("")}</datalist><datalist id="fvMed">${(o.meds||[]).map(m=>`<option value="${esc(m)}">`).join("")}</datalist>`;
+ const msg=(t,ruim)=>{const m=$("fvMsg");if(m){m.textContent=t||"";m.className="fv-msg"+(ruim?" ruim":"")}};
+ const itens=()=>(o.itens?o.itens():[])||[];
+ const pinta=()=>{const a=o.alvo?o.alvo():0,n=L.length,c=$("fvC");if(!c)return;
+  c.innerHTML=`<b class="${a&&n===a?"ok":a&&n>a?"mais":""}">${n}</b><span>${a?`de ${a} pneus do pedido`:n===1?"pneu lançado":"pneus lançados"}</span>`;
+  $("fvL").innerHTML=n?L.map((r,i)=>i===ed?`<div class="fv-l fv-e"><span class="fg-n">${i+1}</span><div class="fg-m"><input data-vf="${i}" value="${esc(r.fogo)}" placeholder="sem nº" maxlength="20" autocapitalize="characters" autocomplete="off" spellcheck="false" aria-label="Número de fogo">
+   <div class="g3x"><input data-vk="marca" list="fvMar" value="${esc(r.marca||"")}" placeholder="Marca" aria-label="Marca"><input data-vk="modelo" value="${esc(r.modelo||"")}" placeholder="Modelo" aria-label="Modelo"><input data-vk="medida" list="fvMed" value="${esc(r.medida||"")}" placeholder="Medida" aria-label="Medida"></div>
+   <button class="b p w" data-vok="${i}" style="margin-top:6px">Pronto</button></div><button class="b fv-x" data-vx="${i}" aria-label="Tirar pneu ${i+1}">✕</button></div>`
+   :`<div class="fv-l"><span class="fg-n">${i+1}</span><div class="fg-m"><input data-vf="${i}" value="${esc(r.fogo)}" placeholder="sem nº" maxlength="20" autocapitalize="characters" autocomplete="off" spellcheck="false" aria-label="Número de fogo do pneu ${i+1}"><button class="fv-d" data-ve="${i}">${esc(fgDesc(r)||"Marca, modelo e medida")} ✎</button></div><button class="b fv-x" data-vx="${i}" aria-label="Tirar pneu ${i+1}">✕</button></div>`).reverse().join("")
+   :`<p class="hint" style="text-align:center;margin:8px 0">Nenhum pneu lançado ainda.</p>`;
+  const B=$("fvL");
+  B.querySelectorAll("[data-vf]").forEach(e=>e.oninput=()=>{const v=fgUp(e.value);if(e.value!==v)e.value=v;L[+e.dataset.vf].fogo=v});
+  B.querySelectorAll("[data-vk]").forEach(e=>e.oninput=()=>{const r=L[ed];r[e.dataset.vk]=e.value.trim();if(e.dataset.vk==="medida")r.banda=fgBandaDe(itens(),r.medida)});
+  B.querySelectorAll("[data-ve]").forEach(e=>e.onclick=()=>{ed=+e.dataset.ve;pinta()});
+  B.querySelectorAll("[data-vok]").forEach(e=>e.onclick=()=>{const r=L[ed];if(r){ult={marca:r.marca,modelo:r.modelo,medida:r.medida}}ed=-1;pinta()});
+  B.querySelectorAll("[data-vx]").forEach(e=>e.onclick=()=>{const i=+e.dataset.vx,r=L[i];L.splice(i,1);ed=-1;msg(`Tirado: ${r.fogo||"pneu sem número"}`);pinta()})};
+ const add=()=>{const t=$("fvT").value.trim();if(!t){$("fvT").focus();return msg("Toque no 🎤 do teclado e fale a marca, a medida e os números de fogo.")}
+  const r=fgLeFrase(t,ult,o.meds);const ja=new Set(L.map(x=>fgUp(x.fogo)).filter(Boolean)),rep=[],nov=[];
+  r.pneus.forEach(x=>{if(x.fogo&&ja.has(x.fogo)){rep.push(x.fogo);return}if(x.fogo)ja.add(x.fogo);nov.push({...x,banda:fgBandaDe(itens(),x.medida),reprovado:false})});
+  if(L.length+nov.length>300)return msg("Máximo de 300 pneus por pedido.",true);
+  L.push(...nov);if(nov.length)ult=r.ult;$("fvT").value="";ed=-1;
+  msg(nov.length?`✓ ${nov.length===1?"1 pneu":nov.length+" pneus"}: ${nov.map(x=>x.fogo||"sem nº").join(", ")}${fgDesc(nov[0])?" · "+fgDesc(nov[0]):" · sem marca e medida (toque em ✎)"}${rep.length?" · já estava na lista: "+rep.join(", "):""}${r.aviso&&nov.length?" · "+r.aviso:""}`:rep.length?"Já estava na lista: "+rep.join(", "):r.aviso,!nov.length);pinta()};
+ $("fvAdd").onclick=add;$("fvT").onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();add()}};
+ $("fvSem").onclick=()=>{if(L.length>=300)return;L.push({fogo:"",marca:ult.marca||"",modelo:ult.modelo||"",medida:ult.medida||"",banda:fgBandaDe(itens(),ult.medida),reprovado:false});ed=-1;msg("✓ Pneu sem número lançado");pinta()};
+ pinta();return pinta}
+// Conferência final: marcar pneu a pneu e dar o OK. o:{titulo, sub, alvo, voltar(), ok:async(ocorrencia)}
+function fgConfere(L,o){const ck=L.map(()=>false),a=o.alvo||0;
+ const pinta=()=>{const n=L.length,c=ck.filter(Boolean).length,dif=a&&n!==a;
+  sheetTroca(`<h2>${esc(o.titulo)}</h2><p class="hint" style="margin-top:-6px">${esc(o.sub||"")}</p>
+  <div class="g g2 fv-res"><div><small>Pedido</small><b>${a||"—"}</b></div><div class="${dif?"ruim":"ok"}"><small>Lançados</small><b>${n}</b></div></div>
+  ${dif?`<div class="op-av">${ico("alerta")} ${n<a?`Faltam ${a-n} pneus em relação ao pedido.`:`${n-a} pneus a mais que o pedido.`} Informe a ocorrência.</div>
+   <label for="fcOc">Ocorrência</label><select id="fcOc"><option value="">Escolha…</option>${OP_OC.map(x=>`<option>${esc(x)}</option>`).join("")}</select><label for="fcOb">Observação</label><input id="fcOb" maxlength="120" placeholder="Ex.: 1 pneu ficou no cliente">`:""}
+  <div class="fv-top"><b>Conferidos ${c} de ${n}</b><button class="b" id="fcTd">${c===n?"Desmarcar todos":"Marcar todos"}</button></div>
+  <div>${L.map((r,i)=>`<label class="fv-c${ck[i]?" ok":""}"><input type="checkbox" data-ck="${i}"${ck[i]?" checked":""}><div><b>${r.fogo?esc(r.fogo):"Sem número"}</b><small>${esc(fgDesc(r)||"Sem marca e medida")}</small></div></label>`).join("")}</div>
+  <button class="b p w" id="fcOk" style="margin-top:12px"${c===n?"":" disabled"}>${ico("ok")} Pneus coletados (${n})</button>${c<n?`<p class="hint" style="text-align:center;margin-top:4px">Marque cada pneu para liberar o OK.</p>`:""}
+  <button class="b w" id="fcVo" style="margin-top:8px">Voltar à lista</button>`);
+  const oc=()=>[($("fcOc")||{}).value,(($("fcOb")||{}).value||"").trim()].filter(Boolean).join(" · ").slice(0,300);
+  document.querySelectorAll("[data-ck]").forEach(e=>e.onchange=()=>{ck[+e.dataset.ck]=e.checked;const sv=[($("fcOc")||{}).value,($("fcOb")||{}).value];pinta();if($("fcOc")){$("fcOc").value=sv[0]||"";$("fcOb").value=sv[1]||""}});
+  $("fcTd").onclick=()=>{const v=c!==n;ck.fill(v);const sv=[($("fcOc")||{}).value,($("fcOb")||{}).value];pinta();if($("fcOc")){$("fcOc").value=sv[0]||"";$("fcOb").value=sv[1]||""}};
+  $("fcVo").onclick=()=>o.voltar();
+  $("fcOk").onclick=async()=>{if(ck.some(x=>!x))return;if(dif&&!oc())return toast("A quantidade é diferente do pedido: informe a ocorrência");if(!await fgValida(L,true))return;
+   $("fcOk").disabled=true;try{await o.ok(dif?oc():"")}catch(e){$("fcOk").disabled=false;toast(errTxt(e),5000)}}};
+ pinta()}
+// Motorista / logística: "Não consegui coletar"
+function opNaoColetou(p,voltar){sheetTroca(`<h2>Não consegui coletar · nº ${esc(p.num)}</h2><p class="hint" style="margin-top:-6px">${esc((p.empresas||{}).nome||"")}</p>
+ <label for="oOc">Motivo</label><select id="oOc"><option value="">Escolha…</option>${OP_OC.map(o=>`<option>${esc(o)}</option>`).join("")}</select>
+ <label for="oOb">Observação</label><input id="oOb" maxlength="120">
+ <button class="b p w" id="oOk" style="margin-top:12px;background:var(--rd);border-color:var(--rd)">Registrar ocorrência</button><button class="b w" id="oVo" style="margin-top:8px">Voltar</button>`);
+ $("oVo").onclick=voltar;
+ $("oOk").onclick=async()=>{const oc=[$("oOc").value,$("oOb").value.trim()].filter(Boolean).join(" · ").slice(0,300);if(!oc)return toast("Escolha o motivo ou escreva a observação");$("oOk").disabled=true;
+  try{await opApi("coletar",{id:p.id,qtd:0,oc});history.back();opDepois("Ocorrência registrada. A logística vê no pedido.")}catch(e){$("oOk").disabled=false;toast(errTxt(e),5000)}}}
 // Demonstração: lista de pneus montada com os pedidos de exemplo
 function fgDemoPneus(emp){const m={};(D.pd||[]).concat((D.op&&D.op.ped)||[]).filter(p=>p.empresa_id===emp).forEach(p=>(p.pedido_pneus||[]).forEach(x=>{const f=x.pneus&&x.pneus.fogo;if(!f)return;
   const k=fgUp(f);m[k]=m[k]||{id:"pn-"+k,fogo:k,medida:x.medida,pedido_pneus:[]};m[k].pedido_pneus.push({reprovado:!!x.reprovado,banda:x.banda,pedidos:{num:p.num,status:p.status,coletado_em:p.coletado_em||null,devolvido_em:p.devolvido_em||null,qtd_recebida:p.qtd_recebida==null?null:p.qtd_recebida}})}));
