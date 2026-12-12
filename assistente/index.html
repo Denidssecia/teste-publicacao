@@ -2543,12 +2543,12 @@ function docLimpo(v){let d=String(v==null?"":v).replace(/\.0+$/,"").replace(/\D/
  if(dvCnpj(c14))return c14;if(c11&&dvCpf(c11))return c11;return""}
 const ehTotal=n=>/^(sub)?total(\s|$|geral)/i.test(String(n||"").trim());
 let IMP=null,IMPVD=null;
-function vImportar(){IMP=null;IMPVD=null;
- V(`<div class="card"><p style="margin-top:0">Envie a planilha da carteira (Excel ou CSV). O app lê todas as abas e acha sozinho as colunas:</p>
+function vImportar(alvo){IMP=null;IMPVD=null;dropLiga();
+ (typeof alvo==="function"?alvo:V)(`<div class="card"><p style="margin-top:0">Envie a planilha da carteira (Excel ou CSV). O app lê todas as abas e acha sozinho as colunas:</p>
  <p class="hint">Nome ou Razão social (obrigatório) · CNPJ, CPF ou Código · Nome fantasia · Cidade · Bairro · Endereço · Telefone · E-mail · Segmento</p>
  <p class="hint">Linhas de total são ignoradas. O cliente é reconhecido pelo CNPJ; sem CNPJ, pelo nome. Quem já existe é atualizado, sem duplicar.</p>
  <label for="iVend">Esta carteira é de qual vendedor?</label><select id="iVend"><option value="">Carregando…</option></select>
- <input type="file" id="iArq" accept=".xlsx,.xls,.csv" style="margin-top:10px"></div><div id="iPrev"></div>`);
+ <div style="margin-top:12px">${dropZ("iArq",".xlsx,.xls,.csv",0,"Excel ou CSV")}</div></div><div id="iPrev"></div>`);
  rpc("ac_vendedores_ativos").then(vs=>{const s=$("iVend");if(!s)return;IMPVD=vs||[];
   s.innerHTML=`<option value="">Escolha o vendedor…</option>`+IMPVD.map(v=>`<option value="${esc(v.id)}">${esc(v.nome||v.email)}</option>`).join("")+`<option value="planilha">Usar a coluna Vendedor da planilha</option>`;
   s.onchange=()=>{if(IMP)mostraImp()}}).catch(e=>{const s=$("iVend");if(s)s.innerHTML=`<option value="">${esc(errTxt(e))}</option>`});
@@ -2581,7 +2581,7 @@ async function importar(){const b=$("iOk");b.disabled=true;let tot={novos:0,atua
    const r=await rpc("ac_importar",{p_linhas:linhas.slice(i,i+500)});for(const k in tot)tot[k]+=r[k]||0}
   try{await rpc("ac_vendas_religar")}catch(e){}
   await carregarClientes();
-  $("iPrev").innerHTML=`<div class="card"><b>Importação concluída.</b><p>${tot.novos} cliente(s) novo(s) · ${tot.atualizados} atualizado(s)${tot.ignorados?" · "+tot.ignorados+" linha(s) sem nome ignorada(s)":""}.</p></div>`}
+  $("iPrev").innerHTML=`<div class="card"><b>Importação concluída.</b><p>${tot.novos} cliente(s) novo(s) · ${tot.atualizados} atualizado(s)${tot.ignorados?" · "+tot.ignorados+" linha(s) sem nome ignorada(s)":""}.</p></div>`;cDepois("carteira",$("iArq")&&$("iArq").files[0],vn?(vn.nome||vn.email):"Coluna Vendedor da planilha")}
  catch(e){toast(errTxt(e));b.disabled=false;b.textContent="Tentar de novo"}}
 function carregaXLSX(){if(window.XLSX)return Promise.resolve();return new Promise((ok,no)=>{const s=document.createElement("script");s.src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";s.onload=ok;s.onerror=()=>no(new Error("Sem internet para ler a planilha."));document.head.appendChild(s)})}
 
@@ -2898,12 +2898,12 @@ function dataISO(x){if(x==null||x==="")return null;
  if(m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/))return m[1]+"-"+m[2].padStart(2,"0")+"-"+m[3].padStart(2,"0");
  if(m=s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})/)){let y=+m[3];if(y<100)y+=2000;if(+m[2]>12)return null;return y+"-"+m[2].padStart(2,"0")+"-"+m[1].padStart(2,"0")}return null}
 const numV=x=>typeof x==="number"?x:valorBR(x);
-function vImportarV(){IMPV=null;
- V(`<div class="card"><p style="margin-top:0">Envie a planilha de vendas (Excel ou CSV) do jeito que o sistema exporta. O app acha a linha dos títulos sozinho e mostra a prévia antes de gravar.</p>
+function vImportarV(alvo,op){IMPV=null;dropLiga();op=op||{};
+ (typeof alvo==="function"?alvo:V)(`<div class="card"><p style="margin-top:0">Envie a planilha de vendas (Excel ou CSV) do jeito que o sistema exporta. O app acha a linha dos títulos sozinho e mostra a prévia antes de gravar.</p>
  <p class="hint">Precisa ter: <b>data</b>, <b>cliente</b> (nome ou CNPJ) e <b>produto ou serviço</b>. Ajuda ter: quantidade, valor, nota, grupo do produto e vendedor.</p>
  <p class="hint">A linha de cada item (pneus novos, recapagem, Truck Center, bateria, óleo, acessórios) é reconhecida pela descrição ou pelo grupo. Subir o mesmo arquivo de novo não duplica.</p>
- <input type="file" id="ivArq" accept=".xlsx,.xls,.csv"></div><div id="ivPrev"></div>`);
- $("ivArq").onchange=async()=>{const fl=$("ivArq").files[0];if(!fl)return;$("ivPrev").innerHTML=`<div class="empty">Lendo a planilha…</div>`;
+ ${op.pdf?`<p class="hint">Relatório em PDF também pode: ele fica guardado para ser organizado depois.</p>`:""}<div style="margin-top:12px">${dropZ("ivArq",op.pdf?".xlsx,.xls,.csv,.pdf":".xlsx,.xls,.csv",0,op.pdf?"Excel, CSV ou PDF":"Excel ou CSV")}</div></div><div id="ivPrev"></div>`);
+ $("ivArq").onchange=async()=>{const fl=$("ivArq").files[0];if(!fl)return;if(op.pdf&&/\.pdf$/i.test(fl.name))return cConfirma([fl],"vendas",$("ivPrev"));$("ivPrev").innerHTML=`<div class="empty">Lendo a planilha…</div>`;
   try{await carregaXLSX();const wb=XLSX.read(await fl.arrayBuffer(),{type:"array",cellDates:true});const ws=wb.Sheets[wb.SheetNames[0]];
    const rows=XLSX.utils.sheet_to_json(ws,{header:1,defval:"",raw:true}).filter(r=>r.some(x=>String(x).trim()));
    if(rows.length<2)throw new Error("A planilha está vazia.");
@@ -2940,7 +2940,7 @@ async function ivImportar(){const b=$("ivOk"),L=IMPV.dados.map(({_l,...o})=>o);b
  try{for(let i=0;i<L.length;i+=500){b.textContent="Importando "+Math.min(i+500,L.length)+" de "+L.length+"…";
    const r=await rpc("ac_vendas_importar",{p_linhas:L.slice(i,i+500)});for(const k in t)t[k]+=r[k]||0}
   await carregarClientes();Object.keys(MEMK()).forEach(k=>{if(k.indexOf("ac_v_")===0)LS.del(k)});
-  $("ivRes").innerHTML=`<div class="card"><b>Importação concluída.</b><p>${t.novos} item(ns) novo(s)${t.repetidos?" · "+t.repetidos+" já estavam no app (não duplicou)":""}${t.sem_cliente?" · "+t.sem_cliente+" de clientes ainda fora do cadastro":""}${t.ignorados?" · "+t.ignorados+" ignorado(s)":""}.</p><p class="hint">As fichas já mostram as compras, o ciclo e a próxima compra prevista.</p></div>`}
+  $("ivRes").innerHTML=`<div class="card"><b>Importação concluída.</b><p>${t.novos} item(ns) novo(s)${t.repetidos?" · "+t.repetidos+" já estavam no app (não duplicou)":""}${t.sem_cliente?" · "+t.sem_cliente+" de clientes ainda fora do cadastro":""}${t.ignorados?" · "+t.ignorados+" ignorado(s)":""}.</p><p class="hint">As fichas já mostram as compras, o ciclo e a próxima compra prevista.</p></div>`;cDepois("vendas",$("ivArq")&&$("ivArq").files[0],"")}
  catch(e){toast(errTxt(e));b.disabled=false;b.textContent="Tentar de novo"}}
 function MEMK(){if(DEMO)return MEM;const o={};try{for(let i=0;i<localStorage.length;i++)o[localStorage.key(i)]=1}catch(e){}return o}
 
