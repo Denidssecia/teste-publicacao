@@ -1557,7 +1557,7 @@ function cqPinta(){
  <div id="cqClsB"><label for="cqCls">Veículo (serviços)</label><select id="cqCls">${CQ_CLS.map((t,i)=>`<option value="${i}"${CQ.cls===i?" selected":""}>${esc(t)}</option>`).join("")}</select></div></div>
  <div class="row" style="margin-top:8px;align-items:center"><button class="cqtb" id="cqTb" type="button"><svg class="ico s" viewBox="0 0 24 24" aria-hidden="true">${ICO.tab}</svg>Tabelas em uso</button>${CQVELHA&&CQBX?`<span class="cqoff"><svg class="ico s" viewBox="0 0 24 24" aria-hidden="true">${ICO.alerta}</svg>Sem internet: tabela do aparelho</span>`:""}</div></div>
  <div class="card"><label for="cqQ" class="hint" style="margin:0 0 4px">Adicionar itens</label><input id="cqQ" type="search" autocomplete="off" enterkeyhint="search" placeholder="Medida, marca, banda, serviço (ex.: 295 R268)" value="${esc(CQF.q)}">
- <div class="chips rol" id="cqG">${["Tudo",...CQ_GR.filter(g=>g[0]!=="Livre").map(g=>g[0])].map(k=>`<button data-g="${esc(k)}"${CQF.g===k?' class="on"':""}>${esc(k==="Tudo"?"Tudo":(CQ_GR.find(g=>g[0]===k)||[k,k])[1])}</button>`).join("")}</div>
+ <div class="chips grd" id="cqG">${["Tudo",...CQ_GR.filter(g=>g[0]!=="Livre").map(g=>g[0])].map(k=>`<button data-g="${esc(k)}"${CQF.g===k?' class="on"':""} aria-label="${esc(k==="Tudo"?"Tudo":(CQ_GR.find(g=>g[0]===k)||[k,k])[1])}">${esc(k)}</button>`).join("")}</div>
  <div id="cqR" class="ls"></div>
  <div class="row" style="margin-top:8px"><button class="b" id="cqLivre">${ico("mais3")}Item livre</button>${cop?`<button class="b" id="cqCop">${ico("copia")}Repetir a última</button>`:""}</div></div>
  <div class="card"><h3 style="margin-top:0">Itens da cotação</h3><div id="cqI"></div></div>
@@ -1579,6 +1579,7 @@ function cqPinta(){
   cqSalva();cqItens();cqBusca();if(m)toast(m+" item(ns) com preço digitado à mão não mudaram")};
  $("cqCls").onchange=e=>{CQ.cls=+e.target.value;let k=0;CQ.itens.forEach(o=>{const p=CQMAP[o.ik];if(!p||o.c!=="Serviços"||o.man)return;const v=p.p[CQ.cls];if(v==null){k++;return}o.tier=CQ.cls;o.price=v;o.ptab=v});
   cqSalva();cqItens();cqBusca();toast(k?k+" serviço(s) não constam na tabela para esta categoria":"Categoria do veículo: "+CQ_CLS[CQ.cls])};
+ $("cqTb").onclick=()=>abrirSheet(`${cqTabTxt()}<button class="b w" style="margin-top:12px" onclick="history.back()">Fechar</button>`);
  $("cqNova").onclick=async()=>{if(CQ.itens.length&&!await perg("Começar uma cotação nova para "+CQ.emp.nome+"? Os itens desta saem da tela (o que já foi enviado continua na ficha).","Nova cotação"))return;
   if(CQ.itens.length)LS.set("ac_cq_ult_"+CQ.emp.id,CQ);const cli={id:CQ.emp.id,nome:CQ.emp.nome};CQ=cqNovo(cli);cqSalva();cqPinta()};
  if($("cqCop"))$("cqCop").onclick=()=>{const u=LS.get("ac_cq_ult_"+CQ.emp.id);if(!u||!u.itens)return;CQ.itens=u.itens.map(o=>({...o,id:CQN++}));if(!CQ.ct)CQ.ct=u.ct||"";if(u.par!=null){CQ.par=u.par;CQ.pt=u.pt}if(u.cls!=null)CQ.cls=u.cls;cqSalva();cqPinta();toast(CQ.itens.length+" item(ns) copiado(s). Ajuste e envie.")};
@@ -1633,8 +1634,8 @@ function cqPronta(){if(!CQ.itens.length){toast("Adicione pelo menos um item.");r
 
 function cqPapel(v){const G=cqGrupos(),n=G.length;let k=0;
  return `<div style="background:#fff;color:#1b2430;padding:16px;border-radius:8px;font-size:14px">
- <div style="font:700 20px var(--fn);color:#1f4e79">ALTA PERFORMANCE RECAUCHUTADORA</div><div style="color:#595959;font:600 14px var(--fn)">COTAÇÃO${n>1?" · "+esc(G.map(g=>g.n.toUpperCase()).join(" + ")):" DE "+esc((G[0]?G[0].n:"").toUpperCase())}</div>
- <div style="border-top:2px solid #1f4e79;margin:6px 0 8px"></div>
+ <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><img src="icon.svg" alt="Alta Performance" style="height:38px;max-width:45%;object-fit:contain"><div style="text-align:right"><div style="font:700 16px var(--fn);color:#0f3d5e">COTAÇÃO</div><div style="color:#6e7680;font-size:11px">${esc(G.map(g=>g.n).join(" + "))}<br>Revenda autorizada Bridgestone · Firestone</div></div></div>
+ <div style="border-top:2px solid #0f3d5e;margin:6px 0 0"></div><div style="border-top:2px solid #e85d04;width:22%;margin:1px 0 8px"></div>
  <div><b>Cliente:</b> ${esc(CQ.emp.nome)}</div>${CQ.ct.trim()?`<div><b>Contato:</b> ${esc(CQ.ct)}</div>`:""}<div><b>Data da cotação:</b> ${esc(dmy(CQ.dt))}</div>
  <div style="overflow-x:auto;margin-top:8px"><table style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr style="background:#1f4e79;color:#fff"><th style="padding:4px">Item</th><th style="text-align:left;padding:4px">Descrição</th><th style="padding:4px">Qtd.</th><th style="text-align:right;padding:4px">Unit.</th><th style="text-align:right;padding:4px">Total</th></tr></thead><tbody>
  ${G.map(g=>`<tr><td colspan="5" style="background:#e8eef6;color:#1f4e79;font-weight:700;padding:4px 6px">${esc(g.n)}</td></tr>`+g.its.map(o=>{k++;return `<tr style="border-bottom:1px solid #c9d5e3"><td style="text-align:center;padding:4px">${k}</td><td style="padding:4px">${esc(o.name)}</td><td style="text-align:center;padding:4px">${esc(o.qty)}</td><td style="text-align:right;padding:4px;white-space:nowrap">${esc(brl(o.price))}</td><td style="text-align:right;padding:4px;white-space:nowrap">${esc(brl(o.qty*o.price))}</td></tr>`}).join("")+(n>1?`<tr><td colspan="4" style="text-align:right;padding:4px;color:#595959">Subtotal ${esc(g.n.toLowerCase())}</td><td style="text-align:right;padding:4px;font-weight:700;white-space:nowrap">${esc(brl(g.its.reduce((a,o)=>a+o.qty*o.price,0)))}</td></tr>`:"")).join("")}
@@ -1652,11 +1653,13 @@ const cqArq=()=>"Cotacao_"+(sem(CQ.emp.nome).replace(/[^\w ]/g,"").trim().replac
 async function cqPdf(){if(!cqPronta())return;const bt=$("cqPdf");if(bt)bt.disabled=true;
  try{await cqLibs();const v=await cqVendedor();
   const{jsPDF}=window.jspdf,d=new jsPDF({unit:"mm",format:"a4"}),W=210,AZ=[31,78,121],G=cqGrupos(),n=G.length,wh=[255,255,255];
-  d.setFont("helvetica","bold").setFontSize(18).setTextColor(...AZ).text("ALTA PERFORMANCE RECAUCHUTADORA",18,22);
-  d.setFontSize(10.5).setTextColor(89,89,89).text(n>1?"COTAÇÃO · "+G.map(g=>g.n.toUpperCase()).join(" + "):"COTAÇÃO DE "+G[0].n.toUpperCase(),18,28,{maxWidth:W-36});
-  d.setDrawColor(...AZ).setLineWidth(.6).line(18,31,W-18,31);
+  const NV=[15,61,94],LJ=[232,93,4];let logo=null;try{logo=await catImgDados("icon.svg","JPEG",true)}catch(e){}
+  if(logo){const lw=50,lh=lw*logo.h/logo.w;d.addImage(logo.d,"JPEG",18,9+(16-lh)/2,lw,lh)}else d.setFont("helvetica","bold").setFontSize(15).setTextColor(...AZ).text("ALTA PERFORMANCE",18,18);
+  d.setFont("helvetica","bold").setFontSize(13).setTextColor(...NV).text("COTAÇÃO",W-18,14,{align:"right"});
+  d.setFont("helvetica","normal").setFontSize(8.5).setTextColor(110,118,128).text(G.map(g=>g.n).join(" + "),W-18,19.5,{align:"right",maxWidth:W-90}).text("Revenda autorizada Bridgestone · Firestone",W-18,24,{align:"right"});
+  d.setDrawColor(...NV).setLineWidth(.7).line(18,28,W-18,28);d.setDrawColor(...LJ).setLineWidth(.7).line(18,28.9,52,28.9);
   const kv=(k,x,y)=>{d.setFontSize(10.5).setTextColor(0).setFont("helvetica","bold").text(k,18,y);const w=d.getTextWidth(k);d.setFont("helvetica","normal").text(x,18+w+1.5,y)};
-  let hy=39;kv("Cliente:",CQ.emp.nome,hy);if(CQ.ct.trim()){hy+=6;kv("Contato:",CQ.ct,hy)}hy+=6;kv("Data da cotação:",dmy(CQ.dt),hy);
+  let hy=37;kv("Cliente:",CQ.emp.nome,hy);if(CQ.ct.trim()){hy+=6;kv("Contato:",CQ.ct,hy)}hy+=6;kv("Data da cotação:",dmy(CQ.dt),hy);
   d.setFont("helvetica","bold").setFontSize(12).setTextColor(...AZ).text("Relação de produtos e serviços",18,hy+11);
   const tc={fillColor:AZ,textColor:wh,fontStyle:"bold",fontSize:11},body=[];let k=0;
   G.forEach(g=>{body.push([{content:g.n,colSpan:5,styles:{fillColor:[232,238,246],textColor:AZ,fontStyle:"bold"}}]);
@@ -1737,6 +1740,8 @@ function pintaPainel(){if(ST.v!=="painel")return;const pc=pcTela();PN.ult=pc;
  const fechadas=cG.concat(cP).sort((a,b)=>String(b.dados.fechada_em||b.em).localeCompare(String(a.dados.fechada_em||a.em)));
  const tFe=fechadas.length?`<div class="ls">${fechadas.slice(0,lim).map(c=>`<div class="li" data-id="${esc(c.empresa_id)}"><div class="m"><b>${esc(c.cliente||"")}</b><small>${esc(cotTit(c))} · ${esc(c.quem)}</small>${c.sit==="perdida"&&c.dados.motivo_perda?`<small>Motivo: ${esc(c.dados.motivo_perda)}${c.dados.concorrente?" · "+esc(c.dados.concorrente):""}</small>`:""}</div><div class="r"><span class="sit ${SIT[c.sit][1]}">${SIT[c.sit][0]}</span><br>${esc(brl(c.dados.total))}</div></div>`).join("")}</div>`:`<p class="hint">Nenhuma cotação ganha ou perdida no período.</p>`;
  const tPar=parSem.length?`<div class="ls">${parSem.slice(0,lim).map(liCli).join("")}</div>${parSem.length>lim?`<p class="hint">Mais ${parSem.length-lim} cliente(s) na lista de Clientes › Parados.</p>`:""}`:`<p class="hint">Todos os clientes parados receberam contato no período.</p>`;
+ const unD=evT.filter(e=>{const d=e.dados||{};return d.unidade_definir&&d.retorno&&!d.retorno_ok}).sort((a,b)=>a.dados.retorno.localeCompare(b.dados.retorno));
+ const tUn=unD.length?`<div class="ls">${unD.slice(0,lim).map(e=>`<div class="li" data-id="${esc(e.empresa_id)}"><span style="color:#a86b00;display:inline-flex">${ico("alerta")}</span><div class="m"><b>${esc(e.cliente||"")}</b><small>${esc(e.dados.proximo||"Retornar")} · ${esc(e.quem)} · ${esc(dmy(e.dados.retorno))}</small></div></div>`).join("")}</div>`:"";
  const tAtr=atr.length?`<div class="ls">${atr.sort((a,b)=>a.dados.retorno.localeCompare(b.dados.retorno)).slice(0,lim).map(e=>`<div class="li" data-id="${esc(e.empresa_id)}"><span style="font-size:20px">${ICON[e.tipo]||"📌"}</span><div class="m"><b>${esc(e.cliente||"")}</b><small>${esc(e.dados.proximo||"Retornar")} · ${esc(e.quem)}</small></div><div class="r" style="color:var(--rd)">${dias(e.dados.retorno)}d</div></div>`).join("")}</div>`:`<p class="hint">Nenhum retorno atrasado.</p>`;
  V(`<div class="ptop"><div class="chips" id="pDias">${[7,30,90].map(n=>`<button data-d="${n}"${PN.dias===n?' class="on"':""}>${n} dias</button>`).join("")}</div>
  <select id="pVend" aria-label="Vendedor"><option value="">Toda a equipe</option>${eq.map(p=>`<option value="${esc(p.id)}"${PN.vend===p.id?" selected":""}>${esc(p.nome||p.email)}</option>`).join("")}</select>
@@ -1755,7 +1760,7 @@ function pintaPainel(){if(ST.v!=="painel")return;const pc=pcTela();PN.ult=pc;
  <div class="pg">
   ${sec("Equipe",tVend,{full:1})}
   ${sec("Cotações abertas ("+cAb.length+")",tAb,{full:1})}
-  ${sec("Retornos atrasados ("+atr.length+")",tAtr,{fecha:1})}
+  ${sec("Retornos atrasados ("+atr.length+")",tAtr,{fecha:1})}${unD.length?sec("Retornos sem unidade definida ("+unD.length+")",tUn,{fecha:1}):""}
   ${sec("Ganhas e perdidas",tFe,{fecha:1})}
   ${sec("Por que perdemos",barras(mot),{fecha:1})}
   ${sec("Objeções mais ouvidas",barras(obj),{fecha:1})}
@@ -1988,7 +1993,7 @@ async function demo(path,o){
    if(!e){e={id:"n"+(D.n++),vendedor_id:EU.id};D.emp.push(e);D.ev.push({id:"e"+(D.n++),empresa_id:e.id,tipo:"sistema",texto:"Cliente cadastrado",em:new Date().toISOString(),por:EU.id})}
    for(const k in p)if(k!=="id")e[k]=k==="frota_qtd"?(parseInt(String(p[k]).replace(/\D/g,""))||null):(String(p[k]||"").trim()||null);return e.id}
   case "ac_trocar_vendedor":{const e=D.emp.find(x=>x.id===a.p_empresa);e.vendedor_id=a.p_vendedor;D.ev.push({id:"e"+(D.n++),empresa_id:e.id,tipo:"sistema",texto:"Vendedor responsável: "+(nomeU(a.p_vendedor)||"nenhum"),em:new Date().toISOString(),por:EU.id});return null}
-  case "ac_retornos":{const lim=somaDias(7);return D.ev.filter(v=>v.por===EU.id&&v.dados&&v.dados.retorno&&!v.dados.retorno_ok&&v.dados.retorno<=lim).map(v=>{const e=D.emp.find(x=>x.id===v.empresa_id)||{};return {id:v.id,empresa_id:v.empresa_id,nome:e.nome,cidade:e.cidade,bairro:e.bairro,retorno:v.dados.retorno,proximo:v.dados.proximo||null,tipo:v.tipo}}).sort((a,b)=>a.retorno.localeCompare(b.retorno))}
+  case "ac_retornos":{const lim=somaDias(7);return D.ev.filter(v=>v.por===EU.id&&v.dados&&v.dados.retorno&&!v.dados.retorno_ok&&v.dados.retorno<=lim).map(v=>{const e=D.emp.find(x=>x.id===v.empresa_id)||{};return {id:v.id,empresa_id:v.empresa_id,nome:e.nome,cidade:e.cidade,bairro:e.bairro,retorno:v.dados.retorno,proximo:v.dados.proximo||null,tipo:v.tipo,unidade:v.dados.unidade?v.dados.unidade.nome:null,unidade_definir:!!v.dados.unidade_definir}}).sort((a,b)=>a.retorno.localeCompare(b.retorno))}
   case "ac_painel_dados":{const ini=somaDias(-(a.p_dias||30));return {eventos:D.ev.filter(v=>String(v.em).slice(0,10)>=ini||v.tipo==="cotacao"||(v.dados&&v.dados.retorno&&!v.dados.retorno_ok)).map(v=>({id:v.id,empresa_id:v.empresa_id,tipo:v.tipo,em:v.em,por:v.por,quem:nomeU(v.por),cliente:(D.emp.find(e=>e.id===v.empresa_id)||{}).nome,dados:{...(v.dados||{})}}))}}
   case "ac_equipe_lista":return D.eq.map(x=>({...x}));
   case "ac_vendedores_ativos":return D.eq.filter(x=>x.papel==="vendedor"&&x.ativo).map(x=>({id:x.id,nome:x.nome,email:x.email}));
