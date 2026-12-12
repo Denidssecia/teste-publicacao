@@ -2585,57 +2585,89 @@ async function importar(){const b=$("iOk");b.disabled=true;let tot={novos:0,atua
  catch(e){toast(errTxt(e));b.disabled=false;b.textContent="Tentar de novo"}}
 function carregaXLSX(){if(window.XLSX)return Promise.resolve();return new Promise((ok,no)=>{const s=document.createElement("script");s.src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";s.onload=ok;s.onerror=()=>no(new Error("Sem internet para ler a planilha."));document.head.appendChild(s)})}
 
-// ---------- Central de dados (gestor e operador, no computador) ----------
+// ---------- Central de dados (gestor e operador, no computador) — v19: 3 passos ----------
 const TIPOARQ={vendas:"Vendas",carteira:"Carteira",estoque:"Estoque",outro:"Outro"};
-let ARQ=[],ARQF="todos";
-function vCentral(){
+let ARQ=[],ARQF="todos",CW={t:null};
+const CI={carteira:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5 6.5-5s5.7 1.5 6.5 5M16 4.5a3.5 3.5 0 0 1 0 7M18 15c2 .6 3.2 2.2 3.5 5"/>',vendas:'<path d="M7 3h10v18l-2.5-1.5L12 21l-2.5-1.5L7 21z"/><path d="M10 8h4M10 12h4"/>',estoque:'<path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/>',outro:'<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/>',ok:'<path d="M5 12.5l4.5 4.5L19 7"/>',up:'<path d="M12 15V4M7 9l5-5 5 5"/><path d="M4 15v5h16v-5"/>'};
+const cIco=k=>`<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${CI[k]}</svg>`;
+const CTIPOS=[["carteira","Carteira de clientes","Lista de clientes de um vendedor. Excel ou CSV."],["vendas","Relatório de vendas","Vendas tiradas do sistema da empresa. Excel, CSV ou PDF."],["estoque","Estoque","Relatório de estoque. Excel, CSV ou PDF."],["outro","Outro arquivo","Qualquer outro relatório ou documento."]];
+const dropZ=(id,acc,mult,txt)=>`<label class="drop" for="${id}"><input type="file" id="${id}" accept="${acc}"${mult?" multiple":""}>${cIco("up")}<b>Arraste o arquivo para cá</b><span>ou clique aqui para escolher · ${txt}</span><em data-n="${id}"></em></label>`;
+let DROPOK=false;
+function dropLiga(){if(DROPOK)return;DROPOK=true;
+ addEventListener("dragover",e=>{const z=e.target.closest&&e.target.closest(".drop");if(z||document.querySelector(".drop")){e.preventDefault()}if(z)z.classList.add("on")});
+ addEventListener("dragleave",e=>{const z=e.target.closest&&e.target.closest(".drop");if(z)z.classList.remove("on")});
+ addEventListener("drop",e=>{const z=e.target.closest&&e.target.closest(".drop");if(!z&&!document.querySelector(".drop"))return;e.preventDefault();if(!z)return toast("Solte o arquivo dentro da área tracejada.");z.classList.remove("on");
+  const inp=z.querySelector("input[type=file]");if(!inp||!e.dataTransfer.files.length)return;try{inp.files=e.dataTransfer.files}catch(x){return toast("Não consegui receber o arquivo. Clique na área para escolher.")}inp.dispatchEvent(new Event("change"))});
+ addEventListener("change",e=>{const i=e.target;if(!i.closest||!i.closest(".drop"))return;const n=document.querySelector(`[data-n="${i.id}"]`);if(n)n.textContent=[...(i.files||[])].map(f=>f.name).join(", ")},true)}
+function vCentral(){CW={t:null};dropLiga();
  V(`<div class="ctop"><h2>Central de dados</h2><span class="hint">${esc(EU.nome||EU.email||"")}</span>${OPER()?`<button class="b rd" id="cSair">Sair</button>`:""}</div>
- <p class="hint" style="margin-top:0">Suba aqui os relatórios do sistema. Planilha de carteira em Excel entra direto no app. Vendas, estoque e arquivos em PDF ficam guardados na caixa abaixo até serem organizados.${OPER()?" Ao sair da sala, toque em <b>Sair</b>. Depois de 15 minutos sem uso, o app sai sozinho.":""}</p>
- <div class="cgrid">
-  <div class="card cbx"><span class="ic">👥</span><b>Carteira de clientes</b><span class="hint">Excel ou CSV. Atualiza pelo CNPJ, sem duplicar.</span><button class="b p" id="cImp">Importar planilha da carteira</button></div>
-  <div class="card cbx"><span class="ic">🧾</span><b>Vendas</b><span class="hint">Excel ou CSV. Liga cada venda ao cliente pelo CNPJ ou nome e não duplica se subir de novo. Relatório em PDF: envie para a caixa.</span><button class="b p" id="cImpV">Importar planilha de vendas</button><button class="b" data-t="vendas">Enviar PDF para a caixa</button></div>
-  <div class="card cbx"><span class="ic">🛞</span><b>Estoque</b><span class="hint">Importação direta em preparação. Por enquanto, envie o relatório para a caixa (tipo Estoque).</span><button class="b" data-t="estoque">Enviar relatório de estoque</button></div>
- </div>
- <div class="card" id="cEnvio"><h3 style="margin-top:0">Enviar arquivo para a caixa</h3>
-  <div class="cf"><div><label for="cTipo">Tipo</label><select id="cTipo">${Object.keys(TIPOARQ).map(k=>`<option value="${k}">${TIPOARQ[k]}</option>`).join("")}</select></div>
-  <div><label for="cLote">Lote (vendedor)</label><input id="cLote" placeholder="Ex.: Denilson" maxlength="60"></div>
-  <div><label for="cObs">Observação (opcional)</label><input id="cObs" placeholder="Ex.: vendas de jan a dez/2026" maxlength="300"></div></div>
-  <label for="cArq">Arquivos (PDF, Excel ou CSV, até 50 MB cada)</label><input type="file" id="cArq" multiple accept=".pdf,.xlsx,.xls,.csv">
-  <button class="b p w" id="cEnviar" style="margin-top:12px">Enviar para a caixa</button></div>
- <div class="card"><div class="ctop"><h3 style="margin:0;flex:1">Caixa de arquivos</h3><div class="chips" id="cFil" style="margin:0">${[["todos","Todos"],["recebido","Aguardando"],["importado","Já no app"]].map(x=>`<button data-f="${x[0]}"${ARQF===x[0]?' class="on"':""}>${x[1]}</button>`).join("")}</div></div>
+ <p class="hint" style="margin-top:0">Envie aqui os arquivos tirados do sistema da empresa: escolha o tipo, arraste o arquivo e confira antes de confirmar.${OPER()?" Ao terminar, clique em <b>Sair</b>. Depois de 15 minutos sem uso, o app sai sozinho.":""}</p>
+ <div class="chj" id="cHoje"></div>
+ <div class="card" style="padding:16px"><ol class="cst" id="cSt"></ol><div id="cSlot"></div></div>
+ <div class="card"><div class="ctop"><h3 style="margin:0;flex:1">Arquivos enviados</h3><div class="chips" id="cFil" style="margin:0">${[["todos","Todos"],["recebido","Aguardando organizar"],["importado","Já no app"]].map(x=>`<button data-f="${x[0]}"${ARQF===x[0]?' class="on"':""}>${x[1]}</button>`).join("")}</div></div>
   <div id="cLista"><div class="sk" role="status" aria-label="Carregando"><i></i><i></i><i></i></div></div></div>`);
  if(OPER())$("cSair").onclick=async()=>{if(await perg("Sair da Central de dados neste computador?","Sair"))sair()};
- $("cImp").onclick=()=>ir("importar");$("cImpV").onclick=()=>ir("importarv");
- $("v").querySelectorAll(".cbx [data-t]").forEach(b=>b.onclick=()=>{$("cTipo").value=b.dataset.t;$("cEnvio").scrollIntoView({behavior:"smooth"});setTimeout(()=>$("cLote").focus(),300)});
  $("cFil").querySelectorAll("button").forEach(b=>b.onclick=()=>{ARQF=b.dataset.f;$("cFil").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));pintaArquivos()});
- $("cEnviar").onclick=enviarArquivos;
- carregaArquivos()}
-async function carregaArquivos(){try{ARQ=(DEMO?[]:await rpc("ac_arquivos"))||[]}catch(e){ARQ=[];toast(errTxt(e))}pintaArquivos()}
-function pintaArquivos(){const el=$("cLista");if(!el)return;const l=ARQ.filter(a=>ARQF==="todos"||a.status===ARQF);
+ cPasso1();carregaArquivos()}
+function cSt(n){const el=$("cSt");if(!el)return;el.innerHTML=["O que você vai enviar","Arquivo","Conferir e confirmar"].map((t,i)=>`<li class="${i+1<n?"ft":i+1===n?"on":""}"><i>${i+1<n?"✓":i+1}</i>${t}</li>`).join("")}
+function cPasso1(){CW.t=null;cSt(1);
+ $("cSlot").innerHTML=`<div class="ctp">${CTIPOS.map(([k,t,d])=>`<button data-t="${k}">${cIco(k)}<b>${t}</b><span>${d}</span></button>`).join("")}</div>`;
+ $("cSlot").querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>cPasso2(b.dataset.t))}
+function cPasso2(t){CW.t=t;cSt(2);const T=CTIPOS.find(x=>x[0]===t),sl=$("cSlot");if(!sl)return;
+ sl.innerHTML=`<div class="ctit">${cIco(t)}<b>${T[1]}</b><button class="lkb" id="cVolta">Trocar o tipo</button></div><div id="cSub"></div>`;
+ $("cVolta").onclick=cPasso1;const sub=h=>{$("cSub").innerHTML=h};
+ if(t==="carteira"){vImportar(sub);$("iArq").addEventListener("change",()=>cSt(3));return}
+ if(t==="vendas"){vImportarV(sub,{pdf:true});$("ivArq").addEventListener("change",()=>cSt(3));return}
+ sub(`<p class="hint" style="margin-top:0">${t==="estoque"?"Envie o relatório de estoque do jeito que o sistema gera. Ele fica guardado para ser organizado no app.":"Envie qualquer outro relatório ou documento. Ele fica guardado para ser organizado depois."}</p>
+  ${dropZ("cArq",".pdf,.xlsx,.xls,.csv",1,"PDF, Excel ou CSV, até 50 MB cada")}<div id="cRes"></div>`);
+ $("cArq").onchange=()=>{const fl=[...($("cArq").files||[])];if(fl.length)cConfirma(fl,t,$("cRes"))}}
+// passo 3 dos arquivos que vão para a caixa (estoque, outro, vendas em PDF)
+function cConfirma(fl,tipo,alvo){cSt(3);const precisaV=tipo==="vendas"||tipo==="carteira";
+ alvo.innerHTML=`<div class="card" style="margin-top:12px"><b>Confira antes de enviar</b><ul class="cfl">${fl.map(f=>`<li><span>${esc(f.name)}</span><span class="hint">${(f.size/1048576).toFixed(1).replace(".",",")} MB${f.size>52428800?" · grande demais (máx. 50 MB)":""}</span></li>`).join("")}</ul>
+  ${precisaV?`<label for="cLote">Este relatório é de qual vendedor?</label><select id="cLote"><option value="">Carregando…</option></select>`:""}
+  <label for="cObs">Observação (opcional)</label><input id="cObs" maxlength="300" placeholder="${tipo==="estoque"?"Ex.: estoque de "+esc(dmy(hojeISO())):"Ex.: vendas de jan a dez/2026"}">
+  <button class="b p w" id="cEnviar" style="margin-top:12px">Confirmar e enviar ${fl.length>1?fl.length+" arquivos":"o arquivo"}</button></div>`;
+ if(precisaV)rpc("ac_vendedores_ativos").then(vs=>{const s=$("cLote");if(s)s.innerHTML=`<option value="">Escolha…</option><option value="Todos os vendedores">Todos os vendedores</option>`+(vs||[]).map(v=>`<option>${esc(v.nome||v.email)}</option>`).join("")}).catch(()=>{const s=$("cLote");if(s)s.innerHTML=`<option value="">Escolha…</option><option>Todos os vendedores</option>`});
+ $("cEnviar").onclick=async()=>{const lote=precisaV?$("cLote").value:"",obs=$("cObs").value.trim(),b=$("cEnviar");
+  if(precisaV&&!lote)return toast("Escolha de qual vendedor é o relatório.");
+  b.disabled=true;let ok=0;
+  try{for(const f of fl){if(f.size>52428800){toast(f.name+": maior que 50 MB, não enviado.");continue}b.textContent="Enviando "+(ok+1)+" de "+fl.length+"…";await subirArq(f,tipo,lote,obs);ok++}
+   if(ok)cPronto(`${ok} arquivo${ok>1?"s":""} de ${esc((TIPOARQ[tipo]||tipo).toLowerCase())} recebido${ok>1?"s":""}. Fica${ok>1?"m":""} guardado${ok>1?"s":""} para ser organizado${ok>1?"s":""} no app.`);else{b.disabled=false;b.textContent="Confirmar e enviar"}}
+  catch(e){toast(errTxt(e));b.disabled=false;b.textContent="Tentar de novo"}}}
+function cPronto(txt){cSt(4);const sl=$("cSlot");if(!sl)return;
+ sl.innerHTML=`<div class="cok">${cIco("ok")}<b>Pronto, recebido.</b><p style="margin:0">${txt}</p><button class="b p" id="cOutro" style="margin-top:10px">Enviar outro arquivo</button></div>`;
+ $("cOutro").onclick=cPasso1;carregaArquivos()}
+// depois de importar carteira ou vendas pela Central: guarda o arquivo original como "já no app"
+async function cDepois(tipo,f,lote){if(ST.v!=="central")return;cSt(4);
+ try{if(f)await subirArq(f,tipo,lote,"Importado pela Central","importado")}catch(e){}
+ const r=$(tipo==="carteira"?"iPrev":"ivRes");if(r)r.insertAdjacentHTML("beforeend",`<div class="cok" style="padding-top:4px">${cIco("ok")}<b>Pronto, recebido.</b><button class="b p" id="cOutro">Enviar outro arquivo</button></div>`);
+ if($("cOutro"))$("cOutro").onclick=cPasso1;carregaArquivos()}
+async function subirArq(f,tipo,lote,obs,st){const fmt=(f.name.split(".").pop()||"").toLowerCase().slice(0,8);
+ if(DEMO){ARQ.unshift({id:"d"+Date.now()+Math.random(),tipo,lote:lote||null,nome:f.name,formato:fmt,tamanho:f.size,obs:obs||null,status:st||"recebido",enviado_em:new Date().toISOString(),quem:EU.nome||EU.email});return}
+ const limpo=sem(f.name).replace(/[^a-z0-9._-]+/g,"-").slice(-80)||"arquivo",cam=tipo+"/"+hojeISO()+"/"+Date.now()+"-"+Math.random().toString(36).slice(2,7)+"-"+limpo;
+ let r;try{r=await fetch(CFG.url+"/storage/v1/object/central/"+cam,{method:"POST",headers:{apikey:CFG.key,Authorization:"Bearer "+await token(),"Content-Type":f.type||"application/octet-stream"},body:f})}catch(e){throw Object.assign(new Error("Sem internet"),{net:true})}
+ if(!r.ok)throw new Error("Não consegui enviar "+f.name+" (erro "+r.status+").");
+ const body={tipo,lote:lote||null,nome:f.name.slice(0,200),caminho:cam,tamanho:f.size,formato:fmt,obs:obs||null};
+ if(st==="importado")Object.assign(body,{status:"importado",processado_por:EU.id,processado_em:new Date().toISOString()});
+ await rest("central_arquivos",{method:"POST",body,prefer:"return=minimal"})}
+function cPintaHoje(){const el=$("cHoje");if(!el)return;const hj=hojeISO(),hm=s=>new Date(s).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"});
+ el.innerHTML=[["estoque","Estoque","todo dia",1],["vendas","Vendas","toda semana",7],["carteira","Carteira","quando mudar",0]].map(([k,t,fr,lim])=>{const u=ARQ.filter(a=>a.tipo===k&&a.status!=="descartado").sort((a,b)=>String(b.enviado_em).localeCompare(String(a.enviado_em)))[0],d=u?String(isoD(u.enviado_em)):null,dd=d?dias(d):null;
+  const cl=d===hj?"ok":lim&&(dd==null||dd>=lim)?"fa":"",tx=d===hj?"Enviado hoje às "+hm(u.enviado_em):lim===1?"Falta enviar hoje":lim&&(dd==null||dd>=lim)?"Falta enviar esta semana":d?"Último envio em "+dmy(d):"Nenhum envio ainda";
+  return`<button class="${cl}" data-t="${k}">${cIco(cl==="ok"?"ok":k)}<b>${t} <span class="hint" style="font:400 13px system-ui,sans-serif">· ${fr}</span></b><small>${esc(tx)}${cl!=="ok"&&d&&lim?" · último em "+esc(dmy(d)):""}</small></button>`}).join("");
+ el.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{cPasso2(b.dataset.t);$("cSt").scrollIntoView({behavior:"smooth",block:"center"})})}
+async function carregaArquivos(){try{ARQ=DEMO?ARQ:((await rpc("ac_arquivos"))||[])}catch(e){ARQ=[];toast(errTxt(e))}pintaArquivos()}
+function pintaArquivos(){cPintaHoje();const el=$("cLista");if(!el)return;const l=ARQ.filter(a=>ARQF==="todos"||a.status===ARQF);
  if(!l.length){el.innerHTML=`<div class="empty">${ARQ.length?"Nenhum arquivo neste filtro.":"Nenhum arquivo enviado ainda."}</div>`;return}
- el.innerHTML=`<div style="overflow:auto"><table class="ar"><tr><th>Enviado em</th><th>Tipo</th><th>Lote</th><th>Arquivo</th><th>Enviado por</th><th>Situação</th></tr>${l.map(a=>`<tr data-id="${esc(a.id)}">
+ el.innerHTML=`<div style="overflow:auto"><table class="ar"><tr><th>Enviado em</th><th>Tipo</th><th>Vendedor</th><th>Arquivo</th><th>Enviado por</th><th>Situação</th></tr>${l.map(a=>`<tr data-id="${esc(a.id)}">
   <td>${esc(dthm(a.enviado_em))}</td><td>${esc(TIPOARQ[a.tipo]||a.tipo)}</td><td>${esc(a.lote||"")}</td>
   <td><button class="lkb" data-b="${esc(a.id)}">${esc(a.nome)}</button><div class="hint" style="font-size:12px">${esc((a.formato||"").toUpperCase())}${a.tamanho?" · "+(a.tamanho/1048576).toFixed(1).replace(".",",")+" MB":""}${a.obs?" · "+esc(a.obs):""}</div></td>
   <td>${esc(a.quem||"")}</td>
-  <td><select data-s="${esc(a.id)}">${[["recebido","Aguardando"],["importado","Já no app"],["descartado","Descartado"]].map(s=>`<option value="${s[0]}"${a.status===s[0]?" selected":""}>${s[1]}</option>`).join("")}</select>${a.processado_em?`<div class="hint" style="font-size:12px">${esc(a.quem_processou||"")} · ${esc(dthm(a.processado_em))}</div>`:""}</td></tr>`).join("")}</table></div>`;
+  <td><select data-s="${esc(a.id)}">${[["recebido","Aguardando organizar"],["importado","Já no app"],["descartado","Descartado"]].map(s=>`<option value="${s[0]}"${a.status===s[0]?" selected":""}>${s[1]}</option>`).join("")}</select>${a.processado_em?`<div class="hint" style="font-size:12px">${esc(a.quem_processou||"")} · ${esc(dthm(a.processado_em))}</div>`:""}</td></tr>`).join("")}</table></div>`;
  el.querySelectorAll("[data-b]").forEach(b=>b.onclick=()=>baixarArquivo(ARQ.find(a=>a.id===b.dataset.b)));
  el.querySelectorAll("[data-s]").forEach(s=>s.onchange=async()=>{s.disabled=true;
+  if(DEMO){const a=ARQ.find(x=>x.id===s.dataset.s);if(a)a.status=s.value;toast("Situação atualizada");pintaArquivos();return}
   try{await rest("central_arquivos?id=eq."+encodeURIComponent(s.dataset.s),{method:"PATCH",body:{status:s.value,processado_por:EU.id,processado_em:new Date().toISOString()},prefer:"return=minimal"});toast("Situação atualizada");await carregaArquivos()}
   catch(e){toast(errTxt(e));s.disabled=false}})}
-async function enviarArquivos(){const fl=[...($("cArq").files||[])],tipo=$("cTipo").value,lote=$("cLote").value.trim(),obs=$("cObs").value.trim();
- if(!fl.length)return toast("Escolha pelo menos um arquivo.");
- if((tipo==="vendas"||tipo==="carteira")&&!lote)return toast("Informe o lote (vendedor) deste relatório.");
- if(DEMO)return toast("Na demonstração os arquivos não são enviados.");
- const b=$("cEnviar");b.disabled=true;let ok=0;
- try{for(const f of fl){if(f.size>52428800){toast(f.name+": maior que 50 MB, não enviado.");continue}
-   b.textContent="Enviando "+(ok+1)+" de "+fl.length+"…";
-   const limpo=sem(f.name).replace(/[^a-z0-9._-]+/g,"-").slice(-80)||"arquivo",cam=tipo+"/"+hojeISO()+"/"+Date.now()+"-"+Math.random().toString(36).slice(2,7)+"-"+limpo;
-   let r;try{r=await fetch(CFG.url+"/storage/v1/object/central/"+cam,{method:"POST",headers:{apikey:CFG.key,Authorization:"Bearer "+await token(),"Content-Type":f.type||"application/octet-stream"},body:f})}catch(e){throw Object.assign(new Error("Sem internet"),{net:true})}
-   if(!r.ok)throw new Error("Não consegui enviar "+f.name+" (erro "+r.status+").");
-   await rest("central_arquivos",{method:"POST",body:{tipo,lote:lote||null,nome:f.name.slice(0,200),caminho:cam,tamanho:f.size,formato:(f.name.split(".").pop()||"").toLowerCase().slice(0,8),obs:obs||null},prefer:"return=minimal"});ok++}
-  toast(ok+" arquivo(s) enviado(s) para a caixa.");$("cArq").value="";$("cObs").value="";await carregaArquivos()}
- catch(e){toast(errTxt(e))}
- b.disabled=false;b.textContent="Enviar para a caixa"}
 async function baixarArquivo(a){if(!a||DEMO)return;toast("Baixando "+a.nome+"…",2000);
  try{const r=await fetch(CFG.url+"/storage/v1/object/authenticated/central/"+a.caminho,{headers:{apikey:CFG.key,Authorization:"Bearer "+await token()}});
   if(!r.ok)throw new Error("Não consegui baixar o arquivo (erro "+r.status+").");
