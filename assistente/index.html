@@ -1571,6 +1571,8 @@ function opDemo(fn,a){
    tar:[{id:"ot1",num:12,tipo:"Entregar",descricao:"4 pneus novos 295/80R22.5 R268",cliente:emp(4).nome,endereco:L[4].endereco,bairro:L[4].bairro,cidade:L[4].cidade,contato:"Paulo (21) 99999-0000",data:h,status:"Pendente"}],
    cat:{m:[["275/80R22.5","275/80R22.5"],["295/80R22.5","295/80R22.5"],["215/75R17.5","215/75R17.5"],["235/75R17.5","235/75R17.5"],["750X16","750-16"],["900R20","900-20"],["900X20","900-20"],["1000R20","1000-20"],["1000X20","1000-20"],["1100R22","1100-22"],["1100X22","1100-22"]].map(([c,cl])=>({codigo:c,cliente:cl})),
     b:[["BTL3","Arrasto"],["BTL-9","Direcional"],["BDV2","Direcional"],["B440","Direcional"],["BRLT2","Direcional"],["LIGHT S","Direcional"],["BRMS","Mista"],["BRMS2","Mista"],["BZY","Mista"],["LIGHT D","Tração"],["BDL2","Tração"],["B736","Tração"],["CNT-MB","Tração"],["CB","Tração"]].map(([c,t])=>({codigo:c,tipo:t}))}};
+  [[386,"CG",12,0],[384,"AT",8,0],[380,"NI",10,1],[388,"BR",10,0]].forEach(([n,pf,q,rp])=>{const p=D.op.ped.find(x=>x.num===n);if(!p)return;const it=p.itens[0];
+   p.pedido_pneus=Array.from({length:q},(_,i)=>({n:i+1,medida:it.medida_exata||it.medida,banda:it.banda_exata||it.banda,sem_marcacao:n===388&&i===5,reprovado:i<rp,pneus:n===388&&i===5?null:{fogo:pf+"-"+String(1040+i*7)}}))});
   const C=D.op.cat;C.mb=[];C.m.forEach(m=>{const x=/X/.test(m.codigo),l=/R17|750|900/.test(m.codigo);C.b.forEach(b=>{if(x?["LIGHT S","LIGHT D","CB","CNT-MB"].includes(b.codigo):l?["BRLT2","LIGHT D","CNT-MB","BZY","B440","BRMS"].includes(b.codigo):!["LIGHT S","CB","BRLT2","BRMS"].includes(b.codigo))C.mb.push({medida:m.codigo,banda:b.codigo})})})}
  const O=D.op,g=id=>{const p=O.ped.find(x=>x.id===id);if(!p)throw new Error("Pedido não encontrado");return p},h=hojeISO(),cp=x=>JSON.parse(JSON.stringify(x));
  const papelOk=l=>{const pp=EU.papel==="adm"||EU.gestor?"gestor":EU.papel;if(!l.includes(pp))throw new Error("Sem permissão")};
@@ -2396,6 +2398,8 @@ const DEMO_TAB=(function(){const L4=["À vista","1x a 4x","5x a 6x","Cartão at�
 const DEMO_PROMO=[{id:"pm1",titulo:"R268 de dezembro (exemplo)",inicio:hojeISO(),fim:somaDias(10),ativa:true,itens:[{ik:"carga_bs|D1",nome:"295/80 R22.5 R268",vista:2790,ate6:2950}]}];
 async function demo(path,o){
  await new Promise(r=>setTimeout(r,120));
+ if(/^pneus\?/.test(path))return fgDemoPneus(decodeURIComponent((path.match(/empresa_id=eq\.([^&]+)/)||[])[1]||""));
+ if(/^pedido_pneus\?/.test(path)){const pid=decodeURIComponent((path.match(/pedido_id=eq\.([^&]+)/)||[])[1]||"");const p=(D.pd||[]).find(x=>String(x.id)===pid)||((D.op&&D.op.ped)||[]).find(x=>String(x.id)===pid);return p?(p.pedido_pneus||[]):[]}
  const m=path.match(/^rpc\/(\w+)/),a=o.body||{},id=(path.match(/id=eq\.([\w-]+)/)||[])[1];
  if(m)switch(m[1]){
   case "ac_eu":return EU;
@@ -2406,6 +2410,7 @@ async function demo(path,o){
    const q=its.reduce((s,i)=>s+(+i.qtd||0),0),agora=new Date().toISOString();let p=a.p_id&&D.pd.find(x=>x.id===a.p_id);
    if(!p){p={id:"np"+(D.n++),empresa_id:l.empresa_id,num:300+D.n,status:"Solicitado",criado_em:agora,lancado:EU.nome,hist:[{status:"Solicitado",em:agora}]};D.pd.push(p)}
    Object.assign(p,{local_id:l.id,local:l.nome,coleta_prevista:a.p_coleta,itens:its.map(i=>({...i,qtd:+i.qtd})),qtd:q,pendente:q<2,pode:true});return p.id}
+  case "registrar_fogos":{const p=D.pd.find(x=>x.id===a.p_pedido)||((D.op&&D.op.ped)||[]).find(x=>x.id===a.p_pedido);if(p&&!["Solicitado","Confirmado"].includes(p.status)&&!EU.gestor)throw new Error("Depois da coleta, o número de fogo é lançado pelo motorista e pelo recebimento");return fgDemoGrava(p,a.p_pneus||[])}
   case "ac_coleta_cancelar":{const p=D.pd.find(x=>x.id===a.p_id);p.status="Cancelado";p.pode=false;(p.hist=p.hist||[]).push({status:"Cancelado",em:new Date().toISOString()});return null}
   case "ac_salvar_local":{if(!a.p_nome||!a.p_endereco||!a.p_cidade)throw new Error("Informe nome do local, endereço e cidade");let l=a.p_id&&D.lc.find(x=>x.id===a.p_id);
    if(!l){l={id:"nl"+(D.n++),empresa_id:a.p_empresa};D.lc.push(l)}Object.assign(l,{nome:a.p_nome,endereco:a.p_endereco,bairro:a.p_bairro||null,cidade:a.p_cidade});return l.id}
