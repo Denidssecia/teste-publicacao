@@ -236,6 +236,7 @@ details.cqd>summary{list-style:none;cursor:pointer;min-height:48px;display:flex;
 .op-emp{display:block;font:700 19px/1.2 var(--fn);color:var(--tx);overflow-wrap:anywhere}
 .op-meta{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 2px}.op-meta .pill .ico{width:18px;height:18px}.op-meta .pill.ruim{background:#fdecea;color:#8a1c16}.op-meta .pill.hj{background:#fff1cc;color:#6b4a00}
 .op-av{background:#fdecea;color:#8a1c16;border-radius:8px;padding:6px 10px;margin-top:6px;font-size:15px;display:flex;gap:6px;align-items:flex-start}.op-av .ico{width:18px;height:18px;margin-top:2px}
+.fg-l{display:flex;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--bd)}.fg-l:first-child{border-top:0}.fg-n{flex:0 0 26px;font:700 16px var(--fn);color:var(--mu);text-align:center}.fg-m{flex:1;min-width:0}.fg-m small{display:block;color:var(--mu);font-size:14px;line-height:1.2}.fg-m input{font:700 20px var(--fn);letter-spacing:1px;text-transform:uppercase;min-height:48px;margin-top:2px;padding:8px 10px}.fg-r{flex:0 0 auto;display:flex;align-items:center;gap:6px;font-size:13px;line-height:1.15;min-height:48px;cursor:pointer}.fg-r input{width:24px;height:24px;margin:0}.fg-l.rp .fg-m input{border-color:var(--rd);color:var(--rd)}.fg-ch{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.fg-ch .pill{font-size:14px;letter-spacing:.5px}.fg-ch .pill.ruim{background:#fdecea;color:#8a1c16}.fg-ch .pill.sm{opacity:.6;font-style:italic}
 .op-falta{color:#8a1c16;font-size:15px;margin-top:6px;display:flex;gap:6px;align-items:center}.op-falta .ico{width:18px;height:18px}
 .op-bt{display:flex;gap:8px;margin-top:10px}.op-bt .b{flex:1;min-height:48px}.op-bt .b .ico{width:20px;height:20px}
 .b.ok{background:var(--ok);border-color:var(--ok);color:#fff}
@@ -303,7 +304,7 @@ details.cqd>summary{list-style:none;cursor:pointer;min-height:48px;display:flex;
 <script>
 (function(){
 "use strict";
-const VERSAO="Fase 7 · v15 · Coleta da equipe interna";
+const VERSAO="Fase 8 · v16 · Número de fogo pneu a pneu";
 const CFG={url:"https://iexsmqkxozajtpqtgxsv.supabase.co",key:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlleHNtcWt4b3phanRwcXRneHN2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ1NzIxNDQsImV4cCI6MjExMDE0ODE0NH0.OMFYzxrXqKEFBDFCAu6K38c5rFlPtzVPjls1NYCj3Lc"};
 const $=id=>document.getElementById(id);
 const temaAtual=()=>{try{return localStorage.getItem("ac_tema")||"auto"}catch(e){return "auto"}};const temaAplica=t=>{t=t||temaAtual();if(t==="auto")document.documentElement.removeAttribute("data-tema");else document.documentElement.setAttribute("data-tema",t)};temaAplica();
@@ -894,10 +895,12 @@ function abaColetas(f){const rec=recap(f.pedidos),pode=f.pode_coleta!==false;
  (ab.length?`<h3>Em andamento</h3><div class="ls">${ab.map(colLi).join("")}</div>`:"")+
  (fe.length?`<h3>Anteriores</h3><div class="ls">${fe.slice(0,40).map(colLi).join("")}</div>`:"")+
  (f.pedidos.length?"":`<div class="empty">Nenhum pedido de coleta deste cliente.</div>`)+
+ `<div class="card" id="kPn" style="margin-top:12px"><h3 style="margin-top:0">Pneus pelo número de fogo</h3><p class="hint">Carregando…</p></div>`+
  `<div class="card" style="margin-top:12px"><h3 style="margin-top:0">Locais de coleta</h3>${f.locais.length?`<div class="ls">${f.locais.map(l=>`<div class="li" ${pode?`data-loc="${esc(l.id)}"`:`style="cursor:default"`}><span style="color:var(--az);display:inline-flex">${ico("pin")}</span><div class="m"><b>${esc(l.nome)}</b><small>${esc(locTxt(l))}</small></div>${pode?`<div class="r">${ico("nota")}</div>`:""}</div>`).join("")}</div>`:`<p class="hint">Nenhum local cadastrado.</p>`}${pode?`<button class="b w" id="kLoc" style="margin-top:8px">+ Novo local de coleta</button>`:""}</div>`;
  if(pode){$("kNovo").onclick=()=>colForm(f,null);$("kLoc").onclick=()=>locForm(f,null)}
  $("fCorpo").querySelectorAll("[data-loc]").forEach(e=>e.onclick=()=>locForm(f,f.locais.find(l=>l.id===e.dataset.loc)));
- $("fCorpo").querySelectorAll("[data-ped]").forEach(e=>e.onclick=()=>{const p=f.pedidos.find(x=>String(x.id)===e.dataset.ped);if(p)colDetalhe(f,p)})}
+ $("fCorpo").querySelectorAll("[data-ped]").forEach(e=>e.onclick=()=>{const p=f.pedidos.find(x=>String(x.id)===e.dataset.ped);if(p)colDetalhe(f,p)});fgPintaFicha(f)}
+const fgDoPedido=async id=>await rest(`pedido_pneus?pedido_id=eq.${encodeURIComponent(id)}&select=${encodeURIComponent("n,medida,banda,sem_marcacao,reprovado,pneus(fogo))")}&order=n`)||[];
 function colDetalhe(f,p){const H=p.hist||[],quando=s=>{const h=H.filter(x=>x.status===s).pop();return h?dthm(h.em):""};
  const passos=p.status==="Cancelado"?[["Solicitado",quando("Solicitado")||dthm(p.criado_em),1],["Cancelado",quando("Cancelado"),1]]
   :COL_ST.map((s,i)=>[s,quando(s)||(s==="Solicitado"?dthm(p.criado_em):s==="Coletado"&&p.coletado_em?dmy(p.coletado_em):s==="Devolvido"&&p.devolvido_em?dmy(p.devolvido_em):""),i<=COL_ST.indexOf(p.status)]);
@@ -1568,7 +1571,69 @@ function opDemo(fn,a){
    if(x.local_id){const e=(D.emp||[]).find((e,k)=>"ol"+k===x.local_id)||{};Object.assign(t,{local_id:x.local_id,cliente:e.nome||"Cliente",endereco:e.endereco||"Rua Principal, 100",bairro:e.bairro||"",cidade:e.cidade||"Nova Iguaçu"})}else Object.assign(t,{local_id:null,cliente:x.cliente,endereco:x.endereco,bairro:x.bairro,cidade:x.cidade});
    Object.assign(t,{tipo:x.tipo,descricao:x.descricao,contato:x.contato,data:x.data});return t.id}
   case "feita":{papelOk(["motorista","logistica","gestor"]);const t=O.tar.find(x=>x.id===a.id);if(a.feita){t.status="Feita";t.feita_em=new Date().toISOString()}t.ocorrencia=a.oc||null;return null}
-  case "cancTar":{papelOk(["logistica","gestor"]);O.tar.find(x=>x.id===a.id).status="Cancelada";return null}}})}
+  case "cancTar":{papelOk(["logistica","gestor"]);O.tar.find(x=>x.id===a.id).status="Cancelada";return null}
+  case "fogos":{const p=g(a.id),pp=EU.papel==="adm"||EU.gestor?"gestor":EU.papel;
+   const ok=(pp==="gestor"||pp==="logistica")?["Solicitado","Confirmado","Coletado"]:pp==="motorista"?["Confirmado","Coletado"]:pp==="recebimento"?["Coletado"]:[];
+   if(!ok.length)throw new Error("Sem permissão");if(!ok.includes(p.status))throw new Error("Não dá para lançar número de fogo nesta etapa do pedido");
+   return fgDemoGrava(p,(a.pneus||[]).map(x=>({...x,reprovado:pp==="motorista"?false:x.reprovado})))}}})}
+
+// ---------- Fase 8: número de fogo (pneu a pneu) ----------
+// Banco: registrar_fogos(p_pedido, p_pneus) substitui a lista do pedido. Quem pode: cliente e vendedor da carteira (antes da coleta),
+// logística e gestor (até a entrega), motorista (confirmado/coletado), recebimento (coletado; marca sem recapagem).
+const fgUp=s=>String(s||"").toUpperCase().replace(/\s+/g,"").slice(0,20);
+const fgDe=p=>(p&&(p.pedido_pneus||p.fogos)||[]).slice().sort((a,b)=>(+a.n||0)-(+b.n||0)).map(x=>({fogo:(x.pneus&&x.pneus.fogo)||x.fogo||"",medida:x.medida||"",banda:x.banda||"",reprovado:!!x.reprovado}));
+function fgTam(L,n){n=Math.max(0,Math.min(300,n|0));while(L.length>n)L.pop();while(L.length<n){const u=L[L.length-1]||{};L.push({fogo:"",medida:u.medida||"",banda:u.banda||"",reprovado:false})}return L}
+function fgDosItens(its){const out=[];(its||[]).forEach(i=>{for(let k=0;k<(parseInt(i.qtd)||0)&&out.length<300;k++)out.push({fogo:"",medida:i.medida_exata||i.medida||"",banda:i.banda_exata||i.banda||"",reprovado:false})});return out}
+function fgBase(p,n){const ja=fgDe(p),L=ja.length?ja:fgDosItens(p.itens);return fgTam(L,n==null?L.length:n)}
+function fgHtml(L,rep){if(!L.length)return `<p class="hint">Informe a quantidade de pneus.</p>`;
+ return `<div class="fg">${L.map((r,i)=>`<div class="fg-l${r.reprovado?" rp":""}"><span class="fg-n">${i+1}</span><div class="fg-m"><small>${esc([r.medida,r.banda].filter(Boolean).join(" · ")||"Pneu")}</small><input data-fg="${i}" value="${esc(r.fogo)}" placeholder="Nº de fogo" maxlength="20" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="next" aria-label="Número de fogo do pneu ${i+1}"></div>${rep?`<label class="fg-r"><input type="checkbox" data-rp="${i}"${r.reprovado?" checked":""}>Sem<br>recap.</label>`:""}</div>`).join("")}</div>`}
+function fgLiga(el,L){if(!el)return;
+ el.querySelectorAll("[data-fg]").forEach(e=>{e.oninput=()=>{const v=fgUp(e.value);if(e.value!==v)e.value=v;L[+e.dataset.fg].fogo=v};
+  e.onkeydown=ev=>{if(ev.key==="Enter"){ev.preventDefault();const n=el.querySelector(`[data-fg="${+e.dataset.fg+1}"]`);if(n)n.focus();else e.blur()}}});
+ el.querySelectorAll("[data-rp]").forEach(e=>e.onchange=()=>{L[+e.dataset.rp].reprovado=e.checked;e.closest(".fg-l").classList.toggle("rp",e.checked)})}
+async function fgValida(L,semPergunta){const vs=L.map(r=>fgUp(r.fogo)).filter(Boolean),rep=vs.find((v,i)=>vs.indexOf(v)!==i);
+ if(rep){toast("Número de fogo repetido: "+rep,4000);return false}
+ const sem=L.filter(r=>!fgUp(r.fogo)).length;
+ if(sem&&!semPergunta&&!await perg(`${sem===1?"1 pneu ficou":sem+" pneus ficaram"} sem número de fogo. Registrar como sem marcação?`,"Registrar"))return false;return true}
+const fgEnvia=L=>L.map(r=>({fogo:fgUp(r.fogo),medida:r.medida||"",banda:r.banda||"",sem_marcacao:!fgUp(r.fogo),reprovado:!!r.reprovado}));
+const fgConta=p=>{const L=fgDe(p);return{n:L.length,c:L.filter(r=>r.fogo).length,r:L.filter(r=>r.reprovado).length}};
+function fgChips(L){return L.length?`<div class="fg-ch">${L.map(r=>`<span class="pill${r.reprovado?" ruim":""}${r.fogo?"":" sm"}">${r.fogo?esc(r.fogo):"sem nº"}${r.reprovado?" · sem recap.":""}</span>`).join("")}</div>`:""}
+const fgPodeOp=p=>!!EU&&((OPMEX()&&["Solicitado","Confirmado","Coletado"].includes(p.status))||(OPMOT()&&["Confirmado","Coletado"].includes(p.status))||(EU.papel==="recebimento"&&p.status==="Coletado"));
+// Equipe interna: editar os números de fogo de um pedido
+function opFogos(p){const n=p.qtd_recebida!=null?p.qtd_recebida:p.qtd_coletada!=null?p.qtd_coletada:opTot(p),rep=OPREC()&&p.status==="Coletado";const L=fgBase(p,Math.max(n,fgDe(p).length));
+ sheetTroca(`<h2>Números de fogo · nº ${esc(p.num)}</h2><p class="hint" style="margin-top:-6px">${esc((p.empresas||{}).nome||"")} · ${opPl(L.length,"pneu","pneus")}</p>
+ <p class="hint">Digite o número gravado em cada pneu. Sem número legível, deixe em branco.${rep?" Marque <b>Sem recap.</b> no pneu que não tem condição de recapar.":""}</p>
+ <div id="oFg">${fgHtml(L,rep)}</div>
+ <button class="b p w" id="oOk" style="margin-top:12px">${ico("ok")} Salvar números de fogo</button><button class="b w" id="oVo" style="margin-top:8px">Voltar</button>`);
+ fgLiga($("oFg"),L);$("oVo").onclick=()=>history.back();
+ $("oOk").onclick=async()=>{if(!await fgValida(L))return;$("oOk").disabled=true;
+  try{await opApi("fogos",{id:p.id,pneus:fgEnvia(L)});history.back();opDepois(`Pedido nº ${p.num}: números de fogo salvos`)}catch(e){$("oOk").disabled=false;toast(errTxt(e),5000)}}}
+// Ficha do cliente: lista dos pneus pelo número de fogo
+const fgSit=pp=>{const d=pp&&pp.pedidos||{},s=d.status;return s==="Solicitado"||s==="Confirmado"?"Aguardando coleta":s==="Coletado"?(d.qtd_recebida!=null?"Em recapagem":"Coletado"):s==="Em rota de devolução"?"Voltando para o cliente":s==="Devolvido"?(pp.reprovado?"Devolvido sem recapagem":"Recapado e devolvido"):s==="Cancelado"?"Pedido cancelado":s||""};
+const fgUlt=pn=>(pn.pedido_pneus||[]).filter(x=>x.pedidos).sort((a,b)=>(+b.pedidos.num||0)-(+a.pedidos.num||0))[0];
+const fgVidas=pn=>(pn.pedido_pneus||[]).filter(x=>x.pedidos&&x.pedidos.status==="Devolvido"&&!x.reprovado).length;
+async function fgPneusCli(id){return await rest(`pneus?empresa_id=eq.${encodeURIComponent(id)}&select=${encodeURIComponent("id,fogo,medida,criado_em,pedido_pneus(reprovado,banda,sem_marcacao,pedidos(num,status,coletado_em,devolvido_em,qtd_recebida))")}&order=fogo&limit=1000`)||[]}
+async function fgPintaFicha(f){const el=$("kPn");if(!el)return;let L;
+ try{L=await fgPneusCli(f.cliente.id)}catch(e){el.innerHTML=`<p class="hint">${e.net?"Sem internet: a lista de pneus aparece quando voltar o sinal.":esc(errTxt(e))}</p>`;return}
+ if(!$("kPn"))return;
+ if(!L.length){el.innerHTML=`<h3 style="margin-top:0">Pneus pelo número de fogo</h3><p class="hint">Nenhum pneu com número de fogo ainda. Os números entram quando o cliente, o vendedor ou o motorista lançam no pedido de coleta.</p>`;return}
+ const q={t:""},desenha=()=>{const t=fgUp(q.t),ls=L.filter(p=>!t||fgUp(p.fogo).includes(t)||fgUp(p.medida).includes(t));
+  $("kPnL").innerHTML=ls.slice(0,60).map(p=>{const u=fgUlt(p),v=fgVidas(p);return `<div class="li" data-pn="${esc(p.id)}"><span style="color:var(--az);display:inline-flex">${ico("pneu")}</span><div class="m"><b>${esc(p.fogo)}</b><small>${esc([p.medida,u?fgSit(u):""].filter(Boolean).join(" · "))}</small></div><div class="r"><b>${v}</b><small>${v===1?"recapagem":"recapagens"}</small></div></div>`}).join("")+(ls.length>60?`<p class="hint" style="text-align:center">Mostrando 60 de ${ls.length}. Busque pelo número.</p>`:"")+(ls.length?"":`<p class="hint">Nenhum pneu com esse número.</p>`);
+  $("kPnL").querySelectorAll("[data-pn]").forEach(e=>e.onclick=()=>fgHistorico(L.find(x=>x.id===e.dataset.pn)))};
+ const rec=L.reduce((s,p)=>s+fgVidas(p),0);
+ el.innerHTML=`<h3 style="margin-top:0">Pneus pelo número de fogo · ${L.length}</h3><p class="hint" style="margin-top:-4px">${opPl(rec,"recapagem registrada","recapagens registradas")}</p><input id="kPnQ" placeholder="Buscar número de fogo ou medida" autocapitalize="characters" autocomplete="off"><div class="ls" id="kPnL" style="margin-top:8px"></div>`;
+ $("kPnQ").oninput=()=>{q.t=$("kPnQ").value;desenha()};desenha()}
+function fgHistorico(p){if(!p)return;const H=(p.pedido_pneus||[]).filter(x=>x.pedidos).sort((a,b)=>(+b.pedidos.num||0)-(+a.pedidos.num||0));
+ sheetTroca(`<h2>Pneu ${esc(p.fogo)}</h2><p class="hint" style="margin-top:-6px">${esc(p.medida||"")} · ${opPl(fgVidas(p),"recapagem","recapagens")} pela Alta Performance</p>
+ <div class="card">${H.length?H.map(x=>`<div class="ev"><div class="ic">${COL_IC[x.pedidos.status]||ico("col")}</div><div class="tx"><b>Pedido nº ${esc(x.pedidos.num)} · ${esc(fgSit(x))}</b><small>${esc([x.banda,x.pedidos.coletado_em?"coletado "+dmy(x.pedidos.coletado_em):"",x.pedidos.devolvido_em?"devolvido "+dmy(x.pedidos.devolvido_em):""].filter(Boolean).join(" · "))}</small></div></div>`).join(""):`<p class="hint">Sem pedidos.</p>`}</div>
+ <button class="b w" id="kFecha" style="margin-top:8px">Fechar</button>`);$("kFecha").onclick=()=>history.back()}
+// Demonstração: lista de pneus montada com os pedidos de exemplo
+function fgDemoPneus(emp){const m={};(D.pd||[]).concat((D.op&&D.op.ped)||[]).filter(p=>p.empresa_id===emp).forEach(p=>(p.pedido_pneus||[]).forEach(x=>{const f=x.pneus&&x.pneus.fogo;if(!f)return;
+  const k=fgUp(f);m[k]=m[k]||{id:"pn-"+k,fogo:k,medida:x.medida,pedido_pneus:[]};m[k].pedido_pneus.push({reprovado:!!x.reprovado,banda:x.banda,pedidos:{num:p.num,status:p.status,coletado_em:p.coletado_em||null,devolvido_em:p.devolvido_em||null,qtd_recebida:p.qtd_recebida==null?null:p.qtd_recebida}})}));
+ return Object.values(m).sort((a,b)=>a.fogo.localeCompare(b.fogo))}
+function fgDemoGrava(p,pneus){if(!p)throw new Error("Pedido não encontrado");const vs=pneus.map(x=>fgUp(x.fogo)).filter(Boolean),r=vs.find((v,i)=>vs.indexOf(v)!==i);if(r)throw new Error("Número de fogo repetido no pedido: "+r);
+ p.pedido_pneus=pneus.map((x,i)=>({n:i+1,medida:x.medida,banda:x.banda,sem_marcacao:!fgUp(x.fogo),reprovado:!!x.reprovado,pneus:fgUp(x.fogo)?{fogo:fgUp(x.fogo)}:null}));return pneus.length}
+
 
 // ---------- Mais ----------
 function instalado(){try{return matchMedia("(display-mode: standalone)").matches||matchMedia("(display-mode: fullscreen)").matches||navigator.standalone===true}catch(e){return false}}
