@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0F3D5E">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Meus Pneus">
+<meta name="description" content="Pedido de coleta, rastreio dos pneus pelo número de fogo e relatórios de recapagem — Alta Performance">
+<title>Meus Pneus · Alta Performance</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="../coleta/icons/icon.svg">
+<link rel="apple-touch-icon" href="../coleta/icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="splash" class="splash">
+  <div class="splash-in">
+    <img src="../coleta/icons/logo-cor.svg" alt="Alta Performance" class="splash-logo">
+    <div class="splash-marca">Meus Pneus · Recapagem</div>
+    <div class="barra"><i id="splash-barra"></i></div>
+  </div>
+</div>
+<div id="app"></div>
+<div id="modal" class="modal" hidden></div>
+<div id="toast" class="toast" hidden></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script src="regras.js"></script>
+<script src="voz.js"></script>
+<script src="api.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
