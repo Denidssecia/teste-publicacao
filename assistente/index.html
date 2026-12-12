@@ -1226,6 +1226,124 @@ function vcTelaColeta(){$("nav").hidden=true;$("hBack").hidden=true;$("hLogo").h
  <p class="hint" style="text-align:center;margin-top:16px">Assistente Comercial Alta Performance · ${VERSAO}</p>`);
  $("vcTr").onclick=vcEscolher;$("vcAdm").onclick=()=>vcTrocar("adm")}
 
+// ---------- v15: coleta da equipe interna (logística, motorista, recebimento) dentro do Assistente ----------
+// Mesmas regras do servidor que o app de Coleta usa (registrar_coleta, registrar_recebimento, definir_itens, tarefas e a trava valida_pedido).
+const OPR=["logistica","motorista","recebimento"];
+const OPPAP=()=>!!(EU&&OPR.includes(EU.papel));
+const OPNOME={logistica:"Logística",motorista:"Motorista",recebimento:"Recebimento"};
+const OPMEX=()=>!!(EU&&(EU.papel==="logistica"||(EU.gestor&&!SUP())));
+const OPMOT=()=>!!(EU&&EU.papel==="motorista");
+const OPREC=()=>!!(EU&&(EU.papel==="recebimento"||OPMEX()));
+const OP={ped:[],tar:[],fer:[],cat:null,emps:null,dia:null,aba:null,ordem:"perto",filtro:"confirmar",q:"",em:0,ok:false};
+const OP_OC=["Cliente ausente ou local fechado","Menos pneus que o pedido","Mais pneus que o pedido","Endereço não localizado","Pneus sem condição de recapagem","Outro motivo"];
+const opRot=s=>s==="Devolvido"?"Entregue":s==="Em rota de devolução"?"Em rota de entrega":s;
+const opNx=s=>COL_ST[COL_ST.indexOf(s)+1];
+const opTot=p=>(p.itens||[]).reduce((s,i)=>s+(+i.qtd||0),0);
+const opPn=ps=>ps.reduce((s,p)=>s+opTot(p),0);
+const opPl=(n,a,b)=>n+" "+(n===1?a:b);
+const opFalta=p=>(p.itens||[]).filter(i=>!i.medida_exata||!i.banda_exata).reduce((s,i)=>s+(+i.qtd||0),0);
+const opRef=p=>p.qtd_coletada!=null?p.qtd_coletada:opTot(p);
+const opAddD=(iso,n)=>{const d=new Date(iso+"T12:00:00Z");d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
+const opUtil=d=>{const w=new Date(d+"T12:00:00Z").getUTCDay();return w>0&&w<6&&!OP.fer.includes(d)};
+const opDs=d=>d?["dom","seg","ter","qua","qui","sex","sáb"][new Date(d+"T12:00:00Z").getUTCDay()]+" "+dmy(d).slice(0,5):"—";
+function opDias(){const h=hojeISO(),out=[h];let d=h;while(out.length<6){d=opAddD(d,1);if(opUtil(d))out.push(d)}return out}
+const opAtr=(p,h)=>(["Solicitado","Confirmado"].includes(p.status)&&p.coleta_prevista<h)||(["Coletado","Em rota de devolução"].includes(p.status)&&p.devolucao_prevista&&p.devolucao_prevista<h);
+const opEnd=l=>[l.endereco,l.bairro,l.cidade,"RJ"].filter(Boolean).join(", ");
+const opItTxt=p=>(p.itens||[]).map(y=>`${y.qtd}× ${y.medida_exata||y.medida} ${y.banda_exata||y.banda}`).join(" · ");
+// ---- dados
+async function opApi(fn,a){
+ if(DEMO)return opDemo(fn,a||{});
+ if(fn==="carrega"){const d30=opAddD(hojeISO(),-30);
+  const sel=encodeURIComponent("*,itens(id,medida,banda,qtd,medida_exata,banda_exata),locais(*),empresas(id,nome)");
+  const [ped,tar,fer]=await Promise.all([
+   rest(`pedidos?select=${sel}&or=${encodeURIComponent(`(status.in.(Solicitado,Confirmado,Coletado,"Em rota de devolução"),devolvido_em.gte.${d30})`)}&order=num.desc&limit=1000`),
+   rest(`tarefas?select=*&or=${encodeURIComponent(`(status.eq.Pendente,data.gte.${d30})`)}&order=data,num&limit=500`).catch(()=>[]),
+   rest("feriados?select=data&order=data").catch(()=>[])]);
+  return {ped:ped||[],tar:tar||[],fer:(fer||[]).map(x=>x.data)}}
+ if(fn==="cat"){const [m,b,mb]=await Promise.all([rest("medidas?select=codigo,cliente,ordem&ativo=eq.true&order=ordem"),rest("bandas?select=codigo,tipo,ordem&ativo=eq.true&order=tipo,ordem"),rest("medida_bandas?select=medida,banda&limit=2000")]);return {m,b,mb}}
+ if(fn==="emps")return rest("empresas?select=id,nome,locais(id,nome,endereco,bairro,cidade)&order=nome&limit=1000");
+ if(fn==="avancar"){const body={status:a.status};if(a.reprovados!=null)body.reprovados=a.reprovados;
+  const r=await rest("pedidos?id=eq."+a.id,{method:"PATCH",body,prefer:"return=representation"});if(!r||!r.length)throw new Error("Sem permissão para alterar este pedido");return r}
+ const map={coletar:["registrar_coleta",{p_pedido:a.id,p_qtd:a.qtd,p_ocorrencia:a.oc||null}],receber:["registrar_recebimento",{p_pedido:a.id,p_qtd:a.qtd,p_obs:a.obs||null}],
+  definir:["definir_itens",{p_pedido:a.id,p_itens:a.itens}],tarefa:["salvar_tarefa",{p_id:a.id||null,p:a.t}],
+  feita:["concluir_tarefa",{p_id:a.id,p_feita:!!a.feita,p_ocorrencia:a.oc||null}],cancTar:["cancelar_tarefa",{p_id:a.id}]};
+ const x=map[fn];return rpc(x[0],x[1])}
+async function opCarrega(forca){
+ if(!forca&&OP.ok&&Date.now()-OP.em<20000)return;
+ const r=await opApi("carrega");OP.ped=r.ped;OP.tar=r.tar;OP.fer=r.fer;OP.em=Date.now();OP.ok=true;LS.set("ac_op",{quem:OP.quem,ped:OP.ped,tar:OP.tar,fer:OP.fer,em:OP.em})}
+async function opCat(){if(!OP.cat)OP.cat=await opApi("cat");return OP.cat}
+// ---- entrada
+function opInicio(){OP.aba=null;$("nav").hidden=true;document.body.style.paddingBottom="24px";ST.base="operacao";ST.pilha=[];ir("operacao")}
+function opTopo(){const nome=(EU.nome||"").split(" ")[0];
+ return `<div class="op-ola"><div><h2 style="margin:0">Olá${nome?", "+esc(nome):""}!</h2><div class="hint">${esc(opDs(hojeISO()))}/${hojeISO().slice(0,4)}${OPPAP()?" · "+esc(OPNOME[EU.papel]):""}</div></div>
+ <div style="display:flex;gap:6px"><button class="b" id="opAtt" aria-label="Atualizar">${ico("volta")}</button>${OPPAP()?`<button class="b" id="opConta" aria-label="Minha conta">${ico("pessoa")}</button>`:""}</div></div>`}
+async function vOperacao(){
+ const quem=EU.id+":"+EU.papel;if(OP.quem!==quem){OP.quem=quem;OP.ok=false;OP.em=0;OP.ped=[];OP.tar=[];OP.emps=null}
+ if(!OP.ok){const c=LS.get("ac_op");if(c&&c.quem===quem){OP.ped=c.ped||[];OP.tar=c.tar||[];OP.fer=c.fer||[];OP.em=0;OP.ok=true}}
+ if(!OP.ok)V(opTopo()+`<div class="sk"><i></i><i></i><i></i></div>`);else opPinta();
+ try{await opCarrega();if(ST.v==="operacao")opPinta()}catch(e){if(ST.v!=="operacao")return;if(!OP.ok)V(opTopo()+`<div class="empty">${esc(errTxt(e))}</div><button class="b p w" id="opDe">Tentar de novo</button>`);else toast(e.net?"Sem internet: mostrando a última lista guardada":errTxt(e));const b=$("opDe");if(b)b.onclick=vOperacao;opLigaTopo()}}
+function opLigaTopo(){const a=$("opAtt");if(a)a.onclick=async()=>{a.disabled=true;try{await opCarrega(true);opPinta();toast("Atualizado")}catch(e){toast(errTxt(e))}a.disabled=false};
+ const c=$("opConta");if(c)c.onclick=opConta}
+function opAbas(){if(OPMOT())return[["rota","Minha rota"]];if(EU.papel==="recebimento")return[["receber","A conferir"],["conferidos","Conferidos"]];
+ return[["dia","Coletas e entregas"],["pedidos","Pedidos"],["receber","Conferência"]]}
+function opPinta(){const ab=opAbas();if(!ab.some(x=>x[0]===OP.aba))OP.aba=ab[0][0];
+ const nConf=OP.ped.filter(p=>p.status==="Coletado"&&p.qtd_recebida==null).length,nSol=OP.ped.filter(p=>p.status==="Solicitado").length;
+ const badge=k=>k==="pedidos"&&nSol?` (${nSol})`:k==="receber"&&nConf?` (${nConf})`:"";
+ const corpo=OP.aba==="rota"?opRota():OP.aba==="dia"?opDia():OP.aba==="pedidos"?opLista():opConf(OP.aba==="conferidos");
+ V(opTopo()+(ab.length>1?`<div class="chips op-ab">${ab.map(([k,t])=>`<button data-ab="${k}" class="${OP.aba===k?"on":""}">${esc(t)}${badge(k)}</button>`).join("")}</div>`:"")+corpo+
+  (OP.em?`<p class="hint" style="text-align:center">Atualizado às ${new Date(OP.em).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})}</p>`:`<p class="hint" style="text-align:center">Lista guardada no aparelho</p>`)+
+  (OPPAP()?`<p class="hint" style="text-align:center;margin-top:12px">Assistente Comercial Alta Performance · ${VERSAO}</p>`:""));
+ opLigaTopo();
+ $("v").querySelectorAll("[data-ab]").forEach(b=>b.onclick=()=>{OP.aba=b.dataset.ab;opPinta()});
+ $("v").querySelectorAll("[data-dia]").forEach(b=>b.onclick=()=>{OP.dia=b.dataset.dia;opPinta()});
+ $("v").querySelectorAll("[data-fi]").forEach(b=>b.onclick=()=>{OP.filtro=b.dataset.fi;opPinta()});
+ $("v").querySelectorAll("[data-or]").forEach(b=>b.onclick=()=>{OP.ordem=b.dataset.or;opPinta()});
+ $("v").querySelectorAll("[data-op]").forEach(b=>b.onclick=ev=>{ev.stopPropagation();opAcao(b.dataset.op,b.dataset.id,b)});
+ $("v").querySelectorAll("[data-pd]").forEach(e=>e.onclick=()=>opDetalhe(e.dataset.pd));
+ const q=$("opQ");if(q)q.oninput=()=>{OP.q=q.value;const l=$("opL");if(l){l.innerHTML=opListaItens();l.querySelectorAll("[data-pd]").forEach(e=>e.onclick=()=>opDetalhe(e.dataset.pd));l.querySelectorAll("[data-op]").forEach(b=>b.onclick=ev=>{ev.stopPropagation();opAcao(b.dataset.op,b.dataset.id,b)})}}}
+// ---- chips de dias
+function opChips(fn,un){un=un||["item","itens"];const h=hojeISO(),ds=opDias();if(OP.dia!=="atr"&&!ds.includes(OP.dia))OP.dia=h;
+ const nAtr=fn("atr");return `<div class="op-dias">${nAtr?`<button data-dia="atr" class="atr${OP.dia==="atr"?" on":""}"><small>atrasados</small><b>${nAtr}</b><small>&nbsp;</small></button>`:""}${ds.map((d,k)=>{const n=fn(d);return `<button data-dia="${d}" class="${OP.dia===d?"on":""}"><small>${k?opDs(d).slice(0,3):"hoje"}</small><b>${d.slice(8,10)}</b><small>${n?opPl(n,un[0],un[1]):"—"}</small></button>`}).join("")}</div>`}
+// ---- cartão de pedido (equipe)
+function opCartao(p,tipo){const h=hojeISO(),l=p.locais||{},atr=opAtr(p,h),falta=opFalta(p),nx=opNx(p.status);
+ let quando=["Solicitado","Confirmado"].includes(p.status)?"Coleta "+opDs(p.coleta_prevista):["Coletado","Em rota de devolução"].includes(p.status)?"Entrega "+opDs(p.devolucao_prevista):p.status==="Devolvido"?"Entregue "+dmy(p.devolvido_em).slice(0,5):"";
+ let bt="";
+ if(OPMEX()&&nx){if(nx==="Coletado"&&falta)bt=`<button class="b p" data-op="definir" data-id="${esc(p.id)}">${ico("pneu")} Definir bandas</button>`;
+  else if(nx==="Coletado")bt=`<button class="b p" data-op="coletar" data-id="${esc(p.id)}">${ico("col")} Coletado</button>`;
+  else bt=`<button class="b ${nx==="Devolvido"?"ok":"p"}" data-op="avancar" data-id="${esc(p.id)}">${ico(nx==="Devolvido"?"bandeira":nx==="Confirmado"?"ok":"volta")} ${esc(nx==="Em rota de devolução"?"Saiu p/ entrega":nx==="Devolvido"?"Entregue":"Confirmar")}</button>`}
+ if(OPMEX()&&falta&&nx!=="Coletado"&&["Solicitado","Coletado"].includes(p.status))bt=`<button class="b" data-op="definir" data-id="${esc(p.id)}">${ico("pneu")} Bandas</button>`+bt;
+ if(OPREC()&&p.status==="Coletado"&&p.qtd_recebida==null&&tipo!=="rec")bt=`<button class="b" data-op="receber" data-id="${esc(p.id)}">${ico("ok")} Conferir</button>`+bt;
+ return `<div class="card op-p${atr?" atr":""}" data-pd="${esc(p.id)}"><div class="op-c1"><b class="op-n">nº ${esc(p.num)}</b><span class="op-st st-${esc((p.status||"").split(" ")[0])}">${esc(opRot(p.status))}</span>${p.pendente&&p.status==="Solicitado"?`<span class="op-st pend">Abaixo do mínimo</span>`:""}${p.lancado_por?`<span class="op-st vend">Pelo vendedor</span>`:""}</div>
+ <b class="op-emp">${esc((p.empresas||{}).nome||"")}</b><div class="hint">${esc([l.nome,l.endereco,l.bairro,l.cidade].filter(Boolean).join(" · "))}</div>
+ <div class="op-meta"><span class="pill${atr?" ruim":quando.indexOf(opDs(h))>0?" hj":""}">${ico("age")}${esc(quando)}${atr?" · atrasado":""}</span><span class="pill">${ico("pneu")}${opTot(p)} pneus</span></div>
+ ${p.ocorrencia?`<div class="op-av">${ico("alerta")} Motorista: ${p.qtd_coletada!=null?`coletou ${p.qtd_coletada} de ${opTot(p)} · `:"não coletou · "}${esc(p.ocorrencia)}</div>`:""}
+ ${p.qtd_recebida!=null?`<div class="${p.qtd_recebida!==opRef(p)?"op-av":"hint"}">${ico("ok")} Recebimento conferiu ${p.qtd_recebida}${p.obs_recebimento?" · "+esc(p.obs_recebimento):""}</div>`:p.status==="Coletado"?`<div class="hint">Aguardando conferência do recebimento</div>`:""}
+ ${falta&&["Solicitado","Confirmado","Coletado"].includes(p.status)?`<div class="op-falta">${ico("alerta")} Banda exata a definir em ${opPl(falta,"pneu","pneus")}</div>`:""}
+ ${bt?`<div class="op-bt">${bt}</div>`:""}</div>`}
+// ---- Logística e gestor: coletas e entregas do dia
+function opDoDia(dia){const h=hojeISO(),em=d=>dia==="atr"?d&&d<h:d===dia;
+ return{col:OP.ped.filter(p=>["Solicitado","Confirmado"].includes(p.status)&&em(p.coleta_prevista)),dev:OP.ped.filter(p=>["Coletado","Em rota de devolução"].includes(p.status)&&em(p.devolucao_prevista)),
+  tar:OP.tar.filter(t=>(t.status==="Pendente"&&em(t.data))||(dia!=="atr"&&t.status!=="Pendente"&&t.status!=="Cancelada"&&t.data===dia))}}
+function opDia(){const chips=opChips(d=>{const x=opDoDia(d);return x.col.length+x.dev.length+x.tar.filter(t=>t.status==="Pendente").length});
+ const r=opDoDia(OP.dia),h=hojeISO(),tit=OP.dia==="atr"?"Atrasados":OP.dia===h?"Hoje":opDs(OP.dia),aConf=r.col.filter(p=>p.status==="Solicitado").length;
+ return chips+`<div class="op-hero${OP.dia==="atr"?" atr":""}"><div class="t">${esc(tit)}</div><div class="g"><div><small>${ico("col")} Coletar</small><b>${opPn(r.col)} <i>pneus</i></b><small>${opPl(r.col.length,"pedido","pedidos")}</small></div><div><small>${ico("volta")} Entregar</small><b>${opPn(r.dev)} <i>pneus</i></b><small>${opPl(r.dev.length,"pedido","pedidos")}</small></div></div>${aConf?`<div class="hint" style="color:inherit;opacity:.9;margin-top:6px">${opPl(aConf,"pedido ainda a confirmar","pedidos ainda a confirmar")}</div>`:""}</div>
+ <h3>Coletas · ${opPl(r.col.length,"pedido","pedidos")}</h3>${r.col.length?r.col.map(p=>opCartao(p)).join(""):`<div class="empty">Nenhuma coleta ${OP.dia==="atr"?"atrasada":"neste dia"}.</div>`}
+ <h3>Entregas · ${opPl(r.dev.length,"pedido","pedidos")}</h3>${r.dev.length?r.dev.map(p=>opCartao(p)).join(""):`<div class="empty">Nenhuma entrega ${OP.dia==="atr"?"atrasada":"neste dia"}.</div>`}
+ <h3>Tarefas avulsas · ${opPl(r.tar.filter(t=>t.status==="Pendente").length,"pendente","pendentes")}</h3>${r.tar.length?`<div class="ls">${r.tar.map(opTarLi).join("")}</div>`:`<p class="hint">Nenhuma tarefa avulsa ${OP.dia==="atr"?"atrasada":"neste dia"}.</p>`}
+ ${OPMEX()?`<button class="b w" data-op="tarefa" data-id="" style="margin-top:10px">${ico("mais2")} Nova tarefa avulsa (pneu novo, outros)</button>`:""}`}
+function opTarLi(t){const pend=t.status==="Pendente";
+ return `<div class="li" style="cursor:default;align-items:flex-start"><span style="color:var(--az);display:inline-flex">${ico(pend?"relogio":t.status==="Feita"?"ok":"xis")}</span><div class="m"><b>${esc(t.tipo==="Outro"?"Tarefa":t.tipo)} · ${esc(t.cliente||"")}</b><small>${esc(t.descricao||"")}</small><small>${esc([t.endereco,t.bairro,t.cidade].filter(Boolean).join(" · "))}${t.contato?" · Contato: "+esc(t.contato):""}</small>${t.ocorrencia?`<small style="color:var(--rd)">${esc(t.ocorrencia)}</small>`:""}
+ ${pend&&OPMEX()?`<div class="op-bt" style="margin-top:6px"><button class="b" data-op="tarefa" data-id="${esc(t.id)}">${ico("nota")} Editar</button><button class="b" data-op="cancTar" data-id="${esc(t.id)}" style="color:var(--rd)">Cancelar</button></div>`:""}
+ ${pend&&OPMOT()?`<div class="op-bt" style="margin-top:6px"><button class="b ok" data-op="feita" data-id="${esc(t.id)}">${ico("ok")} Feito</button></div>`:""}</div><div class="r">${esc(dmy(t.data).slice(0,5))}<br><small>${esc(t.status)}</small></div></div>`}
+// ---- Pedidos (lista com filtros)
+function opFiltra(){const h=hojeISO(),q=sem(OP.q).trim();
+ const f={confirmar:p=>p.status==="Solicitado",andamento:p=>["Confirmado","Coletado","Em rota de devolução"].includes(p.status),atrasados:p=>opAtr(p,h),bandas:p=>opFalta(p)>0&&["Solicitado","Confirmado","Coletado"].includes(p.status),entregues:p=>p.status==="Devolvido",todos:()=>true}[OP.filtro]||(()=>true);
+ return OP.ped.filter(f).filter(p=>!q||sem([p.num,(p.empresas||{}).nome,(p.locais||{}).nome,(p.locais||{}).cidade,(p.locais||{}).bairro].join(" ")).includes(q))}
+function opListaItens(){const l=opFiltra();return l.length?l.slice(0,150).map(p=>opCartao(p)).join("")+(l.length>150?`<p class="hint" style="text-align:center">Mostrando 150 de ${l.length}. Use a busca.</p>`:""):`<div class="empty">Nenhum pedido neste filtro.</div>`}
+function opLista(){const h=hojeISO(),n=k=>({confirmar:OP.ped.filter(p=>p.status==="Solicitado"),atrasados:OP.ped.filter(p=>opAtr(p,h)),bandas:OP.ped.filter(p=>opFalta(p)>0&&["Solicitado","Confirmado","Coletado"].includes(p.status))}[k]||[]).length;
+ const F=[["confirmar","A confirmar"],["andamento","Em andamento"],["atrasados","Atrasados"],["bandas","Banda a definir"],["entregues","Entregues (30 dias)"],["todos","Todos"]];
+ return `<input id="opQ" type="search" placeholder="Buscar nº, empresa, local ou cidade" value="${esc(OP.q)}" autocomplete="off">
+ <div class="chips">${F.map(([k,t])=>`<button data-fi="${k}" class="${OP.filtro===k?"on":""}">${esc(t)}${n(k)?` (${n(k)})`:""}</button>`).join("")}</div><div id="opL">${opListaItens()}</div>`}
 // ---------- Mais ----------
 function instalado(){try{return matchMedia("(display-mode: standalone)").matches||matchMedia("(display-mode: fullscreen)").matches||navigator.standalone===true}catch(e){return false}}
 function vMais(){
