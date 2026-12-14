@@ -386,7 +386,7 @@ main.pc{max-width:1500px;padding:0}
 <script>
 (function(){
 "use strict";
-const VERSAO="Fase 8 · v19 · Painel da gestão no computador e Central de dados em 3 passos";
+const VERSAO="Fase 8 · v19.1 · Combinados para gestor e administrador";
 const CFG={url:"https://iexsmqkxozajtpqtgxsv.supabase.co",key:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlleHNtcWt4b3phanRwcXRneHN2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ1NzIxNDQsImV4cCI6MjExMDE0ODE0NH0.OMFYzxrXqKEFBDFCAu6K38c5rFlPtzVPjls1NYCj3Lc"};
 const $=id=>document.getElementById(id);
 const temaAtual=()=>{try{return localStorage.getItem("ac_tema")||"auto"}catch(e){return "auto"}};const temaAplica=t=>{t=t||temaAtual();if(t==="auto")document.documentElement.removeAttribute("data-tema");else document.documentElement.setAttribute("data-tema",t)};temaAplica();
@@ -610,7 +610,7 @@ let RET=LS.get("ac_ret")||[],RET_TODOS=false;
 async function pintaRetornos(){const desenha=()=>{const el=$("hRet");if(!el)return;if(!RET.length){el.innerHTML="";return}
   const at=RET.filter(r=>dias(r.retorno)>0).length;
   el.innerHTML=`<h3>Retornos combinados${at?` <span style="color:var(--rd)">· ${at} atrasado(s)</span>`:""}</h3><div class="ls" style="margin-bottom:12px">${RET.slice(0,RET_TODOS?50:3).map(r=>{const d=dias(r.retorno);const q=d>0?`<span style="color:var(--rd)">atrasado ${d}d</span>`:d===0?"<b>hoje</b>":"em "+(-d)+"d";
-   return `<div class="li" data-id="${esc(r.empresa_id)}"><span style="color:var(--az);display:inline-flex">${ICON[r.tipo]||ico("pin")}</span><div class="m"><b>${esc(r.nome)}</b><small>${esc(r.proximo||"Retornar")} · ${esc(dmy(r.retorno))}${r.unidade?" · "+esc(r.unidade):""}</small>${r.unidade_definir?`<small style="color:#a86b00;font-weight:600">Unidade a definir</small>`:""}</div><div class="r">${q}</div></div>`}).join("")}${RET.length>3?`<button class="b w" id="hRetMais" style="margin-top:6px">${RET_TODOS?"Mostrar só os 3 mais urgentes":"Ver todos os "+RET.length+" retornos"}</button>`:""}</div>`;
+   return `<div class="li" data-id="${esc(r.empresa_id)}"><span style="color:var(--az);display:inline-flex">${ICON[r.tipo]||ico("pin")}</span><div class="m"><b>${esc(r.nome)}</b><small>${esc(r.proximo||"Retornar")} · ${esc(dmy(r.retorno))}${r.unidade?" · "+esc(r.unidade):""}${r.meu===false&&r.quem?" · por "+esc(String(r.quem).split(" ")[0]):""}</small>${r.unidade_definir?`<small style="color:#a86b00;font-weight:600">Unidade a definir</small>`:""}</div><div class="r">${q}</div></div>`}).join("")}${RET.length>3?`<button class="b w" id="hRetMais" style="margin-top:6px">${RET_TODOS?"Mostrar só os 3 mais urgentes":"Ver todos os "+RET.length+" retornos"}</button>`:""}</div>`;
   const mb=$("hRetMais");if(mb)mb.onclick=()=>{RET_TODOS=!RET_TODOS;desenha()};
   el.querySelectorAll(".li").forEach(e=>e.onclick=()=>ir("ficha",e.dataset.id))};
  desenha();try{RET=await rpc("ac_retornos")||[];LS.set("ac_ret",RET);if(ST.v==="hoje")desenha()}catch(e){}}
