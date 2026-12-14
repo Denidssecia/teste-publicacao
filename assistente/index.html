@@ -386,7 +386,7 @@ main.pc{max-width:1500px;padding:0}
 <script>
 (function(){
 "use strict";
-const VERSAO="Fase 8 · v19.3 · CPK por km em destaque";
+const VERSAO="Fase 8 · v19.4 · Medida curta e CPK por km na calculadora";
 const CFG={url:"https://iexsmqkxozajtpqtgxsv.supabase.co",key:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlleHNtcWt4b3phanRwcXRneHN2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ1NzIxNDQsImV4cCI6MjExMDE0ODE0NH0.OMFYzxrXqKEFBDFCAu6K38c5rFlPtzVPjls1NYCj3Lc"};
 const $=id=>document.getElementById(id);
 const temaAtual=()=>{try{return localStorage.getItem("ac_tema")||"auto"}catch(e){return "auto"}};const temaAplica=t=>{t=t||temaAtual();if(t==="auto")document.documentElement.removeAttribute("data-tema");else document.documentElement.setAttribute("data-tema",t)};temaAplica();
@@ -897,7 +897,7 @@ function cpkCalc(o){const pr=valorBR(o.preco)||0,k1=cpkKm(o.km1),R=cpkRec(o);
  const falta=!pr||!k1||R.some(r=>!(valorBR(r.prr)>0)||!cpkKm(r.km));
  const custo=pr+R.reduce((a,r)=>a+(valorBR(r.prr)||0),0),km=k1+R.reduce((a,r)=>a+cpkKm(r.km),0);
  return{custo,km,cpk:falta||!km?null:custo/km}}
-const cpkMil=v=>v==null?"—":brl(v*1000);
+const cpkMil=v=>v==null?"—":brl(v*1000); const MED_CURTA={"275":"275/80R22.5","295":"295/80R22.5","215":"215/75R17.5","235":"235/75R17.5"}; const medFull=m=>{const t=String(m||"").trim();return MED_CURTA[t.replace(/\s+/g,"")]||t};
 function cpkVazio(m){return{marca:m||"",modelo:"",medida:"",pos:CPK_POS[0],preco:"",nr:"1",km1:"",rec:[{prr:"",km:""}]}}
 const CPK_ORD=["1ª","2ª","3ª"];
 function cpkRecHtml(o){return cpkRec(o).map((r,i)=>`<div class="cpkRc"><b>${CPK_ORD[i]} recapagem</b><div class="g2"><div><label>Preço desta recapagem (R$)</label><input data-r="${i}" data-rf="prr" inputmode="decimal" value="${esc(r.prr)}" placeholder="0,00"></div><div><label>Km rodados nesta vida</label><input data-r="${i}" data-rf="km" inputmode="numeric" value="${esc(r.km)}" placeholder="Ex.: 80000"></div></div></div>`).join("")}
@@ -908,7 +908,7 @@ function vCpk(empId){
  const mods=[...new Set((CATF||[]).map(f=>f.mod))].sort();if(!mods.length)catCarrega().then(()=>{const dl=$("cpkMo");if(dl)dl.innerHTML=[...new Set((CATF||[]).map(f=>f.mod))].sort().map(m=>`<option value="${esc(m)}">`).join("")}).catch(()=>{});
  const bloco=(k,tit)=>{const o=CPK[k];return `<div class="card cpkB" data-k="${k}"><h3 style="margin-top:0">${tit}</h3>
  <div class="g2"><div><label>Marca</label><input data-f="marca" list="cpkMa" value="${esc(o.marca)}" placeholder="Marca"></div><div><label>Modelo</label><input data-f="modelo" list="cpkMo" value="${esc(o.modelo)}" placeholder="Ex.: R167E"></div></div>
- <div class="g2"><div><label>Medida</label><input data-f="medida" value="${esc(o.medida)}" placeholder="Ex.: 275/80R22.5"></div><div><label>Posição</label><select data-f="pos">${CPK_POS.map(p=>`<option${p===o.pos?" selected":""}>${esc(p)}</option>`).join("")}</select></div></div>
+ <div class="g2"><div><label>Medida</label><input data-f="medida" value="${esc(o.medida)}" placeholder="Ex.: 275 ou 275/80R22.5"></div><div><label>Posição</label><select data-f="pos">${CPK_POS.map(p=>`<option${p===o.pos?" selected":""}>${esc(p)}</option>`).join("")}</select></div></div>
  <div class="g2"><div><label>Preço do pneu novo (R$)</label><input data-f="preco" inputmode="decimal" value="${esc(o.preco)}" placeholder="0,00"></div><div><label>Km na 1ª vida</label><input data-f="km1" inputmode="numeric" value="${esc(o.km1)}" placeholder="Ex.: 120000"></div></div>
  <label>Quantas recapagens</label><div class="qch" style="margin-top:0">${[0,1,2,3].map(n=>`<button data-nr="${n}"${String(n)===String(o.nr)?' class="on"':""}>${n}</button>`).join("")}</div>
  <p class="hint" style="margin:6px 0 0">Em cada recapagem, a km é só o que o pneu rodou naquela vida (não some com as anteriores).</p>
@@ -922,7 +922,7 @@ function vCpk(empId){
  ${cli?`<button class="b p w" id="cpkSalva">${ico("salva")}Guardar na ficha do cliente</button>`:`<button class="b w" id="cpkCli">${ico("pessoa")}Guardar na ficha de um cliente</button>`}
  <button class="lk" id="cpkLimpa" style="min-height:48px;width:100%">Limpar e começar de novo</button>`);
  const pinta=()=>{["a","b"].forEach(k=>{const r=cpkCalc(CPK[k]),el=$("cpkR_"+k);
-   el.innerHTML=r.cpk==null?`<p class="hint" style="margin:8px 0 0">Preencha o preço do pneu novo e os km de todas as vidas${+CPK[k].nr?" (preço e km de cada recapagem)":""} para ver o CPK.</p>`:`<div class="cpkV"><span>Custo por km</span><b>${esc(cpkMil(r.cpk))} <small>a cada 1.000 km</small></b><span>R$ ${esc(r.cpk.toLocaleString("pt-BR",{minimumFractionDigits:4,maximumFractionDigits:4}))} por km · vida de ${esc(kmTx(r.km))} · custo ${esc(brl(r.custo))}</span></div>`});
+   el.innerHTML=r.cpk==null?`<p class="hint" style="margin:8px 0 0">Preencha o preço do pneu novo e os km de todas as vidas${+CPK[k].nr?" (preço e km de cada recapagem)":""} para ver o CPK.</p>`:`<div class="cpkV"><span>CPK · custo por km rodado</span><b>${esc(cpkKmV(r.cpk))} <small>por km</small></b><span>${esc(cpkMil(r.cpk))} a cada 1.000 km · vida de ${esc(kmTx(r.km))} · custo ${esc(brl(r.custo))}</span></div>`});
   const A=cpkCalc(CPK.a),B=cpkCalc(CPK.b),cm=$("cpkCmp"),nm=o=>[o.marca,o.modelo].filter(Boolean).join(" ")||"opção";
   if(A.cpk==null||B.cpk==null){cm.innerHTML=`<h3 style="margin-top:0">Comparação</h3><p class="hint" style="margin:0">Preencha as duas opções para ver quanto o cliente economiza.</p>`;return}
   const melhor=A.cpk<=B.cpk?"a":"b",pi=melhor==="a"?B:A,me=melhor==="a"?A:B,ec=(pi.cpk-me.cpk)*100000,pc=pi.cpk?(1-me.cpk/pi.cpk)*100:0,qt=parseInt(CPK.qt)||0;
@@ -934,7 +934,7 @@ function vCpk(empId){
  const guarda=()=>LS.set("ac_cpk_"+(empId||"livre"),CPK);
  $("v").querySelectorAll(".cpkB").forEach(bx=>{const k=bx.dataset.k;
   bx.oninput=e=>{const t=e.target,f=t.dataset.f;if(f){CPK[k][f]=t.value}else if(t.dataset.rf){const R=cpkRec(CPK[k]),i=+t.dataset.r;if(!R[i])return;R[i][t.dataset.rf]=t.value}else return;guarda();pinta()};
-  bx.onchange=bx.oninput;
+  bx.onchange=e=>{const t=e.target;if(t.dataset.f==="medida"){const v=medFull(t.value);if(v!==t.value)t.value=v}bx.oninput(e)};
   bx.onclick=e=>{const b=e.target.closest("[data-nr]");if(!b)return;const ant=parseInt(CPK[k].nr)||0;CPK[k].nr=b.dataset.nr;cpkRec(CPK[k]);bx.querySelectorAll("[data-nr]").forEach(x=>x.classList.toggle("on",x===b));bx.querySelector(".cpkRl").innerHTML=cpkRecHtml(CPK[k]);
    const n=parseInt(CPK[k].nr)||0;if(n>ant){const kmN=bx.querySelector(`[data-r="${ant}"][data-rf="km"]`);if(kmN){kmN.scrollIntoView({block:"center",behavior:"smooth"});setTimeout(()=>kmN.focus(),250)}}guarda();pinta()}});
  $("cpkLimpa").onclick=()=>{CPK={emp:empId||null,a:cpkVazio("Bridgestone"),b:cpkVazio(""),qt:""};guarda();vCpk(empId)};
@@ -943,7 +943,7 @@ function vCpk(empId){
  pinta()}
 async function cpkSalvar(empId){const op=["a","b"].map(k=>{const o=CPK[k],r=cpkCalc(o);const R=cpkRec(o);return r.cpk==null?null:{...o,nr:parseInt(o.nr)||0,rec:R.map(x=>({prr:valorBR(x.prr)||0,km:cpkKm(x.km)})),prr:R[0]?valorBR(R[0].prr)||0:0,kmr:R.length?Math.round(R.reduce((a,x)=>a+cpkKm(x.km),0)/R.length):0,custo:Math.round(r.custo*100)/100,km:r.km,cpk:r.cpk}}).filter(Boolean);
  if(!op.length)return toast("Preencha o preço e os km de pelo menos uma opção.");
- const nm=o=>[o.marca,o.modelo,o.medida].filter(Boolean).join(" ")||"Pneu";
+ const nm=o=>[o.marca,o.modelo,medFull(o.medida)].filter(Boolean).join(" ")||"Pneu";
  const tx="CPK: "+op.map(o=>nm(o)+" "+cpkMil(o.cpk)+"/1.000 km").join(" × ");
  const reg={empresa_id:empId,tipo:"nota",texto:tx.slice(0,4000),dados:{cpk:{op,qt:parseInt(CPK.qt)||null}},por:EU.id,em:new Date().toISOString(),_fotos:[]};
  const bt=$("cpkSalva");if(bt)bt.disabled=true;
@@ -952,7 +952,7 @@ async function cpkSalvar(empId){const op=["a","b"].map(k=>{const o=CPK[k],r=cpkC
  LS.del("ac_cpk_"+empId);CPK=null;ST.fTab="cpk";history.back()}
 // aba CPK da ficha: média por marca e modelo (inclui concorrentes)
 function abaCpk(f){const ev=(f.eventos||[]).filter(e=>e.dados&&e.dados.cpk&&Array.isArray(e.dados.cpk.op));const g={};
- ev.forEach(e=>e.dados.cpk.op.forEach(o=>{const k=sem([o.marca,o.modelo].join(" ")).trim()||"?";(g[k]=g[k]||{marca:o.marca,modelo:o.modelo,n:0,s:0,km:0,ult:e.em,med:new Set()});g[k].n++;g[k].s+=+o.cpk||0;g[k].km+=+o.km||0;if(o.medida)g[k].med.add(o.medida);if(e.em>g[k].ult)g[k].ult=e.em}));
+ ev.forEach(e=>e.dados.cpk.op.forEach(o=>{const k=sem([o.marca,o.modelo].join(" ")).trim()||"?";(g[k]=g[k]||{marca:o.marca,modelo:o.modelo,n:0,s:0,km:0,ult:e.em,med:new Set()});g[k].n++;g[k].s+=+o.cpk||0;g[k].km+=+o.km||0;if(o.medida)g[k].med.add(medFull(o.medida));if(e.em>g[k].ult)g[k].ult=e.em}));
  const L=Object.values(g).map(x=>({...x,m:x.s/x.n})).sort((a,b)=>a.m-b.m),mx=L.length?Math.max(...L.map(x=>x.m)):1;
  $("fCorpo").innerHTML=`<button class="b p w" id="kCpk">${ico("calc")}Calcular CPK deste cliente</button>`+
  (L.length?`<div class="card" style="margin-top:12px"><h3 style="margin-top:0">Média da frota por marca e modelo</h3><p class="hint" style="margin-top:0">Custo a cada 1.000 km. Menor é melhor.</p><div class="cpkBar">${L.map((x,i)=>`<div><span>${esc([x.marca,x.modelo].filter(Boolean).join(" ")||"Sem nome")}<small>${x.n} cálculo(s)${x.med.size?" · "+esc([...x.med].join(", ")):""} · km médio ${esc(kmTx(x.km/x.n))}</small></span><i style="width:${Math.max(8,Math.round(x.m/mx*100))}%" class="${i===0?"ok":""}"></i><b>${esc(cpkMil(x.m))}</b></div>`).join("")}</div></div>
@@ -964,7 +964,7 @@ function abaCpk(f){const ev=(f.eventos||[]).filter(e=>e.dados&&e.dados.cpk&&Arra
 const cpkKmV=v=>v==null?"—":"R$ "+v.toLocaleString("pt-BR",{minimumFractionDigits:4,maximumFractionDigits:4});
 function cpkOpTxt(o){const R=Array.isArray(o.rec)?o.rec:[],nr=parseInt(o.nr)||R.length,pr=valorBR(o.preco)||0,k1=cpkKm(o.km1);
  const custo=o.custo!=null?+o.custo:pr+R.reduce((a,r)=>a+(+r.prr||0),0),km=o.km!=null?+o.km:k1+R.reduce((a,r)=>a+(+r.km||0),0),cpk=o.cpk!=null?+o.cpk:(km?custo/km:null);
- return{nome:[o.marca,o.modelo].filter(Boolean).join(" ")||"Pneu",medida:o.medida||"",pos:o.pos||"",pr,k1,nr,R,custo,km,cpk}}
+ return{nome:[o.marca,o.modelo].filter(Boolean).join(" ")||"Pneu",medida:medFull(o.medida),pos:o.pos||"",pr,k1,nr,R,custo,km,cpk}}
 function cpkCmpTxt(ops){if(ops.length<2||ops[0].cpk==null||ops[1].cpk==null)return null;const mi=ops[0].cpk<=ops[1].cpk?0:1,me=ops[mi],pi=ops[1-mi];
  return{me,pi,mil:(pi.cpk-me.cpk)*1000,cem:(pi.cpk-me.cpk)*100000,pc:pi.cpk?(1-me.cpk/pi.cpk)*100:0}}
 function cpkVer(f,e){const ops=e.dados.cpk.op.map(cpkOpTxt),qt=parseInt(e.dados.cpk.qt)||0,cm=cpkCmpTxt(ops),pc=v=>v.toLocaleString("pt-BR",{maximumFractionDigits:1});
