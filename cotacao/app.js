@@ -3,7 +3,7 @@ const OLDK=["carga_bs|2190","carga_bs|10026689","carga_bs|1237","carga_bs|12099"
 const kOf=o=>{const i=IKMAP[o.ik];return i===undefined?SRV0:i};
 const P=o=>CAT[kOf(o)];
 const SELLER={nome:"",cargo:"Vendedor Externo",tel:""};
-const ENDER="Alta Performance Recauchutadora — Rua Oliveiros Rodrigues Alves, nº 991, Posse, Nova Iguaçu — RJ  |  Tel.: (21) 98265-1148";
+const ENDER="Alta Performance Recauchutadora — Rua Oliveiros Rodrigues Alves, nº 991, Posse, Nova Iguaçu — RJ  |  Tel.: (21) 3540-5823";
 const $=id=>document.getElementById(id);
 const brl=v=>"R$ "+(+v||0).toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2});
 const num=s=>{s=String(s).trim();if(s.includes(","))s=s.replace(/\./g,"").replace(",",".");const n=parseFloat(s);return isNaN(n)?0:n};
