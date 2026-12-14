@@ -386,7 +386,7 @@ main.pc{max-width:1500px;padding:0}
 <script>
 (function(){
 "use strict";
-const VERSAO="Fase 8 · v19.2 · CPK guardado abre e vira PDF";
+const VERSAO="Fase 8 · v19.3 · CPK por km em destaque";
 const CFG={url:"https://iexsmqkxozajtpqtgxsv.supabase.co",key:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlleHNtcWt4b3phanRwcXRneHN2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ1NzIxNDQsImV4cCI6MjExMDE0ODE0NH0.OMFYzxrXqKEFBDFCAu6K38c5rFlPtzVPjls1NYCj3Lc"};
 const $=id=>document.getElementById(id);
 const temaAtual=()=>{try{return localStorage.getItem("ac_tema")||"auto"}catch(e){return "auto"}};const temaAplica=t=>{t=t||temaAtual();if(t==="auto")document.documentElement.removeAttribute("data-tema");else document.documentElement.setAttribute("data-tema",t)};temaAplica();
@@ -961,6 +961,7 @@ function abaCpk(f){const ev=(f.eventos||[]).filter(e=>e.dados&&e.dados.cpk&&Arra
  $("kCpk").onclick=()=>ir("cpk",f.cliente.id);
  if($("kLs"))$("kLs").onclick=x=>{const li=x.target.closest("[data-ki]");if(li)cpkVer(f,ev[+li.dataset.ki])}}
 // v19.2: abrir o cálculo de CPK guardado e gerar o PDF (um pneu ou comparação lado a lado)
+const cpkKmV=v=>v==null?"—":"R$ "+v.toLocaleString("pt-BR",{minimumFractionDigits:4,maximumFractionDigits:4});
 function cpkOpTxt(o){const R=Array.isArray(o.rec)?o.rec:[],nr=parseInt(o.nr)||R.length,pr=valorBR(o.preco)||0,k1=cpkKm(o.km1);
  const custo=o.custo!=null?+o.custo:pr+R.reduce((a,r)=>a+(+r.prr||0),0),km=o.km!=null?+o.km:k1+R.reduce((a,r)=>a+(+r.km||0),0),cpk=o.cpk!=null?+o.cpk:(km?custo/km:null);
  return{nome:[o.marca,o.modelo].filter(Boolean).join(" ")||"Pneu",medida:o.medida||"",pos:o.pos||"",pr,k1,nr,R,custo,km,cpk}}
@@ -970,7 +971,7 @@ function cpkVer(f,e){const ops=e.dados.cpk.op.map(cpkOpTxt),qt=parseInt(e.dados.
  const linhas=o=>kv([["Medida",o.medida],["Posição",o.pos],["Preço do pneu novo",brl(o.pr)],["Km na 1ª vida",kmTx(o.k1)],["Recapagens",String(o.nr)],
   ...o.R.map((r,i)=>[(i+1)+"ª recapagem",brl(+r.prr||0)+" · "+kmTx(+r.km||0)]),["Custo total",brl(o.custo)],["Km na vida toda",kmTx(o.km)]]);
  abrirSheet(`<h2 style="margin-bottom:2px">Cálculo de CPK</h2><p class="hint" style="margin:0 0 10px">${esc(f.cliente.nome)} · ${esc(dthm(e.em))}${e.quem?" · "+esc(e.quem):""}</p>
- ${ops.map((o,i)=>`<div class="card"><h3 style="margin-top:0">${ops.length>1?(i===0?"Opção A · ":"Opção B · "):""}${esc(o.nome)}</h3>${linhas(o)}<div class="cpkV"><span>Custo por km</span><b>${esc(cpkMil(o.cpk))} <small>a cada 1.000 km</small></b></div></div>`).join("")}
+ ${ops.map((o,i)=>`<div class="card"><h3 style="margin-top:0">${ops.length>1?(i===0?"Opção A · ":"Opção B · "):""}${esc(o.nome)}</h3>${linhas(o)}<div class="cpkV"><span>CPK · custo por km rodado</span><b>${esc(cpkKmV(o.cpk))} <small>por km</small></b><span>${esc(cpkMil(o.cpk))} a cada 1.000 km</span></div></div>`).join("")}
  ${cm?`<div class="card"><h3 style="margin-top:0">Comparação</h3><p style="margin:0;font-size:17px"><b style="color:var(--ok)">${esc(cm.me.nome)}</b> sai <b>${esc(pc(cm.pc))}% mais barato por km</b>: economia de <b>${esc(brl(cm.mil))}</b> a cada 1.000 km e <b>${esc(brl(cm.cem))}</b> a cada 100.000 km por pneu.${qt?` Na frota de ${qt} pneus: <b style="color:var(--ok)">${esc(brl(cm.cem*qt))}</b> a cada 100.000 km.`:""}</p></div>`:""}
  <div class="row" style="margin-top:10px"><button class="b" id="kvPv">👁 Prévia</button><button class="b p" id="kvEn">📤 Enviar CPK</button></div><button class="b w" id="kvV" style="margin-top:8px">Voltar</button>`);
  $("kvV").onclick=()=>history.back();$("kvEn").onclick=()=>cpkEnviar(f,e);$("kvPv").onclick=()=>cpkPrevia(f,e)}
@@ -993,22 +994,23 @@ async function cpkPdf(f,e){await cqLibs();const v=await cqVendedor();
  d.setFont("helvetica","bold").setFontSize(9.5).setTextColor(...NV).text("O QUE É CPK",M+6,y+5.5);d.setFont("helvetica","normal").setFontSize(9.3).setTextColor(...TX).text(ex,M+6,y+10.5);y+=eh+7;
  // destaque do CPK
  const n=ops.length,gw=(W-2*M-6*(n-1))/n;
- ops.forEach((o,i)=>{const x0=M+i*(gw+6),bom=cm&&cm.me===o;d.setFillColor(...(bom?OK:NV)).roundedRect(x0,y,gw,27,3,3,"F");
-  d.setFont("helvetica","normal").setFontSize(8).setTextColor(205,220,235).text((n>1?(i===0?"OPÇÃO A · ":"OPÇÃO B · "):"")+"CPK A CADA 1.000 KM",x0+gw/2,y+6,{align:"center"});
-  d.setFont("helvetica","bold").setFontSize(22).setTextColor(...wh).text(cpkMil(o.cpk),x0+gw/2,y+16,{align:"center"});
-  d.setFont("helvetica","normal").setFontSize(9).text(d.splitTextToSize(o.nome+(o.medida?" · "+o.medida:""),gw-6)[0],x0+gw/2,y+22.5,{align:"center"})});y+=27+7;
+ ops.forEach((o,i)=>{const x0=M+i*(gw+6),bom=cm&&cm.me===o;d.setFillColor(...(bom?OK:NV)).roundedRect(x0,y,gw,34,3,3,"F");
+  d.setFont("helvetica","normal").setFontSize(8).setTextColor(205,220,235).text((n>1?(i===0?"OPÇÃO A · ":"OPÇÃO B · "):"")+"CPK · CUSTO POR KM RODADO",x0+gw/2,y+6,{align:"center"});
+  d.setFont("helvetica","bold").setFontSize(24).setTextColor(...wh).text(cpkKmV(o.cpk)+" /km",x0+gw/2,y+16.5,{align:"center"});
+  d.setFont("helvetica","bold").setFontSize(11).setTextColor(255,205,160).text(cpkMil(o.cpk)+" a cada 1.000 km",x0+gw/2,y+23.5,{align:"center"});
+  d.setFont("helvetica","normal").setFontSize(9).setTextColor(...wh).text(d.splitTextToSize(o.nome+(o.medida?" · "+o.medida:""),gw-6)[0],x0+gw/2,y+29.5,{align:"center"})});y+=34+7;
  // dados lado a lado
  const maxR=Math.max(...ops.map(o=>o.R.length)),body=[["Pneu",...ops.map(o=>o.nome)],["Medida",...ops.map(o=>o.medida||"–")],["Posição",...ops.map(o=>o.pos||"–")],["Preço do pneu novo",...ops.map(o=>brl(o.pr))],["Km na 1ª vida",...ops.map(o=>kmTx(o.k1))],["Recapagens",...ops.map(o=>String(o.nr))]];
  for(let i=0;i<maxR;i++)body.push([(i+1)+"ª recapagem (preço · km)",...ops.map(o=>o.R[i]?brl(+o.R[i].prr||0)+" · "+kmTx(+o.R[i].km||0):"–")]);
- body.push(["Custo total",...ops.map(o=>brl(o.custo))],["Km na vida toda",...ops.map(o=>kmTx(o.km))],["CPK por km",...ops.map(o=>o.cpk==null?"–":"R$ "+o.cpk.toLocaleString("pt-BR",{minimumFractionDigits:4,maximumFractionDigits:4}))],["CPK a cada 1.000 km",...ops.map(o=>cpkMil(o.cpk))]);
+ body.push(["Custo total",...ops.map(o=>brl(o.custo))],["Km na vida toda",...ops.map(o=>kmTx(o.km))],["CPK (custo por km)",...ops.map(o=>o.cpk==null?"–":cpkKmV(o.cpk))],["Custo a cada 1.000 km",...ops.map(o=>cpkMil(o.cpk))]);
  d.setFont("helvetica","bold").setFontSize(12).setTextColor(...NV).text(n>1?"Dados dos dois pneus":"Dados do pneu",M,y);
  d.autoTable({startY:y+3,theme:"grid",margin:{left:M,right:M,bottom:40},head:n>1?[["","Opção A","Opção B"]]:undefined,body,
-  styles:{fontSize:9.2,cellPadding:1.8,lineColor:[205,214,226],lineWidth:.2,textColor:TX,valign:"middle"},headStyles:{fillColor:NV,textColor:wh,fontStyle:"bold",halign:"center"},
+  styles:{fontSize:9.2,cellPadding:1.5,lineColor:[205,214,226],lineWidth:.2,textColor:TX,valign:"middle"},headStyles:{fillColor:NV,textColor:wh,fontStyle:"bold",halign:"center"},
   columnStyles:n>1?{0:{textColor:CZ,cellWidth:56},1:{fontStyle:"bold",halign:"center"},2:{fontStyle:"bold",halign:"center"}}:{0:{textColor:CZ,cellWidth:70},1:{fontStyle:"bold"}},
   didParseCell:h=>{if(h.section==="body"&&h.row.index>=body.length-2){h.cell.styles.fillColor=[255,236,222];h.cell.styles.fontStyle="bold"}}});y=d.lastAutoTable.finalY+7;
  // economia
- if(cm){const t1=cm.me.nome+" sai "+pc(cm.pc)+"% mais barato por km.",t2="Economia de "+brl(cm.mil)+" a cada 1.000 km e "+brl(cm.cem)+" a cada 100.000 km, por pneu."+(qt?" Na frota de "+qt+" pneus: "+brl(cm.cem*qt)+" a cada 100.000 km.":"");
-  const l2=d.setFont("helvetica","normal").setFontSize(10).splitTextToSize(t2,W-2*M-12),bh=14+l2.length*4.8;if(y+bh>297-42){d.addPage();y=20}
+ if(cm){const t1=cm.me.nome+" sai "+pc(cm.pc)+"% mais barato por km.",t2="Economia de "+cpkKmV(cm.pi.cpk-cm.me.cpk)+" por km, "+brl(cm.mil)+" a cada 1.000 km e "+brl(cm.cem)+" a cada 100.000 km, por pneu."+(qt?" Na frota de "+qt+" pneus: "+brl(cm.cem*qt)+" a cada 100.000 km.":"");
+  const l2=d.setFont("helvetica","normal").setFontSize(10).splitTextToSize(t2,W-2*M-12),bh=14+l2.length*4.8;if(y+bh>259){d.addPage();y=20}
   d.setFillColor(232,246,237).roundedRect(M,y,W-2*M,bh,3,3,"F");d.setFillColor(...OK).rect(M,y,3,bh,"F");
   d.setFont("helvetica","bold").setFontSize(12).setTextColor(...OK).text(d.splitTextToSize(t1,W-2*M-12)[0],M+8,y+7.5);d.setFont("helvetica","normal").setFontSize(10).setTextColor(...TX).text(l2,M+8,y+13.5)}
  // consultor e rodapé em todas as páginas
