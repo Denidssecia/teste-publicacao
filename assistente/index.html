@@ -862,6 +862,88 @@ function abaResumo(f){const c=f.cliente,li=CLI.find(x=>x.id===c.id)||{};
  if(EU.gestor)equipeLista().then(eq=>{const s=$("fVend");if(!s)return;const vs=eq.filter(p=>p.papel==="vendedor"&&p.ativo);
   s.innerHTML=`<option value="">Nenhum</option>`+vs.map(p=>`<option value="${esc(p.id)}">${esc(p.nome||p.email)}${p.interno?" (interno)":""}</option>`).join("");s.value=c.vendedor_id||"";
   $("fVendOk").onclick=async()=>{try{await rpc("ac_trocar_vendedor",{p_empresa:c.id,p_vendedor:s.value||null});toast("Vendedor atualizado");await carregarClientes();vFicha(c.id)}catch(e){toast(errTxt(e))}}})}
+// v20: resumo do cliente antes da visita (quadro no topo da ficha) + PDF interno e PDF para o cliente (ata)
+const RV_CT=["visita","ligacao","whatsapp"];
+function rvDados(f){const ev=(f.eventos||[]).slice().sort((a,b)=>String(b.em).localeCompare(String(a.em)));
+ const cont=ev.filter(e=>RV_CT.includes(e.tipo)),cpkE=ev.find(e=>e.dados&&e.dados.cpk&&e.dados.cpk.op);
+ return{cont,ult:cont[0]||null,
+  comb:ev.filter(e=>e.dados&&e.dados.retorno&&!e.dados.retorno_ok&&(e.tipo!=="cotacao"||e.dados.situacao!=="ganha"&&e.dados.situacao!=="perdida")).sort((a,b)=>String(a.dados.retorno).localeCompare(String(b.dados.retorno))),
+  imp:ev.filter(e=>e.dados&&e.dados.importante),cots:cotacoes(ev),
+  cpk:cpkE?{em:cpkE.em,quem:cpkE.quem,ops:cpkE.dados.cpk.op.map(cpkOpTxt)}:null}}
+const rvCorta=(t,n)=>{t=String(t||"").replace(/\s+/g," ").trim();return t.length>n?t.slice(0,n-1)+"…":t};
+function rvCard(f){const R=rvDados(f),u=R.ult,lin=(a,b,c)=>`<div class="rvl"><span>${a}</span><div>${b}${c?`<small>${c}</small>`:""}</div></div>`;
+ const atr=r=>dias(r)>0;
+ return `<div class="card rv"><div class="rvh"><h3 style="margin:0">Antes da visita</h3><span class="hint">o que já foi tratado com este cliente</span></div>
+ <div class="rvg">
+ <section><b class="rvt">Combinados em aberto</b>${R.comb.length?R.comb.slice(0,4).map(e=>lin(`<em class="${atr(e.dados.retorno)?"rvat":""}">${esc(dmy(e.dados.retorno).slice(0,5))}</em>`,esc(e.dados.proximo||"Retornar ao cliente"),esc([atr(e.dados.retorno)?"atrasado "+dias(e.dados.retorno)+"d":"",e.quem].filter(Boolean).join(" · ")))).join(""):`<p class="hint">Nada em aberto.</p>`}</section>
+ <section><b class="rvt">Último contato</b>${u?lin(`<span class="rvi">${ICON[u.tipo]||ICON.nota}</span>`,`${esc(TIPO[u.tipo]||u.tipo)} · ${esc(dmy(u.em))}${u.quem?" · "+esc(u.quem):""}${u.dados&&u.dados.resultado?` <span class="pill rs">${esc(u.dados.resultado)}</span>`:""}`,esc(rvCorta(u.texto,180))):`<p class="hint">Nenhum contato registrado ainda.</p>`}</section>
+ <section><b class="rvt">Visitas importantes</b>${R.imp.length?R.imp.slice(0,3).map(e=>lin(`<span class="rvi rvs">★</span>`,`${esc(dmy(e.em))}${e.quem?" · "+esc(e.quem):""}`,esc(rvCorta(e.texto,140)))).join(""):`<p class="hint">Nenhuma marcada. Marque a estrela ao registrar a visita.</p>`}</section>
+ <section><b class="rvt">Cotações</b>${R.cots.length?R.cots.slice(0,3).map(c=>{const s=SIT[c.sit];return lin(`<span class="sit ${s[1]}">${s[0]}</span>`,`${esc(rvCorta(cotTit(c),40))} · <b>${c.dados.total!=null?esc(brl(c.dados.total)):"sem valor"}</b>`,esc(dmy(c.em)+(c.quem?" · "+c.quem:"")))}).join(""):`<p class="hint">Nenhuma cotação ainda.</p>`}</section>
+ <section><b class="rvt">Último CPK</b>${R.cpk?R.cpk.ops.map(o=>lin(`<span class="rvi">${ico("calc")}</span>`,`${esc(o.nome)}${o.medida?" "+esc(o.medida):""} · <b>${esc(cpkKmV(o.cpk))}/km</b>`,esc(dmy(R.cpk.em)))).join(""):`<p class="hint">Nenhum CPK calculado.</p>`}</section>
+ </div>
+ <div class="row" style="margin-top:10px"><button class="b" id="rvInt">${ico("nota")}PDF interno</button><button class="b p" id="rvCli">${ico("env")}PDF para o cliente</button></div>
+ <p class="hint" style="margin:6px 0 0">Interno: tudo, com objeções e concorrentes. Para o cliente: só o que foi combinado e os próximos passos.</p></div>`}
+async function rvDoc(f,modo){await cqLibs();const v=await cqVendedor(),R=rvDados(f),c=f.cliente,li=CLI.find(x=>x.id===c.id)||c,cli=modo==="cli";
+ const{jsPDF}=window.jspdf,d=new jsPDF({unit:"mm",format:"a4"}),W=210,M=16,AZ=[31,78,121],NV=[15,61,94],LJ=[232,93,4],CZ=[110,118,128],TX=[27,36,48],wh=[255,255,255],RD=[179,38,30];
+ let logo=null;try{logo=await catImgDados("icon.svg","JPEG",true)}catch(e){}
+ if(logo){const lw=50,lh=lw*logo.h/logo.w;d.addImage(logo.d,"JPEG",M,9+(16-lh)/2,lw,lh)}else d.setFont("helvetica","bold").setFontSize(15).setTextColor(...AZ).text("ALTA PERFORMANCE",M,18);
+ d.setFont("helvetica","bold").setFontSize(13).setTextColor(...NV).text(cli?"RESUMO DO ATENDIMENTO":"RESUMO DO CLIENTE",W-M,15,{align:"right"});
+ d.setFont("helvetica","normal").setFontSize(8.5).setTextColor(...(cli?CZ:RD)).text(cli?"Combinados e próximos passos":"USO INTERNO · não enviar ao cliente",W-M,20.5,{align:"right"});
+ d.setDrawColor(...NV).setLineWidth(.7).line(M,28,W-M,28);d.setDrawColor(...LJ).setLineWidth(.7).line(M,28.9,M+34,28.9);
+ d.setFont("helvetica","bold").setFontSize(10).setTextColor(...LJ).text("CLIENTE",M,38);
+ const cn=d.setFontSize(20).splitTextToSize(String(c.nome||""),W-2*M);d.setTextColor(...NV).text(cn.slice(0,2),M,46);let y=46+(Math.min(2,cn.length)-1)*8+6;
+ const u=R.ult,ct=(u&&u.dados&&u.dados.contato)||"";
+ d.setFont("helvetica","normal").setFontSize(10.5).setTextColor(...TX);
+ const meta=cli?[["Data do último atendimento",u?dmy(u.em):dmy(hojeISO())],["Participantes",[ct?ct+" ("+c.nome+")":"",((u&&u.quem)||v.nome)+" (Alta Performance)"].filter(Boolean).join("  ·  ")]]
+  :[["Razão social",c.razao_social],["Vendedor responsável",li.vendedor],["Emitido por",v.nome+" em "+dmy(hojeISO())],["Última compra",c.ult_compra?dmy(c.ult_compra)+(c.ult_compra_valor?" · "+brl(c.ult_compra_valor):""):""],["Ciclo de compra",li.ciclo?"a cada "+li.ciclo+" dias"+(li.previsao?" · próxima prevista "+dmy(li.previsao):""):""]];
+ meta.filter(x=>x[1]).forEach(([k,x])=>{d.setFont("helvetica","bold").text(k+":",M,y);const w=d.getTextWidth(k+":")+2;d.setFont("helvetica","normal").text(d.splitTextToSize(String(x),W-2*M-w)[0],M+w,y);y+=5.6});
+ const tit=t=>{if(y>238){d.addPage();y=20}y+=5;d.setFont("helvetica","bold").setFontSize(12).setTextColor(...AZ).text(t,M,y);y+=3};
+ const tab=(head,body,cs)=>{d.autoTable({startY:y,theme:"grid",margin:{left:M,right:M,bottom:40},head:[head],body,styles:{fontSize:9,cellPadding:2,lineColor:[200,212,226],lineWidth:.2,textColor:TX,valign:"top"},headStyles:{fillColor:AZ,textColor:wh,fontStyle:"bold"},columnStyles:cs||{}});y=d.lastAutoTable.finalY+2};
+ const vazio=t=>{d.setFont("helvetica","normal").setFontSize(10).setTextColor(...CZ).text(t,M,y+5);y+=7};
+ if(cli){
+  tit("O que combinamos");
+  const L=R.comb.map(e=>[dmy(e.dados.retorno),e.dados.proximo||"Retorno da Alta Performance",e.quem||v.nome||""]);
+  if(u&&u.dados&&u.dados.proximo&&!R.comb.some(e=>e.id===u.id))L.unshift([u.dados.retorno?dmy(u.dados.retorno):"—",u.dados.proximo,u.quem||v.nome||""]);
+  if(L.length)tab(["Quando","Próximo passo","Responsável"],L,{0:{cellWidth:26},2:{cellWidth:44}});else vazio("Nenhum combinado em aberto.");
+  if(c.faturamento){tit("Condições combinadas");tab(["Item","Combinado"],[["Faturamento",c.faturamento]],{0:{cellWidth:40}})}
+ }else{
+  if(c.faturamento||c.obs){tit("Combinados do cliente");tab(["Item","Combinado"],[["Faturamento",c.faturamento],["Observações",c.obs]].filter(x=>x[1]),{0:{cellWidth:34}})}
+  tit("Próximos passos em aberto");
+  if(R.comb.length)tab(["Data","Próximo passo","Quem","Situação"],R.comb.map(e=>{const a=dias(e.dados.retorno);return[dmy(e.dados.retorno),e.dados.proximo||"Retornar",e.quem||"",a>0?"atrasado "+a+" dia(s)":"no prazo"]}),{0:{cellWidth:22},2:{cellWidth:34},3:{cellWidth:30}});else vazio("Nada em aberto.");
+  tit("Últimos contatos");
+  const det=e=>{const x=e.dados||{};return[x.contato?"Falou com: "+x.contato:"",(x.objecoes||[]).length?"Objeções: "+x.objecoes.join(", "):"",x.concorrente?"Concorrente: "+x.concorrente+(x.preco_concorrente?" ("+x.preco_concorrente+")":""):""].filter(Boolean).join("\n")};
+  if(R.cont.length)tab(["Data","Contato","O que aconteceu","Detalhes"],R.cont.slice(0,6).map(e=>[dmy(e.em)+(e.dados&&e.dados.importante?"\nIMPORTANTE":""),(TIPO[e.tipo]||e.tipo)+(e.quem?"\n"+e.quem:"")+(e.dados&&e.dados.resultado?"\n"+e.dados.resultado:""),rvCorta(e.texto,420),det(e)]),{0:{cellWidth:22},1:{cellWidth:32},3:{cellWidth:48}});else vazio("Nenhum contato registrado ainda.");
+  const ex=R.imp.filter(e=>!R.cont.slice(0,6).includes(e));
+  if(ex.length){tit("Visitas importantes anteriores");tab(["Data","Quem","O que aconteceu"],ex.slice(0,4).map(e=>[dmy(e.em),e.quem||"",rvCorta(e.texto,420)]),{0:{cellWidth:22},1:{cellWidth:34}})}
+  tit("Cotações");
+  if(R.cots.length)tab(["Data","Cotação","Valor","Situação"],R.cots.slice(0,6).map(c=>[dmy(c.em),cotTit(c)+(c.dados.motivo_perda?"\nPerdida: "+c.dados.motivo_perda:""),c.dados.total!=null?brl(c.dados.total):"—",SIT[c.sit][0]]),{0:{cellWidth:22},2:{cellWidth:30,halign:"right"},3:{cellWidth:22}});else vazio("Nenhuma cotação ainda.");
+  tit("Último CPK");
+  if(R.cpk)tab(["Pneu","Medida","CPK (custo por km)","Data"],R.cpk.ops.map(o=>[o.nome,o.medida||"",cpkKmV(o.cpk)+" /km",dmy(R.cpk.em)]),{2:{cellWidth:40},3:{cellWidth:24}});else vazio("Nenhum CPK calculado.");
+ }
+ const np=d.internal.getNumberOfPages();for(let pg=1;pg<=np;pg++){d.setPage(pg);const cy=261;
+  d.setFillColor(...NV).roundedRect(M,cy,W-2*M,18,3,3,"F");d.setFillColor(...LJ).rect(M,cy,3,18,"F");
+  d.setFont("helvetica","normal").setFontSize(8.5).setTextColor(190,205,222).text(cli?"FALE COM SEU CONSULTOR":"DOCUMENTO INTERNO",M+8,cy+6.5);
+  d.setFont("helvetica","bold").setFontSize(12).setTextColor(...wh).text(v.nome||"Alta Performance",M+8,cy+13);
+  d.setFont("helvetica","normal").setFontSize(10).text([v.cargo,v.tel].filter(Boolean).join("  ·  "),W-M-6,cy+10.5,{align:"right"});
+  d.setFont("helvetica","normal").setFontSize(7.5).setTextColor(...CZ).text(CQ_END,W/2,286.8,{align:"center"}).text("Emitido em "+dmy(hojeISO())+"  ·  Página "+pg+" de "+np,W/2,290.4,{align:"center"})}
+ return d}
+const rvArq=(f,modo)=>(modo==="cli"?"Resumo do atendimento":"Resumo interno")+" - "+(sem(f.cliente.nome).replace(/[^\w ]/g,"").trim()||"cliente")+" - "+dmy(hojeISO()).replace(/\//g,"-")+".pdf";
+async function rvEnviar(f,modo){const bt=$("rvEn");if(bt)bt.disabled=true;
+ try{uso(modo==="cli"?"resumo_cliente_pdf":"resumo_interno_pdf",f.cliente.nome);const d=await rvDoc(f,modo),nm=rvArq(f,modo),buf=d.output("arraybuffer");
+  if(DEMO){window.__rvPdf=buf;toast("PDF gerado. Na demonstração o envio fica desligado.",4500);return}
+  const pf=new File([buf],nm,{type:"application/pdf"});
+  try{if(navigator.canShare&&navigator.canShare({files:[pf]})){await navigator.share({files:[pf],title:nm});return}}catch(er){if(er&&er.name==="AbortError")return}
+  const u=URL.createObjectURL(pf),l=document.createElement("a");l.href=u;l.download=nm;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast("PDF baixado")}
+ catch(er){toast(er.message||"Não consegui gerar o PDF.")}
+ finally{if($("rvEn"))$("rvEn").disabled=false}}
+async function rvPrevia(f,modo){const cli=modo==="cli";
+ abrirSheet(`<h2 style="margin-bottom:2px">${cli?"Resumo para o cliente":"Resumo interno"}</h2><p class="hint" style="margin:0 0 8px">${cli?"Só o que foi combinado e os próximos passos. Confira antes de enviar.":"Uso interno: tem objeções, concorrentes e anotações. Não envie ao cliente."}</p><div id="pvFi" style="background:#e9edf1;padding:6px;border-radius:8px"><p class="hint" style="text-align:center;margin:20px 0">Montando a prévia…</p></div><div class="row" style="margin-top:12px"><button class="b" id="pvV">Voltar</button><button class="b p" id="rvEn">${cli?"📤 Enviar ao cliente":"📤 Compartilhar"}</button></div>`);
+ $("pvV").onclick=()=>history.back();$("rvEn").onclick=()=>rvEnviar(f,modo);
+ try{const d=await rvDoc(f,modo),buf=d.output("arraybuffer"),n=d.getNumberOfPages();
+  const L=await pdfjsLib(),doc=await L.getDocument({data:new Uint8Array(buf.slice(0))}).promise,box=$("pvFi");if(!box)return;box.innerHTML="";
+  for(let i=1;i<=n;i++){const pg=await doc.getPage(i),w=Math.max(320,box.clientWidth-12),v0=pg.getViewport({scale:1}),sc=w/v0.width*Math.min(2,window.devicePixelRatio||1),vp=pg.getViewport({scale:sc});
+   const c=document.createElement("canvas");c.width=vp.width;c.height=vp.height;c.style.cssText="width:100%;display:block;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.25);margin-bottom:6px";box.appendChild(c);await pg.render({canvasContext:c.getContext("2d"),viewport:vp}).promise}}
+ catch(e){const box=$("pvFi");if(box)box.innerHTML=`<p class="hint" style="text-align:center;margin:20px 0">Não deu para mostrar a prévia agora (sem internet?). O envio funciona normalmente.</p>`}}
 function recap(peds){let col=0,rep=0;peds.filter(p=>p.status==="Devolvido").forEach(p=>{col+=(p.qtd_coletada||p.qtd||0);rep+=(p.reprovados||0)});
  if(!col)return null;const i=Math.round((col-rep)/col*100);return{i,txt:i+"% ("+(col-rep)+" de "+col+" pneus voltaram recapados)"}}
 function abaPessoas(f){
