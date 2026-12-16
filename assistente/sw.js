@@ -7,7 +7,7 @@
 const C="assistente-ap-v5",IDX="/assistente/index.html";
 const LIBS=["https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js","https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"];
 const FORA=/^https:\/\/(cdnjs\.cloudflare\.com|fonts\.googleapis\.com|fonts\.gstatic\.com)\//;
-const BASE=["/assistente/",IDX,"/assistente/manifest.json","/assistente/icon.svg","/assistente/icon-192.png","/assistente/icon-512.png","/assistente/apple-touch-icon.png","/assistente/mic.js","/assistente/catalogo/fichas.json"];
+const BASE=["/assistente/",IDX,"/assistente/manifest.json","/assistente/icon.svg","/assistente/icon-192.png","/assistente/icon-512.webp","/assistente/apple-touch-icon.png","/assistente/mic.js","/assistente/catalogo/fichas.json"];
 let NOVA=false;
 self.addEventListener("install",e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(BASE).then(()=>Promise.all(LIBS.map(u=>c.add(new Request(u,{mode:"cors"})).catch(()=>{}))))));self.skipWaiting()});
 // ao trocar de versão do sw, aproveita o que já estava guardado (fotos do catálogo etc.) e apaga as caixas antigas
