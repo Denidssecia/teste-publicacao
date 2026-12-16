@@ -486,7 +486,7 @@ body.pcapp .li:hover{background:var(--cl2)}
 <script>
 (function(){
 "use strict";
-const VERSAO="Fase 9 · v21.3 · Cliente escolhido por busca na cotação e na visita";
+const VERSAO="Fase 9 · v21.4 · Celular nunca abre na versão computador";
 const CFG={url:"https://iexsmqkxozajtpqtgxsv.supabase.co",key:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlleHNtcWt4b3phanRwcXRneHN2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ1NzIxNDQsImV4cCI6MjExMDE0ODE0NH0.OMFYzxrXqKEFBDFCAu6K38c5rFlPtzVPjls1NYCj3Lc"};
 const $=id=>document.getElementById(id);
 const temaAtual=()=>{try{return localStorage.getItem("ac_tema")||"auto"}catch(e){return "auto"}};const temaAplica=t=>{t=t||temaAtual();if(t==="auto")document.documentElement.removeAttribute("data-tema");else document.documentElement.setAttribute("data-tema",t)};temaAplica();
@@ -2721,7 +2721,7 @@ async function cqRegistra(acao){const G=cqGrupos(),tot=cqTot(),tit=cqTitulo();
 
 // ---------- Fase 4 (parte 3): Painel do gestor — versão computador e versão celular ----------
 const PN={dias:30,vend:"",modo:LS.get("ac_pmodo")||"auto",dados:null,ult:null};
-const pcTela=()=>PN.modo==="pc"||(PN.modo==="auto"&&matchMedia("(min-width:900px)").matches);
+const pcTela=()=>(PN.modo==="pc"&&matchMedia("(min-width:700px)").matches)||(PN.modo==="auto"&&matchMedia("(min-width:900px)").matches);
 addEventListener("resize",()=>{if(ST.v==="painel"&&PN.modo==="auto"&&pcTela()!==PN.ult)pintaPainel()});
 async function vPainel(){if(!VE()){V(`<div class="empty">Só o gestor vê o painel.</div>`);return}
  V(`<div class="empty">Montando o painel…</div>`);
