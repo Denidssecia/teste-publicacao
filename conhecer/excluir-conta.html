@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1b2a49">
+<title>Excluir minha conta · CONHECER</title>
+<meta name="description" content="Peça a exclusão da sua conta e dos seus dados do app CONHECER, da Igreja Prosseguir.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+:root{--navy:#1b2a49;--line:#e4ddcc;--bad:#b3402f;--mut:#5f6673}
+body{margin:0;background:#f7f3ea;color:#1f2328;font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{background:var(--navy);color:#fff;padding:18px 16px}header div{max-width:560px;margin:0 auto}
+header b{letter-spacing:.08em;font-size:20px}header small{display:block;color:#e3cf95}
+main{max-width:560px;margin:0 auto;padding:18px 16px 48px}
+h1{color:var(--navy);font-size:25px}.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px;margin:14px 0}
+label{display:block;font-weight:600;font-size:14.5px;margin:12px 0 6px}
+input{width:100%;box-sizing:border-box;font:inherit;padding:12px;border:1.5px solid var(--line);border-radius:10px;background:#fffdf8}
+.btn{display:block;width:100%;margin-top:16px;padding:14px;border:0;border-radius:12px;font:600 16px system-ui,sans-serif;color:#fff;background:var(--bad);cursor:pointer}
+.btn[disabled]{opacity:.5}.msg{font-weight:600;color:var(--bad);min-height:1px}.ok{color:#2e7d4f}
+.mut{color:var(--mut);font-size:14.5px}a{color:#2a3d66;font-weight:600}li{margin:4px 0}
+.chk{display:flex;gap:10px;align-items:flex-start;margin-top:14px;font-size:14.5px}.chk input{width:22px;height:22px;flex:0 0 auto}
+</style>
+</head>
+<body>
+<header><div><b>CONHECER</b><small>Consolidação · Igreja Prosseguir</small></div></header>
+<main>
+<h1>Excluir minha conta</h1>
+<p>Aqui você apaga a sua conta do app <b>CONHECER</b> e todos os dados ligados a ela. Também dá para fazer isso dentro do app, em <b>Excluir minha conta</b>, no fim da tela de lições.</p>
+<div class="card">
+<b>O que é apagado na hora, para sempre:</b>
+<ul><li>nome, e-mail e senha da conta do CONHECER;</li><li>cadastro e “Sua história”;</li><li>lições, notas, pontos, pedras e medalhas;</li><li>o vínculo com o seu líder.</li></ul>
+<p class="mut">Nada é guardado depois. Se o mesmo e-mail também for usado em outro app da igreja (como a Tesouraria), só os dados do CONHECER são apagados e o login continua valendo lá.</p>
+</div>
+<div class="card" id="form">
+<p class="mut">Para confirmar que a conta é sua, entre com o e-mail e a senha que você usa no app.</p>
+<label for="em">E-mail</label><input id="em" type="email" autocomplete="email">
+<label for="se">Senha</label><input id="se" type="password" autocomplete="current-password">
+<label class="chk"><input type="checkbox" id="cf"> Entendo que a exclusão é definitiva e não pode ser desfeita.</label>
+<p class="msg" id="msg"></p>
+<button class="btn" id="bt">Excluir minha conta para sempre</button>
+<p class="mut" style="margin-top:14px">Esqueceu a senha? Abra o <a href="./">app</a> e toque em “Esqueci a senha”.</p>
+</div>
+<p><a href="privacidade.html">Política de privacidade</a> · <a href="./">Voltar para o app</a></p>
+</main>
+<script src="vendor/supabase.js?v=2.49.4"></script>
+<script>
+(function(){
+  var sb = window.supabase.createClient('https://axhkmgomqbbigzmfpzqs.supabase.co','sb_publishable_QxD-vu5ywWwkdpQWe63Fhw_U6dBMO2x',{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
+  var bt=document.getElementById('bt'), msg=document.getElementById('msg');
+  function m(t){msg.className='msg';msg.textContent=t;}
+  bt.addEventListener('click',function(){
+    var em=document.getElementById('em').value.trim().toLowerCase(), se=document.getElementById('se').value;
+    if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) return m('Digite um e-mail válido.');
+    if(!se) return m('Digite a sua senha.');
+    if(!document.getElementById('cf').checked) return m('Marque a caixa confirmando que entende que é definitivo.');
+    bt.disabled=true; m('Conferindo…');
+    sb.auth.signInWithPassword({email:em,password:se}).then(function(r){
+      if(r.error){bt.disabled=false;return m(/invalid/i.test(r.error.message||'')?'E-mail ou senha incorretos.':'Não foi possível entrar agora. Tente de novo.');}
+      m('Excluindo…');
+      return sb.rpc('conhecer_excluir_conta').then(function(x){
+        if(x.error){bt.disabled=false;return m(/pastor/.test(x.error.message||'')?'A conta do pastor não pode ser excluída por aqui.':'Não foi possível excluir agora. Tente de novo em alguns minutos.');}
+        try{Object.keys(localStorage).forEach(function(k){if(/conhecer|consolidacao|sb-axhkmgomqbbigzmfpzqs/i.test(k))localStorage.removeItem(k);});}catch(e){}
+        sb.auth.signOut().catch(function(){});
+        document.getElementById('form').innerHTML='<h2 class="ok">Conta excluída ✅</h2><p>Seus dados do CONHECER foram apagados. Obrigado por ter caminhado conosco.</p>';
+      });
+    });
+  });
+})();
+</script>
+</body>
+</html>

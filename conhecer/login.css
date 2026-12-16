@@ -36,3 +36,18 @@
 .abas button.on { background: #fff; color: inherit; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
 .ver { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--mut); margin: -4px 0 6px; }
 .ver input { width: auto; margin: 0; }
+
+/* v10 · janelas no visual do app, esqueci a senha, links de privacidade */
+.jan-fundo { position: fixed; inset: 0; z-index: 50; background: rgba(15,22,40,.55); display: flex; align-items: center; justify-content: center; padding: 18px; animation: janIn .15s ease-out; }
+.jan { background: #fff; border-radius: 18px; padding: 22px 20px 16px; width: 100%; max-width: 420px; box-shadow: 0 18px 48px rgba(0,0,0,.25); }
+.jan h2 { margin-top: 0; }
+.jan p { color: var(--mut); }
+.jan-bt { display: flex; gap: 10px; margin-top: 8px; }
+.jan-bt .btn { flex: 1; }
+.btn.perigo { background: var(--bad); }
+@keyframes janIn { from { opacity: 0; } to { opacity: 1; } }
+.lx-link { background: none; border: 0; padding: 4px 0; font: inherit; font-size: 14.5px; color: var(--navy2); font-weight: 600; text-decoration: underline; cursor: pointer; }
+.rodape-legal { text-align: center; font-size: 13.5px; color: var(--mut); margin: 6px 0 18px; }
+.rodape-legal a { color: var(--navy2); }
+.zona-perigo { color: var(--bad) !important; }
+.abas button:not(.on) { color: #474d58; }

@@ -190,7 +190,7 @@
     var pct = Math.round(feitas() / totalUnidades() * 100);
     topbar.innerHTML = '<div class="tb">' + (back ? '<button class="back" data-act="trilha" aria-label="Voltar">‹</button>' : '<span class="logo">✝</span>') +
       '<div class="tt"><b>' + esc(titulo || 'CONHECER') + '</b><small>' + esc(IGREJA) + '</small></div>' +
-      '<div class="zm"><button data-act="zoom" data-dir="-1" aria-label="Diminuir letra">A−</button><button data-act="zoom" data-dir="1" aria-label="Aumentar letra">A+</button></div></div>' +
+      '<div class="zm"><button data-act="zoom" data-dir="-1" aria-label="A− diminuir letra">A−</button><button data-act="zoom" data-dir="1" aria-label="A+ aumentar letra">A+</button></div></div>' +
       (view === 'abertura' || view === 'historia' ? '' : '<div class="bar"><i style="width:' + pct + '%"></i></div>');
   }
 
@@ -222,10 +222,10 @@
     Promise.all([
       fetch('manifest.webmanifest', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }),
       navigator.serviceWorker ? navigator.serviceWorker.getRegistration('./').catch(function () { return null; }) : Promise.resolve(null),
-      fetch('icon.svg', { cache: 'no-store' }).then(function (r) { return r.ok; }).catch(function () { return false; })
+      fetch('icon-512.png', { cache: 'no-store' }).then(function (r) { return r.ok; }).catch(function () { return false; })
     ]).then(function (v) {
       L.push(ok(!!v[0]) + ' Manifesto do app carregado');
-      L.push(ok(!!v[2]) + ' Ícone do app encontrado');
+      L.push(ok(!!v[2]) + ' Ícone do app (512) encontrado');
       L.push(ok(!!v[1]) + ' Serviço do app registrado');
       L.push(ok(swOk) + ' Serviço do app ativo nesta página' + (swOk ? '' : ' (recarregue a página)'));
       L.push(ok(!!promptInst) + ' Chrome liberou a instalação');
@@ -245,7 +245,7 @@
       field('cad.whatsapp', 'WhatsApp (com DDD)', 'tel', { ph: '(21) 99999-9999' }) +
       field('cad.estadoCivil', 'Estado civil', 'select', { re: 1, opts: ['Solteiro(a)', 'Casado(a)', 'União estável', 'Divorciado(a)', 'Viúvo(a)'] }) +
       field('cad.bairro', 'Bairro / cidade', 'text', { ph: 'Onde você mora' }) +
-      '<label class="chk"><input type="checkbox" data-k="cad.consent"' + (S.cad.consent ? ' checked' : '') + '> Autorizo o uso destas informações pela ' + esc(IGREJA) + ' apenas para o meu acompanhamento e cuidado pastoral.</label>' +
+      '<label class="chk"><input type="checkbox" data-k="cad.consent"' + (S.cad.consent ? ' checked' : '') + '> Autorizo o uso destas informações pela ' + esc(IGREJA) + ' apenas para o meu acompanhamento e cuidado pastoral, conforme a <a href="privacidade.html">Política de privacidade</a>.</label>' +
       '<p class="msg" id="msg"></p><button class="btn" data-act="abertura-ok">Continuar</button></section>' + cardInstalar();
   }
   function vHistoria() {
@@ -298,7 +298,8 @@
     var tok = prog(LICOES.length).done;
     h += '<button class="lic' + (tok ? '' : ' lock') + (S.teste ? ' done' : '') + '" ' + (tok ? 'data-act="teste"' : 'disabled') + '><span class="n">★</span><span class="tx"><b>Descubra o seu propósito</b><small>Teste de 5 perguntas sobre seus dons no corpo de Cristo.</small><em>' + (S.teste ? '✅ Resultado: ' + esc(S.teste.nomes.join(' / ')) : (tok ? '▶ Fazer o teste' : '🔒 Conclua a Lição 4')) + '</em></span></button>';
     h += '<p class="mut" style="text-align:center"><a href="#" data-act="historia" style="color:var(--navy2)">Editar meus dados</a>' +
-      (NUV.user ? ' · <a href="#" data-act="sair" style="color:var(--navy2)">Sair</a><br><small>Conectado como ' + esc(NUV.user.email || '') + '</small>' : '') + '</p>';
+      (NUV.user ? ' · <a href="#" data-act="sair" style="color:var(--navy2)">Sair</a><br><small>Conectado como ' + esc(NUV.user.email || '') + '</small>' : '') + '</p>' +
+      '<p class="rodape-legal"><a href="privacidade.html">Política de privacidade</a>' + (NUV.user ? ' · <a href="#" data-act="excluir" class="zona-perigo">Excluir minha conta</a>' : '') + '</p>';
     if (NUV.perfil && (NUV.perfil.papel === 'lider' || NUV.perfil.papel === 'pastor'))
       h = '<button class="btn gold painel-btn" data-act="painel">📋 Painel ' + (NUV.perfil.papel === 'pastor' ? 'do pastor' : 'do líder') + '</button>' + h;
     else if (NUV.perfil && NUV.perfil.lider) h += '<p class="mut" style="text-align:center">Seu líder: <b>' + esc(NUV.perfil.lider) + '</b></p>';
@@ -531,8 +532,9 @@
         if (prog(nl).done) { prog(nl).step = a === 'antlic' ? steps(LICOES[nl - 1]).length - 1 : 0; save(); }
         qz = null; return go('licao', { lic: nl });
       case 'limparquiz':
-        if (!window.confirm('Limpar o quiz desta lição e responder de novo?\n\nSua lição continua concluída e a melhor nota fica guardada.')) return;
-        P.resp = null; save(); qz = novoQz(L, true); cq = null; return render(), window.scrollTo(0, 0);
+        return window.confirmaApp('Limpar o quiz e responder de novo?', 'Sua lição continua concluída e a melhor nota fica guardada.', { sim: 'Limpar quiz' }).then(function (sim) {
+          if (!sim) return; P.resp = null; save(); qz = novoQz(L, true); cq = null; render(); window.scrollTo(0, 0);
+        });
       case 'rever': qz = null; cq = null; P.step = 0; save(); return render(), window.scrollTo(0, 0);
       case 'introok': G().intro = true; save(); return go('licao', { lic: curLic });
       case 'teste': return go('teste');
@@ -555,6 +557,7 @@
       case 'codigo': return confereCodigo();
       case 'outroemail': loginEtapa = null; return render();
       case 'sair': return sair();
+      case 'excluir': return excluirConta();
       case 'painel': return abrePainel();
       case 'pver': pAberto = pAberto === d.id ? null : d.id; return render();
       case 'pfiltro': pFiltro = d.f; return render();
@@ -740,15 +743,31 @@
     });
   }
   function sair() {
-    if (!window.confirm('Sair da sua conta neste celular?\n\nSeu progresso fica guardado na nuvem e volta quando você entrar de novo.')) return;
-    if (NUV.timer) enviaNuvem();
-    var z = S.zoom;
-    setTimeout(function () {
-      NUV.sb.auth.signOut().finally(function () {
-        NUV.user = null; NUV.perfil = null; NUV.lista = null; S = vazio(); S.zoom = z;
-        try { localStorage.removeItem(KEY); } catch (e) {}
-        loginEtapa = null; loginMsg = ''; view = 'login'; render();
+    window.confirmaApp('Sair da sua conta neste celular?', 'Seu progresso fica guardado na nuvem e volta quando você entrar de novo.', { sim: 'Sair' }).then(function (sim) { if (sim) sairJa(); });
+  }
+  function limpaLocal() {
+    var z = S.zoom; NUV.user = null; NUV.perfil = null; NUV.lista = null; S = vazio(); S.zoom = z;
+    try { localStorage.removeItem(KEY); } catch (e) {}
+    loginEtapa = null; loginMsg = ''; view = 'login'; render(); window.scrollTo(0, 0);
+  }
+  function excluirConta() {
+    if (NUV.perfil && NUV.perfil.papel === 'pastor') return window.confirmaApp('A conta do pastor não pode ser excluída pelo app', 'Ela administra os líderes e discípulos. Para excluir, fale com o suporte do app.', { sim: 'Entendi', so: true });
+    window.confirmaApp('Excluir a sua conta?', 'Isso apaga para sempre o seu cadastro, a sua história, as lições concluídas, os pontos e as medalhas, aqui e na nuvem. Seu líder deixa de ver o seu progresso. Não dá para desfazer.', { sim: 'Excluir para sempre', perigo: true }).then(function (sim) {
+      if (!sim) return;
+      clearTimeout(NUV.timer); NUV.timer = null;
+      NUV.sb.rpc('conhecer_excluir_conta').then(function (r) {
+        if (r.error) return window.confirmaApp('Não foi possível excluir agora', 'Confira a internet e tente de novo em alguns minutos.', { sim: 'OK', so: true });
+        NUV.sb.auth.signOut().finally(function () {
+          limpaLocal();
+          window.confirmaApp('Conta excluída', 'Seus dados foram apagados. Obrigado por ter caminhado conosco. Você pode criar uma conta nova quando quiser.', { sim: 'OK', so: true });
+        });
       });
+    });
+  }
+  function sairJa() {
+    if (NUV.timer) enviaNuvem();
+    setTimeout(function () {
+      NUV.sb.auth.signOut().finally(limpaLocal);
     }, NUV.timer === null ? 0 : 600);
   }
 

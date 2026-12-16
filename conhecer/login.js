@@ -1,4 +1,4 @@
-/* CONHECER v9 · Login com e-mail e senha (substitui o login por link/Google na tela de entrada). */
+/* CONHECER v10 · Login com e-mail e senha (substitui o login por link/Google na tela de entrada). */
 (function () {
   var C = window.SUPABASE || {}, sb = null, etapa = 'entrar', email = '', aviso = '';
   function cli() { if (!sb && window.supabase && C.url) sb = window.supabase.createClient(C.url, C.chave, { auth: { flowType: 'implicit', persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } }); return sb; }
@@ -10,16 +10,20 @@
       '<p class="mut">Se depois do toque abrir uma página com erro, pode fechar: a sua conta já ficou confirmada. Volte aqui e entre com o seu e-mail e senha.</p>' +
       '<p class="mut">Não chegou? Olhe a caixa de spam ou promoções.</p><p class="msg" id="lxmsg">' + esc(aviso) + '</p>' +
       '<button class="btn" data-lx="modo" data-m="entrar">Já confirmei · Entrar</button><button class="btn ghost" data-lx="reenviar">Enviar o e-mail de novo</button>';
+    if (etapa === 'recuperar') return '<h2>Esqueci a senha</h2><p class="mut">Digite o e-mail da sua conta. Vamos mandar um link para você criar uma senha nova.</p>' +
+      '<div class="f"><label for="lemail">E-mail</label><input id="lemail" type="email" autocomplete="email" placeholder="seu@email.com" value="' + esc(email) + '"></div>' +
+      '<p class="msg" id="lxmsg">' + esc(aviso) + '</p><button class="btn" data-lx="recuperar">Enviar link</button><button class="btn ghost" data-lx="modo" data-m="entrar">Voltar</button>';
     var criar = etapa === 'criar', h = '';
     if (window.GOOGLE_ATIVO) h += '<button class="btn google" data-act="google"><span class="g">G</span> Entrar com Google</button><div class="ou"><span>ou</span></div>';
     return h + '<div class="abas"><button class="' + (criar ? '' : 'on') + '" data-lx="modo" data-m="entrar">Entrar</button><button class="' + (criar ? 'on' : '') + '" data-lx="modo" data-m="criar">Criar conta</button></div>' +
-      (criar ? '<div class="f"><label>Seu nome</label><input id="lnome" autocomplete="name" placeholder="Nome e sobrenome" value="' + esc(nomeSalvo()) + '"></div>' : '') +
-      '<div class="f"><label>E-mail</label><input id="lemail" type="email" autocomplete="email" placeholder="seu@email.com" value="' + esc(email) + '"></div>' +
-      '<div class="f"><label>' + (criar ? 'Crie uma senha (mínimo 6 caracteres)' : 'Senha') + '</label><input id="lsenha" type="password" autocomplete="' + (criar ? 'new-password' : 'current-password') + '" placeholder="••••••"></div>' +
-      '<label class="ver"><input type="checkbox" id="lver"> Mostrar senha</label><p class="msg" id="lxmsg">' + esc(aviso) + '</p>' +
+      (criar ? '<div class="f"><label for="lnome">Seu nome</label><input id="lnome" autocomplete="name" placeholder="Nome e sobrenome" value="' + esc(nomeSalvo()) + '"></div>' : '') +
+      '<div class="f"><label for="lemail">E-mail</label><input id="lemail" type="email" autocomplete="email" placeholder="seu@email.com" value="' + esc(email) + '"></div>' +
+      '<div class="f"><label for="lsenha">' + (criar ? 'Crie uma senha (mínimo 6 caracteres)' : 'Senha') + '</label><input id="lsenha" type="password" autocomplete="' + (criar ? 'new-password' : 'current-password') + '" placeholder="••••••"></div>' +
+      '<label class="ver"><input type="checkbox" id="lver"> Mostrar senha</label><p class="msg" id="lxmsg"' + (/^Se este e-mail/.test(aviso) ? ' style="color:var(--ok)"' : '') + '>' + esc(aviso) + '</p>' +
       '<button class="btn" data-lx="' + (criar ? 'criar' : 'entrar') + '">' + (criar ? 'Criar minha conta' : 'Entrar') + '</button>' +
       (criar ? '<p class="mut" style="text-align:center">Já tem conta? Toque em <b>Entrar</b> acima.</p>'
-             : '<p class="mut" style="text-align:center">Primeira vez? Toque em <b>Criar conta</b> acima.</p>');
+             : '<p style="text-align:center;margin:4px 0"><button class="lx-link" data-lx="modo" data-m="recuperar">Esqueci a senha</button></p><p class="mut" style="text-align:center">Primeira vez? Toque em <b>Criar conta</b> acima.</p>') +
+      '<p class="rodape-legal">Ao entrar, você concorda com a <a href="privacidade.html">Política de privacidade</a>.</p>';
   }
   var box = null;
   function monta() {
@@ -74,10 +78,21 @@
       msg(r.error ? (/rate|seconds|limit/i.test(r.error.message || '') ? 'Espere um minuto antes de pedir de novo.' : 'Não foi possível reenviar agora.') : 'Enviado de novo. Confira o e-mail (e o spam).');
     });
   }
+  function recuperar() {
+    email = val('lemail').trim().toLowerCase();
+    if (!ok(email)) return msg('Digite um e-mail válido.');
+    if (!cli()) return msg('Sem conexão agora. Tente de novo.');
+    msg('Enviando…');
+    sb.auth.resetPasswordForEmail(email, { redirectTo: urlApp() }).then(function (r) {
+      if (r.error) return msg(/rate|seconds|limit/i.test(r.error.message || '') ? 'Muitos pedidos seguidos. Espere alguns minutos e tente de novo.' : 'Não foi possível enviar agora. Tente de novo.');
+      etapa = 'entrar'; aviso = 'Se este e-mail tiver conta, o link chega em instantes. Abra o e-mail, toque no link e crie a senha nova. Olhe também o spam.'; desenha();
+    });
+  }
   document.addEventListener('click', function (e) {
     var b = e.target.closest('[data-lx]'); if (!b) return; e.preventDefault(); e.stopPropagation();
     var a = b.dataset.lx;
-    if (a === 'modo') { etapa = b.dataset.m === 'criar' ? 'criar' : 'entrar'; aviso = ''; return desenha(); }
+    if (a === 'modo') { var em0 = val('lemail').trim().toLowerCase(); if (em0) email = em0; etapa = /^(criar|recuperar)$/.test(b.dataset.m) ? b.dataset.m : 'entrar'; aviso = ''; return desenha(); }
+    if (a === 'recuperar') return recuperar();
     if (a === 'entrar') return entrar(); if (a === 'criar') return criar(); if (a === 'reenviar') return reenviar();
   }, true);
   document.addEventListener('change', function (e) { if (e.target.id === 'lver') { var p = document.getElementById('lsenha'); if (p) p.type = e.target.checked ? 'text' : 'password'; } }, true);
