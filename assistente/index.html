@@ -447,17 +447,21 @@ body.pcapp .li:hover{background:var(--cl2)}
 .cqcd .pgTx{margin:6px 2px 0;font-size:15px;color:var(--mu)}.cqcd .pgTx b{color:var(--tx)}
 .cqcd .pgAv{display:none;align-items:center;gap:6px;margin:8px 0 0;font:600 16px var(--fn);color:#8a4b00}
 .cqcd.pend{border:2px solid var(--or);box-shadow:0 0 0 4px rgba(245,163,0,.18)}
-.cqcd.pend .pgBox{background:#fff6e0}.cqcd.pend .pgAv{display:flex}
+.cqcd.pend .pgBox{background:#f5a300;box-shadow:0 6px 18px rgba(245,163,0,.35)}.cqcd.pend .pgAv{display:flex}
+.cqcd.pend .pgBox label,.cqcd.pend .pgBox .pgTx,.cqcd.pend .pgAv{color:#111!important}.cqcd.pend .pgAv .ico{stroke:#111}
+.cqcd.pend #cqPar{background:#fff;color:#111;border:2px solid #111}
 .cqcd.pend #cqPar{border-color:var(--or)}
-:root[data-tema=escuro] .cqcd.pend .pgBox{background:#3a2c0c}:root[data-tema=escuro] .cqcd .pgAv{color:#f0b429}
-.pvCf{border:2px solid var(--or);background:#fff8e6;border-radius:12px;padding:10px 12px;margin:0 0 10px}
-:root[data-tema=escuro] .pvCf{background:#33280d}
-.pvCf>b{display:block;font:700 17px var(--fn);color:#8a4b00;text-transform:uppercase;letter-spacing:.3px;margin-bottom:4px}
-:root[data-tema=escuro] .pvCf>b{color:#f0b429}
-.pvCf dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;align-items:baseline}
-.pvCf dt{font-size:14px;color:var(--mu)}.pvCf dd{margin:0;font:700 18px var(--fn);color:var(--tx);min-width:0;overflow-wrap:anywhere}
-.pvCf dd.pg{font-size:22px;color:var(--az)}
-.pvCf .lk{padding:8px 0 0;width:auto;font-size:15px}
+:root[data-tema=escuro] .cqcd.pend .pgBox{background:#f5a300}:root[data-tema=escuro] .cqcd .pgAv{color:#f0b429}
+.pvCf{background:#f5a300;color:#111;border-radius:14px;padding:12px 14px 12px;margin:0 0 12px;box-shadow:0 6px 18px rgba(245,163,0,.35);position:relative}
+.pvCf .pvTop{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:-2px 0 6px}
+.pvCf .pvTop b{display:flex;align-items:center;gap:6px;font:800 19px var(--fn);text-transform:uppercase;letter-spacing:.4px;color:#111}
+.pvCf .pvTop .ico{width:22px;height:22px;stroke:#111}
+.pvCf .pvX{flex:none;min-width:44px;min-height:44px;border:0;border-radius:10px;background:rgba(0,0,0,.12);color:#111;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;transition:transform 140ms cubic-bezier(.23,1,.32,1)}
+.pvCf .pvX:active{transform:scale(.95)}.pvCf .pvX .ico{stroke:#111}
+.pvCf dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;align-items:baseline;background:#fff;border-radius:10px;padding:10px 12px}
+.pvCf dt{font:600 15px var(--fn);color:#5d4300;text-transform:uppercase;letter-spacing:.3px}.pvCf dd{margin:0;font:700 19px var(--fn);color:#111;min-width:0;overflow-wrap:anywhere}
+.pvCf dd.pg{font-size:25px;color:#0f3d5e}
+.pvCf .lk{color:#111;padding:10px 0 0;width:auto;font:700 16px var(--fn);min-height:44px}
 .pvAc{display:flex;gap:8px}.pvAc .b{flex:1;min-height:52px}
 /* v22: Registrar visita no computador = mesma tela das outras (cabeçalho do app, mesma largura) */
 body.pcapp #sheet.cheia{top:var(--shT,64px);z-index:29}
@@ -475,10 +479,11 @@ body.pcapp .pmR{grid-auto-flow:row;grid-template-columns:repeat(auto-fill,minmax
 .pmBn{position:relative;aspect-ratio:16/9;background:var(--hd);overflow:hidden;flex:none}
 .pmBn img{width:100%;height:100%;object-fit:cover;display:block}
 .pmBn.sem{display:flex;flex-direction:column;justify-content:flex-end;padding:14px 16px;color:#fff;background:linear-gradient(160deg,#16507a 0%,#0f3d5e 55%,#0b2c44 100%)}
-.pmBn.sem .ico{position:absolute;right:14px;top:14px;width:30px;height:30px;stroke:var(--or)}
+
 .pmBn.sem b{font:700 26px/1.05 var(--fn);text-transform:uppercase;letter-spacing:.2px;overflow-wrap:anywhere}
 .pmBn.sem span{font:600 17px var(--fn);color:#ffd47a;margin-top:4px}
-.pmTg{position:absolute;left:10px;top:10px;background:var(--or);color:#111;font:700 14px var(--fn);text-transform:uppercase;letter-spacing:.4px;border-radius:99px;padding:3px 10px}
+.pmBn span.pmTg{position:absolute;left:10px;top:10px;background:#f5a300;color:#111;font:800 15px var(--fn);text-transform:uppercase;letter-spacing:.6px;border-radius:99px;padding:4px 12px;box-shadow:0 2px 8px rgba(0,0,0,.3);margin:0}
+.pmBn span.pmVd{position:absolute;right:10px;top:10px;background:#fff;color:#111;font:700 14px var(--fn);border-radius:99px;padding:4px 10px;box-shadow:0 2px 8px rgba(0,0,0,.25);margin:0;max-width:calc(100% - 140px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pmC .pmTx{padding:10px 12px 12px;display:flex;flex-direction:column;gap:2px;min-width:0}
 .pmC .pmTx b{font:700 19px/1.15 var(--fn);color:var(--az)}
 .pmC .pmTx small{font-size:14px;color:var(--mu)}
@@ -494,7 +499,7 @@ body.pcapp .pmL{grid-template-columns:repeat(auto-fill,minmax(420px,1fr));align-
 .pmSt{flex:none;border-radius:99px;padding:3px 10px;font:700 14px var(--fn);white-space:nowrap}
 .pmSt.on{background:#e3f4ea;color:#1d7a46}.pmSt.ag{background:#e6eef8;color:#1f4e79}.pmSt.off{background:var(--cl2);color:var(--mu)}
 .pmIt{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--bd)}
-.pmIs{margin-top:10px}.pmBn.sem{aspect-ratio:21/9;min-height:130px}
+.pmIs{margin-top:10px}.pmBn.sem{aspect-ratio:auto;min-height:150px;padding-top:52px}
 .pmIt .m{flex:1;min-width:0}.pmIt .m b{display:block;font:700 18px var(--fn);overflow-wrap:anywhere}
 .pmIt .m small{display:block;font-size:14px;color:var(--mu)}
 .pmIt .pr{flex:none;text-align:right}.pmIt .pr b{display:block;font:700 21px var(--fn);color:var(--ok);line-height:1.1}
@@ -574,7 +579,7 @@ body.pcapp .pmF>.full{grid-column:1/-1}
 <script>
 (function(){
 "use strict";
-const VERSAO="Fase 9 · v22 · Promoções, desconto por item e condição de pagamento em destaque";
+const VERSAO="Fase 9 · v22 · Promoções por banner, desconto por item e condição em destaque";
 const CFG={url:"https://iexsmqkxozajtpqtgxsv.supabase.co",key:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlleHNtcWt4b3phanRwcXRneHN2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ1NzIxNDQsImV4cCI6MjExMDE0ODE0NH0.OMFYzxrXqKEFBDFCAu6K38c5rFlPtzVPjls1NYCj3Lc"};
 const $=id=>document.getElementById(id);
 const temaAtual=()=>{try{return localStorage.getItem("ac_tema")||"auto"}catch(e){return "auto"}};const temaAplica=t=>{t=t||temaAtual();if(t==="auto")document.documentElement.removeAttribute("data-tema");else document.documentElement.setAttribute("data-tema",t)};temaAplica();
@@ -845,15 +850,14 @@ function vHoje(){
  const h=new Date().getHours(),sd=h<12?"Bom dia":h<18?"Boa tarde":"Boa noite";
  const mods=MOD.filter(m=>(!m.g||(m.g===2?EU.gestor:VE()))&&m.ok&&!["clientes","visita","cotacao","coleta","agenda","catalogo","cpk"].includes(m.k));
  V(`<h2>${sd}, ${esc((EU.nome||"").split(" ")[0])}!</h2>
- <button class="busca" id="hBusca">🔍 Buscar cliente por nome, CNPJ ou cidade</button>
- <div id="hPm"></div>
+  <div id="hPm"></div>
  <div class="qa" id="hQa"><button class="pri" data-m="cotacao">${ico("mais2")}Nova cotação</button><button data-m="visita">${ico("vis")}Registrar visita</button><button data-m="coleta">${ico("col")}Pedido de coleta</button><button data-m="agenda">${ico("age")}Agenda</button><button data-m="cpk">${ico("calc")}Calcular CPK</button></div>
  <div class="card" style="padding:10px"><div class="hint" style="margin:0 0 6px">${minha.length?"Minha carteira":"Carteira da empresa"} · ${base.length} clientes</div>
  ${fileira("compras","🛒 Compras")}${fileira("recap","♻️ Recapagem")}</div>
  <div id="hAg"></div><div id="hRet"></div><div id="hCic"></div><div id="hCol"></div>${mods.length?`<h3>Gestão</h3>`:""}<div class="mods">${mods.map(m=>`<button class="mod${m.ok?"":" off"}" data-m="${m.k}"><i>${m.ic}</i><b>${esc(m.t)}</b>${m.ok?"":`<small>Em breve</small>`}</button>`).join("")}</div>
  ${reat.length?`<h3>Para reativar</h3><div class="ls">${reat.map(liCli).join("")}</div>`:""}`);
  $("v").querySelectorAll(".kp button").forEach(b=>b.onclick=()=>{ST.sem=b.closest(".kp").dataset.s;LS.set("ac_sem",ST.sem);ST.filtro=b.dataset.f;ST.dono=minha.length?"meus":"todos";ir("clientes")});
- $("hBusca").onclick=()=>{ST.filtro="todos";ir("clientes");setTimeout(()=>$("q")&&$("q").focus(),50)};
+ 
  $("v").querySelectorAll(".mod,#hQa button").forEach(b=>b.onclick=()=>abrirModulo(MOD.find(m=>m.k===b.dataset.m)));
  ligarLista();pintaPromosHoje();pintaAgendaHoje();pintaRetornos();pintaCiclo();pintaColetas()}
 let RET=LS.get("ac_ret")||[],RET_TODOS=false;
@@ -2694,13 +2698,14 @@ function cqPinta(){
  cqBusca();cqItens();if(!CQ.itens.length&&!CQF.q&&matchMedia("(pointer:coarse)").matches)setTimeout(()=>{const q=$("cqQ");if(q&&ST.v==="cotar")q.focus()},250)}
 
 // ---------- v22: Promoções (o gerente e o administrador cadastram; a equipe vê no Início, na tela Promoções e o preço entra sozinho na cotação) ----------
-const PMADM=()=>!!(EU&&(EU.gestor||EU.papel==="adm"));
+const PMADM=()=>!!(EU&&(EU.gestor||EU.supervisor||EU.papel==="adm"||EU.papel==="supervisor"));
 let PMS=LS.get("ac_pm")||[],PMB=LS.get("ac_pmb")||{},PMF="curso",PME=null,PMFOCO=null;
 const pmD=s=>s?String(s).slice(0,10):"";
 const pmOk=(p,d)=>p.ativa&&pmD(p.inicio)<=d&&(!pmD(p.fim)||pmD(p.fim)>=d);
 const pmAtivas=()=>{const d=hojeISO();return PMS.filter(p=>pmOk(p,d))};
 function pmSt(p){const d=hojeISO(),i=pmD(p.inicio),f=pmD(p.fim);if(!p.ativa)return["off","Desativada"];if(i>d)return["ag","Começa "+dmy(i)];if(f&&f<d)return["off","Encerrada"];return["on","Em curso"]}
-const pmPer=p=>pmD(p.fim)?"Válida até "+dmy(pmD(p.fim)):"Enquanto durar o estoque";
+const pmPer=p=>{const i=pmD(p.inicio),f=pmD(p.fim);return f?"Válida de "+dmy(i).slice(0,5)+" a "+dmy(f):"A partir de "+dmy(i)+" · enquanto durar o estoque"};
+const pmPerC=p=>{const i=pmD(p.inicio),f=pmD(p.fim);return f?dmy(i).slice(0,5)+" a "+dmy(f).slice(0,5):"Até acabar o estoque"};
 const pmBRL=v=>v?(+v).toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2}):"";
 async function pmCarrega(){try{const r=await rest("promocoes?select=id,titulo,obs,inicio,fim,ativa,itens,criada_em,atualizada_em&order=criada_em.desc&limit=200");
  if(Array.isArray(r)){PMS=r;LS.set("ac_pm",r);CQPROMO=r.filter(p=>p.ativa)}}catch(e){}return PMS}
@@ -2709,12 +2714,13 @@ const pmBanSrc=p=>pmTemB(p)?PMB[p.id].b:"";
 async function pmBanners(L){for(const p of L){if(pmTemB(p))continue;
  try{const r=await rest("promocoes?id=eq."+encodeURIComponent(p.id)+"&select=banner"),b=(r&&r[0]&&r[0].banner)||"";
   PMB[p.id]={u:String(p.atualizada_em||""),b};const k=Object.keys(PMB);if(k.length>12)k.slice(0,k.length-12).forEach(x=>delete PMB[x]);LS.set("ac_pmb",PMB);
-  if(b)document.querySelectorAll('[data-pmb="'+p.id+'"]').forEach(el=>{el.classList.remove("sem");el.innerHTML=`<img src="${b}" alt="Banner: ${esc(p.titulo)}">`+(el.dataset.tag?`<span class="pmTg">Promoção</span>`:"")})}
+  if(b)document.querySelectorAll('[data-pmb="'+p.id+'"]').forEach(el=>{el.classList.remove("sem");el.innerHTML=`<img src="${b}" alt="Banner: ${esc(p.titulo)}">`+pmSelos(p)})}
  catch(e){if(e.net)break}}}
-function pmBn(p,tag){const b=pmBanSrc(p),t=tag?' data-tag="1"':"",tg=tag?`<span class="pmTg">Promoção</span>`:"";
+const pmSelos=p=>`<span class="pmTg">Promoção</span><span class="pmVd">${esc(pmPerC(p))}</span>`;
+function pmBn(p){const b=pmBanSrc(p),t=' data-tag="1"',tg=pmSelos(p);
  if(b)return `<div class="pmBn" data-pmb="${esc(p.id)}"${t}><img src="${b}" alt="Banner: ${esc(p.titulo)}">${tg}</div>`;
  const it=(p.itens||[])[0],pr=it?(+it.vista||+it.ate6||0):0;
- const n=(p.itens||[]).length;return `<div class="pmBn sem" data-pmb="${esc(p.id)}"${t}>${tg}${ico("promo")}<b>${esc(it?(n>1?n+" itens em promoção":it.nome):p.titulo)}</b>${pr?`<span>${n>1?"a partir de ":""}${esc(brl(pr))}${n>1?"":" à vista"}</span>`:""}</div>`}
+ const n=(p.itens||[]).length;return `<div class="pmBn sem" data-pmb="${esc(p.id)}"${t}>${tg}<b>${esc(it?(n>1?n+" itens em promoção":it.nome):p.titulo)}</b>${pr?`<span>${n>1?"a partir de ":""}${esc(brl(pr))}${n>1?"":" à vista"}</span>`:""}</div>`}
 // Início: faixa com as promoções em curso
 function pintaPromosHoje(){const des=()=>{const el=$("hPm");if(!el)return;const L=pmAtivas();if(!L.length){el.innerHTML="";return}
   el.innerHTML=`<section class="pmS" aria-label="Promoções em curso"><div class="pmSh"><h3>Promoções</h3><button class="lk" id="hPmT">Ver ${L.length>1?"as "+L.length:"detalhes"}</button></div><div class="pmR">${L.map(p=>{const n=(p.itens||[]).length;return `<button class="pmC" data-pm="${esc(p.id)}">${pmBn(p,1)}<span class="pmTx"><b>${esc(p.titulo)}</b><small>${esc(pmPer(p))}${n?" · "+n+(n===1?" item":" itens"):""}</small></span></button>`}).join("")}</div></section>`;
@@ -2726,7 +2732,7 @@ async function vPromos(){if(!PMS.length)V(`<div class="sk" role="status" aria-la
 function pmCard(p){const [c,t]=pmSt(p),ok=c==="on",adm=PMADM();
  const its=(p.itens||[]).map(it=>{const q=CQMAP[it.ik],tab=q&&q.p?q.p[cqPick(q,0)]:null,v=+it.vista||0,s6=+it.ate6||0,pr=v||s6;
   return `<div class="pmIt"><div class="m"><b>${esc(it.nome||(q?cqLimpa(q):"Item"))}</b><small>${v&&s6&&v!==s6?"À vista "+esc(brl(v))+" · 1x a 6x "+esc(brl(s6)):"Mesmo preço de à vista a 6x"}</small></div><div class="pr"><b>${esc(brl(pr))}</b>${tab&&tab>pr?`<s>${esc(brl(tab))}</s>`:""}</div>${ok&&q?`<button class="b" data-cot="${esc(it.ik)}" aria-label="Cotar ${esc(it.nome||"")}">${ico("mais3")}Cotar</button>`:""}</div>`}).join("");
- return `<article class="pmK" id="pm_${esc(p.id)}">${pmBn(p,0)}<div class="bd"><div class="hh"><div style="min-width:0"><h4>${esc(p.titulo)}</h4><p class="per">${pmD(p.inicio)>hojeISO()?"De "+dmy(pmD(p.inicio))+" · ":""}${esc(pmPer(p))}</p></div><span class="pmSt ${c}">${t}</span></div>
+ return `<article class="pmK" id="pm_${esc(p.id)}">${pmBn(p,0)}<div class="bd"><div class="hh"><div style="min-width:0"><h4>${esc(p.titulo)}</h4><p class="per">${esc(pmPer(p))}</p></div><span class="pmSt ${c}">${t}</span></div>
  ${p.obs?`<p class="obs">${esc(p.obs)}</p>`:""}${its?`<div class="pmIs">${its}</div>`:""}${its?`<p class="pmNt">No cartão de 7x a 10x vale o preço da tabela.</p>`:""}
  ${adm?`<div class="pmAc"><button class="b" data-ed="${esc(p.id)}">${ico("nota")}Editar</button><button class="b" data-at="${esc(p.id)}">${p.ativa?"Desativar":"Ativar"}</button><button class="b rd" data-rm="${esc(p.id)}">${ico("lixo")}Excluir</button></div>`:""}</div></article>`}
 function pmPinta(){const adm=PMADM(),d=hojeISO();
@@ -2752,7 +2758,7 @@ function pmPinta(){const adm=PMADM(),d=hojeISO();
  pmBanners(L);
  if(PMFOCO){const el=$("pm_"+PMFOCO);PMFOCO=null;if(el)setTimeout(()=>scrollTo({top:el.getBoundingClientRect().top+scrollY-90,behavior:"smooth"}),60)}}
 // cadastro e edição (gerente e administrador)
-async function vPromoEd(id){if(!PMADM()){V(`<div class="empty">Só o gerente e o administrador cadastram promoções.</div>`);return}
+async function vPromoEd(id){if(!PMADM()){V(`<div class="empty">Só o gerente, o supervisor e o administrador cadastram promoções.</div>`);return}
  V(`<div class="sk" role="status" aria-label="Carregando"><i></i><i></i><i></i></div>`);try{await cqTabelas()}catch(e){}if(ST.v!=="promoed")return;
  const p=id&&PMS.find(x=>x.id===id);
  PME=p?{id:p.id,titulo:p.titulo||"",obs:p.obs||"",inicio:pmD(p.inicio)||hojeISO(),fim:pmD(p.fim),semFim:!pmD(p.fim),itens:JSON.parse(JSON.stringify(p.itens||[])),banner:pmBanSrc(p)||null,mudou:false}
@@ -2760,16 +2766,17 @@ async function vPromoEd(id){if(!PMADM()){V(`<div class="empty">Só o gerente e o
  if(p&&!PME.banner){try{const r=await rest("promocoes?id=eq."+encodeURIComponent(p.id)+"&select=banner");PME.banner=(r&&r[0]&&r[0].banner)||null}catch(e){}}
  if(ST.v==="promoed")pmEdPinta()}
 function pmBanHtml(){const m=PME;return m.banner?`<label class="pmUp" for="pmArq" style="padding:8px"><img src="${m.banner}" alt="Banner da promoção"></label><div class="row" style="margin-top:8px"><button class="b" id="pmTr" type="button">${ico("galeria")}Trocar</button><button class="b" id="pmBx" type="button">${ico("xis")}Tirar banner</button></div>`
- :`<label class="pmUp" for="pmArq">${ico("galeria")}<span>Escolher imagem ou PDF</span><small style="font:400 14px system-ui,sans-serif">A arte da promoção (Bridgestone, Firestone ou da Alta Performance)</small></label>`}
+ :`<label class="pmUp" for="pmArq">${ico("galeria")}<span>Escolher imagem ou PDF do banner</span><small style="font:400 14px system-ui,sans-serif">Do celular ou do computador</small></label>`}
 function pmEdPinta(){const m=PME;
  V(`<div class="pmF">
+ <section class="card"><h3 style="margin-top:0">Banner da promoção</h3><p class="hint" style="margin:0 0 8px">A arte que o marketing mandou (imagem ou PDF). É o que a equipe vê primeiro.</p><div id="pmBan">${pmBanHtml()}</div><input type="file" id="pmArq" accept="image/*,application/pdf" hidden></section>
  <section class="card"><h3 style="margin-top:0">Dados da promoção</h3>
  <label for="pmT">Título</label><input id="pmT" value="${esc(m.titulo)}" placeholder="Ex.: R268 de dezembro" maxlength="80">
  <div class="g2"><div><label for="pmI">Começa em</label><input id="pmI" type="date" value="${esc(m.inicio)}"></div><div><label for="pmFm">Válida até</label><input id="pmFm" type="date" value="${esc(m.fim||"")}"${m.semFim?" disabled":""}></div></div>
  <label style="display:flex;align-items:center;gap:10px;min-height:48px;margin-top:4px;cursor:pointer"><input type="checkbox" id="pmSf" style="width:22px;height:22px;flex:none"${m.semFim?" checked":""}>Sem data final (enquanto durar o estoque)</label>
  <label for="pmO">Observação para a equipe (opcional)</label><textarea id="pmO" rows="3" placeholder="Ex.: frete grátis em Nova Iguaçu; mínimo de 4 pneus">${esc(m.obs)}</textarea></section>
- <section class="card"><h3 style="margin-top:0">Banner</h3><div id="pmBan">${pmBanHtml()}</div><input type="file" id="pmArq" accept="image/*,application/pdf" hidden></section>
- <section class="card full"><h3 style="margin-top:0">Itens com preço promocional</h3>
+ 
+ <section class="card full"><h3 style="margin-top:0">Itens com preço promocional <small style="font:400 15px system-ui,sans-serif;text-transform:none;color:var(--mu)">(opcional)</small></h3>
  <label for="pmQ" class="hint" style="margin:0 0 4px">Buscar item da tabela</label><input id="pmQ" type="search" autocomplete="off" enterkeyhint="search" placeholder="Medida, marca ou modelo (ex.: 295 R268)"><div id="pmRes" class="ls"></div>
  <div id="pmIts"></div>
  <p class="hint">O preço promocional vale à vista e de 1x a 6x. De 7x a 10x volta o preço da tabela. Sem itens, a promoção aparece só com o banner e a observação.</p></section></div>
@@ -2877,17 +2884,17 @@ function cqPapel(v){const G=cqGrupos(),n=G.length;let k=0;
  <div style="border-top:2px solid #0f3d5e;margin:6px 0 0"></div><div style="border-top:2px solid #e85d04;width:22%;margin:1px 0 8px"></div>
  <div><b>Cliente:</b> ${esc(CQ.emp.nome)}</div>${CQ.ct.trim()?`<div><b>Contato:</b> ${esc(CQ.ct)}</div>`:""}<div><b>Data da cotação:</b> ${esc(dmy(CQ.dt))}</div>
  <div style="overflow-x:auto;margin-top:8px"><table style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr style="background:#1f4e79;color:#fff"><th style="padding:4px">Item</th><th style="text-align:left;padding:4px">Descrição</th><th style="padding:4px">Qtd.</th><th style="text-align:right;padding:4px">Unit.</th><th style="text-align:right;padding:4px">Total</th></tr></thead><tbody>
- ${G.map(g=>`<tr><td colspan="5" style="background:#e8eef6;color:#1f4e79;font-weight:700;padding:4px 6px">${esc(g.n)}</td></tr>`+g.its.map(o=>{k++;return `<tr style="border-bottom:1px solid #c9d5e3"><td style="text-align:center;padding:4px">${k}</td><td style="padding:4px">${esc(o.name)}</td><td style="text-align:center;padding:4px">${esc(o.qty)}</td><td style="text-align:right;padding:4px;white-space:nowrap">${esc(brl(o.price))}</td><td style="text-align:right;padding:4px;white-space:nowrap">${esc(brl(o.qty*o.price))}</td></tr>`}).join("")+(n>1?`<tr><td colspan="4" style="text-align:right;padding:4px;color:#595959">Subtotal ${esc(g.n.toLowerCase())}</td><td style="text-align:right;padding:4px;font-weight:700;white-space:nowrap">${esc(brl(g.its.reduce((a,o)=>a+o.qty*o.price,0)))}</td></tr>`:"")).join("")}
+ ${G.map(g=>`<tr><td colspan="5" style="background:#e8eef6;color:#1f4e79;font-weight:700;padding:4px 6px">${esc(g.n)}</td></tr>`+g.its.map(o=>{k++;return `<tr style="border-bottom:1px solid #c9d5e3"><td style="text-align:center;padding:4px">${k}</td><td style="padding:4px">${esc(o.name)}${o.desc>0&&o.pbase?`<div style="color:#1d7a46;font-size:11px">De <s>${esc(brl(o.pbase))}</s> por ${esc(brl(o.price))} (desconto de ${esc(String(o.desc).replace(".",","))}%)</div>`:""}</td><td style="text-align:center;padding:4px">${esc(o.qty)}</td><td style="text-align:right;padding:4px;white-space:nowrap">${esc(brl(o.price))}</td><td style="text-align:right;padding:4px;white-space:nowrap">${esc(brl(o.qty*o.price))}</td></tr>`}).join("")+(n>1?`<tr><td colspan="4" style="text-align:right;padding:4px;color:#595959">Subtotal ${esc(g.n.toLowerCase())}</td><td style="text-align:right;padding:4px;font-weight:700;white-space:nowrap">${esc(brl(g.its.reduce((a,o)=>a+o.qty*o.price,0)))}</td></tr>`:"")).join("")}
  </tbody><tfoot><tr style="background:#1f4e79;color:#fff;font-weight:700"><td colspan="4" style="padding:6px">TOTAL GERAL</td><td style="text-align:right;padding:6px;white-space:nowrap">${esc(brl(cqTot()))}</td></tr></tfoot></table></div>
  <div style="font:700 15px var(--fn);color:#1f4e79;margin-top:10px">Condições comerciais</div>${cqCond().map(([a,b])=>`<div>• <b>${esc(a)}</b> ${esc(b)}</div>`).join("")}
  <p style="margin-top:10px">Atenciosamente,<br><b>${esc(v.nome)}</b><br>${esc(v.cargo)}${v.tel?" · "+esc(v.tel):""}</p><div style="color:#7f7f7f;font-size:11px;text-align:center">${esc(CQ_END)}</div></div>`}
 // v19.5: a prévia mostra a página do PDF de verdade (mesma logo e mesmo tamanho do que o cliente recebe)
 async function cqPrevia(){if(!cqPronta())return;const bt=$("cqPrev");if(bt)bt.disabled=true;const v=await cqVendedor();
  abrirSheet(`<h2 style="margin-bottom:8px">Prévia da cotação</h2>
- <div class="pvCf"><b>Confira antes de enviar</b><dl><dt>Pagamento</dt><dd class="pg">${esc(CQ.pt)}</dd><dt>Validade</dt><dd>${esc(CQ.val)}</dd><dt>Contato</dt><dd>${esc(CQ.ct.trim()||"não informado")}</dd><dt>Total</dt><dd>${esc(brl(cqTot()))}</dd></dl><button class="lk" id="pvAj" type="button">Alterar condições</button></div>
+ <div class="pvCf" id="pvCf" role="region" aria-label="Confira antes de enviar"><div class="pvTop"><b>${ico("alerta")}Confira antes de enviar</b><button class="pvX" id="pvX" type="button" aria-label="Fechar o quadro de conferência">${ico("xis")}</button></div><dl><dt>Pagamento</dt><dd class="pg">${esc(CQ.pt)}</dd><dt>Validade</dt><dd>${esc(CQ.val)}</dd><dt>Contato</dt><dd>${esc(CQ.ct.trim()||"não informado")}</dd><dt>Total</dt><dd>${esc(brl(cqTot()))}</dd></dl><button class="lk" id="pvAj" type="button">Alterar condições</button></div>
  <div id="pvFi" style="background:#e9edf1;padding:6px;border-radius:8px"><p class="hint" style="text-align:center;margin:20px 0">Montando a prévia…</p></div>
  <div class="shAc pvAc"><button class="b" id="pvV">‹ Voltar</button><button class="b p" id="pvE">${ico("env")}Enviar PDF</button></div>`);
- $("pvV").onclick=()=>history.back();$("pvAj").onclick=()=>{history.back();setTimeout(()=>{const c=$("cqCd");if(c)scrollTo({top:c.getBoundingClientRect().top+scrollY-90,behavior:"smooth"});const p=$("cqPar");if(p)setTimeout(()=>p.focus({preventScroll:true}),350)},150)};$("pvE").onclick=()=>{history.back();setTimeout(cqPdf,80)};
+ $("pvV").onclick=()=>history.back();$("pvX").onclick=()=>{const c=$("pvCf");if(c)c.remove()};$("pvAj").onclick=()=>{history.back();setTimeout(()=>{const c=$("cqCd");if(c)scrollTo({top:c.getBoundingClientRect().top+scrollY-90,behavior:"smooth"});const p=$("cqPar");if(p)setTimeout(()=>p.focus({preventScroll:true}),350)},150)};$("pvE").onclick=()=>{history.back();setTimeout(cqPdf,80)};
  try{const d=await cqDoc(v),buf=d.output("arraybuffer"),n=d.getNumberOfPages();
   const L=await pdfjsLib(),doc=await L.getDocument({data:new Uint8Array(buf.slice(0))}).promise,box=$("pvFi");if(!box)return;box.innerHTML="";
   for(let i=1;i<=n;i++){const pg=await doc.getPage(i),w=Math.max(320,box.clientWidth-12),v0=pg.getViewport({scale:1}),sc=w/v0.width*Math.min(2,window.devicePixelRatio||1),vp=pg.getViewport({scale:sc});
@@ -2913,7 +2920,7 @@ async function cqDoc(v){await cqLibs();
   d.setFont("helvetica","bold").setFontSize(12).setTextColor(...AZ).text("Relação de produtos e serviços",M,hy+11);
   const tc={fillColor:AZ,textColor:wh,fontStyle:"bold",fontSize:11},body=[];let k=0;
   G.forEach(g=>{body.push([{content:g.n,colSpan:5,styles:{fillColor:[232,238,246],textColor:AZ,fontStyle:"bold"}}]);
-   g.its.forEach(o=>{k++;body.push([k,o.name,o.qty,brl(o.price),brl(o.qty*o.price)])});
+   g.its.forEach(o=>{k++;body.push([k,o.desc>0&&o.pbase?o.name+"\nDe "+brl(o.pbase)+" por "+brl(o.price)+" (desconto de "+String(o.desc).replace(".",",")+"%)":o.name,o.qty,brl(o.price),brl(o.qty*o.price)])});
    if(n>1)body.push([{content:"Subtotal "+g.n.toLowerCase(),colSpan:4,styles:{halign:"right",textColor:[89,89,89]}},{content:brl(g.its.reduce((a,o)=>a+o.qty*o.price,0)),styles:{halign:"right",fontStyle:"bold"}}])});
   body.push([{content:"TOTAL GERAL",colSpan:4,styles:tc},{content:brl(cqTot()),styles:{...tc,halign:"right"}}]);
   d.autoTable({startY:hy+15,theme:"grid",margin:{left:M,right:M,bottom:24},head:[["Item","Descrição","Qtd.","Valor unitário","Total"]],body,
@@ -3636,7 +3643,7 @@ const naFicha=()=>ST.v==="ficha"&&ST.ficha;
 const PASSO_CLIENTE=[{go:()=>{if(!naFicha()){ST.filtro="todos";ir("clientes")}},se:naFicha,sel:"#res .li",tap:1,txt:"Toque em um cliente da lista. Se for só para treinar, escolha qualquer um."}];
 const GUIAS=[
  {k:"inicio",tl:"hoje",t:"Conhecer a tela inicial",p:[
-  {go:()=>{if(ST.v!=="hoje")ir("hoje")},sel:"#hBusca",txt:"Aqui você busca qualquer cliente pelo nome, CNPJ ou cidade."},
+  {go:()=>{if(ST.v!=="hoje")ir("hoje")},sel:'#nav button[data-v="clientes"]',txt:"Para achar qualquer cliente, toque em Clientes e busque pelo nome, CNPJ ou cidade."},
   {sel:".kp",txt:"Os dois semáforos da sua carteira: 🛒 Compras segue o ciclo de compra de cada cliente; ♻️ Recapagem segue as coletas e as vendas de recapagem. Verde em dia, amarelo pede atenção, vermelho atrasado ou parado. Toque num número para ver a lista."},
   {sel:"#hAg",se:()=>!$("hAg")||!$("hAg").innerHTML.trim(),txt:"As visitas de hoje. Toque numa visita para registrar o contato, abrir o Waze ou o Maps."},
   {sel:"#hRet",se:()=>!$("hRet")||!$("hRet").innerHTML.trim(),txt:"Retornos que você combinou com o cliente. Eles somem quando você registra o contato."},
