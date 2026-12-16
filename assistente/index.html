@@ -348,6 +348,47 @@ body.pcapp #sheet .shH button{background:transparent;border:0;color:#fff;font:60
 body.pcapp #sheet .shH b{font:700 23px var(--fn);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 body.pcapp #sheet .in{width:auto;max-width:900px;max-height:none;overflow:visible;margin:22px auto 40px;border:1px solid var(--bd);border-radius:14px;padding:22px 26px;animation:fd 150ms ease}
 body.pcapp #sheetIn>h2:first-child{display:none}
+/* v21.3: escolher o cliente por busca (cotação, visita, coleta, CPK) */
+.cbc{border:2px solid var(--az)}
+.cbc>label{margin-top:0}
+.cbIn{position:relative}
+.cbIn>svg{position:absolute;inset-inline-start:14px;top:50%;transform:translateY(-50%);color:var(--mu);pointer-events:none}
+.cbIn input{padding:13px 48px 13px 46px;font:600 20px var(--fn);letter-spacing:.2px;border:2px solid var(--az);background:var(--card)}
+.cbIn input::placeholder{color:var(--mu);font-weight:500}
+.cbX{position:absolute;inset-inline-end:4px;top:50%;transform:translateY(-50%);width:44px;height:44px;border:0;border-radius:99px;background:none;color:var(--mu);display:grid;place-items:center;cursor:pointer}
+.cbX[hidden]{display:none}
+.cbS:not(:empty){margin-top:8px}
+.cbS .li{min-height:56px}
+.cbS .li.at{background:var(--cl2)}
+.cbS mark{background:rgba(245,163,0,.28);color:inherit;border-radius:3px;padding:0 1px}
+.cbS .vz{padding:14px;color:var(--mu);background:var(--card);border:1px solid var(--bd);border-radius:12px}
+.cbRec{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
+.cbRec>span{font:600 16px var(--fn);color:var(--mu)}
+.cbRec button{max-width:min(280px,100%);border:1px dashed var(--bd);background:none;color:var(--tx);border-radius:99px;padding:6px 14px;min-height:44px;font:600 16px var(--fn);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer;transition:transform 120ms var(--eo)}
+.cbRec button:active{transform:scale(.97)}
+.cbEsc{display:flex;align-items:center;gap:12px}
+.cbEsc .m{flex:1;min-width:0}
+.cbEsc small{display:block;color:var(--mu);font:600 15px var(--fn);letter-spacing:.3px}
+.cbEsc b{display:block;font:700 22px/1.15 var(--fn);color:var(--az);overflow-wrap:anywhere}
+.cbEsc .b{flex:none;min-height:44px;font-size:16px}
+.trava{opacity:.38;filter:saturate(.4);pointer-events:none;user-select:none}
+.cbAv{display:flex;gap:8px;align-items:center;color:var(--mu);font:600 16px var(--fn);margin:0 2px 12px}
+.rgG{display:grid;gap:12px}
+.rgS{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;min-width:0}
+.rgS>h3{margin:0 0 6px;font:700 19px var(--fn);color:var(--tx)}
+.rgS>label:first-of-type{margin-top:10px}
+/* registro de contato em tela cheia (celular e computador) */
+.sheet.cheia{display:block;background:var(--bg);overflow:auto}
+.sheet.cheia .shH{display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:2;background:var(--hd);color:#fff;min-height:56px;padding:8px 12px calc(8px) 12px;padding-top:calc(8px + env(safe-area-inset-top,0px))}
+.sheet.cheia .shH button{background:transparent;border:0;color:#fff;font:600 19px var(--fn);min-height:44px;padding:6px 8px;border-radius:8px;cursor:pointer;white-space:nowrap}
+.sheet.cheia .shH b{font:700 22px var(--fn);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.sheet.cheia .in{max-width:760px;margin:0 auto;max-height:none;border-radius:0;background:transparent;padding:14px 14px 0;animation:fd 150ms ease}
+.sheet.cheia #sheetIn>h2:first-child{display:none}
+.sheet.cheia .shAc{margin:16px -14px 0;bottom:0}
+body.pcapp #sheet.cheia .in{max-width:1000px;margin:22px auto 0;border:0;border-radius:0;background:transparent;padding:0 22px}
+body.pcapp #sheet.cheia .shAc{margin:16px -22px 0;border-radius:0}
+body.pcapp .rgG{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}
+body.pcapp .rgG>.full{grid-column:1/-1}
 body.pcapp .cotv{left:236px;z-index:49}
 body.pcapp .abar{position:fixed;left:236px;right:0;bottom:0;z-index:40;margin:0;border:0;border-top:1px solid var(--bd);border-radius:0;box-shadow:0 -2px 12px rgba(0,0,0,.06);padding:10px 28px;flex-wrap:nowrap;justify-content:flex-end}
 body.pcapp .abar .b,body.pcapp .abar .b.p{flex:0 0 auto!important;min-width:170px;min-height:48px}body.pcapp .abar .b.bi{min-width:48px}body.pcapp .abar .tt{flex:1 1 auto;justify-content:flex-start;gap:14px}
@@ -445,11 +486,12 @@ body.pcapp .li:hover{background:var(--cl2)}
 <script>
 (function(){
 "use strict";
-const VERSAO="Fase 9 · v21.2 · Telas do computador dentro do app, painel enxuto e registro de contato";
+const VERSAO="Fase 9 · v21.3 · Cliente escolhido por busca na cotação e na visita";
 const CFG={url:"https://iexsmqkxozajtpqtgxsv.supabase.co",key:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlleHNtcWt4b3phanRwcXRneHN2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ1NzIxNDQsImV4cCI6MjExMDE0ODE0NH0.OMFYzxrXqKEFBDFCAu6K38c5rFlPtzVPjls1NYCj3Lc"};
 const $=id=>document.getElementById(id);
 const temaAtual=()=>{try{return localStorage.getItem("ac_tema")||"auto"}catch(e){return "auto"}};const temaAplica=t=>{t=t||temaAtual();if(t==="auto")document.documentElement.removeAttribute("data-tema");else document.documentElement.setAttribute("data-tema",t)};temaAplica();
 const ICO={"hoje": "<path d=\"M3 10.5 12 3l9 7.5\"/><path d=\"M5 9.5V20h14V9.5\"/><path d=\"M10 20v-6h4v6\"/>", "cot": "<path d=\"M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z\"/><path d=\"M14 3v5h5\"/><path d=\"M12 11v7M9.5 16.2c.4.8 1.3 1.3 2.5 1.3 1.5 0 2.5-.7 2.5-1.8 0-2.4-5-1.2-5-3.6 0-1 1-1.7 2.4-1.7 1.1 0 2 .5 2.4 1.2\"/>", "cli": "<circle cx=\"9\" cy=\"8\" r=\"3.5\"/><path d=\"M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5\"/><path d=\"M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.8c1.8.7 3 2.4 3.5 5.2\"/>", "cat": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><circle cx=\"12\" cy=\"12\" r=\"3.5\"/><path d=\"M12 3v5.5M12 15.5V21M3 12h5.5M15.5 12H21\"/>", "mais": "<circle cx=\"5\" cy=\"12\" r=\"1.4\"/><circle cx=\"12\" cy=\"12\" r=\"1.4\"/><circle cx=\"19\" cy=\"12\" r=\"1.4\"/>", "vis": "<path d=\"M9 3h6v4H9z\"/><path d=\"M7 5H5v16h14V5h-2\"/><path d=\"m9 14 2 2 4-4\"/>", "col": "<path d=\"M2 6h11v10H2zM13 10h4l4 4v2h-8z\"/><circle cx=\"6.5\" cy=\"18\" r=\"2\"/><circle cx=\"17\" cy=\"18\" r=\"2\"/>", "age": "<rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M3 10h18M8 3v4M16 3v4\"/>", "mais2": "<path d=\"M12 5v14M5 12h14\"/>"};
+Object.assign(ICO,{busca:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',troca:'<path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/>',cadeado:'<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>'});
 Object.assign(ICO,{fone:'<path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2z"/>',nota:'<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13 7 4 4"/>',mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',bandeira:'<path d="M5 21V4h11l-2 4 2 4H5"/>',engr:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>',relogio:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',ok:'<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',volta:'<path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>',pin:'<path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/>',foto:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',galeria:'<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-8 9"/>',mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',estrela:'<path d="m12 3 2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z"/>',calc:'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 11h2M12 11h2M16 11v6M8 15h2M12 15h2M8 18.5h2M12 18.5h2"/>',carrinho:'<circle cx="9" cy="20" r="1.5"/><circle cx="17" cy="20" r="1.5"/><path d="M3 4h2l2.4 11h11L21 8H6.2"/>',pessoa:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',olho:'<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',env:'<path d="M12 3v12"/><path d="m7 8 5-5 5 5"/><path d="M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/>',wa:'<path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.6L3 21l1.9-5.4A8.5 8.5 0 1 1 21 11.5z"/>',lixo:'<path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 13h10l1-13"/><path d="M9 7V4h6v3"/>',tab:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1"/><path d="M9 10h6M9 14h6M9 18h3"/>',copia:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',promo:'<path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z"/><circle cx="8" cy="8" r="1.5"/>',xis:'<path d="M6 6l12 12M18 6 6 18"/>',menos:'<path d="M5 12h14"/>',mais3:'<path d="M12 5v14M5 12h14"/>',pneu:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 3v5M12 16v5M3 12h5M16 12h5"/>',recap:'<path d="M20 12a8 8 0 0 1-14.3 4.9"/><path d="M4 12A8 8 0 0 1 18.3 7.1"/><path d="M18 3v4.5h-4.5M6 21v-4.5h4.5"/>',chave:'<path d="M14.7 6.3a4 4 0 0 0 5 5L22 14l-8 8-2.3-2.3 6-6-2-2-6 6L7.4 15.4l6-6a4 4 0 0 0 1.3-3.1z"/>',bat:'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M7 7V5h3v2M14 7V5h3v2M7 13h4M15 11v4M13 13h4"/>',alerta:'<path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17v.5"/>',salva:'<path d="M5 3h11l3 3v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1z"/><path d="M8 3v5h7V3M8 21v-7h8v7"/>'});
 (function(){const vv=window.visualViewport;if(!vv)return;const f=()=>{const a=document.activeElement,campo=a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&!/^(button|checkbox|radio|date)$/.test(a.type||"");document.body.classList.toggle("tecl",!!campo&&vv.height<window.innerHeight*.8)};vv.addEventListener("resize",f);document.addEventListener("focusout",()=>setTimeout(f,120))})();
 const ico=k=>`<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICO[k]}</svg>`;
@@ -616,7 +658,7 @@ addEventListener("popstate",()=>{if($("cotV")&&!$("cotV").hidden){fecharCotacao(
 function ir(v,a,voltando){
  const raiz=["hoje","agenda","clientes","catalogo","mais"].includes(v)||(v==="central"&&OPER())||(v==="operacao"&&OPPAP());const troca=v!==ST.v;{const go=$("gOferta");if(go&&v!=="hoje")go.remove()}
  if(!raiz&&!voltando){ST.pilha.push({v:ST.v,a:ST.a});history.pushState({},"")}
- if(raiz)ST.base=v;ST.v=v;ST.a=a;const pcOn=pcAplica();
+ if(raiz)ST.base=v;ST.v=v;ST.a=a;if(v==="ficha"&&a)cbRecAdd(a);const pcOn=pcAplica();
  const nvOn=(raiz?v:ST.base)==="agenda"?"hoje":(raiz?v:ST.base);document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===nvOn));
  $("hAj").hidden=OPPAP();$("nav").hidden=OPER()||OPPAP()||["cotar","catitem","cpk","editar","importar","importarv","central"].includes(v);document.body.style.paddingBottom=$("nav").hidden?"24px":"";$("hBack").hidden=raiz;$("hLogo").hidden=!raiz;$("v").classList.toggle("lg",v==="central"||v==="importar"||v==="importarv");$("v").classList.remove("pc");$("v").classList.toggle("hj",v==="hoje");$("v").classList.toggle("nar",v==="mais"||v==="editar");
  $("hTit").textContent=raiz?(OPPAP()?"Coleta · "+OPNOME[EU.papel]:OPER()?"Central de dados":({hoje:"Assistente Comercial",agenda:"Agenda",clientes:"Clientes",catalogo:"Catálogo",mais:"Mais"}[v]||"Assistente Comercial")):({ficha:"Ficha do cliente",editar:a?"Editar cliente":"Novo cliente",equipe:"Equipe",importar:"Importar carteira",importarv:"Importar vendas",vendas:"Vendas e ciclo de compra",central:"Central de dados",painel:"Painel do gestor",cotar:"Cotação completa",uso:"Uso do app",catalogo:"Catálogo",catitem:"Produto",cpk:"Custo por km (CPK)",operacao:"Coletas da equipe"}[v]||"");
@@ -645,7 +687,7 @@ function pcSide(){let s=$("pcSide");
    if((!$("sheet").hidden)||($("cotV")&&!$("cotV").hidden)){history.back();setTimeout(()=>b.click(),120);return}
    const k=b.dataset.p;
    if(k==="cel"){PN.modo="cel";LS.set("ac_pmodo","cel");pcAplica();ir(ST.v,ST.a,true);return}
-   if(k==="cotacao"){cqEscolha(null);return}if(k==="visita"){escolherCliente(id=>anotar(id));return}
+   if(k==="cotacao"){cqEscolha(null);return}if(k==="visita"){registrar(null);return}
    if(k==="clientes")ST.filtro="todos";ir(k)}}
  const cur=({ficha:"clientes",editar:"clientes",cotar:"cotacao",catitem:"catalogo",importar:"central",importarv:"central"})[ST.v]||ST.v;
  const G=[[null,(VE()?[["painel","Painel da gestão",pnIco("geral")]]:[]).concat([["hoje","Início",ico("hoje")],["clientes","Clientes",ico("cli")],["agenda","Agenda",ico("age")]])],
@@ -735,20 +777,41 @@ async function pintaRetornos(){const desenha=()=>{const el=$("hRet");if(!el)retu
 function abrirModulo(m){
  if(m.k==="clientes"){ST.filtro="todos";ir("clientes");return}
  if(m.k==="agenda"){ir("agenda");return}
- if(m.k==="visita"){escolherCliente(id=>anotar(id));return}
+ if(m.k==="visita"){registrar(null);return}
  if(m.k==="operacao"||m.k==="equipe"||m.k==="importar"||m.k==="central"||m.k==="painel"||m.k==="vendas"||m.k==="catalogo"){ir(m.k);return}
  if(m.k==="cotacao"){cqEscolha(null);return}
- if(m.k==="coleta"){escolherCliente(id=>novaColeta(id));return}
+ if(m.k==="coleta"){escolherCliente(id=>novaColeta(id),"Coleta");return}
  if(m.k==="cpk"){ir("cpk");return}
  abrirSheet(`<div style="text-align:center;font-size:44px">${m.ic}</div><h2 style="text-align:center">${esc(m.t)}</h2><p style="text-align:center">Chega na <b>Fase ${m.f}</b>: ${esc(m.d)}.</p><button class="b p w" id="mFecha">Entendi</button>`);$("mFecha").onclick=()=>history.back()}
-function escolherCliente(cb){
- abrirSheet(`<h2>Qual cliente?</h2><input id="ecQ" type="search" placeholder="Buscar por nome, cidade ou CNPJ" autocomplete="off"><div id="ecR" style="margin-top:10px"></div>`);
- const pinta=()=>{const q=sem($("ecQ").value).trim();let r=CLI.slice();
-  if(q)r=r.filter(c=>sem([c.nome,c.razao_social,c.cidade,c.bairro].join(" ")).includes(q)||dig(c.cnpj).includes(dig(q)||"#"));
-  else r=r.filter(meu).concat(r.filter(c=>!meu(c)));
-  $("ecR").innerHTML=r.length?`<div class="ls">${r.slice(0,40).map(liCli).join("")}</div>`:`<div class="empty">Nenhum cliente encontrado.</div>`;
-  $("ecR").querySelectorAll(".li").forEach(e=>e.onclick=()=>{const id=e.dataset.id;history.back();setTimeout(()=>{ir("ficha",id);setTimeout(()=>cb(id),300)},80)})};
- $("ecQ").oninput=pinta;pinta();setTimeout(()=>$("ecQ").focus(),100)}
+// v21.3: escolher o cliente por busca (sem lista inteira). Usado na cotação, visita, coleta e CPK.
+const cbRec=()=>{const r=LS.get("ac_cli_rec");return Array.isArray(r)?r:[]};
+function cbRecAdd(id){if(!id)return;LS.set("ac_cli_rec",[id,...cbRec().filter(x=>x!==id)].slice(0,3))}
+function cbHtml(rot){const rec=cbRec().map(id=>CLI.find(c=>c.id===id)).filter(Boolean);
+ return `<div class="card cbc"><label for="cbQ">${rot?esc(rot)+" para qual cliente?":"Para qual cliente?"}</label><div class="cbIn">${ico("busca")}<input id="cbQ" type="text" inputmode="search" enterkeyhint="search" autocomplete="off" placeholder="Nome, CNPJ ou cidade" role="combobox" aria-expanded="false" aria-controls="cbS" aria-autocomplete="list"><button class="cbX" id="cbX" type="button" aria-label="Limpar a busca" hidden>${ico("xis")}</button></div><div id="cbS" class="cbS" role="listbox" aria-label="Clientes encontrados"></div>${rec.length?`<div class="cbRec" id="cbRec"><span>Últimos:</span>${rec.map(c=>`<button type="button" data-id="${esc(c.id)}" title="${esc(c.nome)}">${esc(c.nome)}</button>`).join("")}</div>`:""}</div>`}
+function cbEscHtml(rot,c,troca){return `<div class="card"><div class="cbEsc"><div class="m"><small>${esc(rot)} para</small><b>${esc(c.nome||"")}</b>${c.cidade||c.bairro?`<span class="hint" style="margin:2px 0 0;display:block">${esc([c.bairro,c.cidade].filter(Boolean).join(", "))}</span>`:""}</div>${troca?`<button class="b" id="cbTroca" type="button">${ico("troca")}Trocar</button>`:""}</div></div>`}
+function cbLiga(onPick){const q=$("cbQ");if(!q)return;let at=0,res=[];
+ const marca=(n,t)=>{if(!t)return esc(n);const k=sem(n).indexOf(t);return k<0?esc(n):esc(n.slice(0,k))+"<mark>"+esc(n.slice(k,k+t.length))+"</mark>"+esc(n.slice(k+t.length))};
+ const pinta=()=>{const t=sem(q.value).trim(),dg=dig(q.value);$("cbX").hidden=!q.value;const rc=$("cbRec");
+  if(!t){$("cbS").innerHTML="";res=[];q.setAttribute("aria-expanded","false");if(rc)rc.hidden=false;return}
+  if(rc)rc.hidden=true;
+  res=CLI.filter(c=>sem([c.nome,c.razao_social,c.cidade,c.bairro].join(" ")).includes(t)||(dg.length>=3&&dig(c.cnpj).includes(dg)));
+  const pos=c=>{const k=sem(c.nome).indexOf(t);return k<0?999:k};
+  res.sort((a,b)=>(meu(b)-meu(a))||(pos(a)-pos(b))||String(a.nome).localeCompare(String(b.nome),"pt-BR"));res=res.slice(0,6);at=0;
+  q.setAttribute("aria-expanded","true");
+  $("cbS").innerHTML=res.length?`<div class="ls">${res.map((c,i)=>`<div class="li${i===at?" at":""}" role="option" aria-selected="${i===at}" data-id="${esc(c.id)}">${dots(c)}<div class="m"><b>${marca(c.nome||"",t)}</b><small>${esc([c.bairro,c.cidade].filter(Boolean).join(", ")||c.razao_social||"")}${c.vendedor?" · "+esc(c.vendedor):""}</small></div></div>`).join("")}</div>`:`<div class="vz">Nenhum cliente com “${esc(q.value)}”. Confira o nome ou cadastre em Clientes › + Novo cliente.</div>`};
+ const marcaAt=()=>$("cbS").querySelectorAll(".li").forEach((e,i)=>{e.classList.toggle("at",i===at);e.setAttribute("aria-selected",i===at)});
+ const pega=id=>{cbRecAdd(id);onPick(id)};
+ q.oninput=pinta;
+ q.onkeydown=e=>{if(e.key==="Escape"&&q.value){q.value="";pinta();e.preventDefault();return}if(!res.length)return;
+  if(e.key==="ArrowDown"){at=(at+1)%res.length;marcaAt();e.preventDefault()}else if(e.key==="ArrowUp"){at=(at-1+res.length)%res.length;marcaAt();e.preventDefault()}else if(e.key==="Enter"){e.preventDefault();pega(res[at].id)}};
+ $("cbX").onclick=()=>{q.value="";pinta();q.focus()};
+ $("cbS").onclick=e=>{const l=e.target.closest(".li[data-id]");if(l)pega(l.dataset.id)};
+ const rc=$("cbRec");if(rc)rc.onclick=e=>{const b=e.target.closest("button[data-id]");if(b)pega(b.dataset.id)};
+ if(pcTela())setTimeout(()=>{if(document.activeElement!==q&&$("cbQ")===q)q.focus()},120)}
+function escolherCliente(cb,rot){
+ abrirSheet(`<h2>${rot==="Coleta"?"Pedido de coleta":rot==="CPK"?"Custo por km (CPK)":"Qual cliente?"}</h2>${cbHtml(rot)}`);
+ cbLiga(id=>{history.back();setTimeout(()=>{ir("ficha",id);setTimeout(()=>cb(id),300)},80)});
+ setTimeout(()=>{const q=$("cbQ");if(q)q.focus()},150)}
 function liCli(c){const s=semaforo(c);
  return `<div class="li" data-id="${esc(c.id)}">${dots(c)}<div class="m"><b>${esc(c.nome)}</b><small>${esc([c.bairro,c.cidade].filter(Boolean).join(", ")||c.razao_social||"")}${c.vendedor?" · "+esc(c.vendedor):""}</small></div><div class="r">${s.d!=null?s.d+"d":""}</div></div>`}
 function ligarLista(){$("v").querySelectorAll(".li[data-id]").forEach(e=>e.onclick=()=>ir("ficha",e.dataset.id))}
@@ -1442,8 +1505,8 @@ function cotManual(empId){const cli=CLI.find(x=>x.id===empId)||(ST.ficha&&ST.fic
   try{await gravarRegistro(reg);toast("Cotação registrada"+(d.retorno?" · lembrete em "+dmy(d.retorno):""))}
   catch(e){if(e.net){guardaFila(fila().concat([reg]));toast("Sem sinal: a cotação entra na ficha quando a internet voltar")}else{toast(errTxt(e));$("qOk").disabled=false;return}}
   history.back();ST.fTab="cotacoes";setTimeout(()=>vFicha(empId),60)}}
-function abrirSheet(html){janFecha();$("sheetIn").innerHTML=html;const h=$("sheetIn").querySelector("h2");$("shT").textContent=h?h.textContent.replace(/\s+/g," ").trim():"";$("sheet").scrollTop=0;$("sheet").hidden=false;history.pushState({s:1},"");janAbre()}
-function fecharSheet(){paraMic();janFecha();$("sheet").hidden=true;$("sheetIn").innerHTML=""}
+function abrirSheet(html){janFecha();$("sheet").classList.remove("cheia");$("sheetIn").innerHTML=html;const h=$("sheetIn").querySelector("h2");$("shT").textContent=h?h.textContent.replace(/\s+/g," ").trim():"";$("sheet").scrollTop=0;$("sheet").hidden=false;history.pushState({s:1},"");janAbre()}
+function fecharSheet(){paraMic();janFecha();$("sheet").hidden=true;$("sheet").classList.remove("cheia");$("sheetIn").innerHTML=""}
 $("sheet").onclick=e=>{if(e.target===$("sheet")&&!document.body.classList.contains("pcapp"))history.back()};$("shBk").onclick=()=>history.back();
 let REC=null;
 function paraMic(){if(REC){try{REC.stop()}catch(e){}REC=null}}
@@ -1493,29 +1556,35 @@ async function urlFoto(p){if(/^data:/.test(p))return p;if(FOTO[p])return FOTO[p]
 function carregaFotos(el){if(!el)return;el.querySelectorAll("img.th[data-f]").forEach(async im=>{im.onclick=()=>{if(!im.src)return;abrirSheet(`<img src="${im.src}" style="width:100%;border-radius:12px" alt=""><button class="b w" style="margin-top:10px" id="fxF">Fechar</button>`);$("fxF").onclick=()=>history.back()};
  try{im.src=await urlFoto(im.dataset.f)}catch(e){im.alt="Foto indisponível"}})}
 function reduzFoto(fl){return new Promise((ok,no)=>{const u=URL.createObjectURL(fl),im=new Image();im.onload=()=>{const k=Math.min(1,1280/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL("image/jpeg",.7))};im.onerror=no;im.src=u})}
-function registrar(empId,tipo){
- const f=ST.ficha&&ST.ficha.cliente&&ST.ficha.cliente.id===empId?ST.ficha:null,cli=(f&&f.cliente)||CLI.find(x=>x.id===empId)||{};
+function registrar(empId,tipo,mesma){
+ const f=empId&&ST.ficha&&ST.ficha.cliente&&ST.ficha.cliente.id===empId?ST.ficha:null,cli=(f&&f.cliente)||CLI.find(x=>x.id===empId)||{};
+ const doMenu=!empId||mesma;
  const R={tipo:["visita","ligacao","whatsapp","nota"].includes(tipo)?tipo:"visita",resultado:"",objecoes:[],checkin:null,fotos:[],_rd:null,_ck:null};
- abrirSheet(`<h2 style="margin-bottom:0">Registrar contato</h2><div class="hint" style="margin-bottom:6px">${esc(cli.nome||"")}</div>
+ const htm=`<h2 style="margin-bottom:0">Registrar contato</h2>${empId?cbEscHtml("Contato",cli,doMenu):cbHtml("Contato")+`<p class="cbAv">${ico("cadeado")}Escolha o cliente acima para registrar.</p>`}
+ <div class="rgG${empId?"":" trava"}"${empId?"":' aria-hidden="true" inert'}><section class="rgS"><h3>Como foi o contato</h3>
  <div class="chips rol" id="nTipo">${["visita","ligacao","whatsapp","nota"].map(t=>`<button data-t="${t}" style="display:inline-flex;gap:6px;align-items:center">${ICON[t]}${TIPO[t]}</button>`).join("")}</div>
  <div id="nCk" class="ck"></div>
  <button class="b rvImp" id="nImp" type="button" aria-pressed="false">☆ Marcar como importante</button>
- <label>Resultado</label><div class="chips rol" id="nRes">${RESULT.map(r=>`<button data-r="${esc(r)}">${esc(r)}</button>`).join("")}</div>
- <label>Retornar em</label><div class="chips rol" id="nRet">${[["1","Amanhã"],["7","7 dias"],["15","15 dias"],["30","30 dias"],["0","Sem retorno"]].map(x=>`<button data-d="${x[0]}">${x[1]}</button>`).join("")}</div>
+ <label>Resultado</label><div class="chips rol" id="nRes">${RESULT.map(r=>`<button data-r="${esc(r)}">${esc(r)}</button>`).join("")}</div></section>
+ <section class="rgS"><h3>Próximo passo</h3><label>Retornar em</label><div class="chips rol" id="nRet">${[["1","Amanhã"],["7","7 dias"],["15","15 dias"],["30","30 dias"],["0","Sem retorno"]].map(x=>`<button data-d="${x[0]}">${x[1]}</button>`).join("")}</div>
  <div class="retB"><label for="nRetD" style="margin:0">ou escolha a data</label><input id="nRetD" type="date" aria-label="Data do retorno"></div>
  <p class="retTx" id="nRetTx"></p>
  ${f&&f.locais&&f.locais.length>1?`<label for="nUn">Unidade</label><select id="nUn"><option value="">Unidade a definir</option>${f.locais.map(l=>`<option value="${esc(l.id)}">${esc(l.nome+(l.cidade?" · "+l.cidade:""))}</option>`).join("")}</select>`:""}
  <label for="nProx">Próximo passo</label><input id="nProx" placeholder="Ex.: levar cotação de 8 pneus 295">
- <label for="nCont">Com quem falou</label><input id="nCont" list="nContL" placeholder="Nome e função" autocomplete="off"><datalist id="nContL">${(f?f.contatos:[]).map(p=>`<option value="${esc(p.nome+(p.cargo?" ("+p.cargo+")":""))}">`).join("")}</datalist>
- <div class="row" style="align-items:center;margin-top:12px"><button class="mic" id="nMic" aria-label="Falar">${ico("mic")}</button><p class="hint" id="nMicTx" style="margin:0">Toque no microfone e conte a visita. O app preenche os campos.</p></div>
+ <label for="nCont">Com quem falou</label><input id="nCont" list="nContL" placeholder="Nome e função" autocomplete="off"><datalist id="nContL">${(f?f.contatos:[]).map(p=>`<option value="${esc(p.nome+(p.cargo?" ("+p.cargo+")":""))}">`).join("")}</datalist></section>
+ <section class="rgS full"><h3>Conte como foi</h3><div class="row" style="align-items:center;margin-top:4px"><button class="mic" id="nMic" aria-label="Falar">${ico("mic")}</button><p class="hint" id="nMicTx" style="margin:0">Toque no microfone e conte a visita. O app preenche os campos.</p></div>
  <textarea id="nTx" placeholder="O que aconteceu (pode falar pelo microfone do teclado)" style="margin-top:10px;min-height:84px"></textarea>
- <button class="b w" id="nAuto" style="margin-top:8px">Preencher os campos pelo texto</button>
- <details class="cqd" id="nMais" style="margin-top:10px;border-top:1px solid var(--bd)"><summary>Mais detalhes<small>objeção, concorrente, preço do concorrente, fotos</small></summary>
+ <button class="b w" id="nAuto" style="margin-top:8px">Preencher os campos pelo texto</button></section>
+ <details class="cqd rgS full" id="nMais"><summary>Mais detalhes<small>objeção, concorrente, preço do concorrente, fotos</small></summary>
  <label>Objeções (pode marcar mais de uma)</label><div class="chips" id="nObj">${OBJ.map(r=>`<button data-o="${esc(r)}">${esc(r)}</button>`).join("")}</div>
  <div class="g2"><div><label for="nConc">Concorrente citado</label><input id="nConc" placeholder="Nome ou marca"></div><div><label for="nPc">Preço do concorrente</label><input id="nPc" placeholder="R$"></div></div>
  <label>Fotos (pneu, carcaça, frota, pneu do concorrente)</label><div class="ths" id="nFotos"></div>
- <div class="row" style="margin-top:8px"><label class="b" style="margin:0;color:var(--tx);font:600 18px var(--fn)">${ico("foto")}Câmera<input id="nFotoC" type="file" accept="image/*" capture="environment" hidden></label><label class="b" style="margin:0;color:var(--tx);font:600 18px var(--fn)">${ico("galeria")}Galeria<input id="nFotoG" type="file" accept="image/*" multiple hidden></label></div></details>
- <div class="row shAc"><button class="b" id="nCanc">Cancelar</button><button class="b p" id="nOk">Salvar</button></div>`);
+ <div class="row" style="margin-top:8px"><label class="b" style="margin:0;color:var(--tx);font:600 18px var(--fn)">${ico("foto")}Câmera<input id="nFotoC" type="file" accept="image/*" capture="environment" hidden></label><label class="b" style="margin:0;color:var(--tx);font:600 18px var(--fn)">${ico("galeria")}Galeria<input id="nFotoG" type="file" accept="image/*" multiple hidden></label></div></details></div>
+ <div class="row shAc"><button class="b" id="nCanc">Cancelar</button><button class="b p" id="nOk"${empId?"":" disabled"}>Salvar</button></div>`;
+ if(mesma){$("sheetIn").innerHTML=htm;$("shT").textContent="Registrar contato";$("sheet").scrollTop=0}else abrirSheet(htm);
+ $("sheet").classList.add("cheia");
+ if(!empId){$("nCanc").onclick=()=>history.back();cbLiga(id=>registrar(id,tipo,true));setTimeout(()=>{const q=$("cbQ");if(q)q.focus()},150);return}
+ {const t=$("cbTroca");if(t)t.onclick=()=>{paraMic();registrar(null,R.tipo,true)}}
  function pintaCk(){const el=$("nCk");if(!el)return;if(R.tipo!=="visita"){el.innerHTML="";return}
   el.innerHTML=R.checkin?`${ico("pin")} Check-in às ${new Date(R.checkin.em).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})} · precisão de ${Math.round(R.checkin.prec)} m`:R._ck==="busca"?ico("pin")+" Pegando a localização para o check-in…":`${ico("pin")} Sem localização no check-in.<button class="lk" id="nCkT">Tentar de novo</button>`;
   const t=$("nCkT");if(t)t.onclick=()=>checkin()}
@@ -1565,7 +1634,7 @@ function registrar(empId,tipo){
   catch(e){if(e.net){const q=fila();q.push(reg);if(guardaFila(q))toast("Sem sinal: guardado no aparelho e enviado quando a internet voltar");else{q[q.length-1]={...reg,_fotos:[]};guardaFila(q);toast("Sem sinal: registro guardado, mas as fotos não couberam no aparelho")}}
    else{toast(errTxt(e));bt.disabled=false;bt.textContent="Salvar";return}}
   history.back();ST.fTab="tempo";const c=CLI.find(x=>x.id===empId);if(c)c.ult_contato=reg.em;
-  if(["visita","ligacao","whatsapp"].includes(R.tipo))RET=RET.filter(r=>r.empresa_id!==empId);setTimeout(()=>vFicha(empId),50);if(rd)setTimeout(()=>aposRetorno(empId,rd,px),450)};
+  if(["visita","ligacao","whatsapp"].includes(R.tipo))RET=RET.filter(r=>r.empresa_id!==empId);setTimeout(()=>{if(ST.v==="ficha"&&ST.a===empId)vFicha(empId);else ir("ficha",empId)},50);if(rd)setTimeout(()=>aposRetorno(empId,rd,px),450)};
  pt();pr();pRet()}
 function anotar(empId,tipo){return registrar(empId,tipo)}
 
@@ -2458,7 +2527,7 @@ async function cqVendedorRede(){const c=LS.get("ac_cq_vend");let v={id:EU.id,nom
  return Object.assign({},v,{tel:telFmt(v.tel)})}
 
 // abre a escolha: cotação completa (dentro do Assistente) ou o app de Cotação separado
-function cqEscolha(emp){if(emp)return ir("cotar",emp.id);return escolherCliente(id=>ir("cotar",id));
+function cqEscolha(emp){if(emp)return ir("cotar",emp.id);return ir("cotar",null);
  abrirSheet(`<h2 style="margin-bottom:4px">Fazer cotação</h2>${emp?`<div class="hint">${esc(emp.nome)}</div>`:""}
  <button class="b p w" id="cqA" style="margin-top:12px;text-align:left;justify-content:flex-start;padding:12px 14px;line-height:1.25">🧾 Cotação completa<br><small style="font-weight:400">pneus, recapagem, serviços e acessórios na mesma cotação</small></button>
  ${DEMO?`<p class="hint">O app de Cotação separado (um tipo por vez) só abre no app real.</p>`:`<button class="b w" id="cqB" style="margin-top:8px;text-align:left;justify-content:flex-start;padding:12px 14px;line-height:1.25">📱 App de Cotação<br><small style="font-weight:400">o app separado de sempre, um tipo por cotação</small></button>`}
@@ -2467,7 +2536,14 @@ function cqEscolha(emp){if(emp)return ir("cotar",emp.id);return escolherCliente(
  $("cqA").onclick=()=>{history.back();setTimeout(()=>{if(emp)ir("cotar",emp.id);else escolherCliente(id=>ir("cotar",id))},60)};
  if($("cqB"))$("cqB").onclick=()=>{history.back();setTimeout(()=>abrirCotacao(emp),60)}}
 
+function cqSemCliente(){
+ V(`${cbHtml("Cotação")}<p class="cbAv">${ico("cadeado")}Escolha o cliente acima. O resto da cotação libera na hora.</p>
+ <div class="trava" aria-hidden="true" inert><div class="card"><div class="g2"><div><label>Pagamento</label><select tabindex="-1"><option>3x boleto</option></select></div><div><label>Veículo (serviços)</label><select tabindex="-1"><option>Caminhão</option></select></div></div></div>
+ <div class="card"><label class="hint" style="margin:0 0 4px">Adicionar itens</label><input tabindex="-1" placeholder="Medida, marca, banda, serviço (ex.: 295 R268)"></div>
+ <div class="card"><h3 style="margin-top:0">Itens da cotação</h3><p class="hint">Nenhum item ainda.</p></div></div>`);
+ cbLiga(id=>{if(ST.v!=="cotar")return;ST.a=id;vCotar(id)})}
 async function vCotar(empId){
+ if(!empId){cqSemCliente();return}
  const cli=CLI.find(x=>x.id===empId)||(ST.ficha&&ST.ficha.cliente&&ST.ficha.cliente.id===empId?ST.ficha.cliente:null);
  if(!cli){V(`<div class="empty">Cliente não encontrado.</div>`);return}
  let rq=LS.get(cqChave(empId));if(rq&&rq.enviada){LS.set("ac_cq_ult_"+empId,rq);LS.del(cqChave(empId));rq=null}
