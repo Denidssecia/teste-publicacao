@@ -419,7 +419,7 @@ body.pcapp .li:hover{background:var(--cl2)}
 <script>
 (function(){
 "use strict";
-const VERSAO="Fase 8 · v19.5 · Logo da cotação igual à ficha técnica";
+const VERSAO="Fase 9 · v20 · Computador para a gestão, resumo do cliente e telefone";
 const CFG={url:"https://iexsmqkxozajtpqtgxsv.supabase.co",key:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlleHNtcWt4b3phanRwcXRneHN2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ1NzIxNDQsImV4cCI6MjExMDE0ODE0NH0.OMFYzxrXqKEFBDFCAu6K38c5rFlPtzVPjls1NYCj3Lc"};
 const $=id=>document.getElementById(id);
 const temaAtual=()=>{try{return localStorage.getItem("ac_tema")||"auto"}catch(e){return "auto"}};const temaAplica=t=>{t=t||temaAtual();if(t==="auto")document.documentElement.removeAttribute("data-tema");else document.documentElement.setAttribute("data-tema",t)};temaAplica();
@@ -578,17 +578,17 @@ addEventListener("popstate",()=>{if($("cotV")&&!$("cotV").hidden){fecharCotacao(
 function ir(v,a,voltando){
  const raiz=["hoje","agenda","clientes","catalogo","mais"].includes(v)||(v==="central"&&OPER())||(v==="operacao"&&OPPAP());const troca=v!==ST.v;{const go=$("gOferta");if(go&&v!=="hoje")go.remove()}
  if(!raiz&&!voltando){ST.pilha.push({v:ST.v,a:ST.a});history.pushState({},"")}
- if(raiz)ST.base=v;ST.v=v;ST.a=a;
+ if(raiz)ST.base=v;ST.v=v;ST.a=a;const pcOn=pcAplica();
  const nvOn=(raiz?v:ST.base)==="agenda"?"hoje":(raiz?v:ST.base);document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===nvOn));
- $("hAj").hidden=OPPAP();$("nav").hidden=OPER()||OPPAP()||["cotar","catitem","cpk","editar","importar","importarv","central"].includes(v);document.body.style.paddingBottom=$("nav").hidden?"24px":"";$("hBack").hidden=raiz;$("hLogo").hidden=!raiz;$("v").classList.toggle("lg",v==="central"||v==="importar"||v==="importarv");$("v").classList.remove("pc");
+ $("hAj").hidden=OPPAP();$("nav").hidden=OPER()||OPPAP()||["cotar","catitem","cpk","editar","importar","importarv","central"].includes(v);document.body.style.paddingBottom=$("nav").hidden?"24px":"";$("hBack").hidden=raiz;$("hLogo").hidden=!raiz;$("v").classList.toggle("lg",v==="central"||v==="importar"||v==="importarv");$("v").classList.remove("pc");$("v").classList.toggle("hj",v==="hoje");$("v").classList.toggle("nar",v==="mais"||v==="editar");
  $("hTit").textContent=raiz?(OPPAP()?"Coleta · "+OPNOME[EU.papel]:OPER()?"Central de dados":({hoje:"Assistente Comercial",agenda:"Agenda",clientes:"Clientes",catalogo:"Catálogo",mais:"Mais"}[v]||"Assistente Comercial")):({ficha:"Ficha do cliente",editar:a?"Editar cliente":"Novo cliente",equipe:"Equipe",importar:"Importar carteira",importarv:"Importar vendas",vendas:"Vendas e ciclo de compra",central:"Central de dados",painel:"Painel do gestor",cotar:"Cotação completa",uso:"Uso do app",catalogo:"Catálogo",catitem:"Produto",cpk:"Custo por km (CPK)",operacao:"Coletas da equipe"}[v]||"");
  $("hSub").textContent=raiz?"ALTA PERFORMANCE":"";
- scrollTo(0,0);({hoje:vHoje,agenda:vAgenda,clientes:vClientes,mais:vMais,ficha:vFicha,editar:vEditar,equipe:vEquipe,importar:vImportar,importarv:vImportarV,vendas:vVendas,central:vCentral,painel:vPainel,cotar:vCotar,uso:vUso,catalogo:vCatalogo,catitem:vCatItem,cpk:vCpk,operacao:vOperacao}[v])(a);if(troca){const el=$("v");el.classList.remove("ent");void el.offsetWidth;el.classList.add("ent")}uso("tela",null)}
+ if(pcOn){pcSide();if(["painel","hoje","clientes","agenda","catalogo","cpk","operacao","vendas","uso","equipe","central","mais"].includes(v))$("hBack").hidden=true}scrollTo(0,0);({hoje:vHoje,agenda:vAgenda,clientes:vClientes,mais:vMais,ficha:vFicha,editar:vEditar,equipe:vEquipe,importar:vImportar,importarv:vImportarV,vendas:vVendas,central:vCentral,painel:vPainel,cotar:vCotar,uso:vUso,catalogo:vCatalogo,catitem:vCatItem,cpk:vCpk,operacao:vOperacao}[v])(a);if(troca){const el=$("v");el.classList.remove("ent");void el.offsetWidth;el.classList.add("ent")}uso("tela",null)}
 function abrirApp(){$("auth").hidden=true;$("app").hidden=false;$("net").hidden=DEMO||navigator.onLine;netTxt();$("demoBar").hidden=!DEMO;
  vcMostrar();if(vcColeta()){vcTelaColeta();return}
  if(OPPAP()){opInicio();return}
  if(OPER()){ULT_USO=Date.now();vigia();ir("central");return}
- ir("hoje");if(EU&&(EU.papel==="gestor"||EU.papel==="supervisor")&&VE())ir("painel");else ofereceTour();
+ ir("hoje");if(EU&&VE()&&(EU.papel==="gestor"||EU.papel==="supervisor"||pcTela()))ir("painel");else ofereceTour();
  carregarClientes().then(()=>{if(ST.v==="hoje"||ST.v==="clientes")ir(ST.v,ST.a,true)});enviarFila();
  if(!DEMO)setTimeout(()=>{if(navigator.onLine){cqLibs().catch(()=>{});cqVendedorRede().catch(()=>{});cqTabelas().catch(()=>{});catGuardaFotos()}},2500)}
 // v14: baixa por trás (uma de cada vez) a foto principal de cada modelo, para a vitrine do catálogo abrir sem internet
@@ -927,13 +927,13 @@ function aba(){const f=ST.ficha;$("fTabs").querySelectorAll("button").forEach(b=
 function kv(pares){const p=pares.filter(x=>x[1]!=null&&x[1]!=="");return p.length?`<dl class="kv">${p.map(x=>`<dt>${esc(x[0])}</dt><dd>${x[2]?x[1]:esc(x[1])}</dd>`).join("")}</dl>`:`<p class="hint">Nada preenchido ainda. Toque em Editar.</p>`}
 function abaResumo(f){const c=f.cliente,li=CLI.find(x=>x.id===c.id)||{};
  const rec=recap(f.pedidos);
- $("fCorpo").innerHTML=`<div class="card comb"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3 style="margin:0">Combinados do cliente</h3>${SUP()?"":`<button class="lk" id="fCombE" style="min-height:44px;width:auto;padding:0 4px">Editar</button>`}</div>${c.faturamento||c.obs?kv([["Faturamento",c.faturamento],["Observações",c.obs?`<span style="white-space:pre-wrap">${esc(c.obs)}</span>`:"",1]]):`<p class="hint" style="margin:6px 0 0">Nada combinado ainda. Ex.: dias de faturamento, horário de recebimento, quem aprova.</p>`}</div>
+ $("fCorpo").innerHTML=rvCard(f)+`<div class="card comb"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3 style="margin:0">Combinados do cliente</h3>${SUP()?"":`<button class="lk" id="fCombE" style="min-height:44px;width:auto;padding:0 4px">Editar</button>`}</div>${c.faturamento||c.obs?kv([["Faturamento",c.faturamento],["Observações",c.obs?`<span style="white-space:pre-wrap">${esc(c.obs)}</span>`:"",1]]):`<p class="hint" style="margin:6px 0 0">Nada combinado ainda. Ex.: dias de faturamento, horário de recebimento, quem aprova.</p>`}</div>
  <div class="card"><h3 style="margin-top:0">Cadastro</h3>${kv([["Segmento",c.segmento],["Telefone",c.telefone],["WhatsApp",c.whatsapp],["E-mail",c.email],["Site",c.site],["Endereço",[c.endereco,c.bairro,c.cidade].filter(Boolean).join(", ")],["Visitar",freqTxt(c.freq_visita)]])}</div>
  <div class="card"><h3 style="margin-top:0">Compras e recapagem</h3>${kv([["Última compra",c.ult_compra?dmy(c.ult_compra)+(c.ult_compra_valor?" · "+brl(c.ult_compra_valor):""):"Sem dado de compra ainda"],["Costuma comprar",c.produtos],["Ciclo de compra",li.ciclo?"a cada "+li.ciclo+" dias":""],["Próxima compra prevista",li.previsao?dmy(li.previsao)+(atrasado(li)?" · atrasada":""):""],["Última coleta",li.ult_coleta?dmy(li.ult_coleta):"Nenhuma"],["Ciclo de recapagem",li.ciclo_recap?"a cada "+li.ciclo_recap+" dias":""],["Faz recapagem",c.faz_recapagem],["Por que não recapa",c.motivo_sem_recap],["Recapabilidade",rec?rec.txt:""]])}</div>
  <div class="card"><h3 style="margin-top:0">Frota</h3>${kv([["Veículos",c.frota_qtd],["Tipos",c.frota_tipos],["Medidas usadas",c.medidas_usadas],["Marcas",c.marcas]])}</div>
  <div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3 style="margin:0">Unidades e locais${f.locais.length?" ("+f.locais.length+")":""}</h3>${f.pode_coleta===false?"":`<button class="b" id="fUnN" style="min-height:44px;font-size:16px;flex:none">${ico("mais3")}Unidade</button>`}</div>${f.locais.length?f.locais.map(l=>{const ed=[l.endereco,l.bairro,l.cidade].filter(Boolean).join(", ");return `<div class="un"><div style="flex:1;min-width:0"><b>${esc(l.nome)}</b><br><span class="hint">${esc(ed)}</span></div>${ed?`<a class="b" style="min-height:44px;flex:none" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(ed)}" aria-label="Rota até ${esc(l.nome)}">${ico("pin")}</a>`:""}${f.pode_coleta===false?"":`<button class="b" data-un="${esc(l.id)}" style="min-height:44px;flex:none" aria-label="Editar ${esc(l.nome)}">${ico("nota")}</button>`}</div>`}).join(""):`<p class="hint" style="margin:6px 0 0">Cliente com filiais ou pontos de apoio? Cadastre cada unidade. Ela serve para visita, retorno e coleta.</p>`}</div>
  ${EU.gestor?`<div class="card"><h3 style="margin-top:0">Vendedor responsável</h3><div class="row"><select id="fVend"><option value="">Carregando…</option></select><button class="b" id="fVendOk" style="flex:0 0 auto">Salvar</button></div></div>`:""}`;
- if($("fCombE"))$("fCombE").onclick=()=>ir("editar",c.id);
+ if($("fCombE"))$("fCombE").onclick=()=>ir("editar",c.id);$("rvInt").onclick=()=>rvPrevia(f,"int");$("rvCli").onclick=()=>rvPrevia(f,"cli");
  const unF=l=>{locForm(f,l,()=>{history.back();ST.fTab="resumo";setTimeout(()=>vFicha(c.id),150)})};
  if($("fUnN"))$("fUnN").onclick=()=>unF(null);$("fCorpo").querySelectorAll("[data-un]").forEach(b=>b.onclick=()=>unF(f.locais.find(l=>l.id===b.dataset.un)));
  if(EU.gestor)equipeLista().then(eq=>{const s=$("fVend");if(!s)return;const vs=eq.filter(p=>p.papel==="vendedor"&&p.ativo);
@@ -1435,6 +1435,7 @@ function resumoReg(tipo,d){return [TIPO[tipo],d.contato&&"com "+d.contato,d.resu
 function detalhe(d){if(!d||typeof d!=="object")return "";const p=[];
  if(d.cotacao_id&&SIT[d.situacao||"aberta"]){const s=SIT[d.situacao||"aberta"];p.push(`<span class="sit ${s[1]}">${s[0]}</span>`)}
  if(d.motivo_perda)p.push(`<span class="pill ob">Perdida: ${esc(d.motivo_perda)}</span>`);
+ if(d.importante)p.push(`<span class="pill rvstar">★ Importante</span>`);
  if(d.resultado)p.push(`<span class="pill rs">${esc(d.resultado)}</span>`);
  if(d.contato)p.push(`<span class="pill">👤 ${esc(d.contato)}</span>`);
  (d.objecoes||[]).forEach(o=>p.push(`<span class="pill ob">⚠️ ${esc(o)}</span>`));
@@ -1456,6 +1457,7 @@ function registrar(empId,tipo){
  abrirSheet(`<h2 style="margin-bottom:0">Registrar contato</h2><div class="hint" style="margin-bottom:6px">${esc(cli.nome||"")}</div>
  <div class="chips rol" id="nTipo">${["visita","ligacao","whatsapp","nota"].map(t=>`<button data-t="${t}" style="display:inline-flex;gap:6px;align-items:center">${ICON[t]}${TIPO[t]}</button>`).join("")}</div>
  <div id="nCk" class="ck"></div>
+ <button class="b rvImp" id="nImp" type="button" aria-pressed="false">☆ Marcar como importante</button>
  <label>Resultado</label><div class="chips rol" id="nRes">${RESULT.map(r=>`<button data-r="${esc(r)}">${esc(r)}</button>`).join("")}</div>
  <label>Retornar em</label><div class="chips rol" id="nRet">${[["1","Amanhã"],["7","7 dias"],["15","15 dias"],["30","30 dias"],["0","Sem retorno"]].map(x=>`<button data-d="${x[0]}">${x[1]}</button>`).join("")}</div>
  <input id="nRetD" type="date" aria-label="Data do retorno">
@@ -1479,6 +1481,7 @@ function registrar(empId,tipo){
  const pt=()=>{$("nTipo").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.t===R.tipo));if(R.tipo==="visita"&&!R.checkin&&!R._ck)checkin();pintaCk()};
  const pr=()=>{$("nRes").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.r===R.resultado));$("nObj").querySelectorAll("button").forEach(b=>b.classList.toggle("on",R.objecoes.includes(b.dataset.o)))};
  const pRet=()=>$("nRet").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.d===R._rd));
+ $("nImp").onclick=()=>{R.imp=!R.imp;$("nImp").classList.toggle("on",R.imp);$("nImp").setAttribute("aria-pressed",R.imp);$("nImp").textContent=R.imp?"★ Importante":"☆ Marcar como importante"};
  $("nTipo").onclick=e=>{const b=e.target.closest("button");if(b){R.tipo=b.dataset.t;pt()}};
  $("nRes").onclick=e=>{const b=e.target.closest("button");if(b){R.resultado=R.resultado===b.dataset.r?"":b.dataset.r;pr()}};
  $("nObj").onclick=e=>{const b=e.target.closest("button");if(b){const o=b.dataset.o;R.objecoes=R.objecoes.includes(o)?R.objecoes.filter(x=>x!==o):R.objecoes.concat(o);pr()}};
@@ -1508,7 +1511,7 @@ function registrar(empId,tipo){
   try{r.start();REC=r;$("nMic").classList.add("rec");$("nMicTx").textContent="Ouvindo… toque de novo para parar."}catch(e){}};
  $("nOk").onclick=async()=>{paraMic();if($("nTx").value.trim())auto(false);const tx=$("nTx").value.trim(),d={};
   const ct=$("nCont").value.trim(),cc=$("nConc").value.trim(),pc=$("nPc").value.trim(),px=$("nProx").value.trim(),rd=$("nRetD").value;
-  if(ct)d.contato=ct;if(R.resultado)d.resultado=R.resultado;if(R.objecoes.length)d.objecoes=R.objecoes.slice();if(cc)d.concorrente=cc;if(pc)d.preco_concorrente=pc;if(px)d.proximo=px;if(rd)d.retorno=rd;if(R.tipo==="visita"&&R.checkin)d.checkin=R.checkin;
+  if(ct)d.contato=ct;if(R.resultado)d.resultado=R.resultado;if(R.objecoes.length)d.objecoes=R.objecoes.slice();if(cc)d.concorrente=cc;if(pc)d.preco_concorrente=pc;if(px)d.proximo=px;if(rd)d.retorno=rd;if(R.tipo==="visita"&&R.checkin)d.checkin=R.checkin;if(R.imp)d.importante=true;
   if($("nUn")){const un=f.locais.find(l=>l.id===$("nUn").value);if(un)d.unidade={id:un.id,nome:un.nome,cidade:un.cidade||null};else if(rd)d.unidade_definir=true}
   if(!tx&&!Object.keys(d).length&&!R.fotos.length)return toast("Dite, escreva ou marque o que aconteceu.");
   const reg={empresa_id:empId,tipo:R.tipo,texto:(tx||resumoReg(R.tipo,d)||TIPO[R.tipo]).slice(0,4000),dados:d,por:EU.id,em:new Date().toISOString(),_fotos:R.fotos.slice()};
@@ -2115,6 +2118,8 @@ function vMais(){
  ${VE()?`<h3>${EU.gestor?"Gestor":"Supervisor"}</h3><button class="b w" id="mPn" style="margin-bottom:8px">📈 Painel do gestor</button><button class="b w" id="mVd" style="margin-bottom:8px">💰 Vendas e ciclo de compra</button>${EU.gestor?`<button class="b w" id="mEq" style="margin-bottom:8px">👥 Equipe e acessos</button><button class="b w" id="mImp" style="margin-bottom:8px">🗂️ Central de dados (planilhas e relatórios)</button>`:""}<button class="b w" id="mUso">📊 Uso do app pela equipe</button>`:""}
  <h3>Atalhos</h3><button class="b w" id="mAg">📅 Agenda de visitas</button><button class="b w" id="mCpk" style="margin-top:8px">${ico("calc")}Calcular CPK</button>
  <h3>Aparência</h3><div class="tema" id="mTema">${[["auto","Automático"],["claro","Claro"],["escuro","Escuro"]].map(([k,t])=>`<button class="b${temaAtual()===k?" p":""}" data-t="${k}">${t}</button>`).join("")}</div><p class="hint" style="margin-top:4px">Escuro ajuda à noite no carro. Automático segue o celular.</p>
+ <h3>Meu telefone</h3><div class="card" id="mTelC"><div style="display:flex;align-items:center;gap:10px"><div style="flex:1;min-width:0"><b id="mTelV" style="font:700 20px var(--fn)">…</b><div class="hint" style="margin:2px 0 0">Sai na sua assinatura das cotações, fichas técnicas, CPK e resumos.</div></div><button class="b" id="mTelE" style="min-width:96px">Corrigir</button></div></div>
+ ${VE()&&innerWidth>=700?`<h3>Tela no computador</h3><div class="tema" id="mTela">${[["auto","Automático"],["pc","Computador"],["cel","Celular"]].map(([k,t])=>`<button class="b${PN.modo===k?" p":""}" data-t="${k}">${t}</button>`).join("")}</div><p class="hint" style="margin-top:4px">Automático: tela grande abre a versão computador, com o menu ao lado; tela pequena abre a de celular.</p>`:""}
  <h3>Ajuda</h3><button class="b w" id="mAj">❓ Me mostra como</button>
  ${(EU.pode_ver_como||(EU.ver_como&&EU.pode_ver_como!==false))&&!EU.ver_como?`<h3>Modo teste</h3><button class="b w" id="mVc">🎭 Ver como outro perfil</button><p class="hint">Troque de perfil para testar o fluxo completo: cliente, logística, motorista, recebimento, vendedor, supervisor, gestor e operador.</p>`:""}
  ${instalado()?"":`<h3>Instalar no celular</h3><p class="hint">No Chrome do Android: menu ⋮ › "Adicionar à tela inicial". O app abre em tela cheia, com o ícone da Alta Performance.</p>`}
@@ -2126,6 +2131,8 @@ function vMais(){
  if($("mVc"))$("mVc").onclick=vcEscolher;
  if(VE()){$("mPn").onclick=()=>ir("painel");$("mVd").onclick=()=>ir("vendas");$("mUso").onclick=()=>ir("uso")}if(EU.gestor){$("mEq").onclick=()=>ir("equipe");$("mImp").onclick=()=>ir("central")}
  $("mAj").onclick=ajuda;$("mAg").onclick=()=>ir("agenda");
+ telMais();
+ if($("mTela"))$("mTela").onclick=e=>{const b=e.target.closest("[data-t]");if(!b)return;PN.modo=b.dataset.t;LS.set("ac_pmodo",PN.modo);pcAplica();ir("mais",null,true)};
  $("mTema").onclick=e=>{const b=e.target.closest("[data-t]");if(!b)return;try{localStorage.setItem("ac_tema",b.dataset.t)}catch(x){}temaAplica(b.dataset.t);vMais()};
  $("mSair").onclick=async()=>{if(await perg(DEMO?"Sair da demonstração?":"Sair do app neste aparelho?","Sair"))sair()}}
 
@@ -2601,7 +2608,7 @@ async function vPainel(){if(!VE()){V(`<div class="empty">Só o gestor vê o pain
  try{const r=await Promise.all([busca,equipeLista(),CLI.length?null:carregarClientes()]);PN.dados=r[0]||{eventos:[]}}
  catch(e){V(`<div class="empty">${esc(e.net?"Sem internet para montar o painel.":errTxt(e))}</div>`);return}
  pintaPainel()}
-function pintaPainel(){if(ST.v!=="painel")return;const pc=pcTela();PN.ult=pc;
+function pintaPainel(){if(ST.v!=="painel")return;pcAplica();const pc=pcTela();PN.ult=pc;
  $("v").classList.toggle("lg",pc);$("v").classList.toggle("pc",pc);
  if(pc)return pintaPainelPC();$("nav").hidden=false;document.body.style.paddingBottom="";
  const hj=hojeISO(),ini=somaDias(-PN.dias),VD=PN.vend,dia=s=>String(s||"").slice(0,10);
@@ -2703,9 +2710,9 @@ function pintaPainelPC(){pnTip();PN.rk=PN.rk||"gv";PN.why=PN.why||"mot";
   ["Interações com clientes",C.it,dl(C.it,A.it)+`<span class="pd0">todo tipo de contato</span>`,spk(W.map(w=>w.it),"var(--az)")],
   ["Retornos pendentes",ATR.length,`<span class="${ATR.length?"pam":"pup"}">${ATR.length?"pedem sua atenção":"tudo em dia"}</span>`,""]];
  // semanas
- const gmx=Math.max(...W.map(w=>w.gv),1)*1.12,stp=[1e3,2e3,5e3,1e4,2e4,5e4,1e5,2e5,5e5].find(s=>gmx/s<=4)||1e6;let gl="";for(let y=stp;y<gmx;y+=stp)gl+=`<span class="pgx" style="bottom:${y/gmx*100}%">${y>=1000?(y/1000).toLocaleString("pt-BR")+" mil":y}</span>`;
+ const gmx=Math.max(...W.map(w=>w.gv),1)*1.12,stp=[1e3,2e3,5e3,1e4,2e4,5e4,1e5,2e5,5e5].find(s=>gmx/s<=4)||1e6;let gl="";for(let y=stp;y<gmx;y+=stp)gl+=`<span class="pgx" style="bottom:calc((100% - 28px) * ${y/gmx});transform:translateY(100%)">${y>=1000?(y/1000).toLocaleString("pt-BR")+" mil":y}</span>`;
  const gtop=Math.max(...W.map(w=>w.gv));
- const sem12=W.map((w,i)=>`<div class="${i===11?"cur":""}" data-tip="<b>Semana de ${esc(dmy(w.a).slice(0,5))} a ${esc(dmy(w.b).slice(0,5))}</b><br>Vendas fechadas: ${esc(pnR(w.gv))}<br>Interações: ${w.it}"><i style="height:${w.gv/gmx*100}%"></i>${w.gv&&(i===11||w.gv===gtop)?`<em>${esc(pnMil(w.gv))}</em>`:""}</div>`).join("");
+ const sem12=W.map((w,i)=>`<div class="${i===11?"cur":""}" data-tip="<b>Semana de ${esc(dmy(w.a).slice(0,5))} a ${esc(dmy(w.b).slice(0,5))}</b><br>Vendas fechadas: ${esc(pnR(w.gv))}<br>Interações: ${w.it}"><i style="height:${w.gv/gmx*100}%"></i>${w.gv&&(i===11||w.gv===gtop)?`<em style="top:auto;bottom:calc(${w.gv/gmx*100}% + 4px)">${esc(pnMil(w.gv))}</em>`:""}</div>`).join("");
  const F=[["Interações",C.it,""],["Cotações enviadas",C.en,""],["Decididas",C.g+C.np,""],["Fechadas",C.g,"g"]];
  const fun=F.map(([t,v,cl],i)=>`<div><div class="pfl"><span>${t}</span><b>${v}</b></div><div class="pft ${cl}"><i style="width:${F[0][1]?Math.max(2,v/F[0][1]*100):0}%"></i></div>${i&&F[i-1][1]?`<small>${Math.round(v/F[i-1][1]*100)}% da etapa anterior</small>`:""}</div>`).join("")+`<small>Perdidas no período: ${C.np}${C.pv?" · "+esc(pnR(C.pv)):""}</small>`;
  // atenção
