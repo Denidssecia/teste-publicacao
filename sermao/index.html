@@ -5,14 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sermão Estruturado</title>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon.svg">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="description" content="Preparar e pregar sermões: estrutura homilética, caderno, ensaio e púlpito.">
 <meta property="og:title" content="Sermão Estruturado">
 <meta property="og:description" content="Toque para abrir e instalar o app de preparação e pregação de sermões.">
-<meta property="og:image" content="https://teste-publicacao.denilson-prosseguir.workers.dev/sermao/icon.svg">
+<meta property="og:image" content="https://publicacao.denilson-prosseguir.workers.dev/sermao/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:url" content="https://publicacao.denilson-prosseguir.workers.dev/sermao/">
+<meta name="twitter:card" content="summary_large_image">
 <meta property="og:type" content="website">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="nuvem.js"></script>
@@ -86,6 +90,17 @@ a.btn{display:inline-flex;align-items:center;min-height:44px;padding:9px 14px;bo
 .hist:last-child{border-bottom:0}
 .despejo{border:1px solid var(--acc2);border-radius:12px;padding:10px 12px;margin:8px 0;background:var(--card)}
 .despejo textarea{min-height:140px}
+/* ajuda */
+details.aj{background:var(--card);border:1px solid var(--line);border-radius:12px;margin:10px 0;padding:0 14px}
+details.aj>summary{font-family:Georgia,serif;font-size:18px;color:var(--acc);padding:14px 0;min-height:44px;list-style-position:inside}
+details.aj p{margin:6px 0 10px;font-size:15px}
+details.aj a,.hint a{color:var(--acc)}
+.mestre{border-left:3px solid var(--acc);padding:4px 0 2px 12px;margin:12px 0}
+.mestre .mn{font-family:Georgia,serif;font-size:17px;font-weight:700}
+.mestre .ms{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--acc)}
+.mestre .ma{color:var(--mut);font-size:14px}
+/* celular deitado: abas mais baixas para sobrar tela */
+@media (max-height:500px) and (orientation:landscape){body{padding-top:40px}.tabs{height:40px;padding:3px 12px}.tabs button{min-height:32px;padding:2px 12px}.top{top:40px}#pregar{top:40px;height:calc(100% - 40px)}}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 </head>
@@ -465,7 +480,68 @@ document.getElementById('tPreg').addEventListener('click',()=>modo('pregar'));
 window.addEventListener('hashchange',()=>modo(location.hash==='#pregar'?'pregar':'preparar'));
 
 /* ===== TELAS ===== */
-const VIEWS={lista:vLista,editor:vEditor,caderno:vCaderno,ensaio:vEnsaio,leitura:vLeitura,banco:vBanco,ilus:vIlus,serie:vSerie};
+/* ===== AJUDA (edite aqui o conteúdo da ajuda) ===== */
+const AJUDA=[
+ {t:'Comece em 3 passos',p:[
+  '1. Em Preparar, escolha o método e toque em “+ Novo sermão”. Se for a primeira vez, abra antes o “sermão de exemplo” para ver um pronto.',
+  '2. Siga os passos de cima (Texto, Contexto, Grande Ideia…). Responda às perguntas com suas palavras. Não precisa preencher tudo de uma vez: o app salva sozinho.',
+  '3. Quando estiver pronto, toque em “Pregar”. O esboço vai para a aba Pregar, em blocos, com cronômetro e letra grande para o púlpito.']},
+ {t:'Qual método escolher?',p:[
+  '• Expositivo (Robinson): para pregar um texto bíblico do começo ao fim, com uma ideia central clara. É o melhor ponto de partida.',
+  '• Narrativo (Lowry): para histórias da Bíblia e para prender a atenção pela tensão: começa no problema e chega ao evangelho.',
+  '• Cristocêntrico (Chapell): para garantir que o sermão leve à graça de Cristo e não vire só lista de “faça isto”.',
+  '• Temático: para datas especiais e assuntos (família, finanças, luto). Usa vários textos, com o passo “Cuidado com o contexto” para não tirar versículo do lugar.',
+  'Dica: em todos os métodos, a ponte entre o texto antigo e a vida de hoje segue a lição de John Stott (veja abaixo).']},
+ {t:'Os mestres por trás dos métodos',mestres:[
+  {n:'Haddon W. Robinson',s:'Método Expositivo',d:'Professor norte-americano de pregação por décadas (Dallas, Denver e Gordon-Conwell) e autor de “A Pregação Bíblica” (Vida Nova), um dos livros de homilética mais usados em seminários. Sua marca é a “Grande Ideia”: todo sermão deve ter uma verdade central, que se diz em uma frase, formada por assunto (sobre o que o texto fala) e complemento (o que ele diz sobre isso).',a:'No app: passo “Grande Ideia”, com os campos Assunto e Complemento, e pontos que explicam, ilustram e aplicam.'},
+  {n:'Eugene L. Lowry',s:'Método Narrativo',d:'Professor de pregação nos Estados Unidos, autor de “The Homiletical Plot” (o enredo homilético, ainda sem tradução conhecida em português). Ensinou que o sermão pode andar como uma história: cria tensão, aprofunda o problema, revela a virada e só então anuncia a resposta de Deus. Esse caminho ficou conhecido como “Lowry Loop”.',a:'No app: os 5 passos Conflito, Complicação, A chave, Evangelho e Consequências.'},
+  {n:'Bryan Chapell',s:'Método Cristocêntrico',d:'Pastor e ex-presidente do Covenant Theological Seminary, autor de “Pregação Cristocêntrica” (Cultura Cristã). Ensinou a buscar em cada texto a “condição caída”: a necessidade humana que o texto trata. O sermão mostra como Cristo supre essa necessidade, e a obediência nasce da graça, não para merecê-la.',a:'No app: passos “Condição caída”, “Graça em Cristo” e “Cristo no texto”.'},
+  {n:'John Stott',s:'A ponte entre dois mundos',d:'Pastor anglicano em Londres (All Souls), um dos nomes mais respeitados da igreja evangélica no século 20 e autor de “Eu Creio na Pregação” (Vida). Comparou a pregação a uma ponte: de um lado o mundo da Bíblia, do outro o mundo de hoje. Quem só estuda o texto não chega ao ouvinte; quem só fala do hoje perde a Palavra.',a:'No app: os passos Contexto (o mundo do texto) e Introdução/Aplicação (o mundo do ouvinte) seguem essa ideia em todos os métodos.'}]},
+ {t:'Ferramentas da aba Preparar',p:[
+  '• Perguntas de observação e interpretação: aparecem nos passos Texto e Contexto. Marque as que já respondeu.',
+  '• Despejar ideias por voz: fale à vontade (use o microfone do teclado). Depois você distribui as ideias nos passos.',
+  '• Caderno: o sermão numa página limpa, para copiar à mão ou revisar. Marque o que já passou para o papel.',
+  '• Ler: o sermão inteiro em sequência, para revisar antes de pregar.',
+  '• Ensaio: cronometra cada parte. Defina o tempo-alvo e veja onde está passando do ponto.',
+  '• Banco de ilustrações: guarde histórias, notícias e frases para reaproveitar em outros sermões.',
+  '• Séries: dê o mesmo nome de série a vários sermões para vê-los juntos.',
+  '• Status: Rascunho, Pronto e Pregado. O app registra quando e onde você pregou.']},
+ {t:'Aba Pregar (púlpito)',p:[
+  '• Cada bloco é uma tela. Toque em “Próximo” ou deslize para avançar. “Índice” mostra todos os blocos.',
+  '• O cronômetro e a barra mostram o tempo gasto em relação ao tempo previsto.',
+  '• A− e A+ mudam o tamanho da letra. “Ocultar aux.” esconde as anotações de apoio.',
+  '• Para escrever direto no Pregar: separe os blocos com uma linha só com ---. A 1ª linha do bloco é o título; linhas que começam com > são anotações de apoio.',
+  '• Referências como João 3:16 viram botões para abrir a Bíblia.',
+  '• Use a tela cheia (botão do quadrado) e deixe o aparelho na tomada: a tela não apaga durante a pregação.']},
+ {t:'Celular ou tablet?',p:[
+  '• Celular: ótimo para preparar aos poucos, no ônibus ou na fila, e para ditar ideias por voz.',
+  '• Tablet: melhor para pregar (letra grande, menos rolagem) e para revisar o sermão inteiro.',
+  '• No celular deitado (horizontal), o Pregar mostra mais texto por tela.',
+  '• Com a conta ligada, o que você faz no celular aparece no tablet em poucos segundos.']},
+ {t:'Conta, nuvem e backup',p:[
+  '• Com a conta (e-mail e senha), seus sermões ficam guardados na nuvem e aparecem em todos os seus aparelhos.',
+  '• Sem internet o app continua funcionando; ele envia as mudanças quando a conexão volta.',
+  '• Se o mesmo sermão for mudado em dois aparelhos, o app nunca apaga a versão mais nova: a outra fica guardada como cópia, com “(versão deste aparelho)” no nome.',
+  '• Mesmo assim, de vez em quando use “Copiar backup” ou “Baixar backup” na tela inicial. É sua segurança extra.']},
+ {t:'Instalar o app',p:[
+  '• Android: abra no Chrome, toque nos 3 pontinhos e em “Instalar app”.',
+  '• iPhone/iPad: no Safari, toque em Compartilhar e em “Adicionar à Tela de Início”.',
+  '• Se abriu pelo WhatsApp, primeiro escolha “Abrir no navegador”.']},
+ {t:'Privacidade e excluir conta',p:[
+  '• Só você vê seus sermões. Ninguém mais, nem outros usuários, tem acesso.',
+  '• Para apagar tudo: toque em “Conta” no topo e depois em “Excluir minha conta e meus sermões”.'],link:['Política de privacidade','privacidade.html']}
+];
+function vAjuda(){
+ const sec=(b,i)=>h('details',{class:'aj',open:i===0},h('summary',{},b.t),
+  ...(b.p||[]).map(x=>h('p',{},x)),
+  ...(b.mestres||[]).map(m=>h('div',{class:'mestre'},h('div',{class:'mn'},m.n),h('div',{class:'ms'},m.s),h('p',{},m.d),h('p',{class:'ma'},m.a))),
+  b.link?h('p',{},h('a',{href:b.link[1],target:'_blank',rel:'noopener'},b.link[0])):null);
+ return h('div',{},
+  h('div',{class:'row'},h('button',{onclick:()=>{S.view='lista';render()}},'← Voltar'),h('span',{class:'sp'}),h('span',{id:'st',class:'small mut'})),
+  h('h1',{style:'margin-top:10px'},'Ajuda'),
+  h('p',{class:'mut small'},'Toque em cada título para abrir. Feito para você preparar com método e pregar com segurança.'),
+  ...AJUDA.map(sec))}
+const VIEWS={ajuda:vAjuda,lista:vLista,editor:vEditor,caderno:vCaderno,ensaio:vEnsaio,leitura:vLeitura,banco:vBanco,ilus:vIlus,serie:vSerie};
 function render(){pausaEns();const a=document.getElementById('app');a.replaceChildren((VIEWS[S.view]||vLista)());window.scrollTo(0,0);status()}
 
 function vLista(){
@@ -492,8 +568,9 @@ function vLista(){
      h('button',{class:'dg gh',onclick:()=>{if(S.confirma===s.id){S.lista=S.lista.filter(x=>x.id!==s.id);S.confirma=null;guardaLocal();apagaNuvem(s.id);N.vistos.delete(s.id);render()}else{S.confirma=s.id;render()}}},S.confirma===s.id?'Confirmar exclusão?':'Excluir')))};
  busca.addEventListener('input',pintar);fil.addEventListener('change',pintar);pintar();
  return h('div',{},
-  h('div',{class:'row'},h('h1',{},'Sermão Estruturado'),h('span',{class:'sp'}),h('span',{id:'st',class:'small mut'})),
-  h('p',{class:'mut small'},'Preparação guiada: do texto à aplicação, em passos.'),
+  h('div',{class:'row'},h('h1',{},'Sermão Estruturado'),h('span',{class:'sp'}),h('button',{class:'gh',onclick:()=>{S.view='ajuda';render()},'aria-label':'Ajuda'},'❓ Ajuda')),
+  h('div',{class:'row'},h('p',{class:'mut small',style:'margin:4px 0'},'Preparação guiada: do texto à aplicação, em passos.'),h('span',{class:'sp'}),h('span',{id:'st',class:'small mut'})),
+  (()=>{let v=false;try{v=localStorage.getItem('sermao-viu-ajuda')==='1'}catch(e){}return v?null:h('div',{class:'hint'},'Primeira vez aqui? ',h('a',{href:'#',onclick:e=>{e.preventDefault();try{localStorage.setItem('sermao-viu-ajuda','1')}catch(x){}S.view='ajuda';render()}},'Veja a ajuda em 2 minutos'),' e conheça os 4 métodos.')})(),
   h('div',{class:'card'},h('div',{class:'row'},sel,
    h('button',{class:'pri',onclick:()=>{const s={id:uid(),titulo:'',metodo:sel.value,status:'rascunho',dados:{},criado:Date.now(),atualizado:Date.now()};S.lista.push(s);S.id=s.id;gravar(s.id);S.passo=0;S.view='editor';render()}},'+ Novo sermão'),!S.lista.some(x=>x.exemplo)&&h('button',{onclick:criaExemplo},'Ver sermão de exemplo'))),
   h('div',{class:'card'},h('div',{class:'row'},h('b',{},'📚 Banco de ilustrações'),h('span',{class:'mut small'},S.ilus.length+(S.ilus.length===1?' guardada':' guardadas')),h('span',{class:'sp'}),h('button',{onclick:()=>{S.view='banco';render()}},'Abrir'))),

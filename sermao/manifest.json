@@ -1,7 +1,7 @@
 {
   "name": "Sermão Estruturado",
   "short_name": "Sermão",
-  "description": "Preparar e pregar sermões: estrutura homilética, caderno, ensaio e púlpito.",
+  "description": "Preparar e pregar sermões com método: Robinson, Lowry, Chapell e Stott. Caderno, ensaio cronometrado e modo púlpito.",
   "id": "/sermao/",
   "start_url": "/sermao/",
   "scope": "/sermao/",
@@ -11,8 +11,34 @@
   "theme_color": "#101826",
   "lang": "pt-BR",
   "icons": [
-    {"src": "icon.svg", "sizes": "192x192", "type": "image/svg+xml", "purpose": "any"},
-    {"src": "icon.svg", "sizes": "512x512", "type": "image/svg+xml", "purpose": "any"},
-    {"src": "icon.svg", "sizes": "512x512", "type": "image/svg+xml", "purpose": "maskable"}
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
+  "categories": [
+    "books",
+    "education",
+    "productivity"
   ]
 }

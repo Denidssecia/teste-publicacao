@@ -26,7 +26,8 @@
    '#instCard button{min-height:40px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);padding:0 12px;font-size:14px}'+
    '#instCard button.ouro{background:var(--acc);color:var(--on);border-color:var(--acc);font-weight:700}'+
    '#instDiag{font-size:13px;margin-top:8px;display:none}#instDiag div{margin:2px 0}'+
-   'body.modo-pregar #instCard{display:none!important}';
+   'body.modo-pregar #instCard{display:none!important}'+
+   '@media (max-width:600px){#instCard{left:8px;right:8px;bottom:8px;padding:10px 12px;font-size:14px}#instCard .small{font-size:13px}#instCard button{min-height:36px;padding:0 10px;font-size:13px}}';
   document.head.appendChild(css);
 
   /* ---------- usuário ---------- */
@@ -91,11 +92,13 @@
    '<label class="small">Senha<input id="nvSenha" type="password" autocomplete="current-password"></label>'+
    '<div class="nv-msg" id="nvMsg"></div>'+
    '<div class="nv-row"><button class="ouro" id="nvEntrar">Entrar</button><button id="nvCriar">Criar conta</button><button id="nvAgora">Agora não</button></div>'+
-   '<div class="nv-row" style="margin-top:10px"><button id="nvEsqueci" style="border:0;padding:0;color:var(--mut);font-size:13px;min-height:32px">Esqueci a senha</button></div>'+
+   '<div class="nv-row" style="margin-top:10px;align-items:center"><button id="nvEsqueci" style="border:0;padding:0;color:var(--mut);font-size:13px;min-height:32px">Esqueci a senha</button><a href="privacidade.html" target="_blank" rel="noopener" style="color:var(--mut);font-size:13px;margin-left:auto">Privacidade</a></div>'+
    '</div>';
   var conta=document.createElement('div');conta.className='nv-ov';conta.id='nvConta';
   conta.innerHTML='<div class="nv-box" role="dialog" aria-modal="true"><h2>Sua conta</h2><p id="nvCEm"></p>'+
-   '<div class="nv-row"><button id="nvSair">Sair desta conta</button><button class="ouro" id="nvFecha">Fechar</button></div></div>';
+   '<div class="nv-row"><button id="nvSair">Sair desta conta</button><button class="ouro" id="nvFecha">Fechar</button></div>'+
+   '<div class="nv-row" style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px"><button id="nvExcluir" style="color:var(--warn);border-color:var(--warn)">Excluir minha conta e meus sermões</button></div>'+
+   '<div class="nv-msg" id="nvExMsg"></div><p style="font-size:12px;margin:4px 0 0"><a href="privacidade.html" target="_blank" rel="noopener" style="color:var(--mut)">Política de privacidade</a></p></div>';
   function $(id){return document.getElementById(id)}
   function msg(t,ok){var m=$('nvMsg');m.textContent=t||'';m.className='nv-msg'+(ok?' ok':'')}
   function abreLogin(){if(!sb)return;msg('');ov.classList.add('on');setTimeout(function(){try{$('nvEmail').focus()}catch(e){}},50)}
@@ -155,6 +158,14 @@
     $('nvSenha').addEventListener('keydown',function(e){if(e.key==='Enter')entrar()});
     $('nvFecha').onclick=function(){conta.classList.remove('on')};
     $('nvSair').onclick=async function(){try{await sb.auth.signOut()}catch(e){}location.reload()};
+    $('nvExcluir').onclick=async function(){var b=this,m=$('nvExMsg');
+      if(!b.dataset.arm){b.dataset.arm='1';b.textContent='Toque de novo para APAGAR TUDO (não tem volta)';m.textContent='Antes, se quiser, copie um backup na tela inicial.';setTimeout(function(){b.dataset.arm='';b.textContent='Excluir minha conta e meus sermões'},8000);return}
+      b.disabled=true;m.textContent='Apagando…';
+      try{var r=await sb.from(TABELA).delete().eq('user_id',usuario.id);if(r.error)throw r.error;
+        try{['sermao-estruturado-v1','sermao-ilustracoes-v1','pulpito-v1','pulpito-sync','pulpito-v1-antes-nuvem'].forEach(function(k){localStorage.removeItem(k)})}catch(e){}
+        try{await sb.auth.signOut()}catch(e){}
+        alert('Pronto: seus sermões foram apagados da nuvem e deste aparelho. Para apagar também o e-mail de cadastro, peça pelo contato da Política de privacidade.');location.reload()}
+      catch(e){b.disabled=false;m.textContent=traduz(e)}};
     $('instBtn').onclick=async function(){if(!promptEv)return;promptEv.prompt();try{await promptEv.userChoice}catch(e){}promptEv=null;mostraCard()};
     $('instDiagB').onclick=diag;
     $('instX').onclick=function(){try{localStorage.setItem('sermao-inst-depois',String(Date.now()))}catch(e){}card.style.display='none'};

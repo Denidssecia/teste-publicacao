@@ -655,22 +655,33 @@ html.light #refs .vref.has{color:#fff}
     else if((view==="pres"||view==="edit")&&antes&&!cs())show("lib");
     else if(view==="pres"&&antes&&cs()&&cs().txt!==antes.txt){parse();if(cs().idx>=blocks.length)cs().idx=blocks.length-1;render()}
   }
+  /* primeira ligação com a nuvem: junta os dois lados sem nunca trocar o mais novo pelo mais velho.
+     Se as duas versões forem diferentes, a que perde vira uma cópia "(versão deste aparelho)": nada se perde. */
+  function copiaLocal(x,rot){var o=JSON.parse(JSON.stringify(x));o.id=uid();o.name=String(x.name||"Sermão")+" ("+rot+")";o.idx=0;delete o.upd;return o}
   function adotar(c){
     try{localStorage.setItem("pulpito-v1-antes-nuvem",JSON.stringify(S))}catch(e){}
-    var ids={},nova=[];
+    var ids={},nova=[],copias=[],pend={};
     c.docs.forEach(function(d){if(d&&d.id)ids[d.id]=1});
     var vivos=c.docs.filter(function(d){return d&&d.id&&!d.apagado}).sort(function(a,b){return (a.pos||0)-(b.pos||0)});
     var loc={};S.sermons.forEach(function(x){loc[x.id]=x});
-    vivos.forEach(function(d){var o={id:String(d.id),name:String(d.name||"Sermão"),date:String(d.date||today()),txt:String(d.txt||""),tgt:String(d.tgt||""),idx:loc[d.id]?(loc[d.id].idx||0):0,upd:d.upd||0};if(d.orig!=null)o.orig=String(d.orig);nova.push(o)});
+    vivos.forEach(function(d){
+      var o={id:String(d.id),name:String(d.name||"Sermão"),date:String(d.date||today()),txt:String(d.txt||""),tgt:String(d.tgt||""),idx:loc[d.id]?(loc[d.id].idx||0):0,upd:d.upd||0};if(d.orig!=null)o.orig=String(d.orig);
+      var x=loc[o.id];
+      if(x&&shash(x)!==shash(o)){
+        if((x.upd||0)>(d.upd||0)){pend[x.id]=1;copias.push(copiaLocal(o,"versão da nuvem"));o=x}
+        else copias.push(copiaLocal(x,"versão deste aparelho"));
+      }
+      nova.push(o);
+    });
     var extras=S.sermons.filter(function(x){return !ids[x.id]&&!SEEDS[x.id]&&!/^Exemplo/.test(x.name||"")});
     SY.h={};SY.p={};
-    nova.forEach(function(x){SY.h[x.id]=shash(x)});
-    S.sermons=nova.concat(extras);
-    if(c.pv&&c.pv.verses){S.verses=Object.assign({},S.verses||{},c.pv.verses)}
+    nova.forEach(function(x){SY.h[x.id]=shash(x);if(pend[x.id])SY.p[x.id]=1});
+    S.sermons=nova.concat(copias,extras);
+    if(c.pv&&c.pv.verses){S.verses=Object.assign({},c.pv.verses,S.verses||{})}
     SY.vh=vhash();SY.vu=(c.pv&&c.pv.upd)||0;SY.pv=(c.pv&&JSON.stringify(c.pv.verses)===SY.vh)?0:1;
     SY.on=true;sySave();
     nvRefresh(null);
-    toast("Sermões do Pregar sincronizados com a nuvem");
+    toast(copias.length?"Sincronizado. "+copias.length+" versão(ões) diferente(s) guardada(s) como cópia: confira em Sermões":"Sermões do Pregar sincronizados com a nuvem");
   }
   function aplicar(c){
     var antes=cs()?{id:S.cur,txt:cs().txt}:null,mudou=false,loc={};
@@ -682,7 +693,7 @@ html.light #refs .vref.has{color:#fff}
       var x=loc[id];
       if(d.apagado){if(x&&!(SY.p[id]&&(x.upd||0)>(d.upd||0))){S.sermons.splice(S.sermons.indexOf(x),1);delete SY.h[id];delete SY.p[id];mudou=true}return}
       if(!x){if(SY.p[id]==="del")return;var o={id:id,name:String(d.name||"Sermão"),date:String(d.date||today()),txt:String(d.txt||""),tgt:String(d.tgt||""),idx:0,upd:d.upd||0};if(d.orig!=null)o.orig=String(d.orig);S.sermons.unshift(o);SY.h[id]=shash(o);mudou=true;return}
-      if((d.upd||0)>(x.upd||0)){x.name=String(d.name||"Sermão");x.date=String(d.date||x.date);x.txt=String(d.txt||"");x.tgt=String(d.tgt||"");if(d.orig!=null)x.orig=String(d.orig);else delete x.orig;x.upd=d.upd;SY.h[id]=shash(x);delete SY.p[id];mudou=true}
+      if((d.upd||0)>(x.upd||0)){if(SY.p[id]===1&&shash(x)!==JSON.stringify([String(d.name||"Sermão"),String(d.txt||""),String(d.tgt||""),String(d.date||x.date),d.orig==null?null:String(d.orig)])){S.sermons.push(copiaLocal(x,"versão deste aparelho"));delete SY.p[id]}x.name=String(d.name||"Sermão");x.date=String(d.date||x.date);x.txt=String(d.txt||"");x.tgt=String(d.tgt||"");if(d.orig!=null)x.orig=String(d.orig);else delete x.orig;x.upd=d.upd;SY.h[id]=shash(x);delete SY.p[id];mudou=true}
     });
     if(c.servidor)S.sermons.forEach(function(x){if(!naNuvem[x.id])SY.p[x.id]=1});
     if(c.pv&&c.pv.verses){
