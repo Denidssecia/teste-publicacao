@@ -386,7 +386,7 @@ main.pc{max-width:1500px;padding:0}
 <script>
 (function(){
 "use strict";
-const VERSAO="Fase 8 · v19.4 · Medida curta e CPK por km na calculadora";
+const VERSAO="Fase 8 · v19.5 · Logo da cotação igual à ficha técnica";
 const CFG={url:"https://iexsmqkxozajtpqtgxsv.supabase.co",key:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlleHNtcWt4b3phanRwcXRneHN2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ1NzIxNDQsImV4cCI6MjExMDE0ODE0NH0.OMFYzxrXqKEFBDFCAu6K38c5rFlPtzVPjls1NYCj3Lc"};
 const $=id=>document.getElementById(id);
 const temaAtual=()=>{try{return localStorage.getItem("ac_tema")||"auto"}catch(e){return "auto"}};const temaAplica=t=>{t=t||temaAtual();if(t==="auto")document.documentElement.removeAttribute("data-tema");else document.documentElement.setAttribute("data-tema",t)};temaAplica();
@@ -2354,7 +2354,7 @@ function cqPronta(){if(!CQ.itens.length){toast("Adicione pelo menos um item.");r
 
 function cqPapel(v){const G=cqGrupos(),n=G.length;let k=0;
  return `<div style="background:#fff;color:#1b2430;padding:16px;border-radius:8px;font-size:14px">
- <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><img src="icon.svg" alt="Alta Performance" style="height:38px;max-width:45%;object-fit:contain"><div style="text-align:right"><div style="font:700 16px var(--fn);color:#0f3d5e">COTAÇÃO</div><div style="color:#6e7680;font-size:11px">${esc(G.map(g=>g.n).join(" + "))}<br>Revenda autorizada Bridgestone · Firestone</div></div></div>
+ <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><img src="icon.svg" alt="Alta Performance" style="width:24%;height:auto;object-fit:contain;flex:none"><div style="text-align:right"><div style="font:700 16px var(--fn);color:#0f3d5e">COTAÇÃO</div><div style="color:#6e7680;font-size:11px">${esc(G.map(g=>g.n).join(" + "))}<br>Revenda autorizada Bridgestone · Firestone</div></div></div>
  <div style="border-top:2px solid #0f3d5e;margin:6px 0 0"></div><div style="border-top:2px solid #e85d04;width:22%;margin:1px 0 8px"></div>
  <div><b>Cliente:</b> ${esc(CQ.emp.nome)}</div>${CQ.ct.trim()?`<div><b>Contato:</b> ${esc(CQ.ct)}</div>`:""}<div><b>Data da cotação:</b> ${esc(dmy(CQ.dt))}</div>
  <div style="overflow-x:auto;margin-top:8px"><table style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr style="background:#1f4e79;color:#fff"><th style="padding:4px">Item</th><th style="text-align:left;padding:4px">Descrição</th><th style="padding:4px">Qtd.</th><th style="text-align:right;padding:4px">Unit.</th><th style="text-align:right;padding:4px">Total</th></tr></thead><tbody>
@@ -2362,39 +2362,50 @@ function cqPapel(v){const G=cqGrupos(),n=G.length;let k=0;
  </tbody><tfoot><tr style="background:#1f4e79;color:#fff;font-weight:700"><td colspan="4" style="padding:6px">TOTAL GERAL</td><td style="text-align:right;padding:6px;white-space:nowrap">${esc(brl(cqTot()))}</td></tr></tfoot></table></div>
  <div style="font:700 15px var(--fn);color:#1f4e79;margin-top:10px">Condições comerciais</div>${cqCond().map(([a,b])=>`<div>• <b>${esc(a)}</b> ${esc(b)}</div>`).join("")}
  <p style="margin-top:10px">Atenciosamente,<br><b>${esc(v.nome)}</b><br>${esc(v.cargo)}${v.tel?" · "+esc(v.tel):""}</p><div style="color:#7f7f7f;font-size:11px;text-align:center">${esc(CQ_END)}</div></div>`}
-async function cqPrevia(){if(!cqPronta())return;const v=await cqVendedor();
- abrirSheet(`<h2 style="margin-bottom:8px">Prévia da cotação</h2>${cqPapel(v)}<div class="row" style="margin-top:12px"><button class="b" id="pvV">Voltar</button><button class="b p" id="pvE">📄 Enviar PDF</button></div>`);
- $("pvV").onclick=()=>history.back();$("pvE").onclick=()=>{history.back();setTimeout(cqPdf,80)}}
+// v19.5: a prévia mostra a página do PDF de verdade (mesma logo e mesmo tamanho do que o cliente recebe)
+async function cqPrevia(){if(!cqPronta())return;const bt=$("cqPrev");if(bt)bt.disabled=true;const v=await cqVendedor();
+ abrirSheet(`<h2 style="margin-bottom:8px">Prévia da cotação</h2><div id="pvFi" style="background:#e9edf1;padding:6px;border-radius:8px"><p class="hint" style="text-align:center;margin:20px 0">Montando a prévia…</p></div><div class="row" style="margin-top:12px"><button class="b" id="pvV">Voltar</button><button class="b p" id="pvE">📄 Enviar PDF</button></div>`);
+ $("pvV").onclick=()=>history.back();$("pvE").onclick=()=>{history.back();setTimeout(cqPdf,80)};
+ try{const d=await cqDoc(v),buf=d.output("arraybuffer"),n=d.getNumberOfPages();
+  const L=await pdfjsLib(),doc=await L.getDocument({data:new Uint8Array(buf.slice(0))}).promise,box=$("pvFi");if(!box)return;box.innerHTML="";
+  for(let i=1;i<=n;i++){const pg=await doc.getPage(i),w=Math.max(320,box.clientWidth-12),v0=pg.getViewport({scale:1}),sc=w/v0.width*Math.min(2,window.devicePixelRatio||1),vp=pg.getViewport({scale:sc});
+   const c=document.createElement("canvas");c.width=vp.width;c.height=vp.height;c.style.cssText="width:100%;display:block;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.25);margin-bottom:6px";box.appendChild(c);await pg.render({canvasContext:c.getContext("2d"),viewport:vp}).promise}}
+ catch(e){const box=$("pvFi");if(box)box.innerHTML=cqPapel(v)}
+ finally{if($("cqPrev"))$("cqPrev").disabled=false}}
 
 function cqLibs(){if(window.jspdf&&window.jspdf.jsPDF&&window.jspdf.jsPDF.API&&window.jspdf.jsPDF.API.autoTable)return Promise.resolve();
  const um=src=>new Promise((ok,no)=>{const s=document.createElement("script");s.src=src;s.onload=ok;s.onerror=()=>no(new Error("Sem internet para gerar o PDF."));document.head.appendChild(s)});
  return (window.jspdf?Promise.resolve():um("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js")).then(()=>um("https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"))}
 const cqArq=()=>"Cotacao_"+(sem(CQ.emp.nome).replace(/[^\w ]/g,"").trim().replace(/\s+/g,"_")||"cliente")+"_"+dmy(CQ.dt).replace(/\//g,"-")+".pdf";
-async function cqPdf(){if(!cqPronta())return;const bt=$("cqPdf");if(bt)bt.disabled=true;
- try{await cqLibs();const v=await cqVendedor();
-  const{jsPDF}=window.jspdf,d=new jsPDF({unit:"mm",format:"a4"}),W=210,AZ=[31,78,121],G=cqGrupos(),n=G.length,wh=[255,255,255];
-  const NV=[15,61,94],LJ=[232,93,4];let logo=null;try{logo=await catImgDados("icon.svg","JPEG",true)}catch(e){}
-  let ly=24;if(logo){const lw=68,lh=Math.min(lw*logo.h/logo.w,20);d.addImage(logo.d,"JPEG",18,7,lh*logo.w/logo.h,lh);ly=7+lh+3.6}else d.setFont("helvetica","bold").setFontSize(15).setTextColor(...AZ).text("ALTA PERFORMANCE",18,18);
-  d.setFont("helvetica","bold").setFontSize(13).setTextColor(...NV).text("COTAÇÃO",W-18,15,{align:"right"});
-  d.setFont("helvetica","normal").setFontSize(8.5).setTextColor(110,118,128).text(G.map(g=>g.n).join(" + "),W-18,20.5,{align:"right",maxWidth:W-110}).text("Revenda autorizada Bridgestone · Firestone",18,ly);
-  const lny=ly+3.4;d.setDrawColor(...NV).setLineWidth(.7).line(18,lny,W-18,lny);d.setDrawColor(...LJ).setLineWidth(.7).line(18,lny+.9,52,lny+.9);
-  const kv=(k,x,y)=>{d.setFontSize(10.5).setTextColor(0).setFont("helvetica","bold").text(k,18,y);const w=d.getTextWidth(k);d.setFont("helvetica","normal").text(x,18+w+1.5,y)};
+// v19.5: cabeçalho da cotação IGUAL ao da ficha técnica (logo 50 mm de largura, proporção preservada, mesma posição)
+async function cqDoc(v){await cqLibs();
+  const{jsPDF}=window.jspdf,d=new jsPDF({unit:"mm",format:"a4"}),W=210,M=16,AZ=[31,78,121],G=cqGrupos(),n=G.length,wh=[255,255,255];
+  const NV=[15,61,94],LJ=[232,93,4],CZ=[110,118,128];let logo=null;try{logo=await catImgDados("icon.svg","JPEG",true)}catch(e){}
+  if(logo){const lw=50,lh=lw*logo.h/logo.w;d.addImage(logo.d,"JPEG",M,9+(16-lh)/2,lw,lh)}else d.setFont("helvetica","bold").setFontSize(15).setTextColor(...AZ).text("ALTA PERFORMANCE",M,18);
+  d.setFont("helvetica","bold").setFontSize(13).setTextColor(...NV).text("COTAÇÃO",W-M,15,{align:"right"});
+  d.setFont("helvetica","normal").setFontSize(8.5).setTextColor(...CZ).text("Revenda autorizada Bridgestone · Firestone",W-M,20.5,{align:"right"});
+  d.setFontSize(8).text(G.map(g=>g.n).join(" + "),W-M,24.6,{align:"right",maxWidth:W-2*M-56});
+  const lny=28;d.setDrawColor(...NV).setLineWidth(.7).line(M,lny,W-M,lny);d.setDrawColor(...LJ).setLineWidth(.7).line(M,lny+.9,M+34,lny+.9);
+  const kv=(k,x,y)=>{d.setFontSize(10.5).setTextColor(0).setFont("helvetica","bold").text(k,M,y);const w=d.getTextWidth(k);d.setFont("helvetica","normal").text(x,M+w+1.5,y)};
   let hy=lny+9;kv("Cliente:",CQ.emp.nome,hy);if(CQ.ct.trim()){hy+=6;kv("Contato:",CQ.ct,hy)}hy+=6;kv("Data da cotação:",dmy(CQ.dt),hy);
-  d.setFont("helvetica","bold").setFontSize(12).setTextColor(...AZ).text("Relação de produtos e serviços",18,hy+11);
+  d.setFont("helvetica","bold").setFontSize(12).setTextColor(...AZ).text("Relação de produtos e serviços",M,hy+11);
   const tc={fillColor:AZ,textColor:wh,fontStyle:"bold",fontSize:11},body=[];let k=0;
   G.forEach(g=>{body.push([{content:g.n,colSpan:5,styles:{fillColor:[232,238,246],textColor:AZ,fontStyle:"bold"}}]);
    g.its.forEach(o=>{k++;body.push([k,o.name,o.qty,brl(o.price),brl(o.qty*o.price)])});
    if(n>1)body.push([{content:"Subtotal "+g.n.toLowerCase(),colSpan:4,styles:{halign:"right",textColor:[89,89,89]}},{content:brl(g.its.reduce((a,o)=>a+o.qty*o.price,0)),styles:{halign:"right",fontStyle:"bold"}}])});
   body.push([{content:"TOTAL GERAL",colSpan:4,styles:tc},{content:brl(cqTot()),styles:{...tc,halign:"right"}}]);
-  d.autoTable({startY:hy+15,theme:"grid",margin:{left:18,right:18,bottom:24},head:[["Item","Descrição","Qtd.","Valor unitário","Total"]],body,
+  d.autoTable({startY:hy+15,theme:"grid",margin:{left:M,right:M,bottom:24},head:[["Item","Descrição","Qtd.","Valor unitário","Total"]],body,
    styles:{fontSize:9.5,cellPadding:2.4,lineColor:[155,175,199],lineWidth:.2,textColor:[27,36,48],valign:"middle"},headStyles:{fillColor:AZ,textColor:wh,fontStyle:"bold"},
    columnStyles:{0:{cellWidth:12,halign:"center"},2:{cellWidth:16,halign:"center"},3:{cellWidth:32,halign:"right"},4:{cellWidth:34,halign:"right"}},
    didParseCell:h=>{if(h.section==="head")h.cell.styles.halign=[0,2].includes(h.column.index)?"center":h.column.index>2?"right":"left"},
    didDrawPage:()=>{d.setFont("helvetica","normal").setFontSize(8).setTextColor(127,127,127).text(CQ_END,W/2,284,{align:"center"}).text("Página "+d.internal.getCurrentPageInfo().pageNumber,W/2,289,{align:"center"})}});
   let y=d.lastAutoTable.finalY+12;const C=cqCond();if(y>297-24-(C.length*6+30)){d.addPage();y=24}
-  d.setFont("helvetica","bold").setFontSize(12).setTextColor(...AZ).text("Condições comerciais",18,y);y+=7;
-  for(const[a,b]of C){d.setFontSize(10).setTextColor(0).setFont("helvetica","bold").text("• "+a,18,y);const x=18+d.getTextWidth("• "+a)+2;const ls=d.setFont("helvetica","normal").splitTextToSize(String(b),W-18-x);d.text(ls,x,y);y+=6*ls.length}
-  y+=7;d.setFont("helvetica","normal").text("Atenciosamente,",18,y);d.setFont("helvetica","bold").text(v.nome||"",18,y+6);d.setFont("helvetica","normal").text(v.cargo+(v.tel?" · "+v.tel:""),18,y+12);
+  d.setFont("helvetica","bold").setFontSize(12).setTextColor(...AZ).text("Condições comerciais",M,y);y+=7;
+  for(const[a,b]of C){d.setFontSize(10).setTextColor(0).setFont("helvetica","bold").text("• "+a,M,y);const x=M+d.getTextWidth("• "+a)+2;const ls=d.setFont("helvetica","normal").splitTextToSize(String(b),W-M-x);d.text(ls,x,y);y+=6*ls.length}
+  y+=7;d.setFont("helvetica","normal").text("Atenciosamente,",M,y);d.setFont("helvetica","bold").text(v.nome||"",M,y+6);d.setFont("helvetica","normal").text(v.cargo+(v.tel?" · "+v.tel:""),M,y+12);
+  return d}
+async function cqPdf(){if(!cqPronta())return;const bt=$("cqPdf");if(bt)bt.disabled=true;
+ try{const v=await cqVendedor(),d=await cqDoc(v);
   const buf=d.output("arraybuffer"),nm=cqArq();
   cqRegistra("enviada");
   if(DEMO){toast("PDF gerado. Na demonstração o envio fica desligado; a cotação entrou na ficha.",4500);return}
