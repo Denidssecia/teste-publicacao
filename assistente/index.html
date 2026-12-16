@@ -309,7 +309,40 @@ main.pc{max-width:1500px;padding:0}
 @media (max-width:1250px){.pkk{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:1100px){.pr21,.pr11{grid-template-columns:1fr}}
 @media (max-width:899px){.pcw{grid-template-columns:1fr;background:none}.pside{position:static;height:auto;flex-direction:row;flex-wrap:wrap}.psb,.psf{display:none}.pside button{width:auto}.pcm{padding:12px}.pkk{grid-template-columns:repeat(2,minmax(0,1fr))}.ptp h1{font-size:30px}}
-@media print{.hd,.net,.vcb,.pside,.pctl,#nav,#pTip{display:none!important}body{padding:0!important;background:#fff}.pcw{display:block}.pcm{padding:0}.pcd,.pkv{break-inside:avoid}}
+/* v20: resumo do cliente antes da visita */
+.rv{border-left:4px solid var(--az)}.rvh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.rvg{display:grid;gap:10px}.rvg section{border-top:1px solid var(--bd);padding-top:8px}.rvt{display:block;font:700 16px var(--fn);color:var(--az);text-transform:uppercase;letter-spacing:.3px;margin-bottom:4px}
+.rvl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:start;padding:3px 0;font-size:15px}.rvl small{display:block;color:var(--mu);font-size:13.5px;overflow-wrap:anywhere}.rvl>span{min-width:44px;display:inline-flex;justify-content:center}
+.rvl em{font:700 16px var(--fn);font-style:normal;color:var(--tx)}.rvl em.rvat{color:var(--rd)}.rvi{color:var(--az)}.rvi .ico{width:20px;height:20px}.rvs{color:#c98a00;font-size:20px;line-height:1}.rvl .sit{font-size:12.5px;padding:1px 8px}
+.rvImp{width:100%;margin-top:6px;min-height:44px;font-size:17px}.rvImp.on{background:#fff4d6;border-color:#c98a00;color:#7a5200}.pill.rvstar{background:#fff4d6;color:#7a5200}
+body.pcapp .rvg{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 22px}body.pcapp .rvg section:first-child{grid-column:1/-1}
+/* v20: app inteiro em versão computador para gestor, supervisor e administrador (automático a partir de 900 px) */
+#pcSide{display:none}
+body.pcapp{padding-left:236px;padding-bottom:24px!important}
+body.pcapp #pcSide{display:flex;position:fixed;left:0;top:0;bottom:0;width:236px;height:auto;z-index:50;flex-direction:column;gap:2px;padding:16px 12px;overflow:auto}
+#pcSide .psb{padding:2px 10px 10px;display:grid;grid-template-columns:36px 1fr;gap:0 10px;align-items:center}#pcSide .psb img{width:36px;height:36px;border-radius:8px;background:#fff;grid-row:span 2}#pcSide .psb b{font-size:19px}#pcSide .psb span{font-size:12.5px}
+#pcSide button{min-height:38px;padding:6px 11px;font-size:16.5px}#pcSide .psf{padding-top:6px}
+#pcSide .pgr{font:600 11.5px system-ui,sans-serif;letter-spacing:.6px;text-transform:uppercase;opacity:.6;padding:8px 11px 2px}
+body.pcapp #nav,body.pcapp #hLogo{display:none!important}
+body.pcapp main{max-width:1240px;padding:20px 28px 40px}
+body.pcapp main.pc{max-width:none;padding:0}body.pcapp main.nar{max-width:860px}#mTela{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}#mTela .b{min-width:0;padding-left:6px;padding-right:6px}
+body.pcapp .pcw{grid-template-columns:1fr;background:none}body.pcapp .pcw>.pside{display:none}
+body.pcapp .fab{bottom:24px;right:28px}
+body.pcapp .sheet{align-items:center}body.pcapp .sheet .in{border-radius:18px;max-width:760px;max-height:88vh;padding-bottom:16px}
+body.pcapp #v.hj{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 20px;align-content:start}
+body.pcapp #v.hj>h2,body.pcapp #v.hj>.busca,body.pcapp #v.hj>.qa,body.pcapp #v.hj>h3,body.pcapp #v.hj>.mods,body.pcapp #v.hj>.ls{grid-column:1/-1}body.pcapp #v.hj>div:empty{display:none}
+body.pcapp #v.hj>h2{font-size:30px}
+body.pcapp .qa{grid-template-columns:repeat(5,minmax(0,1fr))}body.pcapp .qa .pri{grid-column:auto;flex-direction:column;min-height:84px}body.pcapp .qa button:not(.pri){flex-direction:column;justify-content:center;text-align:center;min-height:84px}
+body.pcapp .mods{grid-template-columns:repeat(5,minmax(0,1fr))}
+body.pcapp #res .ls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}body.pcapp #res .ls .li{border-right:1px solid var(--bd)}
+body.pcapp .ctGr{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
+body.pcapp .li:hover{background:var(--cl2)}
+.pcsplit{display:grid;grid-template-columns:330px minmax(0,1fr);gap:20px;align-items:start}
+#pcLista{position:sticky;top:76px;max-height:calc(100vh - 96px);display:flex;flex-direction:column;background:var(--card);border:1px solid var(--bd);border-radius:12px;overflow:hidden}
+#pcLista .pcLh{padding:10px;border-bottom:1px solid var(--bd)}#pcLista .pcLh small{display:block;color:var(--mu);font-size:13px;margin-top:6px}
+#pcLR{overflow:auto}#pcLR .li{padding:10px 12px}#pcLR .li.on{background:var(--cl);box-shadow:inset 4px 0 0 var(--or)}
+@media (max-width:1150px){.pcsplit{grid-template-columns:270px minmax(0,1fr)}body.pcapp .qa,body.pcapp .mods{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media print{.hd,.net,.vcb,.pside,.pctl,#nav,#pTip,#pcSide{display:none!important}body.pcapp{padding-left:0}body{padding:0!important;background:#fff}.pcw{display:block}.pcm{padding:0}.pcd,.pkv{break-inside:avoid}}
 /* v19: Central de dados em 3 passos */
 .chj{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:12px}
 .chj button{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;align-items:center;text-align:left;background:var(--card);border:1px solid var(--bd);border-left:5px solid var(--cz);border-radius:12px;padding:12px 14px;color:var(--tx);cursor:pointer}
@@ -561,7 +594,51 @@ function abrirApp(){$("auth").hidden=true;$("app").hidden=false;$("net").hidden=
 // v14: baixa por trás (uma de cada vez) a foto principal de cada modelo, para a vitrine do catálogo abrir sem internet
 async function catGuardaFotos(){if(LS.get("ac_fotos_ok")===VERSAO||(navigator.connection&&navigator.connection.saveData))return;try{await catCarrega();const fs=[...new Set((CATF||[]).map(f=>f.fo[0]&&f.fo[0][1]).filter(Boolean))];
  for(const k of fs){if(!navigator.onLine)return;try{await fetch(catImg(k))}catch(e){}await new Promise(r=>setTimeout(r,150))}LS.set("ac_fotos_ok",VERSAO)}catch(e){}}
-const V=html=>{$("v").innerHTML=html};
+const V=html=>{if(ST.v==="ficha"&&document.body.classList.contains("pcapp")){$("v").innerHTML=`<div class="pcsplit"><aside id="pcLista" aria-label="Clientes"><div class="pcLh"><input id="pcQ" type="search" placeholder="Buscar cliente" value="${esc(PCQ)}" autocomplete="off"><small id="pcN"></small></div><div id="pcLR"></div></aside><section style="min-width:0">${html}</section></div>`;pcLista()}else $("v").innerHTML=html};
+// v20: versão computador (gestor, supervisor e administrador): menu lateral fixo e telas largas
+let PCQ="";
+const PCAPP=()=>!!(EU&&VE()&&!OPER()&&!OPPAP()&&!(typeof vcColeta==="function"&&vcColeta())&&pcTela());
+function pcAplica(){const on=PCAPP();document.body.classList.toggle("pcapp",on);if(on)pcSide();return on}
+const PCCARGO=()=>EU.papel==="adm"?"Administrador":EU.papel==="supervisor"?"Supervisor":EU.papel==="gestor"?"Gerente":"Equipe";
+function pcSide(){let s=$("pcSide");
+ if(!s){s=document.createElement("aside");s.id="pcSide";s.className="pside";s.setAttribute("aria-label","Menu do app");document.body.prepend(s);
+  s.onclick=e=>{const b=e.target.closest("button[data-p]");if(!b)return;const k=b.dataset.p;
+   if(k==="cel"){PN.modo="cel";LS.set("ac_pmodo","cel");pcAplica();ir(ST.v,ST.a,true);return}
+   if(k==="cotacao"){cqEscolha(null);return}if(k==="visita"){escolherCliente(id=>anotar(id));return}
+   if(k==="clientes")ST.filtro="todos";ir(k)}}
+ const cur=({ficha:"clientes",editar:"clientes",cotar:"cotacao",catitem:"catalogo",importar:"central",importarv:"central"})[ST.v]||ST.v;
+ const G=[[null,[["painel","Painel da gestão",pnIco("geral")],["hoje","Início",ico("hoje")],["clientes","Clientes",ico("cli")],["agenda","Agenda",ico("age")]]],
+  ["Vender",[["cotacao","Nova cotação",ico("cot")],["visita","Registrar visita",ico("vis")],["catalogo","Catálogo",ico("cat")],["cpk","Calcular CPK",ico("calc")]]],
+  ["Gestão",[["operacao","Coletas da equipe",ico("col")],["vendas","Vendas e ciclo",pnIco("vend")],["uso","Uso do app",pnIco("uso")]].concat(EU.gestor?[["equipe","Equipe e acessos",pnIco("eq")],["central","Central de dados",pnIco("dados")]]:[])]];
+ s.innerHTML=`<div class="psb"><img src="icon.svg" alt=""><b>Assistente Comercial</b><span>${esc(EU.nome||"")} · ${esc(PCCARGO())}</span></div>
+ ${G.map(([t,L])=>(t?`<div class="pgr">${t}</div>`:"")+L.map(([k,n,i])=>`<button data-p="${k}"${k===cur?' class="on" aria-current="page"':""}>${i}<span>${n}</span></button>`).join("")).join("")}
+ <div class="psf"><button data-p="mais"${cur==="mais"?' class="on"':""}>${ico("mais")}<span>Mais</span></button><button data-p="cel">${pnIco("cel")}<span>Ver versão celular</span></button></div>`}
+// v20: cada vendedor confere e corrige o próprio telefone (vai na assinatura dos PDFs)
+async function telMais(){const el=$("mTelV");if(!el)return;let v=null;try{v=await cqVendedor()}catch(e){}
+ if(!$("mTelV"))return;const t=v&&v.tel;el.textContent=t||"Sem telefone no cadastro";el.style.color=t?"":"var(--rd)";
+ $("mTelE").textContent=t?"Corrigir":"Cadastrar";$("mTelE").onclick=()=>telEditar(t||"")}
+function telEditar(atual){abrirSheet(`<h2>Meu telefone</h2><p class="hint" style="margin:0 0 10px">Com DDD. É o número que o cliente vê na sua assinatura dos documentos.</p>
+ <input id="tlN" type="tel" inputmode="tel" autocomplete="tel" placeholder="(21) 99999-9999" value="${esc(atual)}" style="font-size:22px">
+ <div class="row" style="margin-top:12px"><button class="b" id="tlC">Cancelar</button><button class="b p" id="tlS">Salvar</button></div>`);
+ const i=$("tlN");setTimeout(()=>{i.focus();i.select()},80);i.oninput=()=>{const d=dig(i.value);if(d.length>=10)i.value=telFmt(d)};
+ $("tlC").onclick=()=>history.back();
+ $("tlS").onclick=async()=>{const d=dig(i.value).replace(/^55(?=\d{10,11}$)/,"");if(d.length<10||d.length>11)return toast("Digite o telefone com DDD, ex.: (21) 99999-9999");
+  const bt=$("tlS");bt.disabled=true;bt.textContent="Salvando…";const tf=telFmt(d);
+  try{if(!DEMO){let ok=false;
+    try{const r=await rest("profiles?id=eq."+EU.id,{method:"PATCH",body:{tel:tf},prefer:"return=representation"});ok=Array.isArray(r)&&r.length>0}catch(e){if(e.net)throw e}
+    try{await http(CFG.url+"/auth/v1/user",{method:"PUT",headers:hdr(await token()),body:JSON.stringify({data:{telefone:d}})});ok=true}catch(e){if(e.net)throw e;if(!ok)throw e}}
+   const c=LS.get("ac_cq_vend")||{id:EU.id,nome:EU.nome||"",cargo:"Vendedor Externo"};LS.set("ac_cq_vend",Object.assign({},c,{id:EU.id,tel:d,src:"p"}));
+   uso("telefone_corrigido","");history.back();toast("Telefone salvo: "+tf);setTimeout(telMais,150)}
+  catch(e){bt.disabled=false;bt.textContent="Salvar";toast(e.net?"Sem internet. Tente de novo quando tiver sinal.":errTxt(e))}}}
+function pcLista(){const box=$("pcLR");if(!box)return;const q=sem(PCQ).trim(),qd=dig(PCQ);
+ let r=CLI.slice();if(q)r=r.filter(c=>sem([c.nome,c.razao_social,c.cidade,c.bairro,c.vendedor].join(" ")).includes(q)||(qd.length>=4&&dig(c.cnpj).includes(qd)));
+ r=cliOrd()==="rel"?r.sort(cliRel):r.sort((a,b)=>String(a.nome||"").localeCompare(String(b.nome||""),"pt-BR"));
+ $("pcN").textContent=r.length+" cliente(s)"+(r.length>300?" · mostrando 300":"");
+ box.innerHTML=r.length?r.slice(0,300).map(liCli).join(""):`<div class="empty">Nenhum cliente encontrado.</div>`;
+ box.querySelectorAll(".li").forEach(e=>{e.classList.toggle("on",e.dataset.id===String(ST.a));e.onclick=()=>{if(e.dataset.id!==String(ST.a))ir("ficha",e.dataset.id,true)}});
+ const on=box.querySelector(".li.on");if(on)on.scrollIntoView({block:"nearest"});
+ const qi=$("pcQ");if(qi&&!qi.oninput)qi.oninput=()=>{PCQ=qi.value;pcLista()}}
+addEventListener("resize",()=>{if(!EU||!$("app")||$("app").hidden)return;const era=document.body.classList.contains("pcapp");if(PCAPP()!==era&&ST.v!=="painel"){pcAplica();ir(ST.v,ST.a,true)}});
 const OPER=()=>!!(EU&&EU.papel==="operador");
 const VE=()=>!!(EU&&(EU.gestor||EU.ve_tudo));
 const SUP=()=>!!(EU&&EU.supervisor&&!EU.gestor);
