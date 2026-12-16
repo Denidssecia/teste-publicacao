@@ -6,12 +6,19 @@
 <meta name="theme-color" content="#0f3d5e">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon.svg">
+<link rel="icon" href="icon-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Assistente Comercial</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
+#abre{position:fixed;inset:0;z-index:200;background:#0f3d5e;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;transition:opacity 220ms ease-out;font-family:"Barlow Condensed",-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+#abre img{width:112px;height:112px;border-radius:26px;margin-bottom:14px}#abre b{font-size:32px;font-weight:700;line-height:1.05}#abre small{font-size:17px;font-weight:600;letter-spacing:.5px;color:#c9d6e2}
+#abre i{position:absolute;bottom:calc(84px + env(safe-area-inset-bottom,0px));width:140px;height:5px;border-radius:3px;background:rgba(255,255,255,.18);overflow:hidden}#abre i:after{content:"";position:absolute;left:0;top:0;bottom:0;width:45%;border-radius:3px;background:#f5a300;animation:abreBar 1.1s ease-in-out infinite alternate}
+@keyframes abreBar{from{transform:translateX(-10%)}to{transform:translateX(130%)}}#abre.sai{opacity:0}
+@media (prefers-reduced-motion:reduce){#abre i:after{animation:none;width:100%}#abre{transition:none}}
+.novaV{position:fixed;left:50%;top:calc(70px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:95;background:var(--or);color:var(--ort);border:0;border-radius:99px;padding:12px 20px;min-height:48px;font:700 17px var(--fn);box-shadow:0 6px 20px rgba(0,0,0,.3);cursor:pointer;max-width:92vw}
 .vcb{display:block;width:100%;border:0;background:var(--or);color:var(--ort);font:700 16px var(--fn);padding:7px 10px;text-align:center;cursor:pointer}
 :root{--bg:#f4f6fa;--card:#fff;--tx:#1b2430;--mu:#5d6b7c;--bd:#cfd8e3;--az:#0f3d5e;--cl:#dce6f1;--cl2:#eef4fa;--ok:#1d7a46;--am:#c98a00;--rd:#b3261e;--cz:#8a96a3;--hd:#0f3d5e;--or:#f5a300;--ort:#111;--fn:"Barlow Condensed","Arial Narrow",Roboto,system-ui,sans-serif}
 :root[data-tema=escuro]{--bg:#10161d;--card:#18212b;--tx:#e8edf3;--mu:#9aa8b7;--bd:#2f3d4c;--az:#7fb2e0;--cl:#22364b;--cl2:#1c2b3a;--ok:#4cc58a;--am:#f0b429;--rd:#ff8a80;--cz:#6d7a88;--hd:#0b2a42}
@@ -365,6 +372,8 @@ body.pcapp .li:hover{background:var(--cl2)}
 </style>
 </head>
 <body>
+<div id="abre" role="status" aria-label="Abrindo o app"><img src="icon-192.png" alt=""><b>Assistente Comercial</b><small>ALTA PERFORMANCE</small><i></i></div>
+<script>setTimeout(function(){var a=document.getElementById("abre");if(a)a.remove()},12000)</script>
 
 <div id="auth" class="auth" hidden><div class="box">
  <div class="lg"><img src="icon.svg" alt=""></div>
@@ -419,7 +428,7 @@ body.pcapp .li:hover{background:var(--cl2)}
 <script>
 (function(){
 "use strict";
-const VERSAO="Fase 9 · v20 · Computador para a gestão, resumo do cliente e telefone";
+const VERSAO="Fase 9 · v21 · Ícone, abertura rápida, sem internet e computador para o vendedor";
 const CFG={url:"https://iexsmqkxozajtpqtgxsv.supabase.co",key:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlleHNtcWt4b3phanRwcXRneHN2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ1NzIxNDQsImV4cCI6MjExMDE0ODE0NH0.OMFYzxrXqKEFBDFCAu6K38c5rFlPtzVPjls1NYCj3Lc"};
 const $=id=>document.getElementById(id);
 const temaAtual=()=>{try{return localStorage.getItem("ac_tema")||"auto"}catch(e){return "auto"}};const temaAplica=t=>{t=t||temaAtual();if(t==="auto")document.documentElement.removeAttribute("data-tema");else document.documentElement.setAttribute("data-tema",t)};temaAplica();
@@ -456,8 +465,20 @@ async function token(){
  if(SESS.expires_at-60>Date.now()/1000)return SESS.access_token;
  try{await refresh()}catch(e){if(e.net)return SESS.access_token;if(e.status>=400&&e.status<500){sair();}throw e}
  return SESS.access_token}
+// Leituras guardadas no aparelho: sem internet, a tela usa a última consulta (com data e hora na faixa amarela)
+const LEITURAS=/^rpc\/ac_(agenda|arquivos|clientes|coleta_base|coletas_abertas|compras|equipe_lista|eu|ficha|painel_dados|retornos|uso_resumo|vendas_painel|vendedores_ativos)$/;
+const DCX="assistente-dados";let DADOS_DE=0;
+function dChave(path,o){const t=((SESS&&SESS.uid)||(EU&&EU.id)||"")+"|"+path+"|"+(o.body!==undefined?JSON.stringify(o.body):"");let h=5381;for(let i=0;i<t.length;i++)h=((h<<5)+h+t.charCodeAt(i))|0;return "/assistente/__dados/"+(h>>>0).toString(36)+"-"+t.length}
+async function dGuarda(k,j){try{if(!("caches" in window))return;const c=await caches.open(DCX);await c.put(k,new Response(JSON.stringify({em:Date.now(),j}),{headers:{"content-type":"application/json"}}))}catch(e){}}
+async function dLe(k){try{if(!("caches" in window))return null;const c=await caches.open(DCX),r=await c.match(k);return r?await r.json():null}catch(e){return null}}
 async function rest(path,o={}){
  if(DEMO)return demo(path,o);
+ const ler=(!o.method||o.method==="GET")||LEITURAS.test(path);
+ if(!ler)return restRede(path,o);
+ const k=dChave(path,o);
+ try{const j=await restRede(path,o);if(DADOS_DE){DADOS_DE=0;$("net").hidden=navigator.onLine;netTxt()}dGuarda(k,j);return j}
+ catch(e){if(e.net){const g=await dLe(k);if(g){DADOS_DE=DADOS_DE?Math.min(DADOS_DE,g.em):g.em;$("net").hidden=false;netTxt();return g.j}}throw e}}
+async function restRede(path,o={}){
  const run=t=>http(CFG.url+"/rest/v1/"+path,{method:o.method||"GET",headers:{...hdr(t),...(o.prefer?{Prefer:o.prefer}:{})},body:o.body!==undefined?JSON.stringify(o.body):undefined});
  const tok=await token();
  try{return await run(tok)}catch(e){if(e.status===401&&SESS){await refresh();return run(SESS.access_token)}throw e}}
@@ -476,7 +497,7 @@ addEventListener("online",()=>{$("net").hidden=true;enviarFila()});
 addEventListener("offline",()=>{$("net").hidden=false});
 
 // ---------- acesso ----------
-function authView(v){$("app").hidden=true;$("auth").hidden=false;["auLogin","auCad","auWait","auEsq","auNova"].forEach(id=>$(id).hidden=id!==v);amsg("")}
+function authView(v){fechaAbre();$("app").hidden=true;$("auth").hidden=false;["auLogin","auCad","auWait","auEsq","auNova"].forEach(id=>$(id).hidden=id!==v);amsg("")}
 function amsg(t){$("aMsg").hidden=!t;$("aMsg").textContent=t||""}
 $("aVaiCad").onclick=()=>authView("auCad");$("cVolta").onclick=()=>authView("auLogin");
 $("aEntrar").onclick=async()=>{const em=$("aEmail").value.trim(),pw=$("aSenha").value;if(!em||!pw)return amsg("Informe e-mail e senha.");
@@ -520,7 +541,7 @@ async function depoisDoLogin(){
  if(!EU){amsg("Cadastro não encontrado. Fale com o gestor.");return authView("auLogin")}
  if(!EU.ativo||(!EU.equipe&&!EU.ver_como)){authView("auWait");return}
  SS.set("ac_viva","1");abrirApp()}
-function sair(){if(DEMO){location.reload();return}SESS=null;EU=null;SS.del("ac_viva");["ac_sess","ac_eu","ac_cli","ac_ret","ac_cola","ac_colb","ac_op"].forEach(LS.del);location.hash="";authView("auLogin")}
+function sair(){if(DEMO){location.reload();return}try{caches.delete(DCX)}catch(e){}DADOS_DE=0;SESS=null;EU=null;SS.del("ac_viva");["ac_sess","ac_eu","ac_cli","ac_ret","ac_cola","ac_colb","ac_op"].forEach(LS.del);location.hash="";authView("auLogin")}
 
 // ---------- dados ----------
 let CLI=LS.get("ac_cli")||[],EQUIPE=null;
@@ -560,7 +581,7 @@ async function enviarFila(){const f=fila();if(!f.length||!navigator.onLine)retur
  for(const it of f){try{await gravarRegistro(it)}catch(e){if(e.net)resto.push(it)}}
  guardaFila(resto)||guardaFila(resto.map(x=>({...x,_fotos:[]})));if(resto.length<f.length)toast((f.length-resto.length)+" registro(s) enviado(s)");netTxt()}
 // faixa "sem internet": mostra quantos registros esperam o sinal voltar
-function netTxt(){const el=$("net");if(!el)return;const n=(fila()||[]).length;el.textContent="Sem internet — usando os dados guardados no aparelho"+(n?" · "+n+" registro(s) esperando o sinal":"")}
+function netTxt(){const el=$("net");if(!el)return;const n=(fila()||[]).length;const dd=DADOS_DE?new Date(DADOS_DE):null;el.textContent=(dd?"Sem internet — dados guardados de "+dd.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"})+" às "+dd.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}):"Sem internet — usando os dados guardados no aparelho")+(n?" · "+n+" registro(s) esperando o sinal":"")}
 function guardaFila(q){let ok=true;if(DEMO)LS.set("ac_fila",q);else try{localStorage.setItem("ac_fila",JSON.stringify(q))}catch(e){ok=false}try{netTxt()}catch(e){}return ok}
 async function gravarRegistro(it){const r={...it},fotos=r._fotos||[];delete r._fotos;r.dados={...(r.dados||{})};
  if(fotos.length){const ps=[];for(const u of fotos)ps.push(await subirFoto(r.empresa_id,u));r.dados.fotos=ps}
@@ -584,7 +605,8 @@ function ir(v,a,voltando){
  $("hTit").textContent=raiz?(OPPAP()?"Coleta · "+OPNOME[EU.papel]:OPER()?"Central de dados":({hoje:"Assistente Comercial",agenda:"Agenda",clientes:"Clientes",catalogo:"Catálogo",mais:"Mais"}[v]||"Assistente Comercial")):({ficha:"Ficha do cliente",editar:a?"Editar cliente":"Novo cliente",equipe:"Equipe",importar:"Importar carteira",importarv:"Importar vendas",vendas:"Vendas e ciclo de compra",central:"Central de dados",painel:"Painel do gestor",cotar:"Cotação completa",uso:"Uso do app",catalogo:"Catálogo",catitem:"Produto",cpk:"Custo por km (CPK)",operacao:"Coletas da equipe"}[v]||"");
  $("hSub").textContent=raiz?"ALTA PERFORMANCE":"";
  if(pcOn){pcSide();if(["painel","hoje","clientes","agenda","catalogo","cpk","operacao","vendas","uso","equipe","central","mais"].includes(v))$("hBack").hidden=true}scrollTo(0,0);({hoje:vHoje,agenda:vAgenda,clientes:vClientes,mais:vMais,ficha:vFicha,editar:vEditar,equipe:vEquipe,importar:vImportar,importarv:vImportarV,vendas:vVendas,central:vCentral,painel:vPainel,cotar:vCotar,uso:vUso,catalogo:vCatalogo,catitem:vCatItem,cpk:vCpk,operacao:vOperacao}[v])(a);if(troca){const el=$("v");el.classList.remove("ent");void el.offsetWidth;el.classList.add("ent")}uso("tela",null)}
-function abrirApp(){$("auth").hidden=true;$("app").hidden=false;$("net").hidden=DEMO||navigator.onLine;netTxt();$("demoBar").hidden=!DEMO;
+function fechaAbre(){const a=$("abre");if(!a)return;a.classList.add("sai");setTimeout(()=>a.remove(),240)}
+function abrirApp(){fechaAbre();$("auth").hidden=true;$("app").hidden=false;$("net").hidden=DEMO||navigator.onLine;netTxt();$("demoBar").hidden=!DEMO;
  vcMostrar();if(vcColeta()){vcTelaColeta();return}
  if(OPPAP()){opInicio();return}
  if(OPER()){ULT_USO=Date.now();vigia();ir("central");return}
@@ -597,9 +619,9 @@ async function catGuardaFotos(){if(LS.get("ac_fotos_ok")===VERSAO||(navigator.co
 const V=html=>{if(ST.v==="ficha"&&document.body.classList.contains("pcapp")){$("v").innerHTML=`<div class="pcsplit"><aside id="pcLista" aria-label="Clientes"><div class="pcLh"><input id="pcQ" type="search" placeholder="Buscar cliente" value="${esc(PCQ)}" autocomplete="off"><small id="pcN"></small></div><div id="pcLR"></div></aside><section style="min-width:0">${html}</section></div>`;pcLista()}else $("v").innerHTML=html};
 // v20: versão computador (gestor, supervisor e administrador): menu lateral fixo e telas largas
 let PCQ="";
-const PCAPP=()=>!!(EU&&VE()&&!OPER()&&!OPPAP()&&!(typeof vcColeta==="function"&&vcColeta())&&pcTela());
+const PCAPP=()=>!!(EU&&!OPER()&&!OPPAP()&&!(typeof vcColeta==="function"&&vcColeta())&&pcTela());
 function pcAplica(){const on=PCAPP();document.body.classList.toggle("pcapp",on);if(on)pcSide();return on}
-const PCCARGO=()=>EU.papel==="adm"?"Administrador":EU.papel==="supervisor"?"Supervisor":EU.papel==="gestor"?"Gerente":"Equipe";
+const PCCARGO=()=>EU.papel==="adm"?"Administrador":EU.papel==="supervisor"?"Supervisor":EU.papel==="gestor"?"Gerente":EU.papel==="vendedor"?"Vendedor":"Equipe";
 function pcSide(){let s=$("pcSide");
  if(!s){s=document.createElement("aside");s.id="pcSide";s.className="pside";s.setAttribute("aria-label","Menu do app");document.body.prepend(s);
   s.onclick=e=>{const b=e.target.closest("button[data-p]");if(!b)return;const k=b.dataset.p;
@@ -607,9 +629,9 @@ function pcSide(){let s=$("pcSide");
    if(k==="cotacao"){cqEscolha(null);return}if(k==="visita"){escolherCliente(id=>anotar(id));return}
    if(k==="clientes")ST.filtro="todos";ir(k)}}
  const cur=({ficha:"clientes",editar:"clientes",cotar:"cotacao",catitem:"catalogo",importar:"central",importarv:"central"})[ST.v]||ST.v;
- const G=[[null,[["painel","Painel da gestão",pnIco("geral")],["hoje","Início",ico("hoje")],["clientes","Clientes",ico("cli")],["agenda","Agenda",ico("age")]]],
+ const G=[[null,(VE()?[["painel","Painel da gestão",pnIco("geral")]]:[]).concat([["hoje","Início",ico("hoje")],["clientes","Clientes",ico("cli")],["agenda","Agenda",ico("age")]])],
   ["Vender",[["cotacao","Nova cotação",ico("cot")],["visita","Registrar visita",ico("vis")],["catalogo","Catálogo",ico("cat")],["cpk","Calcular CPK",ico("calc")]]],
-  ["Gestão",[["operacao","Coletas da equipe",ico("col")],["vendas","Vendas e ciclo",pnIco("vend")],["uso","Uso do app",pnIco("uso")]].concat(EU.gestor?[["equipe","Equipe e acessos",pnIco("eq")],["central","Central de dados",pnIco("dados")]]:[])]];
+  ].concat(VE()?[["Gestão",[["operacao","Coletas da equipe",ico("col")],["vendas","Vendas e ciclo",pnIco("vend")],["uso","Uso do app",pnIco("uso")]].concat(EU.gestor?[["equipe","Equipe e acessos",pnIco("eq")],["central","Central de dados",pnIco("dados")]]:[])]]:[]);
  s.innerHTML=`<div class="psb"><img src="icon.svg" alt=""><b>Assistente Comercial</b><span>${esc(EU.nome||"")} · ${esc(PCCARGO())}</span></div>
  ${G.map(([t,L])=>(t?`<div class="pgr">${t}</div>`:"")+L.map(([k,n,i])=>`<button data-p="${k}"${k===cur?' class="on" aria-current="page"':""}>${i}<span>${n}</span></button>`).join("")).join("")}
  <div class="psf"><button data-p="mais"${cur==="mais"?' class="on"':""}>${ico("mais")}<span>Mais</span></button><button data-p="cel">${pnIco("cel")}<span>Ver versão celular</span></button></div>`}
@@ -2119,7 +2141,7 @@ function vMais(){
  <h3>Atalhos</h3><button class="b w" id="mAg">📅 Agenda de visitas</button><button class="b w" id="mCpk" style="margin-top:8px">${ico("calc")}Calcular CPK</button>
  <h3>Aparência</h3><div class="tema" id="mTema">${[["auto","Automático"],["claro","Claro"],["escuro","Escuro"]].map(([k,t])=>`<button class="b${temaAtual()===k?" p":""}" data-t="${k}">${t}</button>`).join("")}</div><p class="hint" style="margin-top:4px">Escuro ajuda à noite no carro. Automático segue o celular.</p>
  <h3>Meu telefone</h3><div class="card" id="mTelC"><div style="display:flex;align-items:center;gap:10px"><div style="flex:1;min-width:0"><b id="mTelV" style="font:700 20px var(--fn)">…</b><div class="hint" style="margin:2px 0 0">Sai na sua assinatura das cotações, fichas técnicas, CPK e resumos.</div></div><button class="b" id="mTelE" style="min-width:96px">Corrigir</button></div></div>
- ${VE()&&innerWidth>=700?`<h3>Tela no computador</h3><div class="tema" id="mTela">${[["auto","Automático"],["pc","Computador"],["cel","Celular"]].map(([k,t])=>`<button class="b${PN.modo===k?" p":""}" data-t="${k}">${t}</button>`).join("")}</div><p class="hint" style="margin-top:4px">Automático: tela grande abre a versão computador, com o menu ao lado; tela pequena abre a de celular.</p>`:""}
+ ${innerWidth>=700?`<h3>Tela no computador</h3><div class="tema" id="mTela">${[["auto","Automático"],["pc","Computador"],["cel","Celular"]].map(([k,t])=>`<button class="b${PN.modo===k?" p":""}" data-t="${k}">${t}</button>`).join("")}</div><p class="hint" style="margin-top:4px">Automático: tela grande abre a versão computador, com o menu ao lado; tela pequena abre a de celular.</p>`:""}
  <h3>Ajuda</h3><button class="b w" id="mAj">❓ Me mostra como</button>
  ${(EU.pode_ver_como||(EU.ver_como&&EU.pode_ver_como!==false))&&!EU.ver_como?`<h3>Modo teste</h3><button class="b w" id="mVc">🎭 Ver como outro perfil</button><p class="hint">Troque de perfil para testar o fluxo completo: cliente, logística, motorista, recebimento, vendedor, supervisor, gestor e operador.</p>`:""}
  ${instalado()?"":`<h3>Instalar no celular</h3><p class="hint">No Chrome do Android: menu ⋮ › "Adicionar à tela inicial". O app abre em tela cheia, com o ícone da Alta Performance.</p>`}
@@ -3420,7 +3442,10 @@ function usoResumoDemo(L,a){const ini=new Date(Date.now()-(a.p_dias||7)*864e5).t
   avisos:Object.entries(grp(x=>x.a==="aviso",x=>x.k)).map(([alvo,v])=>({alvo,n:v.length,pessoas:1})).sort((x,y)=>y.n-x.n).slice(0,15)}}
 
 // ---------- início ----------
-if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("/assistente/sw.js",{scope:"/assistente/"}).catch(()=>{}));
+if("serviceWorker" in navigator){addEventListener("load",()=>navigator.serviceWorker.register("/assistente/sw.js",{scope:"/assistente/"}).catch(()=>{}));
+ // o app abre com a cópia guardada; quando a internet traz versão nova, oferece atualizar
+ navigator.serviceWorker.addEventListener("message",ev=>{if(!ev.data||ev.data.tipo!=="nova"||document.querySelector(".novaV"))return;const b=document.createElement("button");b.className="novaV";b.textContent="Nova versão pronta — tocar para atualizar";b.onclick=()=>location.reload();document.body.appendChild(b)});
+ navigator.serviceWorker.ready.then(r=>{const p=()=>r.active&&r.active.postMessage({tipo:"tem-nova"});p();setTimeout(p,4000);setTimeout(p,15000)}).catch(()=>{})}
 if(!DEMO&&EU&&EU.papel==="operador"&&!EU.ver_como&&!SS.get("ac_viva")){SESS=null;EU=null;["ac_sess","ac_eu"].forEach(LS.del)}
 const RECV=DEMO?null:lerRecuperacao();
 if(RECV==="ok"){authView("auNova")}
