@@ -2,7 +2,7 @@
 // Usa o MESMO banco do Assistente e do app de Coleta. Só a chave pública vai aqui.
 (function () {
   const C = window.APP_CONFIG || {};
-  const SEL_PED = "*, itens(id, medida, banda, qtd, medida_exata, banda_exata), locais(*), pedido_pneus(n, medida, banda, marca, modelo, dot, sem_marcacao, reprovado, pneus(fogo))";
+  const SEL_PED = "*, quem, itens(id, medida, banda, qtd, medida_exata, banda_exata), locais(*), pedido_pneus(n, medida, banda, marca, modelo, dot, sem_marcacao, reprovado, pneus(fogo))";
   const SEL_PNEU = "id, fogo, marca, modelo, medida, dot, criado_em, pedido_pneus(reprovado, banda, sem_marcacao, pedidos(id, num, status, coletado_em, devolvido_em, qtd_recebida, coleta_prevista, devolucao_prevista))";
 
   function erroAmigavel(e) {
@@ -48,6 +48,9 @@
       async empresa(id) { return ok(await sb.from("empresas").select("id, nome, razao_social, cnpj, endereco, bairro, cidade, modo, autorizacao, vendedor_nome, locais(*)").eq("id", id).maybeSingle()); },
       async salvarLocal(l) { return ok(await sb.rpc("salvar_local", { p_local: l })); },
       async acessos() { return ok(await sb.rpc("acessos_empresa")); },
+      async linkAutorizacao() { return ok(await sb.rpc("link_autorizacao")); },
+      async verAutorizacao(t) { return ok(await sb.rpc("ver_autorizacao", { p_token: t })); },
+      async autorizar(t) { return ok(await sb.rpc("autorizar_empresa", { p_token: t })); },
       async medidas() {
         const d = ok(await sb.from("medidas").select("cliente, ativo, ordem").order("ordem"));
         const out = []; d.filter((m) => m.ativo).forEach((m) => { if (m.cliente && !out.includes(m.cliente)) out.push(m.cliente); }); return out;
@@ -147,6 +150,9 @@
         Object.assign(x, l, { id: x.id }); return espera(x.id);
       },
       async acessos() { return espera(clone(acessos)); },
+      async linkAutorizacao() { return Object.assign({ token: "demo-0000-0000-0000-000000000000", empresa: emp.razao_social }, emp.autorizacao); },
+      async verAutorizacao() { return { empresa: emp.razao_social, cnpj: emp.cnpj, autorizador: "Carlos Mendes", cargo: "Diretor", pedido_por: "Marcos Silva", autorizado_em: null }; },
+      async autorizar() { return { empresa: emp.razao_social, autorizador: "Carlos Mendes", autorizado_em: new Date().toISOString() }; },
       async cadastrar() { throw new Error("Na demonstração não dá para cadastrar. Saia da demonstração e use \"Cadastrar minha empresa\"."); },
       async sair() { logado = false; },
       async meuPerfil() { return clone(perfil); },

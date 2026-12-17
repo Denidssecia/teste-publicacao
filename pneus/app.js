@@ -124,6 +124,8 @@
 
   async function iniciar() {
     prog(25);
+    const tk = (location.search.match(/[?&]autorizar=([\w-]+)/) || [])[1];
+    if (tk) { if (!API) API = window.criarDemo(); tirarSplash(); return telaAutorizar(tk); }
     if (/[?&]demo\b/.test(location.search)) { API = window.criarDemo(); await API.entrar(); await entrar(); return tirarSplash(); }
     if (!API) {
       tirarSplash();
@@ -287,10 +289,29 @@
       catch (e) { const x = document.getElementById("t-erro"); x.hidden = false; x.textContent = erroTxt(e); bt.disabled = false; }
     };
   }
+  // ---------- link de autorização da direção (aberto pelo WhatsApp, sem login)
+  async function telaAutorizar(tk, r) {
+    $app.innerHTML = `<div class="login">${cabLogin()}<div class="caixa"><div class="carregando" style="padding:20px 0"><div class="gira"></div></div></div></div>`;
+    try { r = r || await API.verAutorizacao(tk); } catch (e) { r = null; }
+    const cx = (h) => ($app.innerHTML = `<div class="login">${cabLogin()}<div class="caixa">${h}</div></div>`);
+    if (!r) return cx(`<h2>Link inválido</h2><p class="sub">Este link de autorização não existe ou foi digitado errado. Peça um novo a quem fez o cadastro.</p>`);
+    const emp = `<div class="cartao" style="margin:12px 0"><div class="num" style="font-size:22px">${esc(r.empresa || "")}</div>${r.cnpj ? `<div class="sub mini">CNPJ ${esc(r.cnpj)}</div>` : ""}${r.pedido_por ? `<div class="sub mini" style="margin-top:6px">Cadastro feito por <b>${esc(r.pedido_por)}</b></div>` : ""}</div>`;
+    if (r.autorizado_em) return cx(`<h2>Autorizado ✔</h2>${emp}<div class="aut ok">${ICO.escudo}<div><b>Autorizado por ${esc(r.autorizador || "")}</b><small>${esc(r.cargo || "")} · em ${fDA(dia(r.autorizado_em))}</small></div></div><p class="sub" style="margin-top:12px">Obrigado! A Alta Performance já pode liberar o acesso da sua equipe.</p>`);
+    cx(`<h2>Autorização de uso</h2><p class="sub">Olá${r.autorizador ? ", " + esc(r.autorizador.split(" ")[0]) : ""}! Sua empresa pediu para usar o app da Alta Performance:</p>${emp}
+      <ul class="sub" style="padding-left:18px;margin:0 0 6px"><li>pedir coleta de pneus para recapagem;</li><li>acompanhar cada pedido e cada pneu pelo número de fogo;</li><li>controlar pneus e custo por local (garagem, base ou filial).</li></ul>
+      <p class="sub mini">Cada local tem até 3 acessos, e tudo fica registrado com o nome de quem fez. Os dados são usados só para atender a sua empresa e não são repassados a terceiros. <button type="button" class="link" data-acao="ver-termo">Ler o termo de uso</button></p>
+      <button class="btn cheio" style="margin-top:14px" data-acao="autorizo" data-id="${esc(tk)}">${ICO.ok} Autorizo</button>
+      <p class="sub mini" style="text-align:center;margin-top:8px">Se você não reconhece este pedido, é só ignorar.</p>`);
+  }
+
   function telaPendente() {
     const c = st.perfil.cadastro || {};
     $app.innerHTML = `<div class="login">${cabLogin()}<div class="caixa"><h2>Cadastro recebido</h2>
       <p class="sub">Olá, ${esc(nome1() || "tudo bem")}! A Alta Performance está conferindo o cadastro${c.empresa ? ` da <b>${esc(c.empresa)}</b>` : ""} e logo libera o seu acesso.</p>
+      ${c.autorizacao && c.autorizacao.nome ? `<div class="aut ${c.autorizacao.autorizado_em ? "ok" : "esp"}" style="margin-top:12px">${ICO.escudo}<div>${c.autorizacao.autorizado_em
+        ? `<b>Autorizado por ${esc(c.autorizacao.nome)}</b><small>Agora falta a Alta Performance liberar</small>`
+        : `<b>Falta a autorização da direção</b><small>Mande o pedido para ${esc(c.autorizacao.nome)} pelo WhatsApp. Ele toca em "Autorizo" e pronto.</small>`}</div></div>
+      ${c.autorizacao.autorizado_em ? "" : `<button class="btn zap cheio" style="margin-top:10px" data-acao="pedir-aut">${ICO.zap} Enviar pedido de autorização</button>`}` : ""}
       <button class="btn cheio" style="margin-top:14px" data-acao="verificar">${ICO.att} Já foi liberado? Verificar</button>
       <div style="text-align:center"><button type="button" class="link" data-acao="sair">Sair</button></div></div></div>`;
     if (API.ouvirPerfil) API.ouvirPerfil(() => entrar());
@@ -566,6 +587,7 @@
         <div class="aut ${au.autorizado_em ? "ok" : "esp"}">${ICO.escudo}<div>${au.autorizado_em
           ? `<b>Autorizado por ${esc(au.nome)}</b><small>${esc(au.cargo || "")} · em ${fDA(dia(au.autorizado_em))}</small>`
           : `<b>Aguardando autorização</b><small>${au.nome ? `${esc(au.nome)} (${esc(au.cargo || "direção")}) recebe o pedido pelo WhatsApp` : "A direção da empresa precisa autorizar o uso"}</small>`}</div></div>
+        ${au.autorizado_em ? "" : `<button class="btn zap cheio" style="margin-top:10px" data-acao="pedir-aut">${ICO.zap} Enviar pedido de autorização</button>`}
       </div>` : ""}
       <div class="h3 linha"><span>${dir ? `Locais de coleta e gestão (${ls.length})` : "Meu local"}</span>${dir ? `<button class="btn mini-btn" data-acao="local">${ICO.mais} Novo local</button>` : ""}</div>
       ${ls.length ? ls.map(cartaoLocal).join("") : `<div class="vazio">${ICO.pino}<div>Nenhum local cadastrado.<br>Cada garagem, base ou filial é um local, com o seu responsável.</div></div>`}
@@ -774,6 +796,21 @@
         if (!API.demo && !(await confirmar("Sair do app?", "Para entrar de novo, use seu e-mail e senha.", "Sair"))) return;
         try { await API.sair(); } catch (e) {} st.perfil = null; st.empresa = null; st.canal = false; if (API.demo) API = window.API_REAL; return telaLogin();
       case "verificar": return entrar();
+      case "pedir-aut": {
+        el.disabled = true;
+        try {
+          const a = await API.linkAutorizacao(), quem = (st.perfil.cadastro || {}).nome || "";
+          const link = location.origin + location.pathname + "?autorizar=" + a.token;
+          const txt = `Olá, ${(a.nome || "").split(" ")[0] || "tudo bem"}! ${quem ? quem + " cadastrou" : "Cadastramos"} a ${a.empresa || "empresa"} no app da Alta Performance para pedir coleta de pneus para recapagem e acompanhar a frota. Para liberar, preciso da sua autorização. É só abrir o link e tocar em "Autorizo": ${link}`;
+          window.open((a.whatsapp ? "https://wa.me/" + zapNum(a.whatsapp) : "https://wa.me/") + "?text=" + encodeURIComponent(txt), "_blank");
+        } catch (e) { toast(erroTxt(e), true); }
+        el.disabled = false; return;
+      }
+      case "autorizo": {
+        el.disabled = true; el.textContent = "Registrando…";
+        try { const r = await API.autorizar(d.id); return telaAutorizar(d.id, r); } catch (e) { toast(erroTxt(e), true); el.disabled = false; el.innerHTML = `${ICO.ok} Autorizo`; }
+        return;
+      }
       case "lancar-fogos": return formFogos(d.id);
       case "alterar": st._form = null; return ir("coleta", d.id);
       case "cancelar": {
