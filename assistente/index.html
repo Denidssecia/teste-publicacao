@@ -132,7 +132,7 @@ table.pv{width:100%;border-collapse:collapse;font-size:13px}table.pv td,table.pv
 .mod:active{background:var(--cl)}
 .ctTh{width:44px;height:52px;object-fit:contain;background:#fff;border-radius:6px;flex:none;border:1px solid var(--bd)}.ctSem{display:flex;align-items:center;justify-content:center;font-size:24px;background:var(--cl2)}
 .ctC{padding:0;overflow:hidden}.ctFo{background:#fff;position:relative;display:flex;justify-content:center;align-items:center;padding:54px 12px 26px;min-height:200px;border-bottom:1px solid var(--bd)}
-.ctFo img{width:min(62%,230px);max-height:200px;height:auto;object-fit:contain}.ctFo small{position:absolute;left:10px;bottom:8px;color:#5d6b7c;font-size:12px}
+.bdTp{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:2px 0 12px}.bdTp b{font:700 22px/1 var(--fn);text-transform:uppercase;letter-spacing:.4px;padding:8px 14px;border-radius:10px;background:var(--az);color:#fff}.bdTp b.mi{background:var(--or);color:var(--ort)}.bdTp b.sc{background:transparent;color:var(--az);box-shadow:inset 0 0 0 2px var(--az);font-size:17px;padding:6px 12px}.bdLn{margin-left:auto;font:700 14px var(--fn);text-transform:uppercase;letter-spacing:.6px;color:var(--mu)}.bdLn i{font-style:normal;color:var(--az)}.bdAp{font:600 19px/1.2 var(--fn);margin:0 0 4px}.bdMz{display:block;width:100%;max-width:340px;margin:4px auto 0}.bdMz text{font:600 14px var(--fn);fill:var(--mu)}.bdMz .ax{stroke:var(--az);stroke-width:1.6;fill:none}.bdMz .br{fill:var(--or)}.bdRs{font:700 18px/1.2 var(--fn);color:var(--az);text-align:center;margin:6px 0 0}.bdPf{max-width:560px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);background:var(--card);border:1px solid var(--bd);border-radius:12px;overflow:hidden}.bdPf>*{padding:9px 14px;font:700 19px var(--fn);text-align:center}.bdPf>i{font:700 14px var(--fn);text-transform:uppercase;letter-spacing:.4px;background:var(--az);color:#fff;font-style:normal}.bdPf>.z{background:var(--cl2)}.ctFo img{width:min(62%,230px);max-height:200px;height:auto;object-fit:contain}.ctFo small{position:absolute;left:10px;bottom:8px;color:#5d6b7c;font-size:12px}
 .ctAb{position:absolute;top:10px;left:10px;display:flex;gap:6px;flex-wrap:wrap}.ctAb button{border:0;border-radius:8px;padding:8px 12px;min-height:44px;background:#eef4fa;color:#0f3d5e;font:600 16px var(--fn)}.ctAb button.on{background:#0f3d5e;color:#fff}
 .ctPr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}.ctPr button{border:1px solid var(--bd);border-radius:10px;padding:8px 10px;background:var(--card);color:var(--tx);text-align:left}
 .ctPr button.on{border-color:var(--or);box-shadow:inset 0 0 0 1px var(--or)}.ctPr button:disabled{opacity:.5}.ctPr span{display:block;font-size:15px;color:var(--mu)}.ctPr b{font:700 22px var(--fn);white-space:nowrap}.ctPr small{display:block;color:var(--ok);font-size:12px}
@@ -628,7 +628,7 @@ body.pcapp .pmF>.full{grid-column:1/-1}
 <script>
 (function(){
 "use strict";
-const VERSAO="Fase 9 · v22.4 · Avisos, tabela pelo PDF e cotações do app antigo";
+const VERSAO="Fase 9 · v22.5 · Bandas: tipo, onde usar, profundidade e fotos iguais";
 const CFG={url:"https://iexsmqkxozajtpqtgxsv.supabase.co",key:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlleHNtcWt4b3phanRwcXRneHN2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ1NzIxNDQsImV4cCI6MjExMDE0ODE0NH0.OMFYzxrXqKEFBDFCAu6K38c5rFlPtzVPjls1NYCj3Lc"};
 const $=id=>document.getElementById(id);
 const temaAtual=()=>{try{return localStorage.getItem("ac_tema")||"auto"}catch(e){return "auto"}};const temaAplica=t=>{t=t||temaAtual();if(t==="auto")document.documentElement.removeAttribute("data-tema");else document.documentElement.setAttribute("data-tema",t)};temaAplica();
@@ -2476,6 +2476,7 @@ async function vCatItem(ik){
  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><button class="b" id="ctMn" aria-label="Menos um" style="min-width:52px;padding:4px">${ico("menos")}</button><b id="ctQt" style="font:700 24px var(--fn);min-width:2ch;text-align:center"></b><button class="b" id="ctMa" aria-label="Mais um" style="min-width:52px;padding:4px">${ico("mais3")}</button><div style="margin-left:auto;text-align:right"><span class="hint" style="margin:0">Total</span><br><b id="ctTt" style="font:700 26px var(--fn);color:var(--az);white-space:nowrap"></b></div></div>
  </div></div>
  ${spec?`<h3>Ficha técnica · ${esc(med)}</h3><div class="ls">${spec.map(r=>`<div class="li" style="cursor:default"><div class="m"><small>${esc(r[0])}</small></div><div class="r"><b>${esc(r[1])}</b></div></div>`).join("")}</div>${spF?"":`<p class="hint">Dados tirados da descrição do produto na tabela.${F?"":" Este modelo ainda não tem foto no catálogo."}</p>`}`:F&&F.c==="Recapagem"?"":F?`<p class="hint">Ficha técnica da medida ${esc(med||"")} ainda não cadastrada.</p>`:`<p class="hint">Este produto ainda não tem foto e ficha técnica no catálogo.</p>`}
+ ${F&&F.c==="Recapagem"?bdHtml(F):""}
  ${F?`<h3>Para que serve</h3><div class="card"><ul style="margin:0;padding-left:20px">${F.u.map(t=>`<li>${esc(t)}</li>`).join("")}</ul></div>`:""}
  <div class="abar">${F?`<button class="b bi" id="ctPv" aria-label="Prévia da ficha" title="Prévia">${ico("olho")}</button><button class="b" id="ctWa" style="flex:1;padding:6px 8px;white-space:nowrap">${ico("env")}Enviar ficha</button>`:""}<button class="b p" id="ctCot"${F?"":' style="flex:1"'}>${ico("cot")}Cotar</button></div>`);
  const pinta=()=>{const i=CATS.t,t=P[i],r=!srv&&cqPromo(p.ik,L[i],t),v=r?r.v:t;
@@ -2553,6 +2554,14 @@ function catVeic(d0,tp,x,y,C,k){k=k||1;const X=v=>x+(v-x)*k,Y=v=>y+(v-y)*k,d=k==
   d.setLineWidth(.3);d.line(x+11.6,y+6.2,x+11.6,b-.4);d.line(x+16.8,y+6.4,x+16.8,b-.4);d.line(x+9,y+7.6,x+10,y+7.6);d.line(x+14.4,y+7.6,x+15.4,y+7.6);d.setLineWidth(LW);
   esp(x+17.8,y+5.6);luz(x+22.4,y+7.8,1.2,.7);d.setFillColor(...C);d.rect(x+21.8,b-.5,2.2,1,"F");d.rect(x,b-.5,1.8,1,"F");d.setFillColor(...W);fa(x+5,2);fa(x+19,2);rd(x+5,2);rd(x+19,2)}
  d.setLineWidth(.25);d.setDrawColor(190,198,206);d.line(x-3,G+.1,x+25,G+.1);d.setDrawColor(...C).setLineWidth(.55)}
+// v22.5: banda — tipo (Tração/Misto/Direcional/Eixo livre), linha, onde usar (quadro do catálogo Bandag) e profundidade
+const bdOnde=b=>{const[x0,x1,y0,y1]=b.mz,p=y0>0?"Asfalto (rodovia)":"Asfalto e terra (uso misto)",dd=x0<-.3&&x1>.3?"curta a longa distância":x1<=.1?"curta distância":x0>-.2?"média e longa distância":"curta e média distância";return p+" · "+dd};
+function bdMatriz(b){const[x0,x1,y0,y1]=b.mz,cx=170,cy=84,hw=104,hh=58,X=v=>cx+v*hw,Y=v=>cy-v*hh;
+ return `<svg class="bdMz" viewBox="-10 0 360 176" role="img" aria-label="Onde usar: ${esc(bdOnde(b))}"><rect class="br" x="${X(x0)}" y="${Y(y1)}" width="${X(x1)-X(x0)}" height="${Math.max(9,Y(y0)-Y(y1))}" rx="4"/><path class="ax" d="M${cx-hw} ${cy}H${cx+hw}M${cx} ${cy-hh}V${cy+hh}M${cx-hw+7} ${cy-5}l-7 5 7 5M${cx+hw-7} ${cy-5}l7 5-7 5M${cx-5} ${cy-hh+7}l5-7 5 7M${cx-5} ${cy+hh-7}l5 7 5-7"/><text x="${cx}" y="${cy-hh-8}" text-anchor="middle">Rodovia (asfalto)</text><text x="${cx}" y="${cy+hh+17}" text-anchor="middle">Fora de estrada (terra)</text><text x="${cx-hw-6}" y="${cy-3}" text-anchor="end">Curta</text><text x="${cx-hw-6}" y="${cy+12}" text-anchor="end">distância</text><text x="${cx+hw+6}" y="${cy-3}">Longa</text><text x="${cx+hw+6}" y="${cy+12}">distância</text></svg>`}
+const bdMm=v=>String(v).replace(".",",")+(String(v).includes(".")?"":",0")+" mm";
+function bdHtml(F){const b=F&&F.bd;if(!b)return F&&F.c==="Recapagem"?`<p class="hint">Esta banda ainda não tem dados técnicos (não consta no catálogo Bandag).</p>`:"";
+ return `<h3>Tipo e onde usar</h3><div class="card" style="padding:14px"><div class="bdTp">${b.tp.map((t,i)=>`<b class="${t==="Misto"?"mi":i&&t!=="Tração"?"sc":""}">${esc(t)}</b>`).join("")}<span class="bdLn">Linha <i>${esc(b.ln)}</i></span></div><div class="bdAp">${esc(b.ap)}</div>${bdMatriz(b)}<p class="bdRs">${esc(bdOnde(b))}</p></div>
+ <h3>Profundidade do sulco</h3><div class="bdPf" role="table"><i role="columnheader">Largura da banda</i><i role="columnheader">Profundidade do sulco</i>${b.pf.map((r,i)=>`<span class="${i%2?"z":""}" role="cell">${r[0]} mm</span><span class="${i%2?"z":""}" role="cell">${bdMm(r[1])}</span>`).join("")}</div><p class="hint">Fonte: Catálogo de Bandas Bandag (dez/2024).</p>`}
 const catPdfArq=(F,med)=>"Ficha_"+(F.mod+(med?"_"+med:"")).replace(/[^\w.]+/g,"_").replace(/_+/g,"_")+".pdf";
 async function catPdf(p,F,med,spec){await cqLibs();const v=await cqVendedor();
  const{jsPDF}=window.jspdf,d=new jsPDF({unit:"mm",format:"a4"}),W=210,M=16,AZ=[31,78,121],NV=[15,61,94],LJ=[232,93,4],CZ=[110,118,128],TX=[27,36,48],wh=[255,255,255];
@@ -2597,6 +2606,19 @@ async function catPdf(p,F,med,spec){await cqLibs();const v=await cqVendedor();
   d.autoTable({startY:y+3,theme:"plain",margin:{left:M,right:M,bottom:38},body,styles:{fontSize:8.8,cellPadding:{top:1.3,bottom:1.3,left:3,right:3},textColor:TX,valign:"middle"},
    columnStyles:{0:{textColor:CZ,cellWidth:44},1:{fontStyle:"bold",cellWidth:45},2:{textColor:CZ,cellWidth:44},3:{fontStyle:"bold"}},
    didParseCell:h=>{if(h.row.index%2===0)h.cell.styles.fillColor=[244,246,249]},didDrawPage:rod});y=d.lastAutoTable.finalY+6.5}
+ if(BD&&F.bd){const b=F.bd;if(y>FIM-78){d.addPage();y=20}
+  d.setFont("helvetica","bold").setFontSize(12).setTextColor(...NV).text("Tipo e onde usar",M,y);let tx2=M,ty=y+4;
+  b.tp.forEach((t,i)=>{d.setFont("helvetica","bold").setFontSize(12);const w=d.getTextWidth(t.toUpperCase())+8,mi=t==="Misto",sc=i&&t!=="Tração"&&!mi;if(sc){d.setDrawColor(...NV).setLineWidth(.5).roundedRect(tx2,ty,w,8,2,2,"S")}else d.setFillColor(...(mi?[245,163,0]:NV)).roundedRect(tx2,ty,w,8,2,2,"F");d.setTextColor(...(mi?[17,17,17]:sc?NV:wh)).text(t.toUpperCase(),tx2+4,ty+5.6);tx2+=w+2.5});
+  d.setFont("helvetica","bold").setFontSize(9).setTextColor(...CZ).text("LINHA "+b.ln.toUpperCase(),tx2+2,ty+5.6);
+  d.setFont("helvetica","bold").setFontSize(10.5).setTextColor(...TX).text(b.ap,M,ty+15);
+  const cx=M+44,cy=ty+42,hw=30,hh=17,[x0,x1,y0,y1]=b.mz;d.setFillColor(245,163,0).roundedRect(cx+x0*hw,cy-y1*hh,(x1-x0)*hw,Math.max(2.6,(y1-y0)*hh),1,1,"F");
+  d.setDrawColor(...NV).setLineWidth(.45).line(cx-hw,cy,cx+hw,cy).line(cx,cy-hh,cx,cy+hh);[[cx-hw,cy,1.8,1.2],[cx+hw,cy,-1.8,1.2]].forEach(([a,c,dx,dy])=>d.line(a,c,a+dx,c-dy).line(a,c,a+dx,c+dy));[[cx,cy-hh,1],[cx,cy+hh,-1]].forEach(([a,c,s])=>d.line(a,c,a-1.2,c+1.8*s).line(a,c,a+1.2,c+1.8*s));
+  d.setFont("helvetica","normal").setFontSize(7.5).setTextColor(...CZ).text("Rodovia (asfalto)",cx,cy-hh-2,{align:"center"}).text("Fora de estrada (terra)",cx,cy+hh+4,{align:"center"}).text(["Curta","distância"],cx-hw-2,cy-.6,{align:"right"}).text(["Longa","distância"],cx+hw+2,cy-.6);
+  d.setFont("helvetica","bold").setFontSize(9.5).setTextColor(...NV).text(bdOnde(b),cx,cy+hh+10,{align:"center"});
+  d.autoTable({startY:ty+18,theme:"grid",margin:{left:M+96,right:M,bottom:38},head:[["Largura da banda","Profundidade do sulco"]],body:b.pf.map(r=>[r[0]+" mm",bdMm(r[1])]),
+   styles:{fontSize:9,cellPadding:1.6,halign:"center",lineColor:[205,214,226],lineWidth:.2,textColor:TX},headStyles:{fillColor:NV,textColor:wh,fontStyle:"bold"},alternateRowStyles:{fillColor:[244,246,249]}});
+  d.setFont("helvetica","normal").setFontSize(7.5).setTextColor(...CZ).text("Fonte: Catálogo de Bandas Bandag (dez/2024).",M+96,d.lastAutoTable.finalY+4);
+  y=Math.max(cy+hh+16,d.lastAutoTable.finalY+10)}
  const ms=Object.keys(F.f||{});
  if(ms.length>1){const col=(a,k)=>{const r=(a||[]).find(x=>x[0]===k);return r?r[1]:"–"};
   if(y>FIM-14-ms.length*5.4){d.addPage();y=20}
