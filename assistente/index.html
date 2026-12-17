@@ -628,7 +628,7 @@ body.pcapp .pmF>.full{grid-column:1/-1}
 <script>
 (function(){
 "use strict";
-const VERSAO="Fase 9 · v22.5 · Bandas: tipo, onde usar, profundidade e fotos iguais";
+const VERSAO="Fase 9 · v22.6 · Bandas com nome novo, fotos do catálogo Bandag";
 const CFG={url:"https://iexsmqkxozajtpqtgxsv.supabase.co",key:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlleHNtcWt4b3phanRwcXRneHN2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ1NzIxNDQsImV4cCI6MjExMDE0ODE0NH0.OMFYzxrXqKEFBDFCAu6K38c5rFlPtzVPjls1NYCj3Lc"};
 const $=id=>document.getElementById(id);
 const temaAtual=()=>{try{return localStorage.getItem("ac_tema")||"auto"}catch(e){return "auto"}};const temaAplica=t=>{t=t||temaAtual();if(t==="auto")document.documentElement.removeAttribute("data-tema");else document.documentElement.setAttribute("data-tema",t)};temaAplica();
@@ -2420,7 +2420,7 @@ function vMais(){
 // v10.8: fichas em catalogo/fichas.json (carregadas ao abrir o catálogo), para não inchar o app.
 let CATF=[],CATF_OK=null;
 function catCarrega(){if(CATF_OK)return CATF_OK;
- CATF_OK=fetch("catalogo/fichas.json",{cache:"no-cache"}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{CATF=(j.modelos||[]).map(x=>Object.assign({},x,{re:new RegExp(String(x.re).replace(/~/g,"\\b").replace(/_/g,"\\s?"),"i")}));return CATF}).catch(()=>{CATF_OK=null;return CATF});
+ CATF_OK=fetch("catalogo/fichas.json?v="+CATV,{cache:"no-cache"}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{CATF=(j.modelos||[]).map(x=>Object.assign({},x,{re:new RegExp(String(x.re).replace(/~/g,"\\b").replace(/_/g,"\\s?"),"i")}));return CATF}).catch(()=>{CATF_OK=null;return CATF});
  return CATF_OK}
 // pneus (Carga/Passeio) e bandas de recapagem (c:"Recapagem" no fichas.json): só aparece o que está na tabela de preço
 const catF=p=>{if(!p||!["Carga","Passeio","Recapagem"].includes(p.c))return null;const r=p.c==="Recapagem";return CATF.find(x=>(x.c==="Recapagem")===r&&x.re.test(p.n||""))||null};
@@ -2436,7 +2436,7 @@ function catNome(p,med){if(!med||(p.c!=="Carga"&&p.c!=="Passeio"))return null;
  if(m){const a=+m[1];if(a>=60&&a<=170){r.push(["Índice de carga",m[1]+(m[2]?"/"+m[2]:"")+(catIcKg(a)?" ("+catIcKg(a)+" por pneu)":"")]);r.push(["Velocidade",m[3]+(CAT_VEL[m[3]]?" (até "+CAT_VEL[m[3]]+" km/h)":"")])}}
  if(p.c==="Passeio"){if(/XL\b/.test(resto))r.push(["Construção","Reforçado (XL)"]);if(/RUN\s?FLAT|\bRFT\b/.test(resto))r.push(["Run flat","Sim, roda vazio por um trecho"]);if(/NRFT/.test(resto))r.push(["Run flat","Não"]);if(/\d C\b|R\d{2}C\b/.test(n))r.push(["Uso","Van e utilitário (C)"])}
  return r.length>1?r:null}
-const catImg=k=>"catalogo/"+k+".webp";
+const CATV="226",catImg=k=>"catalogo/"+k+".webp?v="+CATV;
 const CATS={q:"",g:"Tudo",t:0,v:0,qt:4};
 let CAT_ADD=null;
 async function vCatalogo(){
@@ -2455,11 +2455,14 @@ function catLista(){const el=$("ctR");if(!el)return;const q=CATS.q.trim().split(
  if(!q.length&&["Tudo","Carga","Passeio","Recapagem"].includes(CATS.g)){const vi=new Set();out=CQCAT.filter(p=>{if(CATS.g!=="Tudo"&&p.c!==CATS.g)return false;const F=catF(p);if(!F||vi.has(p.c+F.mod))return false;vi.add(p.c+F.mod);return true});
   const sec=["Carga","Passeio","Recapagem"].map(c=>[c,out.filter(p=>p.c===c)]).filter(x=>x[1].length);
   el.innerHTML=(out.length?sec.map(([c,L])=>`<h3 style="margin-top:6px">${esc(c==="Recapagem"?"Bandas de recapagem":(CQ_GR.find(g=>g[0]===c)||[c,c])[1])} (${L.length})</h3><div class="ctGr">${L.map(catCa).join("")}</div>`).join(""):`<div class="empty">Nenhum modelo com foto ainda.</div>`)+`<p class="hint">Um de cada modelo, só o que está na tabela de preço. Digite a medida, o modelo ou a banda para ver todos os produtos.</p>`;return}
- for(const p of CQCAT){if(out.length>=40)break;if(CATS.g!=="Tudo"&&p.c!==CATS.g)continue;if(q.every(x=>p._i.includes(x)))out.push(p)}
+ for(const p of CQCAT){if(out.length>=40)break;if(CATS.g!=="Tudo"&&p.c!==CATS.g)continue;const F=p.c==="Recapagem"?catF(p):null,t=F?p._i+" "+cqNorm(F.mod):p._i;if(q.every(x=>t.includes(x)))out.push(p)}
  out.sort((a,b)=>(catF(b)?1:0)-(catF(a)?1:0));
  el.innerHTML=out.length?`<div class="ls">${out.map(catLi).join("")}</div>`+(out.length>=40?`<div class="hint">Mostrando os 40 primeiros. Digite mais para afinar.</div>`:""):`<div class="empty">Nada encontrado.</div>`}
+// v22.6: banda substituída (BRMS3→BZY, CB/CT→LIGHT D, CNT-MB→WHL): mostra o nome novo e "antiga X"
+function catNm(p,F){const n=cqLimpa(p);if(!F||F.c!=="Recapagem")return{n,a:""};const m=String(p.n||"").match(F.re),o=m&&m[0];
+ if(!o||cqNorm(o)===cqNorm(F.mod))return{n,a:""};return{n:n.split(o).join(F.mod),a:o.toUpperCase()}}
 function catLi(p){const F=catF(p),v=p.c==="Serviços"?(p.p||[]).find(x=>x!=null):(p.p||[])[0];
- return `<div class="li" data-ik="${esc(p.ik)}">${F&&F.fo.length?`<img class="ctTh" src="${catImg(F.fo[0][1])}" alt="" loading="lazy">`:`<span class="ctTh ctSem">${ico(p.c==="Recapagem"?"recap":p.c==="Serviços"?"chave":p.c==="Acessórios"?"bat":"pneu")}</span>`}<div class="m"><b>${esc(cqLimpa(p))}</b><small>${esc(p.g||"")}${F?" · com ficha técnica":""}</small></div><div class="r"><b>${v==null?"":esc(brl(v))}</b></div></div>`}function catCa(p){const F=catF(p),v=(p.p||[])[0];
+ return `<div class="li" data-ik="${esc(p.ik)}">${F&&F.fo.length?`<img class="ctTh" src="${catImg(F.fo[0][1])}" alt="" loading="lazy">`:`<span class="ctTh ctSem">${ico(p.c==="Recapagem"?"recap":p.c==="Serviços"?"chave":p.c==="Acessórios"?"bat":"pneu")}</span>`}<div class="m"><b>${esc(catNm(p,F).n)}</b><small>${catNm(p,F).a?"antiga "+esc(catNm(p,F).a)+" · ":""}${esc(p.g||"")}${F?" · com ficha técnica":""}</small></div><div class="r"><b>${v==null?"":esc(brl(v))}</b></div></div>`}function catCa(p){const F=catF(p),v=(p.p||[])[0];
  return `<button class="ctCa" data-ik="${esc(p.ik)}"><img src="${catImg(F.fo[0][1])}" alt="" loading="lazy"><b>${esc(F.mod)}</b><small>${esc(F.m)}${F.c==="Recapagem"?" · "+esc(p.g||"banda"):" · "+esc(catMed(p)||cqLimpa(p))}</small><span class="pr">${v==null?"":esc(brl(v))}</span></button>`}
 
 async function vCatItem(ik){
@@ -2471,7 +2474,7 @@ async function vCatItem(ik){
  <div style="padding:12px 14px 14px">
  <div class="hint" style="margin:0">${esc(F?F.m:(p.g||""))} · código ${esc(p.k||"—")}</div>
  <h2 style="margin:2px 0 0;font:700 34px/1.05 var(--fn);color:var(--az)">${esc(F?F.mod:cqLimpa(p))}</h2>
- ${F?`<div style="font:600 20px var(--fn)">${esc(cqLimpa(p))}</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">${F.tags.map(t=>`<span class="pill">${esc(t)}</span>`).join("")}</div>`:""}
+ ${F?`<div style="font:600 20px var(--fn)">${esc(catNm(p,F).n)}</div>${catNm(p,F).a?`<div class="hint" style="margin:2px 0 0">Na tabela de preço ainda aparece como <b>${esc(catNm(p,F).a)}</b> (nome antigo).</div>`:""}<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">${F.tags.map(t=>`<span class="pill">${esc(t)}</span>`).join("")}</div>`:""}
  <div class="ctPr" id="ctPr"></div>
  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><button class="b" id="ctMn" aria-label="Menos um" style="min-width:52px;padding:4px">${ico("menos")}</button><b id="ctQt" style="font:700 24px var(--fn);min-width:2ch;text-align:center"></b><button class="b" id="ctMa" aria-label="Mais um" style="min-width:52px;padding:4px">${ico("mais3")}</button><div style="margin-left:auto;text-align:right"><span class="hint" style="margin:0">Total</span><br><b id="ctTt" style="font:700 26px var(--fn);color:var(--az);white-space:nowrap"></b></div></div>
  </div></div>
@@ -2575,7 +2578,7 @@ async function catPdf(p,F,med,spec){await cqLibs();const v=await cqVendedor();
  // título
  d.setFont("helvetica","bold").setFontSize(10).setTextColor(...LJ).text(F.m.toUpperCase(),M,38);
  d.setFontSize(28).setTextColor(...NV).text(F.mod,M,49);
- d.setFontSize(13).setTextColor(...TX).text(BD?cqLimpa(p):med?"Medida "+med:cqLimpa(p),M,57);
+ d.setFontSize(13).setTextColor(...TX).text(BD?catNm(p,F).n:med?"Medida "+med:cqLimpa(p),M,57);
  let tx=M;d.setFont("helvetica","bold").setFontSize(8.5);F.tags.forEach(t=>{const w=d.getTextWidth(t)+6;if(tx+w>W-M)return;d.setFillColor(232,238,246).roundedRect(tx,61,w,6,3,3,"F");d.setTextColor(...NV).text(t,tx+3,65.1);tx+=w+2.5});
  // foto + para que serve
  const fy=72,fw=86,fh=fotos.length>1?62:68;
