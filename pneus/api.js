@@ -45,7 +45,9 @@
         return { corte: +c.corte || 17, dias_devolucao: +c.dias_devolucao || 2, min_pneus: +c.min_pneus || 2 };
       },
       async feriados() { return ok(await sb.from("feriados").select("data").order("data")).map((x) => x.data); },
-      async empresa(id) { return ok(await sb.from("empresas").select("id, nome, vendedor_nome, locais(*)").eq("id", id).maybeSingle()); },
+      async empresa(id) { return ok(await sb.from("empresas").select("id, nome, razao_social, cnpj, endereco, bairro, cidade, modo, autorizacao, vendedor_nome, locais(*)").eq("id", id).maybeSingle()); },
+      async salvarLocal(l) { return ok(await sb.rpc("salvar_local", { p_local: l })); },
+      async acessos() { return ok(await sb.rpc("acessos_empresa")); },
       async medidas() {
         const d = ok(await sb.from("medidas").select("cliente, ativo, ordem").order("ordem"));
         const out = []; d.filter((m) => m.ativo).forEach((m) => { if (m.cliente && !out.includes(m.cliente)) out.push(m.cliente); }); return out;
@@ -71,10 +73,23 @@
     const R = window.Regras; const hj = R.agoraSP().data;
     const util = (n) => { let d = hj; let k = Math.abs(n); while (k > 0) { d = R.addDias(d, n > 0 ? 1 : -1); if (R.ehUtil(d, [])) k--; } return d; };
     const cfg = { corte: 17, dias_devolucao: 2, min_pneus: 2 };
-    const locais = [{ id: "l1", empresa_id: "e1", nome: "Garagem Nova Iguaçu", endereco: "Av. Exemplo, 100", bairro: "Centro", cidade: "Nova Iguaçu" },
-      { id: "l2", empresa_id: "e1", nome: "Base Duque de Caxias", endereco: "Rod. Exemplo, km 5", bairro: "Pilar", cidade: "Duque de Caxias" }];
-    const emp = { id: "e1", nome: "Transportadora Exemplo (demonstração)", vendedor_nome: "Denilson", locais };
-    const S = { pedidos: [], pneus: {}, seq: 150 };
+    const locais = [
+      { id: "l1", empresa_id: "e1", nome: "Garagem Nova Iguaçu", endereco: "Av. Exemplo, 100", bairro: "Centro", cidade: "Nova Iguaçu",
+        responsavel: { nome: "Marcos Silva", funcao: "Controlador de pneus", whatsapp: "21999990001" }, frota: [{ tipo: "urbano", qtd: 38 }, { tipo: "micro", qtd: 6 }] },
+      { id: "l2", empresa_id: "e1", nome: "Base Duque de Caxias", endereco: "Rod. Exemplo, km 5", bairro: "Pilar", cidade: "Duque de Caxias",
+        responsavel: { nome: "José Ribeiro", funcao: "Borracheiro", whatsapp: "21999990002" }, frota: [{ tipo: "rodoviario", qtd: 14 }] },
+      { id: "l3", empresa_id: "e1", nome: "Garagem Queimados", endereco: "Rua Exemplo, 45", bairro: "Centro", cidade: "Queimados",
+        responsavel: { nome: "Paulo Costa", funcao: "Chefe de manutenção", whatsapp: "21999990003" }, frota: [] }];
+    const emp = { id: "e1", nome: "Transportadora Exemplo (demonstração)", razao_social: "Transportadora Exemplo Ltda.", cnpj: "12.345.678/0001-90",
+      endereco: "Av. Governador Roberto Silveira, 500", bairro: "Centro", cidade: "Nova Iguaçu", modo: "coleta", vendedor_nome: "Denilson",
+      autorizacao: { nome: "Carlos Mendes", cargo: "Diretor", whatsapp: "21999990000", autorizado_em: R.addDias(hj, -20) + "T14:10:00-03:00" }, locais };
+    const acessos = [
+      { nome: "Carlos Mendes", funcao: "Diretor / sócio", email: "carlos@exemplo.com.br", local_id: null, ativo: true },
+      { nome: "Marcos Silva", funcao: "Controlador de pneus", email: "marcos@exemplo.com.br", local_id: "l1", ativo: true },
+      { nome: "Ana Souza", funcao: "Supervisor / gestor de frota", email: "ana@exemplo.com.br", local_id: "l1", ativo: true },
+      { nome: "José Ribeiro", funcao: "Borracheiro", email: "jose@exemplo.com.br", local_id: "l2", ativo: true }];
+    const QUEM = { l1: [["Marcos Silva", "Controlador de pneus"], ["Ana Souza", "Supervisor / gestor de frota"]], l2: [["José Ribeiro", "Borracheiro"]], l3: [["Paulo Costa", "Chefe de manutenção"]] };
+    const S = { pedidos: [], pneus: {}, seq: 151 };
     const L = (marca, modelo, medida, banda, fogos, rep, dot) => fogos.map((f, i) => ({ fogo: f, marca, modelo, medida, banda, dot: Array.isArray(dot) ? dot[i % dot.length] : dot || "", reprovado: (rep || []).includes(f) }));
     function ped(num, status, coleta, extra, itens, fogos) {
       const devp = R.maisUteis(coleta, cfg.dias_devolucao, []);
@@ -83,6 +98,7 @@
         qtd_coletada: null, qtd_recebida: null, lancado_por: null, ocorrencia: null }, extra || {});
       p.itens = itens.map((i, k) => ({ id: p.id + "i" + k, medida: i[1], banda: i[2], qtd: i[0], medida_exata: null, banda_exata: null }));
       p.locais = locais.find((l) => l.id === p.local_id);
+      const q = QUEM[p.local_id][num % QUEM[p.local_id].length]; p.quem = { nome: q[0], funcao: q[1] };
       gravar(p, fogos || []); S.pedidos.push(p); return p;
     }
     function gravar(p, lista) {
@@ -111,6 +127,7 @@
     ped(145, "Coletado", util(0), { coletado_em: util(0), qtd_coletada: 4 }, [[4, "215/75R17.5", "Mista"]],
       L(BR, "R168", "215/75R17.5", "Mista", ["5001", "5002", "5003", "5004"], [], "3823"));
     ped(149, "Confirmado", util(1), {}, [[6, "295/80R22.5", "Tração"]], []);
+    ped(150, "Solicitado", util(1), { local_id: "l3" }, [[4, "275/80R22.5", "Tração"]], []);
     S.pedidos.forEach((p) => { p.locais = locais.find((l) => l.id === p.local_id); });
     S.pedidos.sort((a, b) => b.num - a.num);
     const ouvintes = [];
@@ -121,8 +138,15 @@
     return {
       demo: true,
       async sessao() { return logado ? { id: "u-demo" } : null; },
-      async entrar() { logado = true; perfil = { id: "u-demo", email: "controlador@exemplo.com.br", papel: "cliente", ativo: true, empresa_id: "e1",
-        cadastro: { nome: "Controlador (demonstração)", funcao: "Controlador de pneus", termo: { versao: "demo", aceito_em: new Date().toISOString() } } }; return { id: "u-demo" }; },
+      async entrar() { logado = true; perfil = { id: "u-demo", email: "carlos@exemplo.com.br", papel: "cliente", ativo: true, empresa_id: "e1", local_id: null,
+        cadastro: { nome: "Carlos Mendes", funcao: "Diretor / sócio", termo: { versao: "demo", aceito_em: new Date().toISOString() } } }; return { id: "u-demo" }; },
+      verComo(lid) { const a = acessos.find((x) => x.local_id === lid) || acessos[0]; perfil.local_id = lid || null; perfil.email = a.email; perfil.cadastro.nome = a.nome; perfil.cadastro.funcao = a.funcao; },
+      async salvarLocal(l) {
+        if (!l.nome) throw new Error("Dê um nome ao local."); if (!l.responsavel || !l.responsavel.nome) throw new Error("Informe o responsável pelo local.");
+        let x = l.id && locais.find((y) => y.id === l.id); if (!x) { x = { id: "l" + (locais.length + 1) + Date.now() % 1000, empresa_id: "e1" }; locais.push(x); }
+        Object.assign(x, l, { id: x.id }); return espera(x.id);
+      },
+      async acessos() { return espera(clone(acessos)); },
       async cadastrar() { throw new Error("Na demonstração não dá para cadastrar. Saia da demonstração e use \"Cadastrar minha empresa\"."); },
       async sair() { logado = false; },
       async meuPerfil() { return clone(perfil); },
@@ -131,7 +155,7 @@
       async feriados() { return []; },
       async empresa() { return clone(emp); },
       async medidas() { return ["295/80R22.5", "275/80R22.5", "215/75R17.5", "1000-20", "11R22.5"]; },
-      async pedidos() { return espera(clone(S.pedidos)); },
+      async pedidos() { return espera(clone(perfil && perfil.local_id ? S.pedidos.filter((p) => p.local_id === perfil.local_id) : S.pedidos)); },
       async pneus() {
         const m = {};
         S.pedidos.forEach((p) => (p.pedido_pneus || []).forEach((x) => {
@@ -148,7 +172,7 @@
         if ((!p || p.coleta_prevista !== coleta) && coleta < prim) throw new Error("Prazo encerrado para essa data.");
         const tot = itens.reduce((s, i) => s + i.qtd, 0);
         if (!p) {
-          S.seq++; p = { id: "p" + S.seq, num: S.seq, empresa_id: "e1", criado_em: new Date().toISOString(), status: "Solicitado", alterado: false,
+          S.seq++; p = { id: "p" + S.seq, num: S.seq, empresa_id: "e1", criado_em: new Date().toISOString(), status: "Solicitado", alterado: false, quem: { nome: perfil.cadastro.nome, funcao: perfil.cadastro.funcao },
             coletado_em: null, devolvido_em: null, reprovados: 0, qtd_coletada: null, qtd_recebida: null, pedido_pneus: [] };
           S.pedidos.unshift(p);
         } else if (!["Solicitado", "Confirmado"].includes(p.status)) throw new Error("Este pedido não pode mais ser alterado");

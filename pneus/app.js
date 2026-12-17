@@ -31,6 +31,20 @@
   const dotN = (d) => { const v = V.sem(d).toUpperCase().replace(/[^0-9A-Z]/g, ""); return /^(ILEG|SEMDOT|APAGADO)/.test(v) ? "ILEGIVEL" : v.replace(/\D/g, "").slice(0, 4); };
   const dotOk = (d) => { if (!d || d === "ILEGIVEL") return true; if (!/^\d{3,4}$/.test(d)) return false; const w = +d.slice(0, 2); if (w < 1 || w > 53) return false; return d.length === 3 || +d.slice(2) <= new Date().getFullYear() % 100; };
 
+  // tipos de veículo da frota rápida (pneus sem contar o estepe)
+  const VEIC = [["urbano", "Ônibus urbano", 6], ["rodoviario", "Ônibus rodoviário", 8], ["micro", "Micro-ônibus / VUC", 6], ["toco", "Caminhão toco", 6],
+    ["truck", "Caminhão truck", 10], ["bitruck", "Caminhão bitruck", 12], ["cavalo", "Cavalo mecânico", 10], ["carreta", "Carreta 3 eixos", 12]];
+  const VEIC_N = Object.fromEntries(VEIC.map((v) => [v[0], v]));
+  const frotaTot = (fr) => (fr || []).reduce((a, x) => { const v = VEIC_N[x.tipo]; a.carros += +x.qtd || 0; a.pneus += (+x.qtd || 0) * (v ? v[2] : 0); return a; }, { carros: 0, pneus: 0 });
+  const meuLocal = () => (st.perfil && st.perfil.local_id) || null;
+  const ehDirecao = () => !meuLocal();
+  const locaisDe = () => (st.empresa.locais || []).filter((l) => ehDirecao() || l.id === meuLocal());
+  const nomeLocal = (id) => ((st.empresa.locais || []).find((l) => l.id === id) || {}).nome || "";
+  const endTxt = (o) => [o.endereco, o.bairro, o.cidade].filter(Boolean).join(", ");
+  const zapNum = (t) => { const d = String(t || "").replace(/\D/g, ""); return d ? (d.length <= 11 ? "55" + d : d) : ""; };
+  const telTxt = (t) => { const d = String(t || "").replace(/\D/g, ""); return d.length === 11 ? `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}` : d.length === 10 ? `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}` : t || ""; };
+  const MODOS = { coleta: ["App de coleta", "Pedir coleta e acompanhar a recapagem"], completo: ["Plataforma de controle de pneus", "Coleta, frota, instalação, inspeção e relatórios"] };
+
   const ICO = {
     volta: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 18l-6-6 6-6"/></svg>',
     sair: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>',
@@ -43,6 +57,10 @@
     ok: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>',
     mais: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
     imp: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>',
+    predio: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V5l7-3v19M12 9h7v12M8 8h1M8 12h1M8 16h1M15 13h1M15 17h1"/></svg>',
+    pessoa: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>',
+    lapis: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>',
+    escudo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>',
     zap: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.6-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.9s.7-2.1 1-2.4c.3-.3.6-.3.8-.3h.6c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.3 0 .5l-.3.5-.4.5c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.4 2.4 1.5.3.1.5.1.6-.1l.9-1.1c.2-.3.4-.2.6-.1l2 1c.3.1.5.2.5.3.1.2.1.6-.1 1.1z"/></svg>'
   };
 
@@ -180,43 +198,70 @@
     };
   }
 
-  const FUNCOES = ["Controlador de pneus", "Supervisor / gestor de frota", "Gerente"];
+  const FUNCOES = ["Controlador de pneus", "Supervisor / gestor de frota", "Gerente", "Chefe de manutenção", "Borracheiro", "Diretor / sócio"];
+  const CARGOS = ["Diretor", "Gerente", "Sócio"];
   function telaCadastro(erro, d) {
-    d = d || { funcao: FUNCOES[0] };
+    d = d || { funcao: FUNCOES[0], cargo: CARGOS[0], mesmo: true };
     const campo = (id, rot, tp, extra) => `<label for="c-${id}">${rot}</label><input id="c-${id}" type="${tp || "text"}" value="${esc(d[id] || "")}" ${extra || ""}>`;
+    const opc = (id, lista, v) => `<div class="opc" id="c-${id}">${lista.map((f) => `<button type="button" class="${f === v ? "on" : ""}" data-v="${esc(f)}">${esc(f)}</button>`).join("")}</div>`;
     $app.innerHTML = `<div class="login">${cabLogin()}
-      <form class="caixa" id="f-cad">
-        <h2>Cadastro da empresa</h2><div class="sub">Depois de enviar, a Alta Performance libera o seu acesso. Cada empresa tem até 3 acessos.</div>
+      <form class="caixa" id="f-cad" novalidate>
+        <h2>Cadastro da empresa</h2><div class="sub">Leva 3 minutos. Depois de enviar, a direção da empresa autoriza pelo WhatsApp e a Alta Performance libera o acesso.</div>
+        <div class="passo-t"><span>1</span>Empresa</div>
+        ${campo("razao", "Razão social *", "text", 'required maxlength="140" autocomplete="organization"')}
+        ${campo("empresa", "Nome fantasia (como vocês são conhecidos) *", "text", 'required maxlength="120"')}
+        ${campo("cnpj", "CNPJ *", "text", 'inputmode="numeric" maxlength="18" placeholder="00.000.000/0000-00" required')}
+        ${campo("endereco", "Endereço da empresa *", "text", 'required maxlength="160" autocomplete="street-address"')}
+        <div class="dupla"><div>${campo("bairro", "Bairro", "text", 'maxlength="80"')}</div><div>${campo("cidade", "Cidade *", "text", 'required maxlength="80"')}</div></div>
+        <div class="passo-t"><span>2</span>Quem autoriza pela empresa</div>
+        <div class="sub mini">Diretor, gerente ou sócio. Ele recebe um link no WhatsApp para autorizar o uso do app.</div>
+        ${campo("anome", "Nome *", "text", 'required maxlength="80"')}
+        <label>Cargo *</label>${opc("cargo", CARGOS, d.cargo)}
+        ${campo("azap", "WhatsApp *", "tel", 'inputmode="tel" maxlength="20" required placeholder="(21) 99999-9999"')}
+        <div class="passo-t"><span>3</span>Primeiro local de coleta</div>
+        <div class="sub mini">Garagem, base ou filial onde ficam os pneus. Os outros locais você cadastra depois, dentro do app.</div>
+        ${campo("local", "Nome do local *", "text", 'required maxlength="80" placeholder="Ex.: Garagem Centro"')}
+        <label class="check" style="margin-top:10px"><input type="checkbox" id="c-mesmo" ${d.mesmo ? "checked" : ""}><span>Fica no mesmo endereço da empresa</span></label>
+        <div id="c-lend" ${d.mesmo ? "hidden" : ""}>${campo("lendereco", "Endereço do local *", "text", 'maxlength="160"')}
+          <div class="dupla"><div>${campo("lbairro", "Bairro", "text", 'maxlength="80"')}</div><div>${campo("lcidade", "Cidade *", "text", 'maxlength="80"')}</div></div></div>
+        <div class="passo-t"><span>4</span>Seus dados de acesso</div>
+        <div class="sub mini">Você fica como responsável por este local. Tudo o que você lançar fica registrado com o seu nome.</div>
         ${campo("nome", "Seu nome *", "text", 'autocomplete="name" required maxlength="80"')}
-        <label>Sua função *</label><div class="opc" id="c-func">${FUNCOES.map((f) => `<button type="button" class="${f === d.funcao ? "on" : ""}" data-f="${esc(f)}">${esc(f)}</button>`).join("")}</div>
-        ${campo("telefone", "Telefone / WhatsApp", "tel", 'inputmode="tel" maxlength="20" autocomplete="tel"')}
+        <label>Sua função *</label>${opc("func", FUNCOES, d.funcao)}
+        ${campo("telefone", "Seu WhatsApp *", "tel", 'inputmode="tel" maxlength="20" autocomplete="tel" required')}
         ${campo("email", "E-mail *", "email", 'autocomplete="username" required')}
         ${campo("senha", "Crie uma senha (mínimo 8, com letras e números) *", "password", 'autocomplete="new-password" minlength="8" required')}
-        <div class="sep"></div>
-        ${campo("empresa", "Nome da empresa *", "text", 'required maxlength="120"')}
-        ${campo("cnpj", "CNPJ", "text", 'inputmode="numeric" maxlength="20"')}
-        ${campo("endereco", "Endereço da coleta *", "text", 'required maxlength="160"')}
-        ${campo("local", "Nome do local de coleta *", "text", 'required maxlength="120" placeholder="Ex.: Garagem Centro"')}
-        <div class="dupla"><div>${campo("bairro", "Bairro", "text", 'maxlength="80"')}</div><div>${campo("cidade", "Cidade *", "text", 'required maxlength="80"')}</div></div>
         <label class="check"><input type="checkbox" id="c-termo" ${d.termoOk ? "checked" : ""}><span>Li e aceito o <button type="button" class="link" style="padding:0;min-height:0" data-acao="ver-termo">termo de uso e de compartilhamento de dados</button>.</span></label>
         ${erro ? `<div class="erro">${esc(erro)}</div>` : ""}
         <button class="btn cheio" style="margin-top:16px" type="submit">Enviar cadastro</button>
         <div style="text-align:center"><button type="button" class="link" data-acao="login">Já tenho cadastro — Entrar</button></div>
       </form></div>`;
-    document.querySelectorAll("#c-func [data-f]").forEach((b) => (b.onclick = () => { document.querySelectorAll("#c-func [data-f]").forEach((x) => x.classList.toggle("on", x === b)); d.funcao = b.dataset.f; }));
+    const liga = (id, k) => document.querySelectorAll(`#c-${id} [data-v]`).forEach((b) => (b.onclick = () => { document.querySelectorAll(`#c-${id} [data-v]`).forEach((x) => x.classList.toggle("on", x === b)); d[k] = b.dataset.v; }));
+    liga("cargo", "cargo"); liga("func", "funcao");
+    document.getElementById("c-mesmo").onchange = (e) => { document.getElementById("c-lend").hidden = e.target.checked; };
+    document.getElementById("c-cnpj").oninput = (e) => { const x = e.target.value.replace(/\D/g, "").slice(0, 14); e.target.value = x.replace(/^(\d{2})(\d)/, "$1.$2").replace(/^(\d{2})\.(\d{3})(\d)/, "$1.$2.$3").replace(/\.(\d{3})(\d)/, ".$1/$2").replace(/(\d{4})(\d)/, "$1-$2"); };
     document.getElementById("f-cad").onsubmit = async (ev) => {
       ev.preventDefault();
-      const v = {}; ["nome", "telefone", "email", "senha", "empresa", "cnpj", "endereco", "local", "bairro", "cidade"].forEach((k) => (v[k] = document.getElementById("c-" + k).value.trim()));
-      v.funcao = d.funcao || FUNCOES[0]; v.termoOk = document.getElementById("c-termo").checked;
-      if (!v.termoOk) return telaCadastro("Para continuar, aceite o termo de uso.", v);
-      const { email, senha } = v;
-      const meta = { tipo: "cliente", app: "pneus", nome: v.nome, funcao: v.funcao, telefone: v.telefone, empresa: v.empresa, cnpj: v.cnpj, endereco: v.endereco, local: v.local, bairro: v.bairro, cidade: v.cidade,
+      const v = Object.assign({}, d); ["razao", "empresa", "cnpj", "endereco", "bairro", "cidade", "anome", "azap", "local", "lendereco", "lbairro", "lcidade", "nome", "telefone", "email", "senha"].forEach((k) => (v[k] = document.getElementById("c-" + k).value.trim()));
+      v.mesmo = document.getElementById("c-mesmo").checked; v.termoOk = document.getElementById("c-termo").checked;
+      const dig = (t) => String(t || "").replace(/\D/g, "");
+      const falta = !v.razao ? "a razão social" : !v.empresa ? "o nome fantasia" : dig(v.cnpj).length !== 14 ? "o CNPJ completo (14 números)" : !v.endereco || !v.cidade ? "o endereço e a cidade da empresa"
+        : !v.anome ? "o nome de quem autoriza" : dig(v.azap).length < 10 ? "o WhatsApp de quem autoriza, com DDD" : !v.local ? "o nome do local de coleta"
+        : !v.mesmo && (!v.lendereco || !v.lcidade) ? "o endereço e a cidade do local" : !v.nome ? "o seu nome" : dig(v.telefone).length < 10 ? "o seu WhatsApp, com DDD"
+        : !/^\S+@\S+\.\S+$/.test(v.email) ? "um e-mail válido" : v.senha.length < 8 ? "uma senha com pelo menos 8 caracteres" : "";
+      if (falta) { delete v.senha; return telaCadastro("Falta preencher " + falta + ".", v); }
+      if (!v.termoOk) { delete v.senha; return telaCadastro("Para continuar, aceite o termo de uso.", v); }
+      const loc = v.mesmo ? { endereco: v.endereco, bairro: v.bairro, cidade: v.cidade } : { endereco: v.lendereco, bairro: v.lbairro, cidade: v.lcidade };
+      const meta = { tipo: "cliente", app: "pneus", nome: v.nome, funcao: v.funcao, telefone: dig(v.telefone), empresa: v.empresa, razao_social: v.razao, cnpj: dig(v.cnpj),
+        endereco: v.endereco, bairro: v.bairro, cidade: v.cidade,
+        autorizacao: { nome: v.anome, cargo: v.cargo, whatsapp: dig(v.azap) },
+        local: v.local, local_endereco: loc.endereco, local_bairro: loc.bairro, local_cidade: loc.cidade,
         termo: { versao: C.TERMO_VERSAO || "1.0", aceito_em: new Date().toISOString() } };
       const b = ev.target.querySelector("button[type=submit]"); b.disabled = true; b.textContent = "Enviando…";
       try {
         if (!API || API.demo) API = window.API_REAL;
-        const r = await API.cadastrar(email, senha, meta);
-        if (r.confirmar) { $app.innerHTML = `<div class="login">${cabLogin()}<div class="caixa"><h2>Confirme seu e-mail</h2><p class="sub">Enviamos um link para ${esc(email)}. Depois de confirmar, volte e entre com sua senha.</p><button class="btn cheio" data-acao="login">Ir para Entrar</button></div></div>`; return; }
+        const r = await API.cadastrar(v.email, v.senha, meta);
+        if (r.confirmar) { $app.innerHTML = `<div class="login">${cabLogin()}<div class="caixa"><h2>Confirme seu e-mail</h2><p class="sub">Enviamos um link para ${esc(v.email)}. Depois de confirmar, volte e entre com sua senha.</p><button class="btn cheio" data-acao="login">Ir para Entrar</button></div></div>`; return; }
         await entrar();
       } catch (e) { delete v.senha; telaCadastro(erroTxt(e), v); }
     };
@@ -225,9 +270,9 @@
   const TERMO = `<div class="termo">
     <p><b>Meus Pneus · Alta Performance Recauchutadora</b> — versão ${esc(C.TERMO_VERSAO || "1.0")}</p>
     <h3>1. Para que serve o app</h3><p>Pedir coleta de pneus para recapagem, acompanhar cada pedido e cada pneu pelo número de fogo e ver relatórios da recapagem da sua frota.</p>
-    <h3>2. Quais dados ficam guardados</h3><p>Seu nome, função, e-mail e telefone; os dados da empresa e dos locais de coleta; os pedidos; e os dados dos pneus: número de fogo, marca, modelo, medida, DOT (semana e ano de fabricação), banda e histórico de recapagem.</p>
+    <h3>2. Quais dados ficam guardados</h3><p>Seu nome, função, e-mail e telefone; os dados da empresa (razão social, CNPJ, endereço e quem autorizou), dos locais de coleta e dos seus responsáveis; a frota informada; os pedidos; e os dados dos pneus: número de fogo, marca, modelo, medida, DOT (semana e ano de fabricação), banda e histórico de recapagem.</p>
     <h3>3. Com quem são compartilhados</h3><p>Com a equipe da Alta Performance (vendedor da sua carteira, logística, motoristas, recebimento e gerência), só para atender a sua empresa: coleta, recapagem, entrega, orientação técnica e propostas comerciais. Os dados não são vendidos nem repassados a terceiros.</p>
-    <h3>4. Quem vê o quê</h3><p>Cada empresa vê apenas os próprios dados. A empresa pode ter até 3 acessos (controlador, supervisor/gestor e gerente), e todos veem as mesmas informações.</p>
+    <h3>4. Quem vê o quê</h3><p>Cada empresa vê apenas os próprios dados. Cada local de coleta pode ter até 3 acessos e vê os dados do seu local; a direção vê todos os locais. Cada pedido, lançamento e confirmação fica registrado com o nome de quem fez.</p>
     <h3>5. Seus direitos (LGPD)</h3><p>Você pode pedir a qualquer momento para ver, corrigir ou apagar seus dados pessoais, ou para encerrar o acesso, falando com o seu vendedor ou com a Alta Performance. O histórico dos pedidos e dos pneus pode ser mantido pelo tempo exigido por lei e para a garantia do serviço.</p>
     <h3>6. Cuidados com o acesso</h3><p>O acesso é pessoal. Não compartilhe sua senha. Se alguém sair da empresa, avise a Alta Performance para desativar o acesso.</p></div>`;
   function verTermo() { const f = abrirModal(`<h2>Termo de uso</h2>${TERMO}<div class="acoes fixas"><button class="btn cheio" data-r>Fechar</button></div>`); f.querySelector("[data-r]").onclick = fecharModal; }
@@ -266,6 +311,8 @@
     if (t === "pneu") return telaPneu(st.arg);
     if (t === "relatorios") return telaRelatorios();
     if (t === "coleta") return telaColeta(st.arg);
+    if (t === "empresa") return telaEmpresa();
+    if (t === "local") return telaLocal(st.arg);
     return telaInicio();
   }
 
@@ -276,7 +323,8 @@
     const pneusAlta = andam.filter((p) => ["Coletado", "Em rota de devolução"].includes(p.status)).reduce((s, p) => s + qtdCol(p), 0);
     const ini = h.slice(0, 7) + "-01", noMes = ps.filter((p) => dia(p.devolvido_em) >= ini && p.status === "Devolvido").reduce((s, p) => s + qtdEnt(p), 0);
     const proxCol = aColetar.map((p) => p.coleta_prevista).sort()[0];
-    $app.innerHTML = `${topo(st.empresa.nome, `Olá, ${nome1() || "bem-vindo"}`)}
+    const ls = locaisDe();
+    $app.innerHTML = `${topo(st.empresa.nome, `Olá, ${nome1() || "bem-vindo"}${meuLocal() ? " · " + nomeLocal(meuLocal()) : ""}`)}
     <main class="pag">
       ${naRota.length ? `<div class="ok-box" style="margin:0 0 12px">${ICO.caminhao.replace("<svg", '<svg style="width:20px;height:20px;vertical-align:-4px"')} <b>${plural(naRota.reduce((s, p) => s + qtdEnt(p), 0), "pneu está", "pneus estão")} a caminho</b> da sua empresa.</div>` : ""}
       <div class="grade4">
@@ -285,6 +333,8 @@
         <button class="botao4" data-ir="pneus"><span class="ic">${ICO.pneu}</span><div><b>Meus pneus</b><small>${st.pneus.length ? `${plural(st.pneus.length, "pneu", "pneus")} pelo número de fogo` : "Histórico pelo número de fogo"}</small></div></button>
         <button class="botao4" data-ir="relatorios"><span class="ic">${ICO.graf}</span><div><b>Relatórios</b><small>${noMes ? `${plural(noMes, "pneu entregue", "pneus entregues")} este mês` : "Coletados, entregues e reprovados"}</small></div></button>
       </div>
+      <button class="faixa-emp" data-ir="empresa"><span class="ic">${ICO.predio}</span><div><b>${ehDirecao() ? "Minha empresa" : "Meu local"}</b>
+        <small>${ehDirecao() ? `${plural((st.empresa.locais || []).length, "local", "locais")} · responsáveis, frota e acessos` : `${esc((ls[0] || {}).nome || "")} · responsável e frota`}</small></div><span class="seta">›</span></button>
       <div class="rodape">Vendedor: <b>${esc(st.empresa.vendedor_nome || "Alta Performance")}</b><br>${esc(C.VERSAO || "")}<br>
         <button class="link" data-acao="ver-termo">Termo de uso</button></div>
     </main>`;
@@ -298,18 +348,23 @@
     return `<button class="cartao toca" data-ped="${esc(p.id)}">
       <div class="linha"><span class="num">Ped. nº ${num(p.num)}</span>${tag(p)}</div>
       <div class="datas"><span>${col}</span>${ent ? `<span>${ent}</span>` : ""}</div>
-      <div class="datas"><span><b>${plural(qtdCol(p) || tot, "pneu", "pneus")}</b>${p.reprovados ? ` · <span style="color:var(--vermelho)">${p.reprovados} sem recapagem</span>` : ""}</span>${fg.length ? `<span>Nº de fogo: <b>${comN} de ${fg.length}</b></span>` : ""}${p.locais && (st.empresa.locais || []).length > 1 ? `<span>${esc(p.locais.nome)}</span>` : ""}</div>
+      <div class="datas"><span><b>${plural(qtdCol(p) || tot, "pneu", "pneus")}</b>${p.reprovados ? ` · <span style="color:var(--vermelho)">${p.reprovados} sem recapagem</span>` : ""}</span>${fg.length ? `<span>Nº de fogo: <b>${comN} de ${fg.length}</b></span>` : ""}</div>
+      ${p.quem || (p.locais && (st.empresa.locais || []).length > 1) ? `<div class="quem">${p.locais && (st.empresa.locais || []).length > 1 ? `${ICO.pino}<span>${esc(p.locais.nome)}</span>` : ""}${p.quem ? `${ICO.pessoa}<span>${esc(p.quem.nome)}</span>` : ""}</div>` : ""}
       ${passos(p)}</button>`;
   }
   function telaOnde() {
     const F = { andamento: (p) => ativo(p), entregues: (p) => p.status === "Devolvido", todos: () => true };
-    const lista = st.pedidos.filter(F[st.filtro] || F.andamento);
-    const n = (f) => st.pedidos.filter(F[f]).length;
+    const LS2 = ehDirecao() ? st.empresa.locais || [] : [];
+    const base = st.pedidos.filter((p) => !st.fLoc || p.local_id === st.fLoc);
+    const lista = base.filter(F[st.filtro] || F.andamento);
+    const n = (f) => base.filter(F[f]).length;
     $app.innerHTML = `${topo("Onde estão meus pneus", st.empresa.nome, true)}
     <main class="pag">
+      ${LS2.length > 1 ? `<select class="sel-local" id="o-loc" aria-label="Local"><option value="">Todos os locais (${LS2.length})</option>${LS2.map((l) => `<option value="${esc(l.id)}" ${st.fLoc === l.id ? "selected" : ""}>${esc(l.nome)}</option>`).join("")}</select>` : ""}
       <div class="filtros">${[["andamento", "Em andamento"], ["entregues", "Entregues"], ["todos", "Todos"]].map(([f, r]) => `<button class="${st.filtro === f ? "on" : ""}" data-filtro="${f}">${r} (${n(f)})</button>`).join("")}</div>
       ${lista.length ? lista.map(cartaoPedido).join("") : `<div class="vazio">${ICO.pneu}<div>${st.filtro === "andamento" ? "Nenhum pedido em andamento." : "Nenhum pedido aqui."}</div><button class="btn" style="margin-top:14px" data-ir="coleta">${ICO.mais} Pedir coleta</button></div>`}
     </main>`;
+    const so = document.getElementById("o-loc"); if (so) so.onchange = () => { st.fLoc = so.value; render(); };
   }
   function telaPedido(id) {
     const p = st.pedidos.find((x) => x.id === id);
@@ -322,7 +377,9 @@
       <div class="cartao"><div class="linha"><span class="num">Ped. nº ${num(p.num)}</span>${tag(p)}</div>${passos(p)}
         <div style="margin-top:10px">
         ${linha("Local", esc((p.locais || {}).nome || ""))}
-        ${linha("Pedido feito", fDA(dia(p.criado_em)))}
+        ${p.quem ? linha("Pedido por", `${esc(p.quem.nome)}<div class="sub mini" style="font-weight:400">${esc(p.quem.funcao || "")}</div>`) : ""}
+        ${linha("Pedido feito", fDA(dia(p.criado_em)) + (p.criado_em && p.criado_em.length > 10 ? ` às ${new Date(p.criado_em).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" })}` : ""))}
+        ${(() => { const r = ((st.empresa.locais || []).find((l) => l.id === p.local_id) || {}).responsavel; return r && r.nome ? linha("Responsável do local", `${esc(r.nome)}<div class="sub mini" style="font-weight:400">${esc(r.funcao || "")}</div>`) : ""; })()}
         ${linha(p.coletado_em ? "Coletado" : "Coleta prevista", fDS(p.coletado_em ? dia(p.coletado_em) : p.coleta_prevista))}
         ${p.qtd_coletada != null ? linha("Pneus coletados", fmt(p.qtd_coletada)) : ""}
         ${p.qtd_recebida != null ? linha("Conferidos na Alta", fmt(p.qtd_recebida)) : ""}
@@ -355,10 +412,10 @@
   function telaColeta(id) {
     const p = id ? st.pedidos.find((x) => x.id === id) : null;
     if (id && (!p || !podeAlterar(p))) { toast("Este pedido não pode mais ser alterado."); st.tela = "onde"; return telaOnde(); }
-    const locais = st.empresa.locais || [];
+    const locais = locaisDe();
     let datas = R.datasDisponiveis(st.cfg, st.feriados, 10);
     if (p && !datas.includes(p.coleta_prevista)) datas = [p.coleta_prevista].concat(datas);
-    const f = st._form && st._form.id === (p ? p.id : null) ? st._form : (st._form = { id: p ? p.id : null, local: p ? p.local_id : (locais[0] || {}).id, data: p ? p.coleta_prevista : datas[0],
+    const f = st._form && st._form.id === (p ? p.id : null) ? st._form : (st._form = { id: p ? p.id : null, local: p ? p.local_id : meuLocal() || (locais[0] || {}).id, data: p ? p.coleta_prevista : datas[0],
       itens: p ? p.itens.map((i) => ({ qtd: i.qtd, medida: i.medida, banda: i.banda })) : [{ qtd: "", medida: st.medidas[0] || "", banda: "Tração" }], L: p ? fogosDe(p) : [], vozAberta: !!(p && fogosDe(p).length) });
     const total = () => f.itens.reduce((s, i) => s + (+i.qtd || 0), 0);
     $app.innerHTML = `${topo(p ? `Alterar pedido nº ${num(p.num)}` : "Pedir coleta", st.empresa.nome, true)}
@@ -366,6 +423,7 @@
       <div class="cartao">
         ${locais.length > 1 ? `<label for="p-local" style="margin-top:0">Local de coleta</label><select id="p-local">${locais.map((l) => `<option value="${l.id}" ${l.id === f.local ? "selected" : ""}>${esc(l.nome)}${l.cidade ? " · " + esc(l.cidade) : ""}</option>`).join("")}</select>`
           : `<div class="sub">Local: <b>${esc((locais[0] || {}).nome || "—")}</b></div>`}
+        <div class="sub mini" style="margin-top:6px">${ICO.pessoa.replace("<svg", '<svg style="width:16px;height:16px;vertical-align:-3px"')} Pedido em nome de <b>${esc((st.perfil.cadastro || {}).nome || "")}</b></div>
         <label>Dia da coleta</label>
         <div class="chips">${datas.map((d) => `<button type="button" class="chip ${d === f.data ? "on" : ""}" data-data="${d}"><small>${SEM[R.diaSemana(d)]}</small><b>${d.slice(8, 10)}</b><small>${MES[+d.slice(5, 7) - 1]}</small></button>`).join("")}</div>
         <div class="sub mini">Entrega prevista: <b>${fDS(R.maisUteis(f.data, st.cfg.dias_devolucao, st.feriados))}</b></div>
@@ -495,6 +553,110 @@
     pinta(); return pinta;
   }
 
+  // ---------- Minha empresa: dados, autorização, locais (responsável e frota) e acessos
+  async function telaEmpresa() {
+    const e = st.empresa, au = e.autorizacao || {}, md = MODOS[e.modo] || MODOS.coleta, dir = ehDirecao();
+    const ls = locaisDe();
+    $app.innerHTML = `${topo(dir ? "Minha empresa" : "Meu local", e.nome, true)}
+    <main class="pag">
+      ${dir ? `<div class="cartao">
+        <div class="linha" style="align-items:flex-start"><div style="min-width:0"><div class="num" style="font-size:24px">${esc(e.razao_social || e.nome)}</div>
+          <div class="sub mini">${e.cnpj ? "CNPJ " + esc(e.cnpj) : "CNPJ não informado"}</div></div><span class="tag t-con">${esc(md[0])}</span></div>
+        ${endTxt(e) ? `<div class="end">${ICO.pino}<span>${esc(endTxt(e))}</span></div>` : ""}
+        <div class="aut ${au.autorizado_em ? "ok" : "esp"}">${ICO.escudo}<div>${au.autorizado_em
+          ? `<b>Autorizado por ${esc(au.nome)}</b><small>${esc(au.cargo || "")} · em ${fDA(dia(au.autorizado_em))}</small>`
+          : `<b>Aguardando autorização</b><small>${au.nome ? `${esc(au.nome)} (${esc(au.cargo || "direção")}) recebe o pedido pelo WhatsApp` : "A direção da empresa precisa autorizar o uso"}</small>`}</div></div>
+      </div>` : ""}
+      <div class="h3 linha"><span>${dir ? `Locais de coleta e gestão (${ls.length})` : "Meu local"}</span>${dir ? `<button class="btn mini-btn" data-acao="local">${ICO.mais} Novo local</button>` : ""}</div>
+      ${ls.length ? ls.map(cartaoLocal).join("") : `<div class="vazio">${ICO.pino}<div>Nenhum local cadastrado.<br>Cada garagem, base ou filial é um local, com o seu responsável.</div></div>`}
+      ${dir ? `<div class="h3">Acessos ao app</div><div class="cartao" id="e-acessos"><div class="carregando" style="padding:14px 0"><div class="gira"></div></div></div>
+      <p class="sub mini" style="margin:0 2px">Até 3 acessos por local. A direção vê todos os locais; quem é de um local vê só o dele. Todo pedido fica registrado com o nome de quem fez.</p>` : ""}
+      ${API.demo ? `<div class="cartao demo-vc"><b>Demonstração · ver como</b><div class="opc" style="margin-top:8px"><button class="${dir ? "on" : ""}" data-acao="ver-como">Direção</button>${(e.locais || []).slice(0, 2).map((l) => `<button class="${meuLocal() === l.id ? "on" : ""}" data-acao="ver-como" data-id="${esc(l.id)}">Responsável · ${esc(l.nome)}</button>`).join("")}</div></div>` : ""}
+    </main>`;
+    if (dir) {
+      try {
+        const A = await API.acessos(), box = document.getElementById("e-acessos"); if (!box) return;
+        const grupos = [[null, "Direção (todos os locais)"]].concat((e.locais || []).map((l) => [l.id, l.nome]));
+        box.innerHTML = grupos.map(([id, nm]) => { const g = A.filter((a) => (a.local_id || null) === id); if (!g.length && id === null) return "";
+          return `<div class="ac-g"><div class="ac-t"><span>${esc(nm)}</span>${id ? `<em class="${g.length >= 3 ? "cheio" : ""}">${g.length} de 3</em>` : ""}</div>
+          ${g.length ? g.map((a) => `<div class="ac">${ICO.pessoa}<div><b>${esc(a.nome)}</b><small>${esc(a.funcao || "")} · ${esc(a.email || "")}</small></div></div>`).join("") : `<div class="sub mini" style="padding:4px 0 8px">Ninguém com acesso ainda.</div>`}</div>`; }).join("");
+      } catch (er) { const box = document.getElementById("e-acessos"); if (box) box.innerHTML = `<div class="sub">${esc(erroTxt(er))}</div>`; }
+    }
+  }
+  function cartaoLocal(l) {
+    const r = l.responsavel || {}, t = frotaTot(l.frota), and = st.pedidos.filter((p) => p.local_id === l.id && ativo(p)).length;
+    return `<div class="cartao loc">
+      <div class="linha" style="align-items:flex-start"><div style="min-width:0"><div class="num" style="font-size:23px">${esc(l.nome)}</div>${endTxt(l) ? `<div class="sub mini">${esc(endTxt(l))}</div>` : ""}</div>
+        <button class="ico-btn claro" data-acao="local" data-id="${esc(l.id)}" aria-label="Editar ${esc(l.nome)}">${ICO.lapis}</button></div>
+      <div class="resp ${r.nome ? "" : "falta"}">${ICO.pessoa}<div>${r.nome ? `<b>${esc(r.nome)}</b><small>${esc(r.funcao || "Responsável")}${r.whatsapp ? " · " + esc(telTxt(r.whatsapp)) : ""}</small>` : `<b>Sem responsável</b><small>Cadastre quem responde pelos pneus deste local</small>`}</div>
+        ${r.whatsapp ? `<a class="zap-b" href="https://wa.me/${zapNum(r.whatsapp)}" target="_blank" rel="noopener" aria-label="WhatsApp de ${esc(r.nome)}">${ICO.zap}</a>` : ""}</div>
+      <div class="loc-n"><div><b>${t.carros ? fmt(t.carros) : "—"}</b><span>veículos</span></div><div><b>${t.pneus ? fmt(t.pneus) : "—"}</b><span>pneus rodando</span></div><div><b>${fmt(and)}</b><span>pedidos em andamento</span></div></div>
+      ${!t.carros ? `<button class="link" style="padding:6px 0 0;min-height:36px" data-acao="local" data-id="${esc(l.id)}">Desenhar a frota deste local</button>` : ""}
+    </div>`;
+  }
+  function telaLocal(id) {
+    const novo = !id || id === "novo", l0 = novo ? null : (st.empresa.locais || []).find((x) => x.id === id);
+    if (!novo && !l0) { st.tela = "empresa"; return telaEmpresa(); }
+    if (!ehDirecao() && (novo || l0.id !== meuLocal())) { st.tela = "empresa"; return telaEmpresa(); }
+    const f = st._loc && st._loc.k === id ? st._loc : (st._loc = { k: id, id: l0 ? l0.id : null, nome: l0 ? l0.nome : "", endereco: l0 ? l0.endereco || "" : "", bairro: l0 ? l0.bairro || "" : "", cidade: l0 ? l0.cidade || "" : "",
+      responsavel: Object.assign({ nome: "", funcao: FUNCOES[0], whatsapp: "" }, (l0 && l0.responsavel) || {}),
+      frota: VEIC.map((v) => ({ tipo: v[0], qtd: +(((l0 && l0.frota) || []).find((x) => x.tipo === v[0]) || {}).qtd || 0 })) });
+    const r = f.responsavel;
+    const campo = (k, rot, extra, o) => `<label for="lc-${k}">${rot}</label><input id="lc-${k}" value="${esc((o || f)[k] || "")}" ${extra || ""}>`;
+    $app.innerHTML = `${topo(novo ? "Novo local" : "Editar local", st.empresa.nome, true)}
+    <main class="pag">
+      <div class="cartao">
+        <div class="sec-t">${ICO.pino} Local</div>
+        ${campo("nome", "Nome do local *", 'maxlength="80" placeholder="Ex.: Garagem Centro, Base Caxias"')}
+        ${novo && ehDirecao() ? `<button type="button" class="link" style="padding:6px 0;min-height:36px" id="lc-mesmo">Usar o endereço da empresa</button>` : ""}
+        ${campo("endereco", "Endereço *", 'maxlength="160" autocomplete="street-address"')}
+        <div class="dupla"><div>${campo("bairro", "Bairro", 'maxlength="80"')}</div><div>${campo("cidade", "Cidade *", 'maxlength="80"')}</div></div>
+      </div>
+      <div class="cartao">
+        <div class="sec-t">${ICO.pessoa} Responsável pelos pneus</div>
+        <p class="sub mini" style="margin:2px 0 0">Quem responde pelo envio, pelo recebimento e pelos números de fogo deste local.</p>
+        ${campo("rnome", "Nome *", 'maxlength="80" autocomplete="name"', { rnome: r.nome })}
+        <label>Função *</label><div class="opc" id="lc-func">${FUNCOES.map((fn) => `<button type="button" class="${fn === r.funcao ? "on" : ""}" data-f="${esc(fn)}">${esc(fn)}</button>`).join("")}</div>
+        ${campo("rzap", "WhatsApp *", 'type="tel" inputmode="tel" maxlength="20" placeholder="(21) 99999-9999"', { rzap: r.whatsapp })}
+      </div>
+      <div class="cartao">
+        <div class="sec-t">${ICO.caminhao} Frota deste local</div>
+        <p class="sub mini" style="margin:2px 0 8px">Quantos veículos de cada tipo. Dá para preencher depois.</p>
+        <div id="lc-frota"></div>
+      </div>
+      <div id="lc-erro"></div>
+      <div class="acoes"><button class="btn sec" data-acao="voltar">Voltar</button><button class="btn" id="lc-ok">${ICO.ok} Salvar local</button></div>
+    </main>`;
+    const pintaFrota = () => {
+      const t = frotaTot(f.frota);
+      document.getElementById("lc-frota").innerHTML = f.frota.map((x, i) => { const v = VEIC_N[x.tipo];
+        return `<div class="fr ${x.qtd ? "on" : ""}"><div class="fr-n"><b>${esc(v[1])}</b><small>${v[2]} pneus${x.qtd ? ` · ${fmt(x.qtd * v[2])} no total` : ""}</small></div>
+          <div class="cont"><button type="button" data-m="${i}" aria-label="Menos ${esc(v[1])}">−</button><input type="number" inputmode="numeric" min="0" max="999" data-q="${i}" value="${x.qtd || ""}" placeholder="0" aria-label="Quantidade de ${esc(v[1])}"><button type="button" data-p="${i}" aria-label="Mais ${esc(v[1])}">+</button></div></div>`; }).join("")
+        + `<div class="total"><span>${plural(t.carros, "veículo", "veículos")}</span><span>${plural(t.pneus, "pneu", "pneus")}</span></div>`;
+      const B = document.getElementById("lc-frota");
+      B.querySelectorAll("[data-m]").forEach((b) => (b.onclick = () => { const x = f.frota[+b.dataset.m]; x.qtd = Math.max(0, (+x.qtd || 0) - 1); pintaFrota(); }));
+      B.querySelectorAll("[data-p]").forEach((b) => (b.onclick = () => { const x = f.frota[+b.dataset.p]; x.qtd = Math.min(999, (+x.qtd || 0) + 1); pintaFrota(); }));
+      B.querySelectorAll("[data-q]").forEach((el) => (el.onchange = () => { f.frota[+el.dataset.q].qtd = Math.max(0, Math.min(999, parseInt(el.value, 10) || 0)); pintaFrota(); }));
+    };
+    const ler = () => { ["nome", "endereco", "bairro", "cidade"].forEach((k) => (f[k] = document.getElementById("lc-" + k).value.trim())); r.nome = document.getElementById("lc-rnome").value.trim(); r.whatsapp = document.getElementById("lc-rzap").value.trim(); };
+    document.querySelectorAll("#lc-func [data-f]").forEach((b) => (b.onclick = () => { document.querySelectorAll("#lc-func [data-f]").forEach((x) => x.classList.toggle("on", x === b)); r.funcao = b.dataset.f; }));
+    const bm = document.getElementById("lc-mesmo"); if (bm) bm.onclick = () => { ler(); const e = st.empresa; f.endereco = e.endereco || ""; f.bairro = e.bairro || ""; f.cidade = e.cidade || ""; telaLocal(id); };
+    pintaFrota();
+    document.getElementById("lc-ok").onclick = async (ev) => {
+      ler(); const erro = (m) => { document.getElementById("lc-erro").innerHTML = `<div class="erro">${esc(m)}</div>`; document.getElementById("lc-erro").scrollIntoView({ block: "center" }); };
+      if (!f.nome) return erro("Dê um nome ao local.");
+      if (!f.endereco || !f.cidade) return erro("Informe o endereço e a cidade do local.");
+      if (!r.nome) return erro("Informe o nome do responsável pelos pneus.");
+      if (String(r.whatsapp).replace(/\D/g, "").length < 10) return erro("Informe o WhatsApp do responsável com DDD.");
+      const b = ev.currentTarget; b.disabled = true; b.textContent = "Salvando…";
+      try {
+        await API.salvarLocal({ id: f.id, nome: f.nome, endereco: f.endereco, bairro: f.bairro, cidade: f.cidade, responsavel: { nome: r.nome, funcao: r.funcao, whatsapp: r.whatsapp.replace(/\D/g, "") }, frota: f.frota.filter((x) => x.qtd > 0) });
+        st.empresa = await API.empresa(st.perfil.empresa_id); st._loc = null; toast(novo ? "Local cadastrado." : "Local salvo.");
+        history.back();
+      } catch (e) { b.disabled = false; b.innerHTML = `${ICO.ok} Salvar local`; erro(erroTxt(e)); }
+    };
+  }
+
   // ---------- Meus pneus
   function telaPneus() {
     const F = { todos: () => true, alta: naAlta, frota: (pn) => !naAlta(pn) && (ultPneu(pn) || {}).reprovado !== true, sem: (pn) => histPneu(pn).some((x) => x.reprovado) };
@@ -621,6 +783,8 @@
         return;
       }
       case "imprimir": return window.print();
+      case "local": return ir("local", d.id || "novo");
+      case "ver-como": if (API.demo && API.verComo) { API.verComo(d.id || null); st.fLoc = ""; return entrar(); } return;
       case "zap": return window.open("https://wa.me/?text=" + encodeURIComponent(st._resumo || ""), "_blank");
     }
   });
