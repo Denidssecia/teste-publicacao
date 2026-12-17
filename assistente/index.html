@@ -520,6 +520,9 @@ body.pcapp .pmF{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);g
 body.pcapp .pmF>.full{grid-column:1/-1}
 .pmZ{text-align:center}.pmZ img{max-width:100%;border-radius:10px}
 @media (prefers-reduced-motion:reduce){.pmC,.cqcd{transition:none}}
+.cqab{display:inline-flex!important;align-items:center;gap:4px;margin-top:4px;padding:2px 8px;border-radius:999px;background:var(--cqf);color:var(--cq)!important;font:700 14px/1.3 var(--fn)!important;width:fit-content}.cqab .ico{width:14px;height:14px}.li.temcq{box-shadow:inset 4px 0 0 var(--or)}.cqh{padding:12px}.cqhT{display:flex;gap:10px;margin-bottom:8px}.cqhT>div{flex:1;background:var(--cqf);border-radius:12px;padding:10px}.cqhT b{display:block;font:700 26px/1.1 var(--fn);color:var(--cq)}.cqhT span{color:var(--mu);font-size:14px}.cqi{color:var(--cq);display:inline-flex}
+:root{--cq:#9a5200;--cqf:#fff1dc}:root[data-tema=escuro]{--cq:#ffb74d;--cqf:#3a2a12}@media (prefers-color-scheme:dark){:root:not([data-tema=claro]){--cq:#ffb74d;--cqf:#3a2a12}}
+#cqClsB{background:var(--hd);border-radius:14px;padding:10px 12px 12px;box-shadow:0 4px 14px rgba(15,61,94,.25)}#cqClsB label{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:0 0 6px;color:#fff!important;font:700 19px/1.2 var(--fn)}#cqClsB label small{font:600 15px var(--fn);color:#ffd47a}#cqClsB label .ico{width:20px;height:20px;stroke:#ffd47a}#cqClsB select{background:#fff;color:#111;border:2px solid var(--or);font:700 19px var(--fn);min-height:48px}
 </style>
 </head>
 <body>
@@ -579,7 +582,7 @@ body.pcapp .pmF>.full{grid-column:1/-1}
 <script>
 (function(){
 "use strict";
-const VERSAO="Fase 9 · v22 · Promoções por banner, desconto por item e condição em destaque";
+const VERSAO="Fase 9 · v22.1 · Cotações em aberto e veículo em destaque";
 const CFG={url:"https://iexsmqkxozajtpqtgxsv.supabase.co",key:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlleHNtcWt4b3phanRwcXRneHN2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ1NzIxNDQsImV4cCI6MjExMDE0ODE0NH0.OMFYzxrXqKEFBDFCAu6K38c5rFlPtzVPjls1NYCj3Lc"};
 const $=id=>document.getElementById(id);
 const temaAtual=()=>{try{return localStorage.getItem("ac_tema")||"auto"}catch(e){return "auto"}};const temaAplica=t=>{t=t||temaAtual();if(t==="auto")document.documentElement.removeAttribute("data-tema");else document.documentElement.setAttribute("data-tema",t)};temaAplica();
@@ -854,13 +857,29 @@ function vHoje(){
  <div class="qa" id="hQa"><button class="pri" data-m="cotacao">${ico("mais2")}Nova cotação</button><button data-m="visita">${ico("vis")}Registrar visita</button><button data-m="coleta">${ico("col")}Pedido de coleta</button><button data-m="agenda">${ico("age")}Agenda</button><button data-m="cpk">${ico("calc")}Calcular CPK</button></div>
  <div class="card" style="padding:10px"><div class="hint" style="margin:0 0 6px">${minha.length?"Minha carteira":"Carteira da empresa"} · ${base.length} clientes</div>
  ${fileira("compras","🛒 Compras")}${fileira("recap","♻️ Recapagem")}</div>
- <div id="hAg"></div><div id="hRet"></div><div id="hCic"></div><div id="hCol"></div>${mods.length?`<h3>Gestão</h3>`:""}<div class="mods">${mods.map(m=>`<button class="mod${m.ok?"":" off"}" data-m="${m.k}"><i>${m.ic}</i><b>${esc(m.t)}</b>${m.ok?"":`<small>Em breve</small>`}</button>`).join("")}</div>
+ <div id="hAg"></div><div id="hCot"></div><div id="hRet"></div><div id="hCic"></div><div id="hCol"></div>${mods.length?`<h3>Gestão</h3>`:""}<div class="mods">${mods.map(m=>`<button class="mod${m.ok?"":" off"}" data-m="${m.k}"><i>${m.ic}</i><b>${esc(m.t)}</b>${m.ok?"":`<small>Em breve</small>`}</button>`).join("")}</div>
  ${reat.length?`<h3>Para reativar</h3><div class="ls">${reat.map(liCli).join("")}</div>`:""}`);
  $("v").querySelectorAll(".kp button").forEach(b=>b.onclick=()=>{ST.sem=b.closest(".kp").dataset.s;LS.set("ac_sem",ST.sem);ST.filtro=b.dataset.f;ST.dono=minha.length?"meus":"todos";ir("clientes")});
  
  $("v").querySelectorAll(".mod,#hQa button").forEach(b=>b.onclick=()=>abrirModulo(MOD.find(m=>m.k===b.dataset.m)));
- ligarLista();pintaPromosHoje();pintaAgendaHoje();pintaRetornos();pintaCiclo();pintaColetas()}
+ ligarLista();pintaPromosHoje();pintaAgendaHoje();pintaCotAb();pintaRetornos();pintaCiclo();pintaColetas()}
 let RET=LS.get("ac_ret")||[],RET_TODOS=false;
+// v22.1: cotações em aberto por cliente (destaque na lista, filtro e quadro no Início)
+let COTAB=LS.get("ac_cotab")||{};
+async function carregaCotAb(){try{const rows=await rest("eventos?select=id,empresa_id,em,por,texto,dados&tipo=eq.cotacao&order=em.desc&limit=3000")||[];
+ const g={};rows.forEach(e=>{(g[e.empresa_id]=g[e.empresa_id]||[]).push(e)});const m={};
+ Object.keys(g).forEach(k=>{const ab=cotacoes(g[k]).filter(c=>c.sit==="aberta");if(!ab.length)return;const ems=ab.map(c=>String(c.em)).sort();
+  m[k]={n:ab.length,total:ab.reduce((t,c)=>t+(+c.dados.total||0),0),desde:ems[0]}});
+ COTAB=m;LS.set("ac_cotab",m);return true}catch(e){return false}}
+const cotAbTxt=x=>{const d=Math.max(0,dias(x.desde));return (x.n>1?x.n+" cotações abertas":"Cotação aberta")+(x.total?" · "+brl(x.total):"")+(d?" · há "+d+(d===1?" dia":" dias"):" · hoje")};
+function pintaCotAb(){const desenha=()=>{const el=$("hCot");if(!el)return;const minha=CLI.filter(meu),base=minha.length?minha:CLI;
+  const L=base.filter(c=>COTAB[c.id]).map(c=>({c,x:COTAB[c.id]})).sort((a,b)=>String(a.x.desde).localeCompare(String(b.x.desde)));
+  if(!L.length){el.innerHTML="";return}
+  const tot=L.reduce((t,i)=>t+i.x.total,0),n=L.reduce((t,i)=>t+i.x.n,0);
+  el.innerHTML=`<h3>Cotações em aberto</h3><div class="card cqh"><div class="cqhT"><div><b>${n}</b><span>${n===1?"cotação aberta":"cotações abertas"}</span></div><div><b>${esc(brl(tot))}</b><span>em ${L.length} ${L.length===1?"cliente":"clientes"}</span></div></div><div class="ls">${L.slice(0,3).map(i=>`<div class="li" data-id="${esc(i.c.id)}"><span class="cqi">${ico("cot")}</span><div class="m"><b>${esc(i.c.nome)}</b><small>${esc(cotAbTxt(i.x))}</small></div><div class="r">›</div></div>`).join("")}</div><button class="b w" id="hCotMais" style="margin-top:8px">${L.length>3?"Ver todos os "+L.length+" clientes":"Ver na lista de clientes"}</button></div>`;
+  el.querySelectorAll(".li").forEach(e=>e.onclick=()=>ir("ficha",e.dataset.id));
+  $("hCotMais").onclick=()=>{ST.filtro="cot";ST.dono=minha.length?"meus":"todos";ST.q="";ir("clientes")}};
+ desenha();carregaCotAb().then(ok=>{if(ok)desenha()})}
 async function pintaRetornos(){const desenha=()=>{const el=$("hRet");if(!el)return;if(!RET.length){el.innerHTML="";return}
   const at=RET.filter(r=>dias(r.retorno)>0).length;
   el.innerHTML=`<h3>Retornos combinados${at?` <span style="color:var(--rd)">· ${at} atrasado(s)</span>`:""}</h3><div class="ls" style="margin-bottom:12px">${RET.slice(0,RET_TODOS?50:3).map(r=>{const d=dias(r.retorno);const q=d>0?`<span style="color:var(--rd)">atrasado ${d}d</span>`:d===0?"<b>hoje</b>":"em "+(-d)+"d";
@@ -907,8 +926,8 @@ function escolherCliente(cb,rot){
  abrirSheet(`<h2>${rot==="Coleta"?"Pedido de coleta":rot==="CPK"?"Custo por km (CPK)":"Qual cliente?"}</h2>${cbHtml(rot)}`);
  cbLiga(id=>{history.back();setTimeout(()=>{ir("ficha",id);setTimeout(()=>cb(id),300)},80)});
  setTimeout(()=>{const q=$("cbQ");if(q)q.focus()},150)}
-function liCli(c){const s=semaforo(c);
- return `<div class="li" data-id="${esc(c.id)}">${dots(c)}<div class="m"><b>${esc(c.nome)}</b><small>${esc([c.bairro,c.cidade].filter(Boolean).join(", ")||c.razao_social||"")}${c.vendedor?" · "+esc(c.vendedor):""}</small></div><div class="r">${s.d!=null?s.d+"d":""}</div></div>`}
+function liCli(c){const s=semaforo(c),q=COTAB[c.id];
+ return `<div class="li${q?" temcq":""}" data-id="${esc(c.id)}">${dots(c)}<div class="m"><b>${esc(c.nome)}</b><small>${esc([c.bairro,c.cidade].filter(Boolean).join(", ")||c.razao_social||"")}${c.vendedor?" · "+esc(c.vendedor):""}</small>${q?`<small class="cqab">${ico("cot")}${esc(cotAbTxt(q))}</small>`:""}</div><div class="r">${s.d!=null?s.d+"d":""}</div></div>`}
 function ligarLista(){$("v").querySelectorAll(".li[data-id]").forEach(e=>e.onclick=()=>ir("ficha",e.dataset.id))}
 
 // ---------- Agenda e planejamento de visitas (Fase 3) ----------
@@ -1072,20 +1091,20 @@ function vClientes(){
  <div class="chips" id="cDono">${temMeus?`<button data-d="meus">Minha carteira</button>`:""}<button data-d="todos">Todos</button><span style="flex:1"></span><button id="cOrd" aria-label="Mudar a ordem da lista"></button></div>
  ${semChips("cSem")}<div class="chips" id="cFil"></div>
  <div id="res"></div><button class="fab" id="fabNovo">+ Novo cliente</button>`);
- const pinta=()=>{const L=SEMLAB[semAtual()];$("cFil").innerHTML=`<button data-f="todos">Todos</button><button data-f="vd">🟢 ${L.vd}</button><button data-f="am">🟡 ${L.am}</button><button data-f="vm">🔴 ${L.vm}</button><button data-f="cz">⚪ ${L.cz}</button>`;$("cSem").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.s===semAtual()));$("cDono").querySelectorAll("button[data-d]").forEach(b=>b.classList.toggle("on",b.dataset.d===ST.dono));$("cOrd").innerHTML=cliOrd()==="rel"?"Ordem: quem mais compra":"Ordem: A-Z";$("cFil").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.f===ST.filtro));lista()};
+ const pinta=()=>{const L=SEMLAB[semAtual()];$("cFil").innerHTML=`<button data-f="todos">Todos</button><button data-f="vd">🟢 ${L.vd}</button><button data-f="am">🟡 ${L.am}</button><button data-f="vm">🔴 ${L.vm}</button><button data-f="cz">⚪ ${L.cz}</button><button data-f="cot">💲 Cotação aberta${(()=>{const n=CLI.filter(c=>COTAB[c.id]&&(ST.dono!=="meus"||meu(c))).length;return n?" ("+n+")":""})()}</button>`;$("cSem").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.s===semAtual()));$("cDono").querySelectorAll("button[data-d]").forEach(b=>b.classList.toggle("on",b.dataset.d===ST.dono));$("cOrd").innerHTML=cliOrd()==="rel"?"Ordem: quem mais compra":"Ordem: A-Z";$("cFil").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.f===ST.filtro));lista()};
  $("cDono").onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.id==="cOrd"){ST.ord=cliOrd()==="rel"?"az":"rel";LS.set("ac_ord",ST.ord);pinta();return}ST.dono=b.dataset.d;pinta()};
  $("cFil").onclick=e=>{const b=e.target.closest("button");if(b){ST.filtro=b.dataset.f;pinta()}};
  ligaSem("cSem",pinta);
  $("q").oninput=()=>{ST.q=$("q").value;lista()};
- $("fabNovo").onclick=()=>ir("editar",null);if(SUP())$("fabNovo").hidden=true;pinta()}
+ $("fabNovo").onclick=()=>ir("editar",null);if(SUP())$("fabNovo").hidden=true;pinta();carregaCotAb().then(ok=>{if(ok&&$("cFil"))pinta()})}
 const cliOrd=()=>ST.ord||(ST.ord=LS.get("ac_ord")==="az"?"az":"rel");
 // relevância: valor comprado em 12 meses, última compra (valor), nº de compras, compra mais recente, nome
 function cliRel(a,b){return (+b.valor_12m||0)-(+a.valor_12m||0)||(+b.ult_compra_valor||0)-(+a.ult_compra_valor||0)||(+b.n_compras||0)-(+a.n_compras||0)||String(b.ult_compra||"").localeCompare(String(a.ult_compra||""))||String(a.nome||"").localeCompare(String(b.nome||""),"pt-BR")}
 function lista(){
  const q=sem(ST.q).trim(),qd=dig(ST.q);
- let r=CLI.filter(c=>(ST.dono!=="meus"||meu(c))&&(ST.filtro==="todos"||semK(c).c===ST.filtro));
+ let r=CLI.filter(c=>(ST.dono!=="meus"||meu(c))&&(ST.filtro==="todos"||(ST.filtro==="cot"?!!COTAB[c.id]:semK(c).c===ST.filtro)));
  if(q)r=r.filter(c=>sem([c.nome,c.razao_social,c.cidade,c.bairro,c.vendedor,c.segmento].join(" ")).includes(q)||(qd.length>=4&&dig(c.cnpj).includes(qd)));
- r=cliOrd()==="rel"?r.slice().sort(cliRel):r.slice().sort((a,b)=>String(a.nome||"").localeCompare(String(b.nome||""),"pt-BR"));
+ r=ST.filtro==="cot"?r.slice().sort((a,b)=>String(COTAB[a.id].desde).localeCompare(String(COTAB[b.id].desde))):cliOrd()==="rel"?r.slice().sort(cliRel):r.slice().sort((a,b)=>String(a.nome||"").localeCompare(String(b.nome||""),"pt-BR"));
  const semV=cliOrd()==="rel"&&!CLI.some(c=>+c.valor_12m||+c.ult_compra_valor||c.ult_compra);
  $("res").innerHTML=r.length?`<p class="hint" style="margin:0 0 6px">${r.length} cliente(s)${semV?" · as compras ainda não foram importadas, por isso a lista está em ordem alfabética":""}</p><div class="ls">${r.slice(0,300).map(liCli).join("")}</div>`:
   `<div class="empty">${CLI.length?"Nenhum cliente encontrado.":"Nenhum cliente ainda. O gestor importa a carteira em Mais › Importar carteira, ou toque em + Novo cliente."}</div>`;
@@ -1527,7 +1546,7 @@ function cotacoes(evs){const g={};
   g[k]={...e,ids:(x?x.ids:[]).concat(e.id),dados:{...(x?x.dados:{}),...d,...(dec?{situacao:dec.situacao,motivo_perda:dec.motivo_perda,fechada_em:dec.fechada_em,retorno_ok:dec.retorno_ok,concorrente:dec.concorrente,preco_concorrente:dec.preco_concorrente,obs_fechamento:dec.obs_fechamento}:{})}}});
  return Object.values(g).map(c=>({...c,sit:SIT[c.dados.situacao]?c.dados.situacao:"aberta"})).sort((a,b)=>String(b.em).localeCompare(String(a.em)))}
 const cotTit=c=>c.dados.titulo||String(c.texto||"Cotação").replace(/^Cotaç[aã]o (enviada|salva|registrada):\s*/i,"").split(" · ")[0]||"Cotação";
-function cardCot(c){const d=c.dados,s=SIT[c.sit],ab=c.sit==="aberta",dd=dias(c.em),pode=c.meu||EU.gestor,rt=ab&&d.retorno&&!d.retorno_ok?dias(d.retorno):null;
+function cardCot(c){const d=c.dados,s=SIT[c.sit],ab=c.sit==="aberta",dd=dias(c.em),pode=c.meu||EU.gestor||meu(CLI.find(x=>x.id===(c.empresa_id||(ST.ficha&&ST.ficha.cliente&&ST.ficha.cliente.id)))||{}),rt=ab&&d.retorno&&!d.retorno_ok?dias(d.retorno):null;
  return `<div class="card cq" data-q="${esc(c.id)}"><div class="ctop" style="margin:0 0 2px"><b style="flex:1;font:700 19px/1.15 var(--fn);color:var(--az)">${esc(cotTit(c))}</b><span class="sit ${s[1]}">${s[0]}</span></div>
  <div style="font:700 24px var(--fn)">${d.total!=null?esc(brl(d.total)):"Sem valor"}${d.itens?` <span class="hint" style="font-size:14px">· ${esc(d.itens)} ${d.itens==1?"item":"itens"}</span>`:""}</div>
  <div class="hint">${esc(dmy(c.em))}${c.quem?" · "+esc(c.quem):""}${ab&&dd>0?" · aberta há "+dd+" dia"+(dd===1?"":"s"):""}${!ab&&d.fechada_em?" · fechada em "+esc(dmy(d.fechada_em)):""}</div>
@@ -1560,7 +1579,7 @@ function abaCotacoes(f){const cs=cotacoes(f.eventos),ab=cs.filter(c=>c.sit==="ab
  $("qNova").onclick=()=>cotManual(f.cliente.id)}
 async function salvaCot(c,extra,msg,depois){if(!c)return;const dados={...c.dados,...extra};Object.keys(dados).forEach(k=>{if(dados[k]==null)delete dados[k]});
  try{for(const id of c.ids)await rest("eventos?id=eq."+encodeURIComponent(id),{method:"PATCH",body:{dados},prefer:"return=minimal"});
-  toast(msg);RET=RET.filter(r=>!c.ids.includes(r.id));LS.set("ac_ret",RET);if(depois)depois()}catch(e){toast(errTxt(e))}}
+  toast(msg);RET=RET.filter(r=>!c.ids.includes(r.id));LS.set("ac_ret",RET);carregaCotAb();if(depois)depois()}catch(e){toast(errTxt(e))}}
 async function cotGanha(c,depois){if(!c||!await perg("Marcar \""+cotTit(c)+"\" como GANHA?","✅ Ganhou"))return;
  const ag=new Date().toISOString();salvaCot(c,{situacao:"ganha",fechada_em:ag,retorno_ok:ag,motivo_perda:null},"Cotação ganha! 🎉",depois)}
 function cotPerdida(c,depois){if(!c)return;let mot="";
@@ -2661,7 +2680,7 @@ function cqPinta(){
  const pars=[[0,"À vista"],...[1,2,3,4,5,6].map(n=>[n,n+"x boleto"]),...[7,8,9,10].map(n=>[n,n+"x cartão"])];
  const cop=!CQ.itens.length&&LS.get("ac_cq_ult_"+CQ.emp.id);
  V(`<div class="card" style="padding:12px 14px"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><div style="min-width:0"><div class="hint" style="margin:0">${CQ.edit?"Editando a cotação enviada · para":"Cotação para"}</div><b style="font:700 22px/1.15 var(--fn);color:var(--az)">${esc(CQ.emp.nome)}</b></div><button class="b" id="cqNova" style="flex:none;font-size:16px">${ico("lixo")}Nova</button></div>
- <div class="g2" style="margin-top:4px"><div id="cqClsB" style="grid-column:1/-1"><label for="cqCls">Veículo (serviços)</label><select id="cqCls">${CQ_CLS.map((t,i)=>`<option value="${i}"${CQ.cls===i?" selected":""}>${esc(t)}</option>`).join("")}</select></div></div>
+ <div class="g2" style="margin-top:4px"><div id="cqClsB" style="grid-column:1/-1"><label for="cqCls"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICO.col||""}</svg>Veículo do cliente <small>define o preço dos serviços</small></label><select id="cqCls">${CQ_CLS.map((t,i)=>`<option value="${i}"${CQ.cls===i?" selected":""}>${esc(t)}</option>`).join("")}</select></div></div>
  <div class="row" style="margin-top:8px;align-items:center"><button class="cqtb" id="cqTb" type="button"><svg class="ico s" viewBox="0 0 24 24" aria-hidden="true">${ICO.tab}</svg>Tabelas em uso</button>${CQVELHA&&CQBX?`<span class="cqoff"><svg class="ico s" viewBox="0 0 24 24" aria-hidden="true">${ICO.alerta}</svg>Sem internet: tabela do aparelho</span>`:""}</div></div>
  <div class="card"><label for="cqQ" class="hint" style="margin:0 0 4px">Adicionar itens</label><input id="cqQ" type="search" autocomplete="off" enterkeyhint="search" placeholder="Medida, marca, banda, serviço (ex.: 295 R268)" value="${esc(CQF.q)}">
  <div class="chips grd" id="cqG">${["Tudo",...CQ_GR.filter(g=>g[0]!=="Livre").map(g=>g[0])].map(k=>`<button data-g="${esc(k)}"${CQF.g===k?' class="on"':""} aria-label="${esc(k==="Tudo"?"Tudo":(CQ_GR.find(g=>g[0]===k)||[k,k])[1])}">${esc(k)}</button>`).join("")}</div>
@@ -2870,7 +2889,6 @@ function cqItens(){const el=$("cqI");if(!el)return;const G=cqGrupos(),n=G.length
   if(f==="q"){o.qty=+bt.dataset.n;cqSalva();cqItens();return}
   if(f==="rm"){CQ.itens=CQ.itens.filter(x=>x!==o);cqSalva();cqItens()}
   else if(f==="m"||f==="a"){o.qty=Math.max(0,(+o.qty||0)+(f==="a"?1:-1));cqSalva();cqItens()}};
- const cb=$("cqClsB");if(cb)cb.style.opacity=CQ.itens.some(o=>o.c==="Serviços")?1:.6;
  cqTotais()}
 function cqTotais(){const t=$("cqTt"),q=$("cqQt");if(!t)return;const pn=CQ.itens.filter(o=>o.c==="Carga"||o.c==="Passeio").reduce((a,o)=>a+(+o.qty||0),0);
  t.textContent=brl(cqTot());q.textContent=CQ.itens.length+(CQ.itens.length===1?" item":" itens")+(pn?" · "+pn+(pn===1?" pneu":" pneus"):"")}
@@ -3422,7 +3440,7 @@ async function demo(path,o){
   if(meth==="DELETE"){const i=DEMO_PROMO.findIndex(x=>x.id===id);if(i>=0)DEMO_PROMO.splice(i,1);return null}
   return JSON.parse(JSON.stringify(id?DEMO_PROMO.filter(x=>x.id===id):DEMO_PROMO))}
  const T={eventos:D.ev,contatos:D.ct}[tab];
- if(T){if(meth==="POST"){const n={...a,id:"x"+(D.n++),em:a.em||new Date().toISOString(),por:EU.id};if(tab==="eventos"){n.dados=a.dados||{};if(["visita","ligacao","whatsapp","email"].includes(n.tipo))D.ag.forEach(g=>{if(g.empresa_id===n.empresa_id&&g.vendedor_id===EU.id&&g.status==="planejada"&&g.dia>=somaDias(-7)&&g.dia<=somaDias(6)){g.status="feita";g.feito_em=n.em}});if(["visita","ligacao","whatsapp","email"].includes(n.tipo))T.forEach(v=>{if(v.empresa_id===n.empresa_id&&v.dados&&v.dados.retorno&&!v.dados.retorno_ok)v.dados.retorno_ok=n.em});if(n.tipo==="cotacao"&&n.dados.cotacao_id&&n.dados.retorno)T.forEach(v=>{if(v.empresa_id===n.empresa_id&&v.tipo==="cotacao"&&v.dados&&v.dados.cotacao_id===n.dados.cotacao_id&&v.dados.retorno&&!v.dados.retorno_ok)v.dados.retorno_ok=n.em})}T.push(n);return null}
+ if(T){if(meth==="GET"&&tab==="eventos")return JSON.parse(JSON.stringify(T.filter(v=>!/tipo=eq\.cotacao/.test(path)||v.tipo==="cotacao")));if(meth==="POST"){const n={...a,id:"x"+(D.n++),em:a.em||new Date().toISOString(),por:EU.id};if(tab==="eventos"){n.dados=a.dados||{};if(["visita","ligacao","whatsapp","email"].includes(n.tipo))D.ag.forEach(g=>{if(g.empresa_id===n.empresa_id&&g.vendedor_id===EU.id&&g.status==="planejada"&&g.dia>=somaDias(-7)&&g.dia<=somaDias(6)){g.status="feita";g.feito_em=n.em}});if(["visita","ligacao","whatsapp","email"].includes(n.tipo))T.forEach(v=>{if(v.empresa_id===n.empresa_id&&v.dados&&v.dados.retorno&&!v.dados.retorno_ok)v.dados.retorno_ok=n.em});if(n.tipo==="cotacao"&&n.dados.cotacao_id&&n.dados.retorno)T.forEach(v=>{if(v.empresa_id===n.empresa_id&&v.tipo==="cotacao"&&v.dados&&v.dados.cotacao_id===n.dados.cotacao_id&&v.dados.retorno&&!v.dados.retorno_ok)v.dados.retorno_ok=n.em})}T.push(n);return null}
   if(meth==="DELETE"){const i=T.findIndex(x=>x.id===id);if(i>=0)T.splice(i,1);return null}
   if(meth==="PATCH"){Object.assign(T.find(x=>x.id===id)||{},a);return null}}
  return null}
