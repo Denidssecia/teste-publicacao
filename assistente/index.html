@@ -628,7 +628,7 @@ body.pcapp .pmF>.full{grid-column:1/-1}
 <script>
 (function(){
 "use strict";
-const VERSAO="Fase 9 · v22.6 · Bandas com nome novo, fotos do catálogo Bandag";
+const VERSAO="Fase 9 · v22.7 · App do cliente na ficha (modo, autorização, locais)";
 const CFG={url:"https://iexsmqkxozajtpqtgxsv.supabase.co",key:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlleHNtcWt4b3phanRwcXRneHN2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ1NzIxNDQsImV4cCI6MjExMDE0ODE0NH0.OMFYzxrXqKEFBDFCAu6K38c5rFlPtzVPjls1NYCj3Lc"};
 const $=id=>document.getElementById(id);
 const temaAtual=()=>{try{return localStorage.getItem("ac_tema")||"auto"}catch(e){return "auto"}};const temaAplica=t=>{t=t||temaAtual();if(t==="auto")document.documentElement.removeAttribute("data-tema");else document.documentElement.setAttribute("data-tema",t)};temaAplica();
@@ -1477,7 +1477,7 @@ function colLi(p){const ab=COL_ST.slice(0,4).includes(p.status);
 function abaColetas(f){const rec=recap(f.pedidos),pode=f.pode_coleta!==false;
  const ab=f.pedidos.filter(p=>COL_ST.slice(0,4).includes(p.status)),fe=f.pedidos.filter(p=>!COL_ST.slice(0,4).includes(p.status));
  const li=CLI.find(x=>x.id===f.cliente.id)||f.cliente,sr=semRecap(li),c=f.cliente;
- $("fCorpo").innerHTML=`<div class="card"><h3 style="margin-top:0;display:flex;align-items:center;gap:8px"><span class="dot ${sr.c}"></span>Recapagem: ${esc(sr.t)}</h3>${kv([["Última coleta",li.ult_coleta?dmy(li.ult_coleta):"Nenhuma"],["Ciclo de recapagem",li.ciclo_recap?"a cada "+li.ciclo_recap+" dias":""],["Faz recapagem",c.faz_recapagem],["Por que não recapa",c.motivo_sem_recap],["Recapabilidade",rec?rec.txt:""]])}</div>`+(pode?`<button class="b p w" id="kNovo">${ico("col")}Pedir coleta</button>`:`<p class="hint">Só o vendedor deste cliente ou o gestor abre pedido de coleta.</p>`)+
+ $("fCorpo").innerHTML=`<div class="card"><h3 style="margin-top:0;display:flex;align-items:center;gap:8px"><span class="dot ${sr.c}"></span>Recapagem: ${esc(sr.t)}</h3>${kv([["Última coleta",li.ult_coleta?dmy(li.ult_coleta):"Nenhuma"],["Ciclo de recapagem",li.ciclo_recap?"a cada "+li.ciclo_recap+" dias":""],["Faz recapagem",c.faz_recapagem],["Por que não recapa",c.motivo_sem_recap],["Recapabilidade",rec?rec.txt:""]])}</div><div class="card" id="kApp"><h3 style="margin-top:0">App do cliente</h3><p class="hint">Carregando…</p></div>`+(pode?`<button class="b p w" id="kNovo">${ico("col")}Pedir coleta</button>`:`<p class="hint">Só o vendedor deste cliente ou o gestor abre pedido de coleta.</p>`)+
  (ab.length?`<h3>Em andamento</h3><div class="ls">${ab.map(colLi).join("")}</div>`:"")+
  (fe.length?`<h3>Anteriores</h3><div class="ls">${fe.slice(0,40).map(colLi).join("")}</div>`:"")+
  (f.pedidos.length?"":`<div class="empty">Nenhum pedido de coleta deste cliente.</div>`)+
@@ -1485,7 +1485,32 @@ function abaColetas(f){const rec=recap(f.pedidos),pode=f.pode_coleta!==false;
  `<div class="card" style="margin-top:12px"><h3 style="margin-top:0">Locais de coleta</h3>${f.locais.length?`<div class="ls">${f.locais.map(l=>`<div class="li" ${pode?`data-loc="${esc(l.id)}"`:`style="cursor:default"`}><span style="color:var(--az);display:inline-flex">${ico("pin")}</span><div class="m"><b>${esc(l.nome)}</b><small>${esc(locTxt(l))}</small></div>${pode?`<div class="r">${ico("nota")}</div>`:""}</div>`).join("")}</div>`:`<p class="hint">Nenhum local cadastrado.</p>`}${pode?`<button class="b w" id="kLoc" style="margin-top:8px">+ Novo local de coleta</button>`:""}</div>`;
  if(pode){$("kNovo").onclick=()=>colForm(f,null);$("kLoc").onclick=()=>locForm(f,null)}
  $("fCorpo").querySelectorAll("[data-loc]").forEach(e=>e.onclick=()=>locForm(f,f.locais.find(l=>l.id===e.dataset.loc)));
- $("fCorpo").querySelectorAll("[data-ped]").forEach(e=>e.onclick=()=>{const p=f.pedidos.find(x=>String(x.id)===e.dataset.ped);if(p)colDetalhe(f,p)});fgPintaFicha(f)}
+ $("fCorpo").querySelectorAll("[data-ped]").forEach(e=>e.onclick=()=>{const p=f.pedidos.find(x=>String(x.id)===e.dataset.ped);if(p)colDetalhe(f,p)});fgPintaFicha(f);appCliPinta(f)}
+// ---------- Plataforma de controle de pneus: app do cliente na ficha ----------
+const APP_PN={urbano:["Ônibus urbano",6],rodoviario:["Ônibus rodoviário",8],micro:["Micro / VUC",6],toco:["Toco",6],truck:["Truck",10],bitruck:["Bitruck",12],cavalo:["Cavalo mecânico",10],carreta:["Carreta",12]};
+const appUrl=()=>{try{return new URL("../pneus/",location.href).href}catch(e){return "https://publicacao.denilson-prosseguir.workers.dev/pneus/"}};
+const appWa=(n,t)=>{const d=String(n||"").replace(/\D/g,"");return "https://wa.me/"+(d?(d.length<=11?"55":"")+d:"")+"?text="+encodeURIComponent(t)};
+async function appCliPinta(f){const el=$("kApp");if(!el)return;const c=f.cliente;let A;
+ try{A=await rpc("ac_app_cliente",{p_empresa:c.id})}catch(e){el.innerHTML=`<h3 style="margin-top:0">App do cliente</h3><p class="hint">${esc(errTxt(e))}</p>`;return}
+ if(!$("kApp")||!A)return;
+ const pode=f.pode_coleta!==false&&!SUP()||VE(),au=A.autorizacao||{},ac=A.acessos||[],ls=A.locais||[];
+ const convite=`Olá! A Alta Performance tem um app para a ${c.nome} pedir coleta de pneus para recapagem e acompanhar cada pneu pelo número de fogo. É só abrir, tocar em "Cadastrar minha empresa" e preencher: ${appUrl()}`;
+ const autLink=au.token?appUrl()+"?autorizar="+au.token:"";
+ const autTxt=`Olá, ${(au.nome||"").split(" ")[0]||"tudo bem"}! A ${A.razao_social||c.nome} foi cadastrada no app da Alta Performance para pedir coleta de pneus e acompanhar a frota. Para liberar, preciso da sua autorização. É só abrir o link e tocar em "Autorizo": ${autLink}`;
+ const tot=fr=>(fr||[]).reduce((a,x)=>{const t=APP_PN[x.tipo]||["",0];a.v+=+x.qtd||0;a.p+=(+x.qtd||0)*t[1];return a},{v:0,p:0});
+ const T=ls.reduce((a,l)=>{const t=tot(l.frota);a.v+=t.v;a.p+=t.p;return a},{v:0,p:0});
+ const nAc=id=>ac.filter(x=>(x.local_id||null)===id).length;
+ el.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3 style="margin:0">App do cliente</h3><span class="pill">${ac.length?ac.length+(ac.length>1?" acessos":" acesso"):"Sem acesso"}</span></div>
+ <label style="margin-top:10px">Modo de uso</label><div class="chips" id="kModo" style="margin-top:4px"><button data-m="coleta" class="${A.modo!=="completo"?"on":""}" ${pode?"":"disabled"}>App de coleta</button><button data-m="completo" class="${A.modo==="completo"?"on":""}" ${pode?"":"disabled"}>Plataforma de controle</button></div>
+ <p class="hint" style="margin:0 0 8px">${A.modo==="completo"?"Coleta, frota, instalação, inspeção e relatórios.":"Pedir coleta e acompanhar a recapagem."}${pode?"":" Só o vendedor da carteira ou a gestão muda o modo."}</p>
+ ${au.nome?`<div class="un" style="align-items:center"><div style="flex:1;min-width:0"><b>${au.autorizado_em?"✅ Autorizado por "+esc(au.nome):"⏳ Aguardando autorização de "+esc(au.nome)}</b><br><span class="hint">${esc(au.cargo||"Direção")}${au.autorizado_em?" · em "+esc(dmy(String(au.autorizado_em).slice(0,10))):""}</span></div>${!au.autorizado_em&&autLink?`<a class="b" style="min-height:44px;flex:none" target="_blank" rel="noopener" href="${esc(appWa(au.whatsapp,autTxt))}">${ico("wa")}Pedir</a>`:""}</div>`:ac.length?`<p class="hint">Autorização da direção não registrada.</p>`:""}
+ ${ls.length&&(T.v||ac.length)?`<div class="kv" style="margin-top:8px"><dt>Frota informada</dt><dd>${T.v?T.v+" veículos · "+T.p+" pneus rodando":"Ainda não desenhada"}</dd></div>`:""}
+ ${ls.length?`<div class="ls" style="margin-top:8px">${ls.map(l=>{const r=l.responsavel||{},t=tot(l.frota);return `<div class="li" style="cursor:default;align-items:flex-start"><span style="color:var(--az);display:inline-flex">${ico("pin")}</span><div class="m"><b>${esc(l.nome)}</b><small>${r.nome?esc(r.nome)+(r.funcao?" · "+esc(r.funcao):""):"Sem responsável cadastrado"}</small><small>${t.v?t.v+" veículos · "+t.p+" pneus":"Frota não informada"} · ${l.andamento?l.andamento+" coleta(s) em andamento":"nenhuma coleta em andamento"} · acessos ${nAc(l.id)} de 3</small></div>${r.whatsapp?`<a class="b" style="min-height:40px;padding:6px 10px;flex:none" href="https://wa.me/${String(r.whatsapp).length<=11?"55":""}${esc(r.whatsapp)}" target="_blank" rel="noopener">💬</a>`:""}</div>`}).join("")}</div>`:""}
+ ${ac.length?`<details style="margin-top:8px"><summary class="hint" style="cursor:pointer">Quem tem acesso (${ac.length})</summary><div class="ls" style="margin-top:6px">${ac.map(x=>`<div class="li" style="cursor:default"><div class="m"><b>${esc(x.nome)}</b><small>${esc([x.funcao,x.local_id?(ls.find(l=>l.id===x.local_id)||{}).nome:"Direção · todos os locais",x.email].filter(Boolean).join(" · "))}</small></div></div>`).join("")}</div></details>`
+  :`<p class="hint" style="margin-top:8px">Este cliente ainda não usa o app. Mande o convite: ele cadastra a empresa, a direção autoriza e você libera.</p><a class="b w" target="_blank" rel="noopener" href="${esc(appWa(c.whatsapp||c.telefone,convite))}">${ico("wa")}Convidar pelo WhatsApp</a>`}`;
+ el.querySelectorAll("#kModo [data-m]").forEach(b=>b.onclick=async()=>{if(!pode||b.classList.contains("on"))return;const m=b.dataset.m;
+  if(!await perg(m==="completo"?"Ligar a Plataforma de controle de pneus para "+c.nome+"? O cliente passa a ver frota, instalação, inspeção e relatórios conforme as fases forem saindo.":"Voltar "+c.nome+" para o App de coleta?",m==="completo"?"Ligar":"Voltar"))return;
+  try{await rpc("definir_modo",{p_empresa:c.id,p_modo:m});toast("Modo de uso alterado");appCliPinta(f)}catch(e){toast(errTxt(e))}})}
 const fgDoPedido=async id=>await rest(`pedido_pneus?pedido_id=eq.${encodeURIComponent(id)}&select=${encodeURIComponent("n,medida,banda,marca,modelo,dot,sem_marcacao,reprovado,pneus(fogo)")}&order=n`)||[];
 function colDetalhe(f,p){const H=p.hist||[],quando=s=>{const h=H.filter(x=>x.status===s).pop();return h?dthm(h.em):""};
  const passos=p.status==="Cancelado"?[["Solicitado",quando("Solicitado")||dthm(p.criado_em),1],["Cancelado",quando("Cancelado"),1]]
@@ -3771,6 +3796,12 @@ async function demo(path,o){
   case "publicar_tabela":{const i=DEMO_TAB.findIndex(t=>t.fonte===a.p_fonte);const n={fonte:a.p_fonte,ref:a.p_ref,vigencia:a.p_vigencia,itens:a.p_itens,arquivo:a.p_arquivo,publicada_em:new Date().toISOString()};if(i>=0)DEMO_TAB[i]=n;else DEMO_TAB.push(n);return "demo"}
   case "ac_coleta_base":{const d=new Date();do{d.setDate(d.getDate()+1)}while([0,6].includes(d.getDay()));d.setMinutes(d.getMinutes()-d.getTimezoneOffset());
    return {minimo:d.toISOString().slice(0,10),min_pneus:2,corte:17,feriados:["2026-12-25","2027-01-01","2027-02-08","2027-02-09"],medidas:["275/80R22.5","295/80R22.5","215/75R17.5","235/75R17.5","750-16","900-20","1000-20","1100-22"]}}
+  case "ac_app_cliente":{const e=(D.emp||[]).find(x=>x.id===a.p_empresa)||{};const L=(D.lc||[]).filter(l=>l.empresa_id===a.p_empresa);D.app=D.app||{};const md=D.app[a.p_empresa]||"coleta";
+   if(!L.length)return {modo:md,razao_social:e.razao_social||e.nome,locais:[],acessos:[]};
+   return {modo:md,razao_social:e.razao_social||e.nome,cnpj:e.cnpj,autorizacao:{nome:"Carlos Mendes",cargo:"Diretor",whatsapp:"21999990000",token:"demo-0000-0000-0000-000000000000",autorizado_em:dAgo(20)},
+    locais:L.map((l,i)=>({...l,responsavel:i?{nome:"José Ribeiro",funcao:"Borracheiro",whatsapp:"21999990002"}:{nome:"Marcos Silva",funcao:"Controlador de pneus",whatsapp:"21999990001"},frota:i?[{tipo:"truck",qtd:14}]:[{tipo:"urbano",qtd:38},{tipo:"micro",qtd:6}],andamento:i?0:2})),
+    acessos:[{nome:"Carlos Mendes",funcao:"Diretor / sócio",email:"carlos@exemplo.com.br",local_id:null},{nome:"Marcos Silva",funcao:"Controlador de pneus",email:"marcos@exemplo.com.br",local_id:L[0].id}]}}
+  case "definir_modo":D.app=D.app||{};D.app[a.p_empresa]=a.p_modo;return null;
   case "ac_coletas_abertas":return D.pd.filter(p=>COL_ST.slice(0,4).includes(p.status)).map(p=>{const e=D.emp.find(x=>x.id===p.empresa_id)||{};return e.vendedor_id===EU.id?{...p,nome:e.nome}:null}).filter(Boolean);
   case "ac_coleta_salvar":{const its=a.p_itens||[],l=D.lc.find(x=>x.id===a.p_local);if(!its.length)throw new Error("Informe ao menos um item");if(!l)throw new Error("Local de coleta inválido");
    const q=its.reduce((s,i)=>s+(+i.qtd||0),0),agora=new Date().toISOString();let p=a.p_id&&D.pd.find(x=>x.id===a.p_id);
