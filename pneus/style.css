@@ -243,3 +243,43 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--azul2);outline-o
 .demo-vc .opc button{font-size:14px}
 .btn.zap{background:#1fa855;color:#fff;border-color:#1fa855}
 .btn.zap svg{width:22px;height:22px}
+/* ---- Fase 2: coleta redesenhada ---- */
+.cab-itens{display:none}
+.item-ed{grid-template-columns:1fr 1fr 44px;background:var(--fundo);border-radius:14px;padding:10px;gap:8px}
+.item-ed .cont.qtd{grid-column:1/3}
+.item-ed .cont.qtd button{width:52px;height:50px;font-size:28px;background:#fff}
+.item-ed .cont.qtd button[data-mais]{background:var(--laranja);border-color:var(--laranja);color:#fff}
+.item-ed .cont.qtd input{width:72px;min-height:50px;font-size:24px;padding:4px}
+.item-ed .rm{grid-column:3;grid-row:1}
+.item-ed select[data-c="medida"]{grid-column:1/2}.item-ed select[data-c="banda"]{grid-column:2/4}
+.pedir-g{display:flex;align-items:center;gap:14px;width:100%;border:0;border-radius:20px;padding:20px 18px;background:var(--laranja);color:#fff;text-align:left;box-shadow:0 6px 16px rgba(242,140,40,.35);min-height:104px}
+.pedir-g:active{background:var(--laranja2)}
+.pedir-g .ic{width:60px;height:60px;border-radius:16px;display:grid;place-items:center;background:rgba(255,255,255,.22);flex:none}.pedir-g .ic svg{width:36px;height:36px}
+.pedir-g div{flex:1;min-width:0}.pedir-g b{display:block;font:700 30px/1.05 var(--fn);letter-spacing:.3px}.pedir-g small{display:block;font-size:15px;margin-top:4px;opacity:.95}
+.pedir-g .seta{font:700 38px/1 var(--fn);opacity:.8}
+.h3.linha{justify-content:space-between;align-items:baseline;gap:8px}
+.mini-ped{padding:12px 14px;margin-bottom:10px}
+.vazio-ini{display:flex;gap:12px;align-items:center;color:var(--azul);font-weight:600}.vazio-ini svg{width:34px;height:34px;flex:none;color:var(--borda)}
+.duas-ini{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.botao-p{display:flex;align-items:center;gap:10px;border:0;border-radius:16px;padding:12px;background:#fff;box-shadow:var(--sombra);color:var(--azul);text-align:left;min-height:76px}
+.botao-p .ic{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:var(--azul-claro);flex:none}.botao-p .ic svg{width:24px;height:24px}
+.botao-p b{display:block;font:700 21px/1.05 var(--fn)}.botao-p small{display:block;color:var(--cinza);font-size:13px;margin-top:2px}
+.passo-rot6{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;font-size:11px;line-height:1.15;color:var(--cinza);margin-top:4px;text-align:center}
+.passo-rot6 span.at{color:var(--azul);font-weight:700}
+.tempo{list-style:none;margin:14px 0 4px;padding:0}
+.tempo li{display:flex;gap:12px;position:relative;padding-bottom:14px;color:var(--cinza)}
+.tempo li:not(:last-child)::before{content:"";position:absolute;left:15px;top:32px;bottom:0;width:2px;background:var(--borda)}
+.tempo li.feito:not(:last-child)::before{background:var(--verde)}
+.tempo li>i{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font:700 16px var(--fn);font-style:normal;background:#fff;border:2px solid var(--borda);color:var(--cinza)}
+.tempo li>i svg{width:18px;height:18px}
+.tempo li.feito>i{background:var(--verde);border-color:var(--verde);color:#fff}
+.tempo li.agora>i{background:var(--laranja);border-color:var(--laranja);color:#fff}
+.tempo li b{display:inline;font:700 19px var(--fn);color:var(--cinza)}
+.tempo li.feito b,.tempo li.agora b{color:var(--azul)}
+.tempo li small{display:block;font-size:14px;line-height:1.3}
+.tempo .ja{display:inline-block;margin-left:8px;background:#FFF0E0;color:#A55A0F;border-radius:10px;padding:1px 8px;font-size:12px;font-weight:700;vertical-align:2px}
+.pn.pp{padding:10px 4px;min-height:58px;align-items:flex-start}
+.pn.pp .sit{display:inline-block;font-weight:700;font-size:14px;border-radius:8px;padding:2px 8px;background:#EEF1F4;color:#44515E;margin-bottom:2px}
+.pn.pp.an .sit{background:#FFF0E0;color:#A55A0F}.pn.pp.ok .sit{background:#E7F5EE;color:#14663F}.pn.pp.rp .sit{background:#FDECEA;color:var(--vermelho)}
+.pn.pp .mot{margin-top:4px;font-size:14px;color:var(--vermelho);font-weight:500}
+.rp-av{background:#FDECEA;color:#8A2A1F;margin:0 0 10px}

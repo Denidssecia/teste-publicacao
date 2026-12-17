@@ -94,11 +94,38 @@
   function passos(p) {
     if (p.status === "Cancelado") return "";
     const i = ETAPAS.indexOf(etapa(p));
-    return `<div class="passos" aria-label="Etapa ${i + 1} de ${ETAPAS.length}">${ETAPAS.map((_, k) => `<i class="${k < i ? "on" : k === i ? (k === ETAPAS.length - 1 ? "on" : "ag") : ""}"></i>`).join("")}</div>
-      <div class="passo-rot"><span>Pedido</span><span>Coleta</span><span>Recapagem</span><span>Entrega</span></div>`;
+    return `<div class="passos" aria-label="Etapa ${i + 1} de ${ETAPAS.length}: ${esc(etapa(p))}">${ETAPAS.map((_, k) => `<i class="${k < i ? "on" : k === i ? (k === ETAPAS.length - 1 ? "on" : "ag") : ""}"></i>`).join("")}</div>
+      <div class="passo-rot6">${ROT6.map((r, k) => `<span class="${k === i ? "at" : ""}">${r}</span>`).join("")}</div>`;
+  }
+  const ROT6 = ["Pedido", "Confirmado", "Coletado", "Recapagem", "A caminho", "Entregue"];
+  // linha do tempo das 6 etapas, com data quando o banco tem
+  function linhaTempo(p) {
+    if (p.status === "Cancelado") return `<div class="aviso" style="margin-top:10px">Pedido cancelado. A coleta não será feita.</div>`;
+    const i = ETAPAS.indexOf(etapa(p));
+    const hora = (ts) => (ts && ts.length > 10 ? " às " + new Date(ts).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" }) : "");
+    const qd = (ts) => (ts ? fDS(dia(ts)) + hora(ts) : "");
+    const T = [
+      ["Pedido feito", qd(p.criado_em), p.quem ? "por " + p.quem.nome : ""],
+      ["Confirmado pela Alta", i >= 1 ? "" : "", i >= 1 ? `coleta marcada para ${fDS(p.coleta_prevista)}` : p.pendente ? "pedido com poucos pneus: a Alta confirma" : "a Alta confere e confirma"],
+      ["Coletado", p.coletado_em ? qd(p.coletado_em) : `previsto ${fDS(p.coleta_prevista)}`, p.qtd_coletada != null ? plural(p.qtd_coletada, "pneu recolhido", "pneus recolhidos") : "o motorista da Alta recolhe os pneus"],
+      ["Em recapagem", p.recebido_em ? qd(p.recebido_em) : "", p.qtd_recebida != null ? `${plural(p.qtd_recebida, "pneu conferido", "pneus conferidos")} no setor de recapagem` : "conferência e recapagem"],
+      ["A caminho", "", i >= 4 ? "os pneus estão voltando para você" : "saída para entrega"],
+      ["Entregue", p.devolvido_em ? qd(p.devolvido_em) : `previsto ${fDS(p.devolucao_prevista)}`, p.devolvido_em ? (p.reprovados ? `${plural(p.reprovados, "pneu voltou", "pneus voltaram")} sem recapagem` : "tudo recapado") : ""]];
+    return `<ol class="tempo">${T.map(([t, q, d], k) => `<li class="${k < i || (k === i && k === 5) ? "feito" : k === i ? "agora" : ""}"><i>${k < i || (k === i && k === 5) ? ICO.ok : k + 1}</i><div><b>${t}</b>${k === i && k < 5 ? '<span class="ja">agora</span>' : ""}${q ? `<small>${esc(q)}</small>` : ""}${d && k <= i + 1 ? `<small>${esc(d)}</small>` : ""}</div></li>`).join("")}</ol>`;
+  }
+  // situação de um pneu dentro de um pedido
+  function sitNoPedido(p, r) {
+    const e = etapa(p);
+    if (r.reprovado) return ["Sem condição de recapar", "rp"];
+    if (e === "Solicitado" || e === "Confirmado") return ["Aguardando coleta", ""];
+    if (e === "Coletado") return ["Coletado · indo para a Alta", "an"];
+    if (e === "Em recapagem") return ["Em recapagem", "an"];
+    if (e === "Em rota de entrega") return ["Recapado · a caminho", "ok"];
+    if (e === "Entregue") return ["Recapado e entregue", "ok"];
+    return [e, ""];
   }
   const fogosDe = (p) => (p.pedido_pneus || []).slice().sort((a, b) => (+a.n || 0) - (+b.n || 0))
-    .map((x) => ({ fogo: (x.pneus && x.pneus.fogo) || "", marca: x.marca || "", modelo: x.modelo || "", medida: x.medida || "", banda: x.banda || "", dot: x.dot || "", reprovado: !!x.reprovado }));
+    .map((x) => ({ fogo: (x.pneus && x.pneus.fogo) || "", marca: x.marca || "", modelo: x.modelo || "", medida: x.medida || "", banda: x.banda || "", dot: x.dot || "", reprovado: !!x.reprovado, obs: x.obs || "" }));
   const podeAlterar = (p) => R.podeAlterar(p, st.cfg, st.feriados);
   const podeFogo = (p) => ["Solicitado", "Confirmado"].includes(p.status);
 
@@ -116,6 +143,15 @@
   const ultPneu = (pn) => histPneu(pn)[0];
   const recapsPneu = (pn) => histPneu(pn).filter((x) => x.pedidos.status === "Devolvido" && !x.reprovado).length;
   const naAlta = (pn) => { const u = ultPneu(pn); return !!u && ["Coletado", "Em rota de devolução"].includes(u.pedidos.status); };
+
+  // ------------------------------------------------------------ falar com o vendedor (WhatsApp)
+  async function falarVendedor(p) {
+    let v = st.vend; if (v === undefined) { try { v = st.vend = await API.vendedor(); } catch (e) { v = st.vend = null; } }
+    const nm = (v && v.nome) || st.empresa.vendedor_nome || "";
+    const quem = (st.perfil.cadastro || {}).nome || "";
+    const txt = `Olá${nm ? ", " + nm.split(" ")[0] : ""}! Aqui é ${quem || "o cliente"}, da ${st.empresa.nome}.` + (p ? ` Sobre o pedido de coleta nº ${num(p.num)} (${etapa(p)}): ` : " ");
+    window.open((v && v.whatsapp ? "https://wa.me/" + zapNum(v.whatsapp) : "https://wa.me/") + "?text=" + encodeURIComponent(txt), "_blank");
+  }
 
   // ------------------------------------------------------------ início
   const barra = document.getElementById("splash-barra");
@@ -344,18 +380,23 @@
     const pneusAlta = andam.filter((p) => ["Coletado", "Em rota de devolução"].includes(p.status)).reduce((s, p) => s + qtdCol(p), 0);
     const ini = h.slice(0, 7) + "-01", noMes = ps.filter((p) => dia(p.devolvido_em) >= ini && p.status === "Devolvido").reduce((s, p) => s + qtdEnt(p), 0);
     const proxCol = aColetar.map((p) => p.coleta_prevista).sort()[0];
-    const ls = locaisDe();
+    const ls = locaisDe(), vend = st.empresa.vendedor_nome || "seu vendedor";
+    const mini = (p) => `<button class="cartao toca mini-ped" data-ped="${esc(p.id)}"><div class="linha"><span class="num" style="font-size:20px">Ped. nº ${num(p.num)}</span>${tag(p)}</div>
+      <div class="datas"><span><b>${plural(qtdCol(p) || totalItens(p), "pneu", "pneus")}</b>${p.locais && (st.empresa.locais || []).length > 1 ? " · " + esc(p.locais.nome) : ""}</span><span>${p.devolvido_em ? "" : p.coletado_em ? `Entrega <b>${fDS(p.devolucao_prevista)}</b>` : `Coleta <b>${fDS(p.coleta_prevista)}</b>`}</span></div>${passos(p)}</button>`;
     $app.innerHTML = `${topo(st.empresa.nome, `Olá, ${nome1() || "bem-vindo"}${meuLocal() ? " · " + nomeLocal(meuLocal()) : ""}`)}
     <main class="pag">
       ${naRota.length ? `<div class="ok-box" style="margin:0 0 12px">${ICO.caminhao.replace("<svg", '<svg style="width:20px;height:20px;vertical-align:-4px"')} <b>${plural(naRota.reduce((s, p) => s + qtdEnt(p), 0), "pneu está", "pneus estão")} a caminho</b> da sua empresa.</div>` : ""}
-      <div class="grade4">
-        <button class="botao4 lar" data-ir="coleta"><span class="ic">${ICO.caminhao}</span><div><b>Pedir coleta</b><small>${proxCol ? `Próxima coleta: ${fDS(proxCol)}` : "Medida, quantidade e números de fogo"}</small></div></button>
-        <button class="botao4" data-ir="onde">${andam.length ? `<span class="bolha">${andam.length}</span>` : ""}<span class="ic">${ICO.pino}</span><div><b>Onde estão meus pneus</b><small>${andam.length ? `${plural(andam.length, "pedido", "pedidos")} em andamento${pneusAlta ? ` · ${pneusAlta} na Alta` : ""}` : "Nenhum pedido em andamento"}</small></div></button>
-        <button class="botao4" data-ir="pneus"><span class="ic">${ICO.pneu}</span><div><b>Meus pneus</b><small>${st.pneus.length ? `${plural(st.pneus.length, "pneu", "pneus")} pelo número de fogo` : "Histórico pelo número de fogo"}</small></div></button>
-        <button class="botao4" data-ir="relatorios"><span class="ic">${ICO.graf}</span><div><b>Relatórios</b><small>${noMes ? `${plural(noMes, "pneu entregue", "pneus entregues")} este mês` : "Coletados, entregues e reprovados"}</small></div></button>
+      <button class="pedir-g" data-ir="coleta"><span class="ic">${ICO.caminhao}</span><div><b>Pedir coleta</b><small>${proxCol ? `Próxima coleta marcada: ${fDS(proxCol)}` : "Pneus para recapagem: medida e quantidade"}</small></div><span class="seta">›</span></button>
+      <div class="h3 linha"><span>Onde estão meus pneus</span>${andam.length ? `<span class="sub mini">${plural(andam.length, "pedido", "pedidos")}${pneusAlta ? ` · ${pneusAlta} na Alta` : ""}</span>` : ""}</div>
+      ${andam.length ? andam.slice(0, 3).map(mini).join("") : `<div class="cartao vazio-ini">${ICO.pino}<div>Nenhum pedido em andamento.<br><span class="sub mini">Quando você pedir coleta, acompanha aqui cada etapa, até a entrega.</span></div></div>`}
+      <button class="btn sec cheio" data-ir="onde">${andam.length > 3 ? `Ver os ${andam.length} pedidos` : "Ver todos os pedidos"} ›</button>
+      <div class="duas-ini">
+        <button class="botao-p" data-ir="pneus"><span class="ic">${ICO.pneu}</span><div><b>Meus pneus</b><small>${st.pneus.length ? plural(st.pneus.length, "pneu", "pneus") : "pelo nº de fogo"}</small></div></button>
+        <button class="botao-p" data-ir="relatorios"><span class="ic">${ICO.graf}</span><div><b>Relatórios</b><small>${noMes ? `${noMes} entregues no mês` : "coletas e recapagens"}</small></div></button>
       </div>
       <button class="faixa-emp" data-ir="empresa"><span class="ic">${ICO.predio}</span><div><b>${ehDirecao() ? "Minha empresa" : "Meu local"}</b>
         <small>${ehDirecao() ? `${plural((st.empresa.locais || []).length, "local", "locais")} · responsáveis, frota e acessos` : `${esc((ls[0] || {}).nome || "")} · responsável e frota`}</small></div><span class="seta">›</span></button>
+      <button class="btn zap cheio" style="margin-top:12px" data-acao="vendedor">${ICO.zap} Falar com ${esc(vend)}</button>
       <div class="rodape">Vendedor: <b>${esc(st.empresa.vendedor_nome || "Alta Performance")}</b><br>${esc(C.VERSAO || "")}<br>
         <button class="link" data-acao="ver-termo">Termo de uso</button></div>
     </main>`;
@@ -395,7 +436,7 @@
     const linha = (rot, v) => (v ? `<div class="linha" style="padding:6px 0;border-top:1px solid var(--borda)"><span class="sub">${rot}</span><b style="text-align:right">${v}</b></div>` : "");
     $app.innerHTML = `${topo(`Pedido nº ${num(p.num)}`, etapa(p), true)}
     <main class="pag">
-      <div class="cartao"><div class="linha"><span class="num">Ped. nº ${num(p.num)}</span>${tag(p)}</div>${passos(p)}
+      <div class="cartao"><div class="linha"><span class="num">Ped. nº ${num(p.num)}</span>${tag(p)}</div>${linhaTempo(p)}
         <div style="margin-top:10px">
         ${linha("Local", esc((p.locais || {}).nome || ""))}
         ${p.quem ? linha("Pedido por", `${esc(p.quem.nome)}<div class="sub mini" style="font-weight:400">${esc(p.quem.funcao || "")}</div>`) : ""}
@@ -409,10 +450,13 @@
         </div></div>
       <div class="h3">Pneus do pedido</div>
       <div class="cartao"><table class="itens">${its}</table><div class="total"><span>Total</span><span>${plural(totalItens(p), "pneu", "pneus")}</span></div></div>
-      <div class="h3">Números de fogo ${fg.length ? `· ${fg.filter((x) => x.fogo).length} de ${fg.length}` : ""}</div>
-      <div class="cartao">${fg.length ? `<div class="lista" style="box-shadow:none;margin:0">${fg.map((r) => `<div class="pn" style="padding:8px 4px;min-height:52px"><span class="fg" style="${r.fogo ? "" : "color:var(--cinza);font-size:18px"}">${r.fogo ? esc(r.fogo) : "sem nº"}</span><div class="meio"><small>${esc(desc(r) || "Sem marca e medida")}</small>${r.reprovado ? '<span class="tag t-rep" style="margin-top:2px">Sem recapagem</span>' : ""}</div></div>`).join("")}</div>`
+      <div class="h3">Pneu a pneu ${fg.length ? `· ${fg.filter((x) => x.fogo).length} de ${fg.length} com nº de fogo` : ""}</div>
+      ${fg.length && fg.some((r) => r.reprovado) ? `<div class="aviso rp-av"><b>${plural(fg.filter((r) => r.reprovado).length, "pneu sem condição", "pneus sem condição")} de recapar.</b> A carcaça não passou na inspeção; o pneu volta para você como veio. Veja o motivo abaixo.</div>`
+        : p.reprovados && !fg.length ? `<div class="aviso rp-av"><b>${plural(p.reprovados, "pneu voltou", "pneus voltaram")} sem recapagem.</b> Para saber o motivo, fale com o vendedor.</div>` : ""}
+      <div class="cartao">${fg.length ? `<div class="lista" style="box-shadow:none;margin:0">${fg.map((r) => { const [sx, cx] = sitNoPedido(p, r); return `<div class="pn pp ${cx}"><span class="fg" style="${r.fogo ? "" : "color:var(--cinza);font-size:18px"}">${r.fogo ? esc(r.fogo) : "sem nº"}</span><div class="meio"><span class="sit">${esc(sx)}</span><small>${esc(desc(r) || "Sem marca e medida")}</small>${r.reprovado ? `<div class="mot">Motivo: ${r.obs ? esc(r.obs) : "fale com o vendedor para saber"}</div>` : ""}</div></div>`; }).join("")}</div>`
         : `<p class="sub" style="margin:0">${podeFogo(p) ? "Ainda sem números de fogo. Se os pneus já estão separados, você pode lançar agora. Se não, o motorista da Alta anota na coleta." : "Os números de fogo deste pedido não foram registrados."}</p>`}
         ${podeFogo(p) ? `<button class="btn sec cheio" style="margin-top:10px" data-acao="lancar-fogos" data-id="${esc(p.id)}">${fg.length ? "Alterar números de fogo" : "Lançar números de fogo"}</button>` : ""}</div>
+      <button class="btn zap cheio" data-acao="vendedor" data-id="${esc(p.id)}">${ICO.zap} Falar com o vendedor sobre este pedido</button>
       ${ed ? `<div class="acoes"><button class="btn sec" data-acao="alterar" data-id="${esc(p.id)}">Alterar pedido</button><button class="btn perigo" data-acao="cancelar" data-id="${esc(p.id)}">Cancelar pedido</button></div>
         <p class="sub mini" style="text-align:center">Dá para alterar ou cancelar até ${esc(fTS(R.limiteAlteracao(p, st.cfg, st.feriados)))}.</p>` : ""}
     </main>`;
@@ -422,9 +466,9 @@
   // ---------- Pedir coleta (e alterar)
   function linhasPneu(f) {
     const meds = st.medidas;
-    return `<div class="cab-itens"><span>Qtd</span><span>Medida</span><span>Banda</span><span></span></div>
+    return `<div class="cab-itens"><span>Quantidade</span><span>Medida</span><span>Banda</span><span></span></div>
       ${f.itens.map((i, k) => `<div class="item-ed" data-k="${k}">
-        <input type="number" inputmode="numeric" min="1" max="999" data-c="qtd" value="${esc(i.qtd)}" placeholder="0" aria-label="Quantidade">
+        <div class="cont qtd"><button type="button" data-menos="${k}" aria-label="Menos um pneu">−</button><input type="number" inputmode="numeric" min="1" max="999" data-c="qtd" value="${esc(i.qtd)}" placeholder="0" aria-label="Quantidade"><button type="button" data-mais="${k}" aria-label="Mais um pneu">+</button></div>
         <select data-c="medida" aria-label="Medida"><option value="">Medida</option>${(i.medida && !meds.includes(i.medida) ? [i.medida] : []).concat(meds).map((m) => `<option ${m === i.medida ? "selected" : ""}>${esc(m)}</option>`).join("")}</select>
         <select data-c="banda" aria-label="Banda">${TIPOS.map((b) => `<option value="${b}" ${b === i.banda ? "selected" : ""}>${b === "Definir pela Alta Performance" ? "Alta define" : b}</option>`).join("")}</select>
         <button type="button" class="rm" data-rm="${k}" aria-label="Tirar linha">×</button></div>`).join("")}
@@ -475,6 +519,9 @@
     document.querySelectorAll("[data-data]").forEach((b) => (b.onclick = () => { ler(); f.data = b.dataset.data; telaColeta(id); }));
     document.querySelectorAll("[data-rm]").forEach((b) => (b.onclick = () => { ler(); f.itens.splice(+b.dataset.rm, 1); if (!f.itens.length) f.itens.push({ qtd: "", medida: "", banda: "Tração" }); redesenha(); }));
     document.querySelectorAll('[data-c="qtd"]').forEach((el) => (el.oninput = () => { ler(); pintaTotal(); }));
+    const passo = (k, d) => { ler(); const it = f.itens[k]; it.qtd = Math.max(0, Math.min(999, (parseInt(it.qtd, 10) || 0) + d)) || ""; const el = document.querySelector(`.item-ed[data-k="${k}"] [data-c="qtd"]`); if (el) el.value = it.qtd; pintaTotal(); };
+    document.querySelectorAll("[data-mais]").forEach((b) => (b.onclick = () => passo(+b.dataset.mais, 1)));
+    document.querySelectorAll("[data-menos]").forEach((b) => (b.onclick = () => passo(+b.dataset.menos, -1)));
     document.querySelectorAll('[data-c="medida"],[data-c="banda"]').forEach((el) => (el.onchange = ler));
     document.getElementById("p-add").onclick = () => { ler(); const u = f.itens[f.itens.length - 1]; f.itens.push({ qtd: "", medida: u ? u.medida : "", banda: u ? u.banda : "Tração" }); redesenha(); };
     const bv = document.getElementById("p-voz"); if (bv) bv.onclick = () => { ler(); f.vozAberta = true; telaColeta(id); setTimeout(() => { const t = document.getElementById("vzT"); if (t) t.focus(); }, 50); };
@@ -790,6 +837,7 @@
       case "cadastro": return telaCadastro();
       case "login": return telaLogin();
       case "ver-termo": return verTermo();
+      case "vendedor": return falarVendedor(d.id ? st.pedidos.find((x) => x.id === d.id) : null);
       case "demo": API = window.criarDemo(); await API.entrar(); return entrar();
       case "sair-demo": st.perfil = null; st.empresa = null; st.canal = false; API = window.API_REAL; return telaLogin();
       case "sair":

@@ -2,7 +2,7 @@
 // Usa o MESMO banco do Assistente e do app de Coleta. Só a chave pública vai aqui.
 (function () {
   const C = window.APP_CONFIG || {};
-  const SEL_PED = "*, quem, itens(id, medida, banda, qtd, medida_exata, banda_exata), locais(*), pedido_pneus(n, medida, banda, marca, modelo, dot, sem_marcacao, reprovado, pneus(fogo))";
+  const SEL_PED = "*, quem, itens(id, medida, banda, qtd, medida_exata, banda_exata), locais(*), pedido_pneus(n, medida, banda, marca, modelo, dot, sem_marcacao, reprovado, obs, pneus(fogo))";
   const SEL_PNEU = "id, fogo, marca, modelo, medida, dot, criado_em, pedido_pneus(reprovado, banda, sem_marcacao, pedidos(id, num, status, coletado_em, devolvido_em, qtd_recebida, coleta_prevista, devolucao_prevista))";
 
   function erroAmigavel(e) {
@@ -47,6 +47,8 @@
       async feriados() { return ok(await sb.from("feriados").select("data").order("data")).map((x) => x.data); },
       async empresa(id) { return ok(await sb.from("empresas").select("id, nome, razao_social, cnpj, endereco, bairro, cidade, modo, autorizacao, vendedor_nome, locais(*)").eq("id", id).maybeSingle()); },
       async salvarLocal(l) { return ok(await sb.rpc("salvar_local", { p_local: l })); },
+      // vendedor da carteira (nome e WhatsApp). Se a função ainda não existir no banco, o app abre o WhatsApp sem número.
+      async vendedor() { try { const r = await sb.rpc("meu_vendedor"); return r.error ? null : r.data; } catch (e) { return null; } },
       async acessos() { return ok(await sb.rpc("acessos_empresa")); },
       async linkAutorizacao() { return ok(await sb.rpc("link_autorizacao")); },
       async verAutorizacao(t) { return ok(await sb.rpc("ver_autorizacao", { p_token: t })); },
@@ -111,9 +113,10 @@
           const pn = S.pneus[f] || (S.pneus[f] = { id: "pn-" + f, fogo: f, marca: x.marca || "", modelo: x.modelo || "", medida: x.medida || "", dot: "", criado_em: p.criado_em });
           if (x.marca) pn.marca = x.marca; if (x.modelo) pn.modelo = x.modelo; if (x.medida) pn.medida = x.medida; if (x.dot && !(x.dot === "ILEGIVEL" && pn.dot)) pn.dot = x.dot;
         }
-        return { n: i + 1, medida: x.medida || "", banda: x.banda || "", marca: x.marca || "", modelo: x.modelo || "", dot: x.dot || "", sem_marcacao: !f, reprovado: !!x.reprovado, pneus: f ? { fogo: f } : null };
+        return { n: i + 1, medida: x.medida || "", banda: x.banda || "", marca: x.marca || "", modelo: x.modelo || "", dot: x.dot || "", sem_marcacao: !f, reprovado: !!x.reprovado, obs: x.obs || (x.reprovado ? MOT[f] || "" : ""), pneus: f ? { fogo: f } : null };
       });
     }
+    const MOT = { "2004": "Carcaça com corte no flanco", "3012": "Carcaça com separação de lonas (já recapada 3 vezes)" };
     const MI = "Michelin", BR = "Bridgestone", GY = "Goodyear";
     // pedido antigo (1ª recapagem dos pneus que voltaram agora)
     ped(98, "Devolvido", util(-70), { coletado_em: util(-70), devolvido_em: util(-68), qtd_coletada: 6, qtd_recebida: 6 }, [[6, "295/80R22.5", "Tração"]],
@@ -123,9 +126,9 @@
     ped(126, "Devolvido", util(-12), { coletado_em: util(-12), devolvido_em: util(-10), qtd_coletada: 8, qtd_recebida: 8 }, [[8, "295/80R22.5", "Tração"]],
       L(MI, "X Multi Z", "295/80R22.5", "Tração", ["1021", "1022", "1023", "1024"]).concat(L(BR, "R268", "295/80R22.5", "Tração", ["2001", "2002", "2003", "2005"])));
     ped(131, "Cancelado", util(-6), {}, [[2, "215/75R17.5", "Mista"]], []);
-    ped(138, "Em rota de devolução", util(-3), { coletado_em: util(-3), qtd_coletada: 4, qtd_recebida: 4, local_id: "l2" }, [[4, "275/80R22.5", "Direcional"]],
-      L(GY, "G686", "275/80R22.5", "Direcional", ["3010", "3011", "3012", "3013"]));
-    ped(142, "Coletado", util(-1), { coletado_em: util(-1), qtd_coletada: 6, qtd_recebida: 6 }, [[6, "295/80R22.5", "Tração"]],
+    ped(138, "Em rota de devolução", util(-3), { coletado_em: util(-3), recebido_em: util(-3), qtd_coletada: 4, qtd_recebida: 4, reprovados: 1, local_id: "l2" }, [[4, "275/80R22.5", "Direcional"]],
+      L(GY, "G686", "275/80R22.5", "Direcional", ["3010", "3011", "3012", "3013"], ["3012"]));
+    ped(142, "Coletado", util(-1), { coletado_em: util(-1), recebido_em: util(-1), qtd_coletada: 6, qtd_recebida: 6 }, [[6, "295/80R22.5", "Tração"]],
       L(MI, "X Multi Z", "295/80R22.5", "Tração", ["1025", "1026"]).concat(L("Pirelli", "FR85", "295/80R22.5", "Tração", ["4101", "4102", "4103"], [], "0225"), [{ fogo: "", marca: "Pirelli", modelo: "FR85", medida: "295/80R22.5", banda: "Tração" }]));
     ped(145, "Coletado", util(0), { coletado_em: util(0), qtd_coletada: 4 }, [[4, "215/75R17.5", "Mista"]],
       L(BR, "R168", "215/75R17.5", "Mista", ["5001", "5002", "5003", "5004"], [], "3823"));
@@ -150,6 +153,7 @@
         Object.assign(x, l, { id: x.id }); return espera(x.id);
       },
       async acessos() { return espera(clone(acessos)); },
+      async vendedor() { return { nome: "Denilson", whatsapp: "" }; },
       async linkAutorizacao() { return Object.assign({ token: "demo-0000-0000-0000-000000000000", empresa: emp.razao_social }, emp.autorizacao); },
       async verAutorizacao() { return { empresa: emp.razao_social, cnpj: emp.cnpj, autorizador: "Carlos Mendes", cargo: "Diretor", pedido_por: "Marcos Silva", autorizado_em: null }; },
       async autorizar() { return { empresa: emp.razao_social, autorizador: "Carlos Mendes", autorizado_em: new Date().toISOString() }; },
