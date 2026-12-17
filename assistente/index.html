@@ -649,7 +649,7 @@ button.apsel{cursor:pointer;font:inherit;border:1px solid var(--bd)}button.apsel
 <script>
 (function(){
 "use strict";
-const VERSAO="Fase 9 · v22.8 · App do cliente com tela própria";
+const VERSAO="Fase 9 · v22.9 · Convidar cliente com lista da carteira";
 const CFG={url:"https://iexsmqkxozajtpqtgxsv.supabase.co",key:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlleHNtcWt4b3phanRwcXRneHN2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ1NzIxNDQsImV4cCI6MjExMDE0ODE0NH0.OMFYzxrXqKEFBDFCAu6K38c5rFlPtzVPjls1NYCj3Lc"};
 const $=id=>document.getElementById(id);
 const temaAtual=()=>{try{return localStorage.getItem("ac_tema")||"auto"}catch(e){return "auto"}};const temaAplica=t=>{t=t||temaAtual();if(t==="auto")document.documentElement.removeAttribute("data-tema");else document.documentElement.setAttribute("data-tema",t)};temaAplica();
@@ -1532,7 +1532,7 @@ async function appCliPinta(f,eid){eid=eid||"kApp";const el=$(eid);if(!el)return;
  ${ls.length&&(T.v||ac.length)?`<div class="kv" style="margin-top:8px"><dt>Frota informada</dt><dd>${T.v?T.v+" veículos · "+T.p+" pneus rodando":"Ainda não desenhada"}</dd></div>`:""}
  ${ls.length?`<div class="ls" style="margin-top:8px">${ls.map(l=>{const r=l.responsavel||{},t=tot(l.frota);return `<div class="li" style="cursor:default;align-items:flex-start"><span style="color:var(--az);display:inline-flex">${ico("pin")}</span><div class="m"><b>${esc(l.nome)}</b><small>${r.nome?esc(r.nome)+(r.funcao?" · "+esc(r.funcao):""):"Sem responsável cadastrado"}</small><small>${t.v?t.v+" veículos · "+t.p+" pneus":"Frota não informada"} · ${l.andamento?l.andamento+" coleta(s) em andamento":"nenhuma coleta em andamento"} · acessos ${nAc(l.id)} de 3</small></div>${r.whatsapp?`<a class="b" style="min-height:40px;padding:6px 10px;flex:none" href="https://wa.me/${String(r.whatsapp).length<=11?"55":""}${esc(r.whatsapp)}" target="_blank" rel="noopener">💬</a>`:""}</div>`}).join("")}</div>`:""}
  ${ac.length?`<details style="margin-top:8px"><summary class="hint" style="cursor:pointer">Quem tem acesso (${ac.length})</summary><div class="ls" style="margin-top:6px">${ac.map(x=>`<div class="li" style="cursor:default"><div class="m"><b>${esc(x.nome)}</b><small>${esc([x.funcao,x.local_id?(ls.find(l=>l.id===x.local_id)||{}).nome:"Direção · todos os locais",x.email].filter(Boolean).join(" · "))}</small></div></div>`).join("")}</div></details>`
-  :`<p class="hint" style="margin-top:8px">Este cliente ainda não usa o app. Mande o convite: ele cadastra a empresa, a direção autoriza e você libera.</p><a class="b w" target="_blank" rel="noopener" href="${esc(appWa(c.whatsapp||c.telefone,convite))}">${ico("wa")}Convidar pelo WhatsApp</a>`}`;
+  :`<p class="hint" style="margin-top:8px">Este cliente ainda não usa o app. Mande o convite: ele cadastra a empresa, a direção autoriza e você libera.</p><a class="b p w" target="_blank" rel="noopener" href="${esc(appWa(c.whatsapp||c.telefone,convite))}">${ico("wa")}Convidar pelo WhatsApp</a>`}`;
  el.querySelectorAll("#kModo [data-m]").forEach(b=>b.onclick=async()=>{if(!pode||b.classList.contains("on"))return;const m=b.dataset.m;
   if(!await perg(m==="completo"?"Ligar a Plataforma de controle de pneus para "+c.nome+"? O cliente passa a ver frota, instalação, inspeção e relatórios conforme as fases forem saindo.":"Voltar "+c.nome+" para o App de coleta?",m==="completo"?"Ligar":"Voltar"))return;
   try{await rpc("definir_modo",{p_empresa:c.id,p_modo:m});toast("Modo de uso alterado");appCliPinta(f,eid);apSelo(c.id)}catch(e){toast(errTxt(e))}})}
@@ -1553,15 +1553,19 @@ function vAppCli(id){if(id)return vAppCliUm(id);
  <div class="apac"><button class="pri" id="apConv">${ico("wa")}Convidar cliente</button><a href="${esc(apDemoUrl())}" target="_blank" rel="noopener">${ico("olho")}Ver como funciona</a><button id="apCop">${ico("copia")}Copiar link do app</button></div></div>
  <div class="apk" id="apK"><div><b>–</b><span>Plataforma ativa</span></div><div><b>–</b><span>App de coleta</span></div><div class="am"><b>–</b><span>Aguardando autorização</span></div><div><b>–</b><span>Coletas em andamento</span></div></div>
  <div class="apw"><div><h3 style="margin-top:0">Clientes no app</h3><div id="apL"><div class="empty">Carregando…</div></div></div>
- <div id="apConvB"><h3 style="margin-top:0">Convidar um cliente</h3><div class="card" style="padding:10px"><input id="apQ" type="search" placeholder="Buscar cliente da carteira" autocomplete="off"><div class="ls" id="apR" style="margin-top:8px"></div><p class="hint" style="margin:8px 0 0">Escolha o cliente para mandar o convite pelo WhatsApp, ligar o modo e pedir a autorização da direção.</p></div></div></div>`);
- $("apCop").onclick=apLinkCopia;$("apConv").onclick=()=>{const q=$("apQ");q.scrollIntoView({behavior:"smooth",block:"center"});setTimeout(()=>q.focus(),300)};
- const busca=()=>{const q=sem($("apQ").value).trim(),qd=dig($("apQ").value);let r=CLI.filter(meu);if(!r.length)r=CLI.slice();
-  if(q)r=r.filter(c=>sem([c.nome,c.razao_social,c.cidade,c.bairro].join(" ")).includes(q)||(qd.length>=4&&dig(c.cnpj).includes(qd)));else r=[];
-  $("apR").innerHTML=q?(r.length?r.slice(0,30).map(c=>`<div class="li" data-id="${esc(c.id)}"><div class="m"><b>${esc(c.nome)}</b><small>${esc([c.bairro,c.cidade].filter(Boolean).join(" · "))}</small></div><span style="color:var(--az);display:inline-flex">${ico("mais3")}</span></div>`).join(""):`<div class="empty">Nenhum cliente encontrado.</div>`):"";
+ <div id="apConvB"><h3 style="margin-top:0">Convidar um cliente</h3><div class="card" style="padding:10px"><p class="hint" style="margin:0 0 8px">Toque no cliente para abrir a tela dele e mandar o convite pelo WhatsApp.</p><input id="apQ" type="search" placeholder="Filtrar pelo nome, cidade ou CNPJ" autocomplete="off"><div class="hint" id="apRn" style="margin:8px 0 0"></div><div class="ls" id="apR" style="margin-top:6px;max-height:520px;overflow-y:auto"></div></div></div></div>`);
+ $("apCop").onclick=apLinkCopia;$("apConv").onclick=()=>{$("apConvB").scrollIntoView({behavior:"smooth",block:"start"})};
+ const busca=()=>{if(!$("apQ"))return;const q=sem($("apQ").value).trim(),qd=dig($("apQ").value);let r=CLI.filter(meu);if(!r.length)r=CLI.slice();
+  r=r.filter(c=>!AP_NO.has(String(c.id)));
+  if(q)r=r.filter(c=>sem([c.nome,c.razao_social,c.cidade,c.bairro].join(" ")).includes(q)||(qd.length>=4&&dig(c.cnpj).includes(qd)));
+  r.sort((a,b)=>String(a.nome||"").localeCompare(String(b.nome||""),"pt-BR"));
+  $("apRn").textContent=CLI.length?(q?r.length+" cliente(s) encontrado(s)":r.length+" cliente(s) da carteira ainda sem o app")+(r.length>200?" · mostrando 200":""):"Carregando a carteira…";
+  $("apR").innerHTML=(r.length?r.slice(0,200).map(c=>`<div class="li" data-id="${esc(c.id)}"><div class="m"><b>${esc(c.nome)}</b><small>${esc([c.bairro,c.cidade].filter(Boolean).join(" · "))}</small></div><span style="color:var(--az);display:inline-flex">${ico("mais3")}</span></div>`).join(""):`<div class="empty">Nenhum cliente encontrado.</div>`);
   $("apR").querySelectorAll("[data-id]").forEach(e=>e.onclick=()=>ir("appcli",e.dataset.id))};
- $("apQ").oninput=busca;apLista()}
+ AP_BUSCA=busca;$("apQ").oninput=busca;busca();if(!CLI.length)carregarClientes().then(busca).catch(()=>{});apLista()}
+let AP_NO=new Set(),AP_BUSCA=null;
 async function apLista(){let R;try{R=await rpc("ac_app_resumo",{})}catch(e){if($("apL"))$("apL").innerHTML=`<div class="empty">${esc(e.net?"Sem internet. A lista aparece quando o sinal voltar.":errTxt(e))}</div>`;return}
- if(!$("apL"))return;R=Array.isArray(R)?R:[];
+ if(!$("apL"))return;R=Array.isArray(R)?R:[];AP_NO=new Set(R.map(r=>String(r.id)));if(AP_BUSCA)AP_BUSCA();
  const est=R.map(r=>({r,e:apEstado(r)})),n=k=>est.filter(x=>x.e.t===k).length,k=$("apK").querySelectorAll("b");
  k[0].textContent=n("Plataforma ativa");k[1].textContent=n("App de coleta");k[2].textContent=n("Aguardando autorização");k[3].textContent=R.reduce((a,r)=>a+(+r.andamento||0),0);
  est.sort((a,b)=>(a.e.c==="am"?0:1)-(b.e.c==="am"?0:1)||String(a.r.nome).localeCompare(String(b.r.nome),"pt-BR"));
