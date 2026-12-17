@@ -570,6 +570,27 @@ body.pcapp .pmF>.full{grid-column:1/-1}
 :root{--cq:#9a5200;--cqf:#fff1dc}:root[data-tema=escuro]{--cq:#ffb74d;--cqf:#3a2a12}@media (prefers-color-scheme:dark){:root:not([data-tema=claro]){--cq:#ffb74d;--cqf:#3a2a12}}
 #cqClsB{background:var(--hd);border-radius:14px;padding:10px 12px 12px;box-shadow:0 4px 14px rgba(15,61,94,.25)}#cqClsB label{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:0 0 6px;color:#fff!important;font:700 19px/1.2 var(--fn)}#cqClsB label small{font:600 15px var(--fn);color:#ffd47a}#cqClsB label .ico{width:20px;height:20px;stroke:#ffd47a}#cqClsB select{background:#fff;color:#111;border:2px solid var(--or);font:700 19px var(--fn);min-height:48px}
 </style>
+<style id="apcss">
+.aph{display:flex;align-items:center;gap:14px;width:100%;margin:0 0 14px;padding:16px;border:0;border-radius:16px;background:linear-gradient(135deg,#0f3d5e 0%,#17587f 100%);color:#fff;text-align:left;font-family:var(--fn);cursor:pointer;box-shadow:0 6px 18px rgba(15,61,94,.22);transition:transform 120ms var(--eo)}
+.aph:active{transform:scale(.98)}.aph .ic{flex:none;display:grid;place-items:center;width:54px;height:54px;border-radius:14px;background:rgba(255,255,255,.14)}.aph .ic .ico{width:32px;height:32px;color:#fff}
+.aph .tx{flex:1;min-width:0}.aph b{display:block;font:700 23px/1.05 var(--fn);letter-spacing:.2px}.aph small{display:block;margin-top:4px;font:500 16px/1.2 var(--fn);opacity:.88}
+.aph .go{flex:none;padding:9px 14px;border-radius:10px;background:var(--or);color:#111;font:700 17px/1 var(--fn)}
+.aphd{margin:0 0 14px;padding:18px 16px;border-radius:16px;background:linear-gradient(135deg,#0f3d5e 0%,#17587f 100%);color:#fff}
+.aphd h2{margin:0;color:#fff;font:700 28px/1.05 var(--fn)}.aphd p{margin:6px 0 14px;opacity:.9;font-size:16px;line-height:1.3}
+.apac{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.apac>*{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:74px;padding:8px 4px;border-radius:12px;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.1);color:#fff;font:700 16px/1.1 var(--fn);text-align:center;text-decoration:none;cursor:pointer}
+.apac>.pri{background:var(--or);border-color:var(--or);color:#111}.apac .ico{width:24px;height:24px}
+.apk{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 14px}
+.apk div{padding:10px 8px;border-radius:12px;background:var(--card);border:1px solid var(--bd);text-align:center}.apk b{display:block;font:700 28px/1 var(--fn);color:var(--az)}.apk span{display:block;margin-top:4px;font-size:14px;color:var(--mu);line-height:1.15}
+.apk .am b{color:var(--am)}
+.apst{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font:700 14px/1.2 var(--fn);white-space:nowrap}
+.apst.ok{background:rgba(29,122,70,.12);color:var(--ok)}.apst.am{background:rgba(201,138,0,.14);color:var(--am)}.apst.cz{background:var(--cl2);color:var(--mu)}
+button.apsel{cursor:pointer;font:inherit;border:1px solid var(--bd)}button.apsel .apst{padding:0;background:none}
+.apw{display:grid;gap:14px}
+@media (min-width:900px){body.pcapp .apw{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}body.pcapp .apw>.full{grid-column:1/-1}}
+#apR:empty{display:none}
+@media (max-width:420px){.apk{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
 </head>
 <body>
 <div id="abre" role="status" aria-label="Abrindo o app"><img src="icon-192.png" alt=""><b>Assistente Comercial</b><small>ALTA PERFORMANCE</small><i></i></div>
@@ -628,7 +649,7 @@ body.pcapp .pmF>.full{grid-column:1/-1}
 <script>
 (function(){
 "use strict";
-const VERSAO="Fase 9 · v22.7 · App do cliente na ficha (modo, autorização, locais)";
+const VERSAO="Fase 9 · v22.8 · App do cliente com tela própria";
 const CFG={url:"https://iexsmqkxozajtpqtgxsv.supabase.co",key:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlleHNtcWt4b3phanRwcXRneHN2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ1NzIxNDQsImV4cCI6MjExMDE0ODE0NH0.OMFYzxrXqKEFBDFCAu6K38c5rFlPtzVPjls1NYCj3Lc"};
 const $=id=>document.getElementById(id);
 const temaAtual=()=>{try{return localStorage.getItem("ac_tema")||"auto"}catch(e){return "auto"}};const temaAplica=t=>{t=t||temaAtual();if(t==="auto")document.documentElement.removeAttribute("data-tema");else document.documentElement.setAttribute("data-tema",t)};temaAplica();
@@ -802,10 +823,10 @@ function ir(v,a,voltando){
  if(!raiz&&!voltando){ST.pilha.push({v:ST.v,a:ST.a});history.pushState({},"")}
  if(raiz)ST.base=v;ST.v=v;ST.a=a;if(v==="ficha"&&a)cbRecAdd(a);const pcOn=pcAplica();
  const nvOn=(raiz?v:ST.base)==="agenda"?"hoje":(raiz?v:ST.base);document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===nvOn));
- $("hAj").hidden=OPPAP();$("nav").hidden=OPER()||OPPAP()||["cotar","catitem","cpk","editar","importar","importarv","central","promoed","avisoed"].includes(v);document.body.style.paddingBottom=$("nav").hidden?"24px":"";$("hBack").hidden=raiz;$("hLogo").hidden=!raiz;$("v").classList.toggle("lg",v==="central"||v==="importar"||v==="importarv");$("v").classList.remove("pc");$("v").classList.toggle("hj",v==="hoje");$("v").classList.toggle("nar",v==="mais"||v==="editar");
- $("hTit").textContent=raiz?(OPPAP()?"Coleta · "+OPNOME[EU.papel]:OPER()?"Central de dados":({hoje:"Assistente Comercial",agenda:"Agenda",clientes:"Clientes",catalogo:"Catálogo",mais:"Mais"}[v]||"Assistente Comercial")):({ficha:"Ficha do cliente",editar:a?"Editar cliente":"Novo cliente",equipe:"Equipe",importar:"Importar carteira",importarv:"Importar vendas",vendas:"Vendas e ciclo de compra",central:"Central de dados",painel:"Painel do gestor",cotar:"Cotação completa",uso:"Uso do app",catalogo:"Catálogo",catitem:"Produto",cpk:"Custo por km (CPK)",operacao:"Coletas da equipe",promos:"Promoções",promoed:a?"Editar promoção":"Nova promoção",tabelas:"Tabelas de preço",avisos:"Avisos para a equipe",avisoed:a?"Editar aviso":"Novo aviso"}[v]||"");
+ $("hAj").hidden=OPPAP();$("nav").hidden=OPER()||OPPAP()||["cotar","catitem","cpk","editar","importar","importarv","central","promoed","avisoed"].includes(v);document.body.style.paddingBottom=$("nav").hidden?"24px":"";$("hBack").hidden=raiz;$("hLogo").hidden=!raiz;$("v").classList.toggle("lg",v==="appcli"||v==="central"||v==="importar"||v==="importarv");$("v").classList.remove("pc");$("v").classList.toggle("hj",v==="hoje");$("v").classList.toggle("nar",v==="mais"||v==="editar");
+ $("hTit").textContent=raiz?(OPPAP()?"Coleta · "+OPNOME[EU.papel]:OPER()?"Central de dados":({hoje:"Assistente Comercial",agenda:"Agenda",clientes:"Clientes",catalogo:"Catálogo",mais:"Mais"}[v]||"Assistente Comercial")):({appcli:"App do cliente",ficha:"Ficha do cliente",editar:a?"Editar cliente":"Novo cliente",equipe:"Equipe",importar:"Importar carteira",importarv:"Importar vendas",vendas:"Vendas e ciclo de compra",central:"Central de dados",painel:"Painel do gestor",cotar:"Cotação completa",uso:"Uso do app",catalogo:"Catálogo",catitem:"Produto",cpk:"Custo por km (CPK)",operacao:"Coletas da equipe",promos:"Promoções",promoed:a?"Editar promoção":"Nova promoção",tabelas:"Tabelas de preço",avisos:"Avisos para a equipe",avisoed:a?"Editar aviso":"Novo aviso"}[v]||"");
  $("hSub").textContent=raiz?"ALTA PERFORMANCE":"";
- if(pcOn){pcSide();if(["painel","hoje","clientes","agenda","catalogo","cpk","operacao","vendas","uso","equipe","central","mais","promos","avisos","tabelas"].includes(v))$("hBack").hidden=true}scrollTo(0,0);({hoje:vHoje,agenda:vAgenda,clientes:vClientes,mais:vMais,ficha:vFicha,editar:vEditar,equipe:vEquipe,importar:vImportar,importarv:vImportarV,vendas:vVendas,central:vCentral,painel:vPainel,cotar:vCotar,uso:vUso,catalogo:vCatalogo,catitem:vCatItem,cpk:vCpk,operacao:vOperacao,promos:vPromos,promoed:vPromoEd,avisos:vAvisos,avisoed:vAvisoEd,tabelas:vTabelas}[v])(a);if(troca){const el=$("v");el.classList.remove("ent");void el.offsetWidth;el.classList.add("ent")}uso("tela",null)}
+ if(pcOn){pcSide();if(["painel","hoje","clientes","agenda","catalogo","cpk","operacao","vendas","uso","equipe","central","mais","promos","avisos","tabelas"].includes(v)||(v==="appcli"&&!a))$("hBack").hidden=true}scrollTo(0,0);({appcli:vAppCli,hoje:vHoje,agenda:vAgenda,clientes:vClientes,mais:vMais,ficha:vFicha,editar:vEditar,equipe:vEquipe,importar:vImportar,importarv:vImportarV,vendas:vVendas,central:vCentral,painel:vPainel,cotar:vCotar,uso:vUso,catalogo:vCatalogo,catitem:vCatItem,cpk:vCpk,operacao:vOperacao,promos:vPromos,promoed:vPromoEd,avisos:vAvisos,avisoed:vAvisoEd,tabelas:vTabelas}[v])(a);if(troca){const el=$("v");el.classList.remove("ent");void el.offsetWidth;el.classList.add("ent")}uso("tela",null)}
 function fechaAbre(){const a=$("abre");if(!a)return;a.classList.add("sai");setTimeout(()=>a.remove(),240)}
 function abrirApp(){fechaAbre();$("auth").hidden=true;$("app").hidden=false;$("net").hidden=DEMO||navigator.onLine;netTxt();$("demoBar").hidden=!DEMO;
  vcMostrar();if(vcColeta()){vcTelaColeta();return}
@@ -834,6 +855,7 @@ function pcSide(){let s=$("pcSide");
  const cur=SHV||({promoed:"promos",avisoed:"avisos",ficha:"clientes",editar:"clientes",cotar:"cotacao",catitem:"catalogo",importar:"central",importarv:"central"})[ST.v]||ST.v;
  const G=[[null,(VE()?[["painel","Painel da gestão",pnIco("geral")]]:[]).concat([["hoje","Início",ico("hoje")],["clientes","Clientes",ico("cli")],["agenda","Agenda",ico("age")]])],
   ["Vender",[["cotacao","Nova cotação",ico("cot")],["visita","Registrar visita",ico("vis")],["catalogo","Catálogo",ico("cat")],["promos","Promoções",ico("promo")],["avisos","Avisos",ico("sino")],["cpk","Calcular CPK",ico("calc")]]],
+  ["Plataforma",[["appcli","App do cliente",ico("pneu")]]],
   ].concat(VE()?[["Gestão",[["operacao","Coletas da equipe",ico("col")]].concat(PMADM()?[["tabelas","Tabelas de preço",ico("tab")]]:[]).concat([["vendas","Vendas e ciclo",pnIco("vend")],["uso","Uso do app",pnIco("uso")]]).concat(EU.gestor?[["equipe","Equipe e acessos",pnIco("eq")],["central","Central de dados",pnIco("dados")]]:[])]]:[]);
  s.innerHTML=`<div class="psb"><img src="icon.svg" alt=""><b>Assistente Comercial</b><span>${esc(EU.nome||"")} · ${esc(PCCARGO())}</span></div>
  ${G.map(([t,L])=>(t?`<div class="pgr">${t}</div>`:"")+L.map(([k,n,i])=>`<button data-p="${k}"${k===cur?' class="on" aria-current="page"':""}>${i}<span>${n}</span></button>`).join("")).join("")}
@@ -883,6 +905,7 @@ const MOD=[
  {k:"agenda",ic:"📅",t:"Agenda",ok:1},
  {k:"cpk",ic:"📊",t:"Calcular CPK",ok:1},
  {k:"catalogo",ic:"🛞",t:"Catálogo",ok:1},
+ {k:"appcli",ic:"📲",t:"App do cliente",ok:1},
  {k:"prospeccao",ic:"🎯",t:"Prospecção",f:9,d:"busca de empresas por região com inteligência artificial e funil de vendas"},
  {k:"documentos",ic:"📁",t:"Documentos",f:10,d:"apresentação, fichas técnicas e documentos da empresa para enviar em um toque"},
  {k:"painel",ic:"📈",t:"Painel do gestor",ok:1,g:1},
@@ -898,17 +921,18 @@ function vHoje(){
  const fileira=(k,tit)=>`<div class="kpt">${tit}</div><div class="kp" data-s="${k}">${["vd","am","vm","cz"].map(x=>`<button class="${x}" data-f="${x}"><b>${cont[k][x]}</b><span>${SEMLAB[k][x]}</span></button>`).join("")}</div>`;
  const reat=base.filter(c=>semaforo(c).c==="vm").sort((a,b)=>semaforo(b).d-semaforo(a).d).slice(0,3);
  const h=new Date().getHours(),sd=h<12?"Bom dia":h<18?"Boa tarde":"Boa noite";
- const mods=MOD.filter(m=>(!m.g||(m.g===2?EU.gestor:VE()))&&m.ok&&!["clientes","visita","cotacao","coleta","agenda","catalogo","cpk"].includes(m.k));
+ const mods=MOD.filter(m=>(!m.g||(m.g===2?EU.gestor:VE()))&&m.ok&&!["clientes","visita","cotacao","coleta","agenda","catalogo","cpk","appcli"].includes(m.k));
  V(`<h2>${sd}, ${esc((EU.nome||"").split(" ")[0])}!</h2>
   <div id="hAv"></div><div id="hPm"></div>
  <div class="qa" id="hQa"><button class="pri" data-m="cotacao">${ico("mais2")}Nova cotação</button><button data-m="visita">${ico("vis")}Registrar visita</button><button data-m="coleta">${ico("col")}Pedido de coleta</button><button data-m="agenda">${ico("age")}Agenda</button><button data-m="cpk">${ico("calc")}Calcular CPK</button></div>
+ <button class="aph" id="hApp"><span class="ic">${ico("pneu")}</span><span class="tx"><b>App do cliente</b><small id="hAppS">Convidar clientes, liberar a plataforma e acompanhar</small></span><span class="go">Abrir</span></button>
  <div class="card" style="padding:10px"><div class="hint" style="margin:0 0 6px">${minha.length?"Minha carteira":"Carteira da empresa"} · ${base.length} clientes</div>
  ${fileira("compras","🛒 Compras")}${fileira("recap","♻️ Recapagem")}</div>
  <div id="hAg"></div><div id="hCot"></div><div id="hRet"></div><div id="hCic"></div><div id="hCol"></div>${mods.length?`<h3>Gestão</h3>`:""}<div class="mods">${mods.map(m=>`<button class="mod${m.ok?"":" off"}" data-m="${m.k}"><i>${m.ic}</i><b>${esc(m.t)}</b>${m.ok?"":`<small>Em breve</small>`}</button>`).join("")}</div>
  ${reat.length?`<h3>Para reativar</h3><div class="ls">${reat.map(liCli).join("")}</div>`:""}`);
  $("v").querySelectorAll(".kp button").forEach(b=>b.onclick=()=>{ST.sem=b.closest(".kp").dataset.s;LS.set("ac_sem",ST.sem);ST.filtro=b.dataset.f;ST.dono=minha.length?"meus":"todos";ir("clientes")});
  
- $("v").querySelectorAll(".mod,#hQa button").forEach(b=>b.onclick=()=>abrirModulo(MOD.find(m=>m.k===b.dataset.m)));
+ $("v").querySelectorAll(".mod,#hQa button").forEach(b=>b.onclick=()=>abrirModulo(MOD.find(m=>m.k===b.dataset.m)));$("hApp").onclick=()=>ir("appcli");apHojeResumo();
  ligarLista();pintaAvisosHoje();pintaPromosHoje();pintaAgendaHoje();pintaCotAb();pintaRetornos();pintaCiclo();pintaColetas()}
 let RET=LS.get("ac_ret")||[],RET_TODOS=false;
 // v22.1: cotações em aberto por cliente (destaque na lista, filtro e quadro no Início)
@@ -937,6 +961,7 @@ async function pintaRetornos(){const desenha=()=>{const el=$("hRet");if(!el)retu
 function abrirModulo(m){
  if(m.k==="clientes"){ST.filtro="todos";ir("clientes");return}
  if(m.k==="agenda"){ir("agenda");return}
+ if(m.k==="appcli"){ir("appcli");return}
  if(m.k==="visita"){registrar(null);return}
  if(m.k==="promos"){ir("promos");return}
  if(m.k==="tabelas"){ir("tabelas");return}
@@ -1174,13 +1199,13 @@ function pintaFicha(f){
  const wa=tel?("https://wa.me/"+(tel.length<=11?"55":"")+tel):"";
  V(`<div class="card fh"><div class="nm">${esc(c.nome)}</div>
  <div class="sub">${esc(c.razao_social||"")}${c.cnpj?" · "+esc(c.cnpj):""}</div>
- <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap"><span class="pill" title="Compras"><span class="dot ${s.c}"></span>${ico("carrinho")}${esc(s.t)}</span><span class="pill" title="Recapagem"><span class="dot ${sr.c}"></span>${ico("recap")}${esc(sr.t)}</span>${c.faturamento?`<span class="pill">${ico("age")}Fatura: ${esc(c.faturamento.length>40?c.faturamento.slice(0,38)+"…":c.faturamento)}</span>`:""}${f.vendedor?`<span class="pill">${ico("pessoa")}${esc(f.vendedor)}</span>`:`<span class="pill">Sem vendedor</span>`}${pend?`<span class="pill" style="${dias(pend.dados.retorno)>0?"color:var(--rd)":""}">${ico("relogio")}Retorno ${esc(dmy(pend.dados.retorno))}${pend.dados.unidade?" · "+esc(pend.dados.unidade.nome):""}</span>`:""}</div>
+ <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap"><span class="pill" title="Compras"><span class="dot ${s.c}"></span>${ico("carrinho")}${esc(s.t)}</span><span class="pill" title="Recapagem"><span class="dot ${sr.c}"></span>${ico("recap")}${esc(sr.t)}</span>${c.faturamento?`<span class="pill">${ico("age")}Fatura: ${esc(c.faturamento.length>40?c.faturamento.slice(0,38)+"…":c.faturamento)}</span>`:""}${f.vendedor?`<span class="pill">${ico("pessoa")}${esc(f.vendedor)}</span>`:`<span class="pill">Sem vendedor</span>`}<button class="pill apsel" id="fApp" title="App do cliente">${ico("pneu")}<span class="apst cz">App do cliente…</span></button>${pend?`<span class="pill" style="${dias(pend.dados.retorno)>0?"color:var(--rd)":""}">${ico("relogio")}Retorno ${esc(dmy(pend.dados.retorno))}${pend.dados.unidade?" · "+esc(pend.dados.unidade.nome):""}</span>`:""}</div>
  ${pend&&pend.dados.unidade_definir?`<button class="undef" id="fUnD">${ico("alerta")}<span>Retorno marcado sem unidade. Toque para definir a unidade antes de ir.</span></button>`:""}
  <div class="acts"><a href="${fone?"tel:"+fone:"#"}" class="${fone?"":"off"}" data-reg="ligacao"><i>${ico("fone")}</i>Ligar</a><a href="${wa||"#"}" target="_blank" rel="noopener" class="${wa?"":"off"}" data-reg="whatsapp"><i>${ico("wa")}</i>WhatsApp</a><a href="${end?"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(end):"#"}" target="_blank" rel="noopener" class="${end?"":"off"}"><i>${ico("pin")}</i>Rota</a><button id="fEdit"><i>${ico("nota")}</i>Editar</button></div>
  <button class="b p w" id="fAnotar" style="margin-top:10px">${ico("mic")}Registrar contato</button><div class="row" style="margin-top:8px"><button class="b" id="fCot">${ico("cot")}Fazer cotação</button><button class="b" id="fAg">${ico("age")}Agendar visita</button></div></div>
  <div class="tabs" id="fTabs"><button data-t="resumo">Resumo</button><button data-t="compras">Compras</button><button data-t="pessoas">Pessoas (${f.contatos.length})</button><button data-t="tempo">Histórico</button><button data-t="cotacoes">Cotações (${cotacoes(f.eventos).length})</button><button data-t="coletas">Recapagem (${f.pedidos.length})</button><button data-t="cpk">CPK</button></div>
  <div id="fCorpo"></div>`);
- $("fEdit").onclick=()=>ir("editar",c.id);if(SUP())$("fEdit").hidden=true;
+ $("fEdit").onclick=()=>ir("editar",c.id);if(SUP())$("fEdit").hidden=true;$("fApp").onclick=()=>ir("appcli",c.id);apSelo(c.id);
  if($("fUnD"))$("fUnD").onclick=()=>{abrirSheet(`<h2 style="margin-bottom:0">Qual unidade?</h2><div class="hint">Retorno de ${esc(dmy(pend.dados.retorno))}${pend.dados.proximo?" · "+esc(pend.dados.proximo):""}</div><div class="ls" style="margin-top:10px">${f.locais.map(l=>`<div class="li" data-u="${esc(l.id)}"><span style="color:var(--az);display:inline-flex">${ico("pin")}</span><div class="m"><b>${esc(l.nome)}</b><small>${esc([l.endereco,l.bairro,l.cidade].filter(Boolean).join(", "))}</small></div></div>`).join("")}</div><button class="b w" style="margin-top:10px" id="unX">Voltar</button>`);
   $("unX").onclick=()=>history.back();
   $("sheetIn").querySelectorAll("[data-u]").forEach(el=>el.onclick=async()=>{const un=f.locais.find(l=>l.id===el.dataset.u);const dados={...pend.dados,unidade:{id:un.id,nome:un.nome,cidade:un.cidade||null}};delete dados.unidade_definir;
@@ -1477,7 +1502,7 @@ function colLi(p){const ab=COL_ST.slice(0,4).includes(p.status);
 function abaColetas(f){const rec=recap(f.pedidos),pode=f.pode_coleta!==false;
  const ab=f.pedidos.filter(p=>COL_ST.slice(0,4).includes(p.status)),fe=f.pedidos.filter(p=>!COL_ST.slice(0,4).includes(p.status));
  const li=CLI.find(x=>x.id===f.cliente.id)||f.cliente,sr=semRecap(li),c=f.cliente;
- $("fCorpo").innerHTML=`<div class="card"><h3 style="margin-top:0;display:flex;align-items:center;gap:8px"><span class="dot ${sr.c}"></span>Recapagem: ${esc(sr.t)}</h3>${kv([["Última coleta",li.ult_coleta?dmy(li.ult_coleta):"Nenhuma"],["Ciclo de recapagem",li.ciclo_recap?"a cada "+li.ciclo_recap+" dias":""],["Faz recapagem",c.faz_recapagem],["Por que não recapa",c.motivo_sem_recap],["Recapabilidade",rec?rec.txt:""]])}</div><div class="card" id="kApp"><h3 style="margin-top:0">App do cliente</h3><p class="hint">Carregando…</p></div>`+(pode?`<button class="b p w" id="kNovo">${ico("col")}Pedir coleta</button>`:`<p class="hint">Só o vendedor deste cliente ou o gestor abre pedido de coleta.</p>`)+
+ $("fCorpo").innerHTML=`<div class="card"><h3 style="margin-top:0;display:flex;align-items:center;gap:8px"><span class="dot ${sr.c}"></span>Recapagem: ${esc(sr.t)}</h3>${kv([["Última coleta",li.ult_coleta?dmy(li.ult_coleta):"Nenhuma"],["Ciclo de recapagem",li.ciclo_recap?"a cada "+li.ciclo_recap+" dias":""],["Faz recapagem",c.faz_recapagem],["Por que não recapa",c.motivo_sem_recap],["Recapabilidade",rec?rec.txt:""]])}</div><button class="aph" id="kAppGo" style="margin-top:0"><span class="ic">${ico("pneu")}</span><span class="tx"><b>App do cliente</b><small id="kAppS">Convite, modo, autorização, locais e acessos</small></span><span class="go">Abrir</span></button>`+(pode?`<button class="b p w" id="kNovo">${ico("col")}Pedir coleta</button>`:`<p class="hint">Só o vendedor deste cliente ou o gestor abre pedido de coleta.</p>`)+
  (ab.length?`<h3>Em andamento</h3><div class="ls">${ab.map(colLi).join("")}</div>`:"")+
  (fe.length?`<h3>Anteriores</h3><div class="ls">${fe.slice(0,40).map(colLi).join("")}</div>`:"")+
  (f.pedidos.length?"":`<div class="empty">Nenhum pedido de coleta deste cliente.</div>`)+
@@ -1485,14 +1510,14 @@ function abaColetas(f){const rec=recap(f.pedidos),pode=f.pode_coleta!==false;
  `<div class="card" style="margin-top:12px"><h3 style="margin-top:0">Locais de coleta</h3>${f.locais.length?`<div class="ls">${f.locais.map(l=>`<div class="li" ${pode?`data-loc="${esc(l.id)}"`:`style="cursor:default"`}><span style="color:var(--az);display:inline-flex">${ico("pin")}</span><div class="m"><b>${esc(l.nome)}</b><small>${esc(locTxt(l))}</small></div>${pode?`<div class="r">${ico("nota")}</div>`:""}</div>`).join("")}</div>`:`<p class="hint">Nenhum local cadastrado.</p>`}${pode?`<button class="b w" id="kLoc" style="margin-top:8px">+ Novo local de coleta</button>`:""}</div>`;
  if(pode){$("kNovo").onclick=()=>colForm(f,null);$("kLoc").onclick=()=>locForm(f,null)}
  $("fCorpo").querySelectorAll("[data-loc]").forEach(e=>e.onclick=()=>locForm(f,f.locais.find(l=>l.id===e.dataset.loc)));
- $("fCorpo").querySelectorAll("[data-ped]").forEach(e=>e.onclick=()=>{const p=f.pedidos.find(x=>String(x.id)===e.dataset.ped);if(p)colDetalhe(f,p)});fgPintaFicha(f);appCliPinta(f)}
+ $("fCorpo").querySelectorAll("[data-ped]").forEach(e=>e.onclick=()=>{const p=f.pedidos.find(x=>String(x.id)===e.dataset.ped);if(p)colDetalhe(f,p)});fgPintaFicha(f);if($("kAppGo")){$("kAppGo").onclick=()=>ir("appcli",c.id);apSelo(c.id)}}
 // ---------- Plataforma de controle de pneus: app do cliente na ficha ----------
 const APP_PN={urbano:["Ônibus urbano",6],rodoviario:["Ônibus rodoviário",8],micro:["Micro / VUC",6],toco:["Toco",6],truck:["Truck",10],bitruck:["Bitruck",12],cavalo:["Cavalo mecânico",10],carreta:["Carreta",12]};
 const appUrl=()=>{try{return new URL("../pneus/",location.href).href}catch(e){return "https://publicacao.denilson-prosseguir.workers.dev/pneus/"}};
 const appWa=(n,t)=>{const d=String(n||"").replace(/\D/g,"");return "https://wa.me/"+(d?(d.length<=11?"55":"")+d:"")+"?text="+encodeURIComponent(t)};
-async function appCliPinta(f){const el=$("kApp");if(!el)return;const c=f.cliente;let A;
- try{A=await rpc("ac_app_cliente",{p_empresa:c.id})}catch(e){el.innerHTML=`<h3 style="margin-top:0">App do cliente</h3><p class="hint">${esc(errTxt(e))}</p>`;return}
- if(!$("kApp")||!A)return;
+async function appCliPinta(f,eid){eid=eid||"kApp";const el=$(eid);if(!el)return;const c=f.cliente;let A;
+ try{A=await rpc("ac_app_cliente",{p_empresa:c.id})}catch(e){el.innerHTML=`<h3 style="margin-top:0">Situação no app</h3><p class="hint">${esc(errTxt(e))}</p>`;return}
+ if(!$(eid)||!A)return;
  const pode=f.pode_coleta!==false&&!SUP()||VE(),au=A.autorizacao||{},ac=A.acessos||[],ls=A.locais||[];
  const convite=`Olá! A Alta Performance tem um app para a ${c.nome} pedir coleta de pneus para recapagem e acompanhar cada pneu pelo número de fogo. É só abrir, tocar em "Cadastrar minha empresa" e preencher: ${appUrl()}`;
  const autLink=au.token?appUrl()+"?autorizar="+au.token:"";
@@ -1500,7 +1525,7 @@ async function appCliPinta(f){const el=$("kApp");if(!el)return;const c=f.cliente
  const tot=fr=>(fr||[]).reduce((a,x)=>{const t=APP_PN[x.tipo]||["",0];a.v+=+x.qtd||0;a.p+=(+x.qtd||0)*t[1];return a},{v:0,p:0});
  const T=ls.reduce((a,l)=>{const t=tot(l.frota);a.v+=t.v;a.p+=t.p;return a},{v:0,p:0});
  const nAc=id=>ac.filter(x=>(x.local_id||null)===id).length;
- el.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3 style="margin:0">App do cliente</h3><span class="pill">${ac.length?ac.length+(ac.length>1?" acessos":" acesso"):"Sem acesso"}</span></div>
+ el.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3 style="margin:0">Situação no app</h3><span class="pill">${ac.length?ac.length+(ac.length>1?" acessos":" acesso"):"Sem acesso"}</span></div>
  <label style="margin-top:10px">Modo de uso</label><div class="chips" id="kModo" style="margin-top:4px"><button data-m="coleta" class="${A.modo!=="completo"?"on":""}" ${pode?"":"disabled"}>App de coleta</button><button data-m="completo" class="${A.modo==="completo"?"on":""}" ${pode?"":"disabled"}>Plataforma de controle</button></div>
  <p class="hint" style="margin:0 0 8px">${A.modo==="completo"?"Coleta, frota, instalação, inspeção e relatórios.":"Pedir coleta e acompanhar a recapagem."}${pode?"":" Só o vendedor da carteira ou a gestão muda o modo."}</p>
  ${au.nome?`<div class="un" style="align-items:center"><div style="flex:1;min-width:0"><b>${au.autorizado_em?"✅ Autorizado por "+esc(au.nome):"⏳ Aguardando autorização de "+esc(au.nome)}</b><br><span class="hint">${esc(au.cargo||"Direção")}${au.autorizado_em?" · em "+esc(dmy(String(au.autorizado_em).slice(0,10))):""}</span></div>${!au.autorizado_em&&autLink?`<a class="b" style="min-height:44px;flex:none" target="_blank" rel="noopener" href="${esc(appWa(au.whatsapp,autTxt))}">${ico("wa")}Pedir</a>`:""}</div>`:ac.length?`<p class="hint">Autorização da direção não registrada.</p>`:""}
@@ -1510,7 +1535,46 @@ async function appCliPinta(f){const el=$("kApp");if(!el)return;const c=f.cliente
   :`<p class="hint" style="margin-top:8px">Este cliente ainda não usa o app. Mande o convite: ele cadastra a empresa, a direção autoriza e você libera.</p><a class="b w" target="_blank" rel="noopener" href="${esc(appWa(c.whatsapp||c.telefone,convite))}">${ico("wa")}Convidar pelo WhatsApp</a>`}`;
  el.querySelectorAll("#kModo [data-m]").forEach(b=>b.onclick=async()=>{if(!pode||b.classList.contains("on"))return;const m=b.dataset.m;
   if(!await perg(m==="completo"?"Ligar a Plataforma de controle de pneus para "+c.nome+"? O cliente passa a ver frota, instalação, inspeção e relatórios conforme as fases forem saindo.":"Voltar "+c.nome+" para o App de coleta?",m==="completo"?"Ligar":"Voltar"))return;
-  try{await rpc("definir_modo",{p_empresa:c.id,p_modo:m});toast("Modo de uso alterado");appCliPinta(f)}catch(e){toast(errTxt(e))}})}
+  try{await rpc("definir_modo",{p_empresa:c.id,p_modo:m});toast("Modo de uso alterado");appCliPinta(f,eid);apSelo(c.id)}catch(e){toast(errTxt(e))}})}
+// v22.8: App do cliente com tela própria (Início, menu lateral e selo da ficha levam para cá)
+const apEstado=r=>!r||(!r.acessos&&!r.aut_nome)?{c:"cz",t:"Sem acesso"}:r.aut_nome&&!r.autorizado_em?{c:"am",t:"Aguardando autorização"}:r.modo==="completo"?{c:"ok",t:"Plataforma ativa"}:{c:"ok",t:"App de coleta"};
+const apDeA=A=>apEstado(A&&{modo:A.modo,aut_nome:(A.autorizacao||{}).nome,autorizado_em:(A.autorizacao||{}).autorizado_em,acessos:(A.acessos||[]).length});
+async function apSelo(id){let A=null;try{A=await rpc("ac_app_cliente",{p_empresa:id})}catch(e){}
+ const st=A?apDeA(A):null,b=$("fApp"),s=$("kAppS");
+ if(b)b.innerHTML=`${ico("pneu")}<span class="apst ${st?st.c:"cz"}">${esc(st?(st.c==="cz"?"App: sem acesso · convidar":st.t):"App do cliente")}</span>`;
+ if(s&&st)s.textContent=st.c==="cz"?"Este cliente ainda não usa. Toque para convidar.":st.t+" · "+(A.acessos||[]).length+" acesso(s) · "+(A.locais||[]).length+" local(is)"}
+async function apHojeResumo(){let R=null;try{R=await rpc("ac_app_resumo",{})}catch(e){}const s=$("hAppS");if(!s||!Array.isArray(R))return;
+ const ag=R.filter(r=>apEstado(r).c==="am").length,us=R.length-ag;
+ s.textContent=R.length?`${us} cliente(s) usando${ag?" · "+ag+" aguardando autorização":""}`:"Nenhum cliente seu usa ainda. Toque para convidar."}
+const apDemoUrl=()=>appUrl()+"?demo";
+function apLinkCopia(){const u=appUrl();(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>toast("Link do app copiado")).catch(()=>toast(u))}
+function vAppCli(id){if(id)return vAppCliUm(id);
+ V(`<div class="aphd"><h2>App do cliente</h2><p>O app da Alta Performance para o cliente pedir coleta e acompanhar os pneus. Dois modos: <b>App de coleta</b> e <b>Plataforma de controle de pneus</b>.</p>
+ <div class="apac"><button class="pri" id="apConv">${ico("wa")}Convidar cliente</button><a href="${esc(apDemoUrl())}" target="_blank" rel="noopener">${ico("olho")}Ver como funciona</a><button id="apCop">${ico("copia")}Copiar link do app</button></div></div>
+ <div class="apk" id="apK"><div><b>–</b><span>Plataforma ativa</span></div><div><b>–</b><span>App de coleta</span></div><div class="am"><b>–</b><span>Aguardando autorização</span></div><div><b>–</b><span>Coletas em andamento</span></div></div>
+ <div class="apw"><div><h3 style="margin-top:0">Clientes no app</h3><div id="apL"><div class="empty">Carregando…</div></div></div>
+ <div id="apConvB"><h3 style="margin-top:0">Convidar um cliente</h3><div class="card" style="padding:10px"><input id="apQ" type="search" placeholder="Buscar cliente da carteira" autocomplete="off"><div class="ls" id="apR" style="margin-top:8px"></div><p class="hint" style="margin:8px 0 0">Escolha o cliente para mandar o convite pelo WhatsApp, ligar o modo e pedir a autorização da direção.</p></div></div></div>`);
+ $("apCop").onclick=apLinkCopia;$("apConv").onclick=()=>{const q=$("apQ");q.scrollIntoView({behavior:"smooth",block:"center"});setTimeout(()=>q.focus(),300)};
+ const busca=()=>{const q=sem($("apQ").value).trim(),qd=dig($("apQ").value);let r=CLI.filter(meu);if(!r.length)r=CLI.slice();
+  if(q)r=r.filter(c=>sem([c.nome,c.razao_social,c.cidade,c.bairro].join(" ")).includes(q)||(qd.length>=4&&dig(c.cnpj).includes(qd)));else r=[];
+  $("apR").innerHTML=q?(r.length?r.slice(0,30).map(c=>`<div class="li" data-id="${esc(c.id)}"><div class="m"><b>${esc(c.nome)}</b><small>${esc([c.bairro,c.cidade].filter(Boolean).join(" · "))}</small></div><span style="color:var(--az);display:inline-flex">${ico("mais3")}</span></div>`).join(""):`<div class="empty">Nenhum cliente encontrado.</div>`):"";
+  $("apR").querySelectorAll("[data-id]").forEach(e=>e.onclick=()=>ir("appcli",e.dataset.id))};
+ $("apQ").oninput=busca;apLista()}
+async function apLista(){let R;try{R=await rpc("ac_app_resumo",{})}catch(e){if($("apL"))$("apL").innerHTML=`<div class="empty">${esc(e.net?"Sem internet. A lista aparece quando o sinal voltar.":errTxt(e))}</div>`;return}
+ if(!$("apL"))return;R=Array.isArray(R)?R:[];
+ const est=R.map(r=>({r,e:apEstado(r)})),n=k=>est.filter(x=>x.e.t===k).length,k=$("apK").querySelectorAll("b");
+ k[0].textContent=n("Plataforma ativa");k[1].textContent=n("App de coleta");k[2].textContent=n("Aguardando autorização");k[3].textContent=R.reduce((a,r)=>a+(+r.andamento||0),0);
+ est.sort((a,b)=>(a.e.c==="am"?0:1)-(b.e.c==="am"?0:1)||String(a.r.nome).localeCompare(String(b.r.nome),"pt-BR"));
+ $("apL").innerHTML=est.length?`<div class="ls">${est.map(({r,e})=>`<div class="li" data-id="${esc(r.id)}"><div class="m"><b>${esc(r.nome)}</b><small>${r.acessos||0} acesso(s) · ${r.locais||0} local(is)${r.andamento?" · "+r.andamento+" coleta(s) em andamento":""}${r.ult_pedido?" · último pedido "+esc(dmy(String(r.ult_pedido).slice(0,10))):""}</small></div><span class="apst ${e.c}">${esc(e.t)}</span></div>`).join("")}</div>`
+  :`<div class="empty">Nenhum cliente seu usa o app ainda.<br>Use "Convidar um cliente" para mandar o primeiro convite.</div>`;
+ $("apL").querySelectorAll("[data-id]").forEach(e=>e.onclick=()=>ir("appcli",e.dataset.id))}
+function vAppCliUm(id){const cf=LS.get("ac_f_"+id),c0=(cf&&cf.cliente)||CLI.find(x=>String(x.id)===String(id))||{id,nome:"Cliente"};
+ const c={...c0,...(CLI.find(x=>String(x.id)===String(id))||{})};
+ V(`<div class="aphd"><h2>${esc(c.nome||"Cliente")}</h2><p>${esc(c.razao_social||"")}${c.cnpj?" · "+esc(c.cnpj):""}</p>
+ <div class="apac"><a href="${esc(apDemoUrl())}" target="_blank" rel="noopener">${ico("olho")}Ver como funciona</a><button id="apCop">${ico("copia")}Copiar link do app</button><button id="apFi">${ico("cli")}Abrir ficha</button></div></div>
+ <div class="apw"><div class="card full" id="apUm"><p class="hint">Carregando…</p></div></div>`);
+ $("apCop").onclick=apLinkCopia;$("apFi").onclick=()=>ir("ficha",id);
+ appCliPinta({cliente:c,pode_coleta:cf?cf.pode_coleta:undefined},"apUm")}
 const fgDoPedido=async id=>await rest(`pedido_pneus?pedido_id=eq.${encodeURIComponent(id)}&select=${encodeURIComponent("n,medida,banda,marca,modelo,dot,sem_marcacao,reprovado,pneus(fogo)")}&order=n`)||[];
 function colDetalhe(f,p){const H=p.hist||[],quando=s=>{const h=H.filter(x=>x.status===s).pop();return h?dthm(h.em):""};
  const passos=p.status==="Cancelado"?[["Solicitado",quando("Solicitado")||dthm(p.criado_em),1],["Cancelado",quando("Cancelado"),1]]
@@ -3798,10 +3862,12 @@ async function demo(path,o){
    return {minimo:d.toISOString().slice(0,10),min_pneus:2,corte:17,feriados:["2026-12-25","2027-01-01","2027-02-08","2027-02-09"],medidas:["275/80R22.5","295/80R22.5","215/75R17.5","235/75R17.5","750-16","900-20","1000-20","1100-22"]}}
   case "ac_app_cliente":{const e=(D.emp||[]).find(x=>x.id===a.p_empresa)||{};const L=(D.lc||[]).filter(l=>l.empresa_id===a.p_empresa);D.app=D.app||{};const md=D.app[a.p_empresa]||"coleta";
    if(!L.length)return {modo:md,razao_social:e.razao_social||e.nome,locais:[],acessos:[]};
-   return {modo:md,razao_social:e.razao_social||e.nome,cnpj:e.cnpj,autorizacao:{nome:"Carlos Mendes",cargo:"Diretor",whatsapp:"21999990000",token:"demo-0000-0000-0000-000000000000",autorizado_em:dAgo(20)},
+   return {modo:md,razao_social:e.razao_social||e.nome,cnpj:e.cnpj,autorizacao:{nome:"Carlos Mendes",cargo:"Diretor",whatsapp:"21999990000",token:"demo-0000-0000-0000-000000000000",autorizado_em:[...new Set((D.lc||[]).map(l=>l.empresa_id))].indexOf(a.p_empresa)===1?null:dAgo(20)},
     locais:L.map((l,i)=>({...l,responsavel:i?{nome:"José Ribeiro",funcao:"Borracheiro",whatsapp:"21999990002"}:{nome:"Marcos Silva",funcao:"Controlador de pneus",whatsapp:"21999990001"},frota:i?[{tipo:"truck",qtd:14}]:[{tipo:"urbano",qtd:38},{tipo:"micro",qtd:6}],andamento:i?0:2})),
     acessos:[{nome:"Carlos Mendes",funcao:"Diretor / sócio",email:"carlos@exemplo.com.br",local_id:null},{nome:"Marcos Silva",funcao:"Controlador de pneus",email:"marcos@exemplo.com.br",local_id:L[0].id}]}}
   case "definir_modo":D.app=D.app||{};D.app[a.p_empresa]=a.p_modo;return null;
+  case "ac_app_resumo":{D.app=D.app||{};const ids=[...new Set((D.lc||[]).map(l=>l.empresa_id))];return ids.map((id,i)=>{const e=(D.emp||[]).find(x=>x.id===id)||{};if(!e.id||(e.vendedor_id&&e.vendedor_id!==EU.id&&!VE()))return null;const L=D.lc.filter(l=>l.empresa_id===id);
+   return {id,nome:e.nome,modo:D.app[id]||"coleta",aut_nome:"Carlos Mendes",autorizado_em:i===1?null:dAgo(20),acessos:i===1?1:2,locais:L.length,andamento:i?0:2,ult_pedido:dAgo(3+i)}}).filter(Boolean)}
   case "ac_coletas_abertas":return D.pd.filter(p=>COL_ST.slice(0,4).includes(p.status)).map(p=>{const e=D.emp.find(x=>x.id===p.empresa_id)||{};return e.vendedor_id===EU.id?{...p,nome:e.nome}:null}).filter(Boolean);
   case "ac_coleta_salvar":{const its=a.p_itens||[],l=D.lc.find(x=>x.id===a.p_local);if(!its.length)throw new Error("Informe ao menos um item");if(!l)throw new Error("Local de coleta inválido");
    const q=its.reduce((s,i)=>s+(+i.qtd||0),0),agora=new Date().toISOString();let p=a.p_id&&D.pd.find(x=>x.id===a.p_id);
