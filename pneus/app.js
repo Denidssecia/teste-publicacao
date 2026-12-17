@@ -179,7 +179,7 @@
   const voltar = () => { if (history.state && history.state.tela !== "inicio") history.back(); else { st.tela = "inicio"; render(); } };
 
   // ------------------------------------------------------------ login, cadastro, termo
-  const cabLogin = () => `<div class="cab"><img src="../coleta/icons/logo-cor.svg" alt="Alta Performance"><div>Meus Pneus · Recapagem</div></div>`;
+  const cabLogin = () => `<div class="cab"><img src="logo-branco.png" alt="Alta Performance"><div>Meus Pneus · Recapagem</div></div>`;
   function telaLogin(erro, email) {
     $app.innerHTML = `<div class="login">${cabLogin()}
       <form class="caixa" id="f-login" autocomplete="on">
