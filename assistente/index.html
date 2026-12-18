@@ -649,7 +649,7 @@ button.apsel{cursor:pointer;font:inherit;border:1px solid var(--bd)}button.apsel
 <script>
 (function(){
 "use strict";
-const VERSAO="Fase 9 · v22.9 · Convidar cliente com lista da carteira";
+const VERSAO="Fase 9 · v22.10 · Semáforo 45/90 dias";
 const CFG={url:"https://iexsmqkxozajtpqtgxsv.supabase.co",key:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlleHNtcWt4b3phanRwcXRneHN2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ1NzIxNDQsImV4cCI6MjExMDE0ODE0NH0.OMFYzxrXqKEFBDFCAu6K38c5rFlPtzVPjls1NYCj3Lc"};
 const $=id=>document.getElementById(id);
 const temaAtual=()=>{try{return localStorage.getItem("ac_tema")||"auto"}catch(e){return "auto"}};const temaAplica=t=>{t=t||temaAtual();if(t==="auto")document.documentElement.removeAttribute("data-tema");else document.documentElement.setAttribute("data-tema",t)};temaAplica();
@@ -776,8 +776,8 @@ function semaforo(c){const d=dias(c.ult_compra);
   if(a>15)return{c:"vm",t:"Compra atrasada · "+plD(a),d};
   if(a>=-7)return{c:"am",t:a>0?"Compra prevista há "+plD(a):a===0?"Compra prevista para hoje":"Compra prevista em "+plD(-a),d};
   return{c:"vd",t:"No ciclo · comprou há "+plD(d),d}}
- if(d<=30)return{c:"vd",t:"Ativo · comprou há "+plD(d),d};
- if(d<=60)return{c:"am",t:"Atenção · comprou há "+plD(d),d};
+ if(d<=45)return{c:"vd",t:"Ativo · comprou há "+plD(d),d};
+ if(d<=90)return{c:"am",t:"Atenção · comprou há "+plD(d),d};
  return{c:"vm",t:"Parado · comprou há "+plD(d),d}}
 function semRecap(c){const ref=[c.ult_recap,c.ult_coleta].filter(Boolean).map(x=>String(x).slice(0,10)).sort().pop(),d=dias(ref);
  if(d==null)return{c:"cz",t:"Nunca recapou com a gente",d:null};
