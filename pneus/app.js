@@ -191,8 +191,8 @@
   }
   const completo = () => st.empresa && st.empresa.modo === "completo";
   async function carregar() {
-    const [ps, pn, vs, ms, is] = await Promise.all([API.pedidos(), API.pneus(), completo() ? API.veiculos() : [], completo() ? API.movimentos() : [], completo() ? API.inspecoes() : []]);
-    st.pedidos = ps; st.pneus = pn; st.veiculos = vs; st.movs = ms; st.insps = is;
+    const [ps, pn, vs, ms, is, cs] = await Promise.all([API.pedidos(), API.pneus(), completo() ? API.veiculos() : [], completo() ? API.movimentos() : [], completo() ? API.inspecoes() : [], completo() ? API.custos().catch(() => []) : []]);
+    st.pedidos = ps; st.pneus = pn; st.veiculos = vs; st.movs = ms; st.insps = is; st.custos = cs;
   }
   async function recarregar() { try { await carregar(); if (!$modal.hidden && $modal.querySelector("#v-voz")) return; render(); } catch (e) { toast(erroTxt(e), true); } }
   function ligarTempoReal() {
@@ -370,7 +370,9 @@
     if (t === "pedido") return telaPedido(st.arg);
     if (t === "pneus") return telaPneus();
     if (t === "pneu") return telaPneu(st.arg);
-    if (t === "relatorios") return telaRelatorios();
+    if (t === "relatorios") return (completo() && st.relAba !== "recap") ? window.Rel.telaRelFrota() : telaRelatorios();
+    if (t === "custos" && completo()) return window.Rel.telaCustos();
+    if (t === "painel" && completo()) return window.Rel.telaPainel();
     if (t === "coleta") return telaColeta(st.arg);
     if (t === "empresa") return telaEmpresa();
     if (t === "local") return telaLocal(st.arg);
@@ -406,6 +408,7 @@
         return `<button class="faixa-at ${r ? "r" : "a"}" data-ir="atencao"><span class="ic">!</span><div><b>${r ? plural(r, "pneu", "pneus") + " para coletar (3 mm ou menos)" : plural(L.length, "pneu pede", "pneus pedem") + " atenção"}</b><small>${r && L.length > r ? `e mais ${L.length - r} para acompanhar · ` : ""}toque para ver</small></div><span class="seta">›</span></button>`; })() : ""}
       ${completo() ? (() => { const vs = st.veiculos || [], tot = vs.reduce((a, v) => a + window.Frota.posicoes(v.tipo).length - 1, 0), m = st.pneus.filter((p) => p.veiculo_id && p.posicao !== "EST").length;
         return `<button class="faixa-emp frota-b" data-ir="frota"><span class="ic">${ICO.caminhao}</span><div><b>Minha frota</b><small>${vs.length ? `${plural(vs.length, "veículo", "veículos")} · ${fmt(m)} de ${fmt(tot)} pneus lançados` : "Cadastre os veículos e lance os pneus montados"}</small></div><span class="seta">›</span></button>`; })() : ""}
+      ${completo() && ehDirecao() ? `<button class="faixa-emp pnl-b" data-ir="painel"><span class="ic">${ICO.graf}</span><div><b>Painel do gestor</b><small>Visão da frota inteira · melhor no computador</small></div><span class="seta">›</span></button>` : ""}
       <div class="duas-ini">
         <button class="botao-p" data-ir="pneus"><span class="ic">${ICO.pneu}</span><div><b>Meus pneus</b><small>${st.pneus.length ? plural(st.pneus.length, "pneu", "pneus") : "pelo nº de fogo"}</small></div></button>
         <button class="botao-p" data-ir="relatorios"><span class="ic">${ICO.graf}</span><div><b>Relatórios</b><small>${noMes ? `${noMes} entregues no mês` : "coletas e recapagens"}</small></div></button>
@@ -740,7 +743,7 @@
         ${info("Recapagens na Alta", fmt(recapsPneu(pn)))}${info("Situação", esc(u ? sitPneu(u) : "—"))}
       </div>
       ${vm ? `<button class="faixa-emp frota-b" data-veic="${esc(vm.id)}"><span class="ic">${ICO.caminhao}</span><div><b>Montado no ${esc(window.Frota.nomeV(vm))}</b><small>${esc(pn.posicao)} · ${esc(window.Frota.lblPos(vm.tipo, pn.posicao))}</small></div><span class="seta">›</span></button>` : ""}
-      ${completo() ? window.Insp.cardVida(pn) : ""}
+      ${completo() ? window.Insp.cardVida(pn) + (pn.veiculo_id ? window.Rel.cardCusto(pn) : "") : ""}
       ${mvs.length ? `<div class="h3">Movimentos na frota</div><div class="cartao"><div class="hist">${mvs.map((m) => { const vv = (st.veiculos || []).find((v) => v.id === m.veiculo_id);
         const t = { instalacao: "Instalado", troca: m.pneu_sai === pn.id ? "Retirado na troca" : "Instalado na troca", rodizio: "Rodízio", retirada: "Retirado" }[m.tipo];
         return `<div class="${m.pneu_sai === pn.id && m.tipo !== "rodizio" ? "rp" : ""}"><b>${t} · ${esc(vv ? window.Frota.nomeV(vv) : "")} ${esc(m.tipo === "rodizio" ? m.posicao + " → " + m.posicao_destino : m.posicao)}</b><div class="sub mini">${esc([fDA(m.data), m.km ? fmt(m.km) + " km" : "", m.sulco_sai != null && m.pneu_sai === pn.id ? String(m.sulco_sai).replace(".", ",") + " mm" : "", m.motivo].filter(Boolean).join(" · "))}</div></div>`; }).join("")}</div></div>` : ""}
@@ -761,10 +764,11 @@
     return { ini: ini(y, m), fim: h, rot: `${MES[m - 1]}/${y}` };
   }
   function metricas(per) {
-    const den = (d) => d && d >= per.ini && d <= per.fim;
-    const col = st.pedidos.filter((p) => den(dia(p.coletado_em)) && p.status !== "Cancelado");
-    const ent = st.pedidos.filter((p) => p.status === "Devolvido" && den(dia(p.devolvido_em)));
-    const feitos = st.pedidos.filter((p) => den(dia(p.criado_em)));
+    const den = (d) => d && d >= per.ini && d <= per.fim, lid = window.Rel ? window.Rel.locSel() : "";
+    const PS = lid ? st.pedidos.filter((p) => p.local_id === lid) : st.pedidos;
+    const col = PS.filter((p) => den(dia(p.coletado_em)) && p.status !== "Cancelado");
+    const ent = PS.filter((p) => p.status === "Devolvido" && den(dia(p.devolvido_em)));
+    const feitos = PS.filter((p) => den(dia(p.criado_em)));
     const nCol = col.reduce((s, p) => s + qtdCol(p), 0), nEnt = ent.reduce((s, p) => s + qtdEnt(p), 0), nRep = ent.reduce((s, p) => s + (+p.reprovados || 0), 0);
     const uteis = (a, b) => { let n = 0, d = a; while (d < b) { d = R.addDias(d, 1); if (R.ehUtil(d, st.feriados)) n++; } return n; };
     const prazos = ent.filter((p) => p.coletado_em).map((p) => uteis(dia(p.coletado_em), dia(p.devolvido_em)));
@@ -781,8 +785,10 @@
   }
   function telaRelatorios() {
     const per = periodo(), m = metricas(per), pct = (v) => (v == null ? "—" : String(v).replace(".", ",") + "%");
-    $app.innerHTML = `${topo("Relatórios", `${st.empresa.nome} · ${per.rot}`, true)}
+    const RL = window.Rel, cp = completo(), lid = RL.locSel();
+    $app.innerHTML = `${topo("Relatórios", [st.empresa.nome, lid ? nomeLocal(lid) : "", per.rot].filter(Boolean).join(" · "), true)}
     <main class="pag">
+      ${cp ? RL.abas() : ""}${RL.seletorLocal()}
       <div class="filtros">${[["mes", "Este mês"], ["passado", "Mês passado"], ["3m", "3 meses"], ["ano", "Este ano"]].map(([f, r]) => `<button class="${st.per === f ? "on" : ""}" data-per="${f}">${r}</button>`).join("")}</div>
       <div class="kpis">
         <div class="kpi"><b>${fmt(m.nCol)}</b><span>pneus coletados</span></div>
@@ -795,8 +801,8 @@
       <div class="h3">Coletados por medida</div><div class="cartao">${barras(m.porMed)}</div>
       <div class="h3">Coletados por marca</div><div class="cartao">${m.nLanc ? barras(m.porMar) : `<p class="sub" style="margin:0">A marca aparece quando o número de fogo é lançado.</p>`}</div>
       <div class="h3">Idade dos pneus coletados (DOT)</div><div class="cartao">${m.nLanc ? barras(m.faixas) : `<p class="sub" style="margin:0">A idade aparece quando o DOT é lançado.</p>`}</div>
-      <div class="cartao" style="background:var(--azul-claro);box-shadow:none"><b style="color:var(--azul)">Em breve:</b> custo por km (CPK), km rodado e relatório por placa, para quem quiser controlar a frota.</div>
-      <div class="acoes"><button class="btn sec" data-acao="imprimir">${ICO.imp} Imprimir / PDF</button><button class="btn sec" data-acao="zap">${ICO.zap} Enviar resumo</button></div>
+      ${cp ? "" : `<div class="cartao" style="background:var(--azul-claro);box-shadow:none"><b style="color:var(--azul)">Plataforma de controle de pneus:</b> custo por km (CPK) por marca, vida útil, calibragem e relatório por veículo. Fale com ${esc(st.empresa.vendedor_nome || "seu vendedor")} para ativar.</div>`}
+      <div class="acoes"><button class="btn sec" data-acao="rel-pdf-recap">${ICO.imp} Imprimir / PDF</button><button class="btn sec" data-acao="zap">${ICO.zap} Enviar resumo</button></div>
     </main>`;
     st._resumo = `*Recapagem · ${st.empresa.nome}* (${per.rot})\nPneus coletados: ${fmt(m.nCol)}\nPneus entregues: ${fmt(m.nEnt)}\nSem condição de recapar: ${fmt(m.nRep)}\nAproveitamento das carcaças: ${pct(m.apr)}\nPedidos feitos: ${fmt(m.feitos.length)}\n— Meus Pneus · Alta Performance`;
   }
@@ -865,7 +871,7 @@
   });
 
   window.AP = { st, api: () => API, esc, topo, ir, toast, abrirModal, fecharModal, confirmar, ICO, fmt, plural, erroTxt, VEIC, VEIC_N, locaisDe, nomeLocal, meuLocal, ehDirecao,
-    hoje, fDA, dia, up, dotTxt, render, carregar, get $app() { return $app; } };
+    hoje, fDA, dia, up, dotTxt, render, carregar, recapsPneu, histPneu, metricas, periodo, barras, telaRelatorios, fD, MES, get $app() { return $app; } };
 
   if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
   iniciar();

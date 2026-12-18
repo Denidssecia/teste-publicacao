@@ -3,7 +3,7 @@
 (function () {
   const C = window.APP_CONFIG || {};
   const SEL_PED = "*, quem, itens(id, medida, banda, qtd, medida_exata, banda_exata), locais(*), pedido_pneus(n, medida, banda, marca, modelo, dot, sem_marcacao, reprovado, obs, pneus(fogo))";
-  const SEL_PNEU = "id, fogo, marca, modelo, medida, dot, criado_em, veiculo_id, posicao, pedido_pneus(reprovado, banda, sem_marcacao, pedidos(id, num, status, coletado_em, devolvido_em, qtd_recebida, coleta_prevista, devolucao_prevista))";
+  const SEL_PNEU = "id, fogo, marca, modelo, medida, dot, custo, criado_em, veiculo_id, posicao, pedido_pneus(reprovado, banda, sem_marcacao, pedidos(id, num, status, coletado_em, devolvido_em, qtd_recebida, coleta_prevista, devolucao_prevista))";
 
   function erroAmigavel(e) {
     const m = (e && (e.message || e.error_description || e.msg)) || String(e || "Erro");
@@ -71,6 +71,10 @@
       // Fase 4 · inspeção
       async inspecoes() { return todas(() => sb.from("inspecoes").select("*").order("data", { ascending: false })); },
       async registrarInspecao(p) { return ok(await sb.rpc("registrar_inspecao", { p })); },
+      // Fase 5 · custos (CPK)
+      async custos() { return ok(await sb.from("custos").select("tipo, marca, modelo, medida, valor, atualizado_em")); },
+      async salvarCustos(l) { return ok(await sb.rpc("salvar_custos", { p: l })); },
+      async custoPneu(id, v) { return ok(await sb.rpc("custo_pneu", { p_pneu: id, p_valor: v })); },
       ouvir(cb) {
         return sb.channel("ap-pneus")
           .on("postgres_changes", { event: "*", schema: "public", table: "pedidos" }, cb)
@@ -171,6 +175,9 @@
     insp("v1", 4, 410900, { "100211": [10.2, 10.6, 10.4, 112], "100212": [10.8, 11, 8.6, 100], "100213": [3.2, 2.8, 3.4, 110], "100214": [7.4, 7.8, 7.6, 110], "100215": [8.6, 8.8, 8.5, 106], "100216": [9.2, 9.4, 9.1, 110] });
     insp("v4", 20, 671000, { "400101": [12, 12.4, 12.1, 120], "400102": [12.2, 12.4, 12.3, 120], "400103": [5.4, 5.8, 5.6, 115], "400104": [9, 9.2, 9, 118], "400105": [9.1, 9.3, 9.2, 118], "400106": [9.4, 9.5, 9.3, 120] });
     VS[0].km = 412350; VS[3].km = 688400;
+    // ---- custos de exemplo (Fase 5): o R168 fica sem custo para mostrar o aviso
+    const CS = [["novo", "Bridgestone", "R268", "275/80R22.5", 2450], ["novo", "Michelin", "X InCity", "275/80R22.5", 2690], ["novo", "Pirelli", "FR85", "295/80R22.5", 2380],
+      ["recap", "", "", "275/80R22.5", 690], ["recap", "", "", "295/80R22.5", 730]].map(([tipo, marca, modelo, medida, valor]) => ({ tipo, marca, modelo, medida, valor, atualizado_em: new Date().toISOString() }));
     const ouvintes = [];
     const avisa = () => ouvintes.forEach((cb) => { try { cb({ eventType: "UPDATE", new: {} }); } catch (e) {} });
     const espera = (v) => new Promise((r) => setTimeout(() => r(v), 120));
@@ -208,7 +215,7 @@
           (m[f] = m[f] || Object.assign({}, pn, { pedido_pneus: [] })).pedido_pneus.push({ reprovado: x.reprovado, banda: x.banda, sem_marcacao: false,
             pedidos: { id: p.id, num: p.num, status: p.status, coletado_em: p.coletado_em, devolvido_em: p.devolvido_em, qtd_recebida: p.qtd_recebida, coleta_prevista: p.coleta_prevista, devolucao_prevista: p.devolucao_prevista } });
         }));
-        Object.values(S.pneus).forEach((pn) => { if (m[pn.fogo]) Object.assign(m[pn.fogo], { veiculo_id: pn.veiculo_id || null, posicao: pn.posicao || null }); else m[pn.fogo] = Object.assign({}, pn, { pedido_pneus: [] }); });
+        Object.values(S.pneus).forEach((pn) => { if (m[pn.fogo]) Object.assign(m[pn.fogo], { veiculo_id: pn.veiculo_id || null, posicao: pn.posicao || null, custo: pn.custo || null }); else m[pn.fogo] = Object.assign({}, pn, { pedido_pneus: [] }); });
         const lid = perfil && perfil.local_id;
         return espera(clone(Object.values(m).filter((pn) => !lid || !pn.veiculo_id || (VS.find((v) => v.id === pn.veiculo_id) || {}).local_id === lid).sort((a, b) => a.fogo.localeCompare(b.fogo))));
       },
@@ -249,6 +256,15 @@
           IS.unshift({ id: "i" + ni++, empresa_id: "e1", local_id: v.local_id, veiculo_id: v.id, pneu_id: pn.id, posicao: x.posicao, sulco_ext: x.ext, sulco_cen: x.cen, sulco_int: x.int, libras: x.libras, km, data: p.data, obs: p.obs || null, criado_em: new Date().toISOString(), quem: perfil.cadastro.nome }); });
         v.km = km; return espera(p.itens.length);
       },
+      async custos() { return espera(clone(CS)); },
+      async salvarCustos(l) {
+        if (perfil.local_id) throw new Error("Só a direção da empresa altera os custos.");
+        l.forEach((x) => { const i = CS.findIndex((y) => y.tipo === x.tipo && y.marca === (x.marca || "") && y.modelo === (x.modelo || "") && y.medida === (x.medida || ""));
+          const v = +String(x.valor || "").replace(",", "."); if (i >= 0) CS.splice(i, 1);
+          if (v > 0) CS.push({ tipo: x.tipo, marca: x.marca || "", modelo: x.modelo || "", medida: x.medida || "", valor: Math.round(v * 100) / 100, atualizado_em: new Date().toISOString() }); });
+        return espera(l.length);
+      },
+      async custoPneu(id, v) { if (perfil.local_id) throw new Error("Só a direção da empresa altera os custos."); const pn = Object.values(S.pneus).find((x) => x.id === id); if (!pn) throw new Error("Pneu não encontrado"); pn.custo = v; return espera(null); },
       async definirIdVeiculo(t) { if (perfil.local_id) throw new Error("Só a direção da empresa muda isso."); emp.id_veiculo = t; return espera(null); },
       async salvarVeiculo(v) {
         const lid = perfil.local_id || v.local_id; const pl = (v.placa || "").toUpperCase(), nu = (v.numero || "").toUpperCase();
