@@ -3,7 +3,7 @@
 (function () {
   const C = window.APP_CONFIG || {};
   const SEL_PED = "*, quem, itens(id, medida, banda, qtd, medida_exata, banda_exata), locais(*), pedido_pneus(n, medida, banda, marca, modelo, dot, sem_marcacao, reprovado, obs, pneus(fogo))";
-  const SEL_PNEU = "id, fogo, marca, modelo, medida, dot, criado_em, pedido_pneus(reprovado, banda, sem_marcacao, pedidos(id, num, status, coletado_em, devolvido_em, qtd_recebida, coleta_prevista, devolucao_prevista))";
+  const SEL_PNEU = "id, fogo, marca, modelo, medida, dot, criado_em, veiculo_id, posicao, pedido_pneus(reprovado, banda, sem_marcacao, pedidos(id, num, status, coletado_em, devolvido_em, qtd_recebida, coleta_prevista, devolucao_prevista))";
 
   function erroAmigavel(e) {
     const m = (e && (e.message || e.error_description || e.msg)) || String(e || "Erro");
@@ -45,7 +45,7 @@
         return { corte: +c.corte || 17, dias_devolucao: +c.dias_devolucao || 2, min_pneus: +c.min_pneus || 2 };
       },
       async feriados() { return ok(await sb.from("feriados").select("data").order("data")).map((x) => x.data); },
-      async empresa(id) { return ok(await sb.from("empresas").select("id, nome, razao_social, cnpj, endereco, bairro, cidade, modo, autorizacao, vendedor_nome, locais(*)").eq("id", id).maybeSingle()); },
+      async empresa(id) { return ok(await sb.from("empresas").select("id, nome, razao_social, cnpj, endereco, bairro, cidade, modo, id_veiculo, autorizacao, vendedor_nome, locais(*)").eq("id", id).maybeSingle()); },
       async salvarLocal(l) { return ok(await sb.rpc("salvar_local", { p_local: l })); },
       // vendedor da carteira (nome e WhatsApp). Se a função ainda não existir no banco, o app abre o WhatsApp sem número.
       async vendedor() { try { const r = await sb.rpc("meu_vendedor"); return r.error ? null : r.data; } catch (e) { return null; } },
@@ -62,6 +62,15 @@
       async salvarPedido(id, local, coleta, itens) { return ok(await sb.rpc("salvar_pedido", { p_id: id || null, p_local: local, p_coleta: coleta, p_itens: itens })); },
       async registrarFogos(id, lista) { return ok(await sb.rpc("registrar_fogos", { p_pedido: id, p_pneus: lista })); },
       async cancelarPedido(id) { return ok(await sb.rpc("cancelar_pedido", { p_id: id })); },
+      // Fase 3 · frota e movimentos
+      async veiculos() { return todas(() => sb.from("veiculos").select("*").eq("ativo", true).order("criado_em")); },
+      async movimentos() { return todas(() => sb.from("movimentos").select("*").order("criado_em", { ascending: false })); },
+      async salvarVeiculo(v) { return ok(await sb.rpc("salvar_veiculo", { p: v })); },
+      async registrarMovimento(m) { return ok(await sb.rpc("registrar_movimento", { p: m })); },
+      async definirIdVeiculo(t) { return ok(await sb.rpc("definir_id_veiculo", { p_tipo: t })); },
+      // Fase 4 · inspeção
+      async inspecoes() { return todas(() => sb.from("inspecoes").select("*").order("data", { ascending: false })); },
+      async registrarInspecao(p) { return ok(await sb.rpc("registrar_inspecao", { p })); },
       ouvir(cb) {
         return sb.channel("ap-pneus")
           .on("postgres_changes", { event: "*", schema: "public", table: "pedidos" }, cb)
@@ -86,7 +95,7 @@
       { id: "l3", empresa_id: "e1", nome: "Garagem Queimados", endereco: "Rua Exemplo, 45", bairro: "Centro", cidade: "Queimados",
         responsavel: { nome: "Paulo Costa", funcao: "Chefe de manutenção", whatsapp: "21999990003" }, frota: [] }];
     const emp = { id: "e1", nome: "Transportadora Exemplo (demonstração)", razao_social: "Transportadora Exemplo Ltda.", cnpj: "12.345.678/0001-90",
-      endereco: "Av. Governador Roberto Silveira, 500", bairro: "Centro", cidade: "Nova Iguaçu", modo: "coleta", vendedor_nome: "Denilson",
+      endereco: "Av. Governador Roberto Silveira, 500", bairro: "Centro", cidade: "Nova Iguaçu", modo: "completo", id_veiculo: "carro", vendedor_nome: "Denilson",
       autorizacao: { nome: "Carlos Mendes", cargo: "Diretor", whatsapp: "21999990000", autorizado_em: R.addDias(hj, -20) + "T14:10:00-03:00" }, locais };
     const acessos = [
       { nome: "Carlos Mendes", funcao: "Diretor / sócio", email: "carlos@exemplo.com.br", local_id: null, ativo: true },
@@ -136,6 +145,32 @@
     ped(150, "Solicitado", util(1), { local_id: "l3" }, [[4, "275/80R22.5", "Tração"]], []);
     S.pedidos.forEach((p) => { p.locais = locais.find((l) => l.id === p.local_id); });
     S.pedidos.sort((a, b) => b.num - a.num);
+    // ---- frota de exemplo (Fase 3)
+    const VS = [
+      { id: "v1", empresa_id: "e1", local_id: "l1", tipo: "urbano", numero: "21045", placa: "KXP4H21", modelo: "Mercedes O-500U", km: 412350, ativo: true, criado_em: "2026-01-10T10:00:00Z" },
+      { id: "v2", empresa_id: "e1", local_id: "l1", tipo: "urbano", numero: "21046", placa: "KXP4H22", modelo: "Mercedes O-500U", km: 398020, ativo: true, criado_em: "2026-01-10T10:01:00Z" },
+      { id: "v3", empresa_id: "e1", local_id: "l1", tipo: "micro", numero: "30210", placa: "", modelo: "Volare W9", km: 155800, ativo: true, criado_em: "2026-01-10T10:02:00Z" },
+      { id: "v4", empresa_id: "e1", local_id: "l2", tipo: "rodoviario", numero: "50101", placa: "LTA2B19", modelo: "Volvo B450R", km: 688400, ativo: true, criado_em: "2026-01-10T10:03:00Z" }];
+    const MS = [];
+    const pnNovo = (f, marca, modelo, medida, dot, vid, pos) => (S.pneus[f] = Object.assign(S.pneus[f] || { id: "pn-" + f, fogo: f, criado_em: new Date().toISOString() }, { marca, modelo, medida, dot, veiculo_id: vid || null, posicao: pos || null }));
+    const monta = (vid, pos, f, marca, modelo, medida, dot, dias, km) => { pnNovo(f, marca, modelo, medida, dot, vid, pos);
+      MS.push({ id: "m" + MS.length, empresa_id: "e1", local_id: VS.find((v) => v.id === vid).local_id, veiculo_id: vid, tipo: "instalacao", posicao: pos, pneu_entra: "pn-" + f, km, libras: 110, sulco_entra: 16, alinhamento: pos.endsWith("E") && pos[0] === "1" ? true : null,
+        data: R.addDias(hj, -dias), criado_em: new Date(R.addDias(hj, -dias) + "T09:" + String(10 + MS.length).padStart(2, "0") + ":00-03:00").toISOString(), quem: "Marcos Silva" }); };
+    [["1E", "100211"], ["1D", "100212"], ["2EE", "100213"], ["2EI", "100214"], ["2DI", "100215"], ["2DE", "100216"], ["EST", "100217"]].forEach(([p, f], i) => monta("v1", p, f, i < 2 ? "Bridgestone" : "Michelin", i < 2 ? "R268" : "X InCity", "275/80R22.5", i < 2 ? "1224" : "3523", 60, 380100));
+    [["1E", "100301"], ["1D", "100302"], ["2EE", "100303"], ["2EI", "100304"]].forEach(([p, f]) => monta("v2", p, f, "Bridgestone", "R168", "275/80R22.5", "4124", 30, 390500));
+    [["1E", "400101"], ["1D", "400102"], ["2EE", "400103"], ["2EI", "400104"], ["2DI", "400105"], ["2DE", "400106"], ["3E", "400107"], ["3D", "400108"]].forEach(([p, f]) => monta("v4", p, f, "Pirelli", "FR85", "295/80R22.5", "0225", 45, 650000));
+    pnNovo("100410", "Bridgestone", "R268", "275/80R22.5", "2025"); pnNovo("100411", "Bridgestone", "R268", "275/80R22.5", "2025");
+    MS.push({ id: "mx", empresa_id: "e1", local_id: "l1", veiculo_id: "v1", tipo: "rodizio", posicao: "1E", posicao_destino: "1D", pneu_sai: "pn-100211", pneu_entra: "pn-100212", km: 401000, data: R.addDias(hj, -12), criado_em: new Date(R.addDias(hj, -12) + "T15:00:00-03:00").toISOString(), quem: "Ana Souza" });
+    S.pneus["100211"].posicao = "1D"; S.pneus["100212"].posicao = "1E";
+    // ---- inspeções de exemplo (Fase 4): [veículo, dias atrás, km, {fogo: [ext, centro, int, libras]}]
+    const IS = []; let ni = 0;
+    const insp = (vid, dias, km, m) => Object.entries(m).forEach(([f, x]) => { const pn = S.pneus[f];
+      IS.push({ id: "i" + ni++, empresa_id: "e1", local_id: VS.find((v) => v.id === vid).local_id, veiculo_id: vid, pneu_id: pn.id, posicao: pn.posicao, sulco_ext: x[0], sulco_cen: x[1], sulco_int: x[2], libras: x[3],
+        km, data: R.addDias(hj, -dias), criado_em: new Date(R.addDias(hj, -dias) + "T08:00:00-03:00").toISOString(), quem: "Marcos Silva" }); });
+    insp("v1", 32, 395800, { "100211": [12.5, 13, 12.8, 110], "100212": [13, 13.2, 11.2, 105], "100213": [8, 8.2, 8.1, 110], "100214": [11, 11.4, 11.2, 110], "100215": [11.5, 11.8, 11.6, 108], "100216": [12, 12.1, 12, 110] });
+    insp("v1", 4, 410900, { "100211": [10.2, 10.6, 10.4, 112], "100212": [10.8, 11, 8.6, 100], "100213": [3.2, 2.8, 3.4, 110], "100214": [7.4, 7.8, 7.6, 110], "100215": [8.6, 8.8, 8.5, 106], "100216": [9.2, 9.4, 9.1, 110] });
+    insp("v4", 20, 671000, { "400101": [12, 12.4, 12.1, 120], "400102": [12.2, 12.4, 12.3, 120], "400103": [5.4, 5.8, 5.6, 115], "400104": [9, 9.2, 9, 118], "400105": [9.1, 9.3, 9.2, 118], "400106": [9.4, 9.5, 9.3, 120] });
+    VS[0].km = 412350; VS[3].km = 688400;
     const ouvintes = [];
     const avisa = () => ouvintes.forEach((cb) => { try { cb({ eventType: "UPDATE", new: {} }); } catch (e) {} });
     const espera = (v) => new Promise((r) => setTimeout(() => r(v), 120));
@@ -173,7 +208,9 @@
           (m[f] = m[f] || Object.assign({}, pn, { pedido_pneus: [] })).pedido_pneus.push({ reprovado: x.reprovado, banda: x.banda, sem_marcacao: false,
             pedidos: { id: p.id, num: p.num, status: p.status, coletado_em: p.coletado_em, devolvido_em: p.devolvido_em, qtd_recebida: p.qtd_recebida, coleta_prevista: p.coleta_prevista, devolucao_prevista: p.devolucao_prevista } });
         }));
-        return espera(clone(Object.values(m).sort((a, b) => a.fogo.localeCompare(b.fogo))));
+        Object.values(S.pneus).forEach((pn) => { if (m[pn.fogo]) Object.assign(m[pn.fogo], { veiculo_id: pn.veiculo_id || null, posicao: pn.posicao || null }); else m[pn.fogo] = Object.assign({}, pn, { pedido_pneus: [] }); });
+        const lid = perfil && perfil.local_id;
+        return espera(clone(Object.values(m).filter((pn) => !lid || !pn.veiculo_id || (VS.find((v) => v.id === pn.veiculo_id) || {}).local_id === lid).sort((a, b) => a.fogo.localeCompare(b.fogo))));
       },
       async salvarPedido(id, local, coleta, itens) {
         const prim = R.primeiraColeta(cfg, []);
@@ -201,6 +238,45 @@
         gravar(p, lista); return espera(lista.length);
       },
       async cancelarPedido(id) { const p = S.pedidos.find((x) => x.id === id); if (p) p.status = "Cancelado"; setTimeout(avisa, 50); return espera(null); },
+      async veiculos() { const lid = perfil && perfil.local_id; return espera(clone(VS.filter((v) => v.ativo && (!lid || v.local_id === lid)))); },
+      async movimentos() { const lid = perfil && perfil.local_id; return espera(clone(MS.filter((x) => !lid || x.local_id === lid))); },
+      async inspecoes() { const lid = perfil && perfil.local_id; return espera(clone(IS.filter((x) => !lid || x.local_id === lid))); },
+      async registrarInspecao(p) {
+        const v = VS.find((x) => x.id === p.veiculo_id); if (!v) throw new Error("Veículo não encontrado");
+        const km = +String(p.km || "").replace(/\D/g, "") || null; if (!km) throw new Error("Informe o km do hodômetro.");
+        if (v.km && km < v.km) throw new Error(`O km informado (${km}) é menor que o último registrado (${v.km}).`);
+        (p.itens || []).forEach((x) => { const pn = Object.values(S.pneus).find((y) => y.veiculo_id === v.id && y.posicao === x.posicao); if (!pn) throw new Error("Não há pneu na " + x.posicao);
+          IS.unshift({ id: "i" + ni++, empresa_id: "e1", local_id: v.local_id, veiculo_id: v.id, pneu_id: pn.id, posicao: x.posicao, sulco_ext: x.ext, sulco_cen: x.cen, sulco_int: x.int, libras: x.libras, km, data: p.data, obs: p.obs || null, criado_em: new Date().toISOString(), quem: perfil.cadastro.nome }); });
+        v.km = km; return espera(p.itens.length);
+      },
+      async definirIdVeiculo(t) { if (perfil.local_id) throw new Error("Só a direção da empresa muda isso."); emp.id_veiculo = t; return espera(null); },
+      async salvarVeiculo(v) {
+        const lid = perfil.local_id || v.local_id; const pl = (v.placa || "").toUpperCase(), nu = (v.numero || "").toUpperCase();
+        if (!pl && !nu) throw new Error("Informe a placa ou o número do carro.");
+        if (VS.some((x) => x.id !== v.id && ((pl && x.placa === pl) || (nu && x.numero === nu)))) throw new Error("Já existe um veículo com essa placa ou número.");
+        let x = v.id && VS.find((y) => y.id === v.id);
+        if (!x) { x = { id: "v" + Date.now() % 100000, empresa_id: "e1", ativo: true, criado_em: new Date().toISOString() }; VS.push(x); }
+        Object.assign(x, { local_id: lid, tipo: v.tipo, numero: nu, placa: pl, modelo: v.modelo, km: Math.max(+v.km || 0, x.km || 0) || null }); return espera(x.id);
+      },
+      async registrarMovimento(p) {
+        const v = VS.find((x) => x.id === p.veiculo_id); if (!v) throw new Error("Veículo não encontrado");
+        const km = +String(p.km || "").replace(/\D/g, "") || null;
+        if (km && v.km && km < v.km) throw new Error(`O km informado (${km}) é menor que o último registrado (${v.km}).`);
+        const em = (pos) => Object.values(S.pneus).find((x) => x.veiculo_id === v.id && x.posicao === pos);
+        const sai = em(p.posicao); let entra = null;
+        if (["troca", "retirada", "rodizio"].includes(p.tipo) && !sai) throw new Error("Não há pneu nessa posição.");
+        if (p.tipo === "instalacao" && sai) throw new Error("Essa posição já tem pneu. Use Troca.");
+        if (["instalacao", "troca"].includes(p.tipo)) {
+          if (!/^\d{5,9}$/.test(p.fogo)) throw new Error("Número de fogo tem de ter de 5 a 9 dígitos.");
+          const ex = S.pneus[p.fogo]; if (ex && ex.veiculo_id) throw new Error(`O pneu ${p.fogo} já está montado em outro lugar.`);
+          entra = pnNovo(p.fogo, p.marca || (ex || {}).marca, p.modelo || (ex || {}).modelo, p.medida || (ex || {}).medida, p.dot || (ex || {}).dot || "", v.id, p.posicao);
+          if (sai) { sai.veiculo_id = null; sai.posicao = null; }
+        } else if (p.tipo === "retirada") { sai.veiculo_id = null; sai.posicao = null; }
+        else { const o = em(p.posicao_destino); sai.posicao = p.posicao_destino; if (o) o.posicao = p.posicao; entra = o; }
+        MS.unshift({ id: "m" + Date.now(), empresa_id: "e1", local_id: v.local_id, veiculo_id: v.id, tipo: p.tipo, posicao: p.posicao, posicao_destino: p.posicao_destino, pneu_sai: sai ? sai.id : null, pneu_entra: entra ? entra.id : null,
+          motivo: p.motivo || null, destino: p.destino || null, sulco_sai: p.sulco, sulco_entra: p.sulco_entra, km, libras: +p.libras || null, alinhamento: p.alinhamento, balanceamento: p.balanceamento, obs: p.obs || null, data: p.data, criado_em: new Date().toISOString(), quem: perfil.cadastro.nome });
+        if (km) v.km = km; return espera("ok");
+      },
       ouvir(cb) { ouvintes.push(cb); },
       ouvirPerfil() {}
     };
