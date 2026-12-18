@@ -582,6 +582,7 @@ body.pcapp .pmF>.full{grid-column:1/-1}
 .apac{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .apac>*{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:74px;padding:8px 4px;border-radius:12px;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.1);color:#fff;font:700 16px/1.1 var(--fn);text-align:center;text-decoration:none;cursor:pointer}
 .apac>.pri{background:var(--or);border-color:var(--or);color:#111}.apac .ico{width:24px;height:24px}
+.frcpk{margin:10px 0;padding:12px;border-radius:12px;background:var(--cl2);text-align:center}.frcpk b{display:block;font:700 32px/1 var(--fn);color:var(--az)}.frcpk b small{font-size:16px;color:var(--mu)}.frcpk span{display:block;margin-top:4px;font-size:14px;color:var(--mu)}.frk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0 0 6px}.frk div{padding:8px 4px;border-radius:10px;border:1px solid var(--bd);text-align:center}.frk b{display:block;font:700 22px/1 var(--fn);color:var(--az)}.frk span{display:block;margin-top:3px;font-size:13px;line-height:1.1;color:var(--mu)}.frk .rd b{color:var(--rd)}.frk .am b{color:var(--am)}.frv{font:700 19px var(--fn);color:var(--az);white-space:nowrap}.frv small{display:inline!important}.frb{display:block;height:6px;border-radius:3px;background:var(--az);margin-top:6px;opacity:.55}.frm.mel{border:2px solid var(--ok)}.frm.mel .frb{background:var(--ok);opacity:1}.frm.mel .frv{color:var(--ok)}.frsel{margin-top:6px;font:600 14px var(--fn);color:var(--ok)}.frfg{flex:none;min-width:58px;padding:4px 6px;border-radius:8px;background:var(--cl2);font:700 15px var(--fn);text-align:center}.frt{overflow-x:auto}.frt table{width:100%;border-collapse:collapse;font-size:14px}.frt th{background:var(--hd);color:#fff;text-align:left;padding:6px;font:600 14px var(--fn)}.frt td{padding:6px;border-bottom:1px solid var(--bd)}.frt tr:nth-child(even) td{background:var(--cl2)}
 .apk{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 14px}
 .apk div{padding:10px 8px;border-radius:12px;background:var(--card);border:1px solid var(--bd);text-align:center}.apk b{display:block;font:700 28px/1 var(--fn);color:var(--az)}.apk span{display:block;margin-top:4px;font-size:14px;color:var(--mu);line-height:1.15}
 .apk .am b{color:var(--am)}
@@ -651,7 +652,7 @@ button.apsel{cursor:pointer;font:inherit;border:1px solid var(--bd)}button.apsel
 <script>
 (function(){
 "use strict";
-const VERSAO="Fase 9 · v22.12 · Bandas em destaque no pedido";
+const VERSAO="Fase 9 · v22.13 · Frota e CPK do cliente na ficha";
 const CFG={url:"https://iexsmqkxozajtpqtgxsv.supabase.co",key:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlleHNtcWt4b3phanRwcXRneHN2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ1NzIxNDQsImV4cCI6MjExMDE0ODE0NH0.OMFYzxrXqKEFBDFCAu6K38c5rFlPtzVPjls1NYCj3Lc"};
 const $=id=>document.getElementById(id);
 const temaAtual=()=>{try{return localStorage.getItem("ac_tema")||"auto"}catch(e){return "auto"}};const temaAplica=t=>{t=t||temaAtual();if(t==="auto")document.documentElement.removeAttribute("data-tema");else document.documentElement.setAttribute("data-tema",t)};temaAplica();
@@ -1504,7 +1505,7 @@ function colLi(p){const ab=COL_ST.slice(0,4).includes(p.status);
 function abaColetas(f){const rec=recap(f.pedidos),pode=f.pode_coleta!==false;
  const ab=f.pedidos.filter(p=>COL_ST.slice(0,4).includes(p.status)),fe=f.pedidos.filter(p=>!COL_ST.slice(0,4).includes(p.status));
  const li=CLI.find(x=>x.id===f.cliente.id)||f.cliente,sr=semRecap(li),c=f.cliente;
- $("fCorpo").innerHTML=`<div class="card"><h3 style="margin-top:0;display:flex;align-items:center;gap:8px"><span class="dot ${sr.c}"></span>Recapagem: ${esc(sr.t)}</h3>${kv([["Última coleta",li.ult_coleta?dmy(li.ult_coleta):"Nenhuma"],["Ciclo de recapagem",li.ciclo_recap?"a cada "+li.ciclo_recap+" dias":""],["Faz recapagem",c.faz_recapagem],["Por que não recapa",c.motivo_sem_recap],["Recapabilidade",rec?rec.txt:""]])}</div><button class="aph" id="kAppGo" style="margin-top:0"><span class="ic">${ico("pneu")}</span><span class="tx"><b>App do cliente</b><small id="kAppS">Convite, modo, autorização, locais e acessos</small></span><span class="go">Abrir</span></button>`+(pode?`<button class="b p w" id="kNovo">${ico("col")}Pedir coleta</button>`:`<p class="hint">Só o vendedor deste cliente ou o gestor abre pedido de coleta.</p>`)+
+ $("fCorpo").innerHTML=`<div class="card"><h3 style="margin-top:0;display:flex;align-items:center;gap:8px"><span class="dot ${sr.c}"></span>Recapagem: ${esc(sr.t)}</h3>${kv([["Última coleta",li.ult_coleta?dmy(li.ult_coleta):"Nenhuma"],["Ciclo de recapagem",li.ciclo_recap?"a cada "+li.ciclo_recap+" dias":""],["Faz recapagem",c.faz_recapagem],["Por que não recapa",c.motivo_sem_recap],["Recapabilidade",rec?rec.txt:""]])}</div><button class="aph" id="kAppGo" style="margin-top:0"><span class="ic">${ico("pneu")}</span><span class="tx"><b>App do cliente</b><small id="kAppS">Convite, modo, autorização, locais e acessos</small></span><span class="go">Abrir</span></button><div class="card" id="kFr" style="margin-top:12px" hidden></div>`+(pode?`<button class="b p w" id="kNovo">${ico("col")}Pedir coleta</button>`:`<p class="hint">Só o vendedor deste cliente ou o gestor abre pedido de coleta.</p>`)+
  (ab.length?`<h3>Em andamento</h3><div class="ls">${ab.map(colLi).join("")}</div>`:"")+
  (fe.length?`<h3>Anteriores</h3><div class="ls">${fe.slice(0,40).map(colLi).join("")}</div>`:"")+
  (f.pedidos.length?"":`<div class="empty">Nenhum pedido de coleta deste cliente.</div>`)+
@@ -1512,7 +1513,7 @@ function abaColetas(f){const rec=recap(f.pedidos),pode=f.pode_coleta!==false;
  `<div class="card" style="margin-top:12px"><h3 style="margin-top:0">Locais de coleta</h3>${f.locais.length?`<div class="ls">${f.locais.map(l=>`<div class="li" ${pode?`data-loc="${esc(l.id)}"`:`style="cursor:default"`}><span style="color:var(--az);display:inline-flex">${ico("pin")}</span><div class="m"><b>${esc(l.nome)}</b><small>${esc(locTxt(l))}</small></div>${pode?`<div class="r">${ico("nota")}</div>`:""}</div>`).join("")}</div>`:`<p class="hint">Nenhum local cadastrado.</p>`}${pode?`<button class="b w" id="kLoc" style="margin-top:8px">+ Novo local de coleta</button>`:""}</div>`;
  if(pode){$("kNovo").onclick=()=>colForm(f,null);$("kLoc").onclick=()=>locForm(f,null)}
  $("fCorpo").querySelectorAll("[data-loc]").forEach(e=>e.onclick=()=>locForm(f,f.locais.find(l=>l.id===e.dataset.loc)));
- $("fCorpo").querySelectorAll("[data-ped]").forEach(e=>e.onclick=()=>{const p=f.pedidos.find(x=>String(x.id)===e.dataset.ped);if(p)colDetalhe(f,p)});fgPintaFicha(f);if($("kAppGo")){$("kAppGo").onclick=()=>ir("appcli",c.id);apSelo(c.id)}}
+ $("fCorpo").querySelectorAll("[data-ped]").forEach(e=>e.onclick=()=>{const p=f.pedidos.find(x=>String(x.id)===e.dataset.ped);if(p)colDetalhe(f,p)});fgPintaFicha(f);frPinta(f,"kFr",true);if($("kAppGo")){$("kAppGo").onclick=()=>ir("appcli",c.id);apSelo(c.id)}}
 // ---------- Plataforma de controle de pneus: app do cliente na ficha ----------
 const APP_PN={urbano:["Ônibus urbano",6],rodoviario:["Ônibus rodoviário",8],micro:["Micro / VUC",6],toco:["Toco",6],truck:["Truck",10],bitruck:["Bitruck",12],cavalo:["Cavalo mecânico",10],carreta:["Carreta",12]};
 const appUrl=()=>{try{return new URL("../pneus/",location.href).href}catch(e){return "https://publicacao.denilson-prosseguir.workers.dev/pneus/"}};
@@ -1538,6 +1539,101 @@ async function appCliPinta(f,eid){eid=eid||"kApp";const el=$(eid);if(!el)return;
  el.querySelectorAll("#kModo [data-m]").forEach(b=>b.onclick=async()=>{if(!pode||b.classList.contains("on"))return;const m=b.dataset.m;
   if(!await perg(m==="completo"?"Ligar a Plataforma de controle de pneus para "+c.nome+"? O cliente passa a ver frota, instalação, inspeção e relatórios conforme as fases forem saindo.":"Voltar "+c.nome+" para o App de coleta?",m==="completo"?"Ligar":"Voltar"))return;
   try{await rpc("definir_modo",{p_empresa:c.id,p_modo:m});toast("Modo de uso alterado");appCliPinta(f,eid);apSelo(c.id)}catch(e){toast(errTxt(e))}})}
+// ---------- Fase 5c: frota e CPK do cliente (Plataforma de controle) na ficha e na tela do App do cliente ----------
+// Só leitura. Mesma conta do app /pneus: CPK previsto = custo da vida ÷ km previstos do sulco inicial até 3 mm. O app não gera preço.
+const FR_LIM={recap:3,verde:6,irreg:1.5,dias:30};
+const frBrl=(v,c)=>v==null||isNaN(v)?"—":"R$ "+Number(v).toLocaleString("pt-BR",{minimumFractionDigits:c==null?2:c,maximumFractionDigits:c==null?2:c});
+const frN1=x=>x==null?"—":String(Math.round(x*10)/10).replace(".",",");
+const frKm=x=>x==null?"—":Math.round(x).toLocaleString("pt-BR");
+const frUp=s=>String(s||"").trim().toUpperCase();
+const frHoje=()=>{const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+async function frDados(eid){const e=encodeURIComponent(eid),q=s=>encodeURIComponent(s);
+ const [vs,pn,ins,mv,cu,lo]=await Promise.all([
+  rest(`veiculos?empresa_id=eq.${e}&ativo=eq.true&select=${q("id,local_id,tipo,numero,placa,modelo,km")}&order=criado_em&limit=3000`),
+  rest(`pneus?empresa_id=eq.${e}&veiculo_id=not.is.null&select=${q("id,fogo,marca,modelo,medida,custo,veiculo_id,posicao,pedido_pneus(reprovado,pedidos(status))")}&limit=5000`),
+  rest(`inspecoes?empresa_id=eq.${e}&select=${q("pneu_id,veiculo_id,local_id,sulco_ext,sulco_cen,sulco_int,libras,km,data,criado_em")}&order=data.desc&limit=10000`),
+  rest(`movimentos?empresa_id=eq.${e}&tipo=in.(instalacao,troca)&select=${q("veiculo_id,pneu_entra,sulco_entra,km,data,criado_em")}&order=criado_em.desc&limit=10000`),
+  rest(`custos?empresa_id=eq.${e}&select=${q("tipo,marca,modelo,medida,valor")}`),
+  rest(`locais?empresa_id=eq.${e}&select=${q("id,nome")}&order=nome`)]);
+ return {vs:vs||[],pn:pn||[],ins:ins||[],mv:mv||[],cu:cu||[],lo:lo||[]}}
+function frCalc(D){const hj=frHoje(),V=new Map(D.vs.map(v=>[v.id,v]));
+ const insP={},insV={};D.ins.forEach(i=>{(insP[i.pneu_id]=insP[i.pneu_id]||[]).push(i);(insV[i.veiculo_id]=insV[i.veiculo_id]||[]).push(i.data)});
+ const menor=i=>{const v=[i.sulco_ext,i.sulco_cen,i.sulco_int].filter(x=>x!=null).map(Number);return v.length?Math.min(...v):null};
+ const irreg=i=>{const v=[i.sulco_ext,i.sulco_cen,i.sulco_int].filter(x=>x!=null).map(Number);return v.length>=2&&Math.max(...v)-Math.min(...v)>=FR_LIM.irreg};
+ const custoTab=(tipo,ma,mo,me)=>{const C=D.cu;if(tipo==="recap"){const c=C.find(x=>x.tipo==="recap"&&frUp(x.medida)===frUp(me));return c?+c.valor:null}
+  const c=C.find(x=>x.tipo==="novo"&&frUp(x.marca)===frUp(ma)&&frUp(x.modelo)===frUp(mo)&&frUp(x.medida)===frUp(me))||C.find(x=>x.tipo==="novo"&&frUp(x.marca)===frUp(ma)&&!x.modelo&&frUp(x.medida)===frUp(me));return c?+c.valor:null};
+ const mont=D.pn.filter(p=>V.has(p.veiculo_id)&&p.posicao!=="EST");
+ const P=mont.map(p=>{const v=V.get(p.veiculo_id),I=(insP[p.id]||[]).slice().sort((a,b)=>(a.data+a.criado_em).localeCompare(b.data+b.criado_em)),u=I[I.length-1];
+  const ins=D.mv.find(m=>m.pneu_entra===p.id&&m.veiculo_id===p.veiculo_id);
+  const pts=[];if(ins&&ins.sulco_entra!=null&&ins.km)pts.push({km:+ins.km,s:+ins.sulco_entra});I.forEach(i=>{const s=menor(i);if(s!=null&&i.km)pts.push({km:+i.km,s})});pts.sort((a,b)=>a.km-b.km);
+  const atual=u?menor(u):ins&&ins.sulco_entra!=null?+ins.sulco_entra:null;let taxa=null;
+  if(pts.length>=2){const dk=pts[pts.length-1].km-pts[0].km,ds=pts[0].s-pts[pts.length-1].s;if(dk>=1000&&ds>0)taxa=ds/dk*1e4}
+  const rec=(p.pedido_pneus||[]).filter(x=>x.pedidos&&x.pedidos.status==="Devolvido"&&!x.reprovado).length;
+  const cv=rec>0?custoTab("recap","","",p.medida):p.custo?+p.custo:custoTab("novo",p.marca,p.modelo,p.medida);
+  const kmmm=taxa?1e4/taxa:null,kmVida=taxa&&pts.length&&pts[0].s>FR_LIM.recap?(pts[0].s-FR_LIM.recap)/taxa*1e4:null;
+  return {p,v,atual,irreg:u?irreg(u):false,libras:u?u.libras:null,kmmm,kmVida,cv,cpk:kmVida&&cv?cv/kmVida:null}});
+ const g={};P.forEach(x=>{const k=x.p.marca||"Sem marca",o=g[k]=g[k]||{marca:k,n:0,nd:0,c:0,km:0,ms:0,mn:0,sc:0,mod:{}};o.n++;o.mod[x.p.modelo||"—"]=(o.mod[x.p.modelo||"—"]||0)+1;
+  if(x.kmmm){o.ms+=x.kmmm;o.mn++}if(x.cv==null)o.sc++;if(x.cpk){o.nd++;o.c+=x.cv;o.km+=x.kmVida}});
+ const mar=Object.values(g).map(o=>({...o,cpk:o.km?o.c/o.km:null,kmmm:o.mn?o.ms/o.mn:null,kmVida:o.nd?o.km/o.nd:null})).sort((a,b)=>(a.cpk==null)-(b.cpk==null)||(a.cpk||0)-(b.cpk||0)||b.n-a.n);
+ const tot=mar.reduce((a,o)=>({c:a.c+o.c,k:a.k+o.km}),{c:0,k:0}),km=P.map(x=>x.kmmm).filter(Boolean);
+ const coletar=P.filter(x=>x.atual!=null&&x.atual<=FR_LIM.recap).sort((a,b)=>a.atual-b.atual);
+ const acomp=P.filter(x=>x.atual!=null&&x.atual>FR_LIM.recap&&x.atual<=FR_LIM.verde);
+ const irr=P.filter(x=>x.irreg&&!(x.atual!=null&&x.atual<=FR_LIM.recap));
+ const dias=v=>{const d=(insV[v.id]||[]).slice().sort().pop();return d?Math.round((Date.parse(hj)-Date.parse(d))/864e5):null};
+ const venc=D.vs.filter(v=>{const d=dias(v);return d==null||d>FR_LIM.dias});
+ const calib=[];D.vs.forEach(v=>{const ls=P.filter(x=>x.v.id===v.id&&x.libras);if(ls.length<2)return;const s=ls.map(x=>+x.libras).sort((a,b)=>a-b),md=s[Math.floor(s.length/2)];ls.forEach(x=>{if(Math.abs(x.libras-md)>=10)calib.push(x)})});
+ const porLoc=D.lo.map(l=>{const vs=D.vs.filter(v=>v.local_id===l.id),ids=new Set(vs.map(v=>v.id)),pl=P.filter(x=>ids.has(x.v.id)),cc=pl.filter(x=>x.cpk).reduce((a,x)=>({c:a.c+x.cv,k:a.k+x.kmVida}),{c:0,k:0});
+  return {l,v:vs.length,p:pl.length,col:pl.filter(x=>x.atual!=null&&x.atual<=FR_LIM.recap).length,cpk:cc.k?cc.c/cc.k:null,venc:vs.filter(v=>venc.includes(v)).length}});
+ return {P,mar,cpk:tot.k?tot.c/tot.k:null,kmmm:km.length?km.reduce((a,b)=>a+b,0)/km.length:null,coletar,acomp,irr,venc,calib,porLoc,semCusto:P.filter(x=>x.cv==null).length,dias}}
+const frNomeV=v=>v?[v.numero?"Carro "+v.numero:"",v.placa].filter(Boolean).join(" · ")||v.modelo||"Veículo":"Veículo";
+function frWa(c,R){const L=[`*Frota de ${c.nome}* · ${dmy(frHoje())}`,`${R.vs} veículos · ${R.P.length} pneus montados`];
+ if(R.cpk!=null)L.push(`CPK previsto da frota: ${frBrl(R.cpk,4)} por km (${frBrl(R.cpk*1000)} a cada 1.000 km)`);
+ if(R.mar.some(o=>o.cpk!=null)){L.push("","*Custo por km por marca*");R.mar.filter(o=>o.cpk!=null).forEach((o,i)=>L.push(`${i===0?"🟢 ":"• "}${o.marca}: ${frBrl(o.cpk,4)}/km · ${frKm(o.kmmm)} km por mm`))}
+ L.push("",`Pneus no ponto de recapagem (até 3 mm): ${R.coletar.length}`);R.coletar.slice(0,10).forEach(x=>L.push(`• Fogo ${x.p.fogo} · ${frNomeV(x.v)} · ${x.p.posicao||""} · ${frN1(x.atual)} mm`));
+ if(R.irr.length)L.push(`Desgaste irregular (conferir alinhamento): ${R.irr.length}`);if(R.calib.length)L.push(`Calibragem fora do padrão do veículo: ${R.calib.length}`);
+ if(R.venc.length)L.push(`Veículos sem inspeção há mais de 30 dias: ${R.venc.length}`);L.push("","Alta Performance Recauchutadora · (21) 3540-5823");return L.join("\n")}
+let FR_CACHE={};
+async function frPinta(f,eid,curto){const el=$(eid);if(!el)return;const c=f.cliente;let D;
+ el.hidden=false;el.innerHTML=`<h3 style="margin-top:0">Frota e CPK</h3><p class="hint">Carregando…</p>`;
+ try{D=await frDados(c.id)}catch(e){if(!$(eid))return;el.innerHTML=`<h3 style="margin-top:0">Frota e CPK</h3><p class="hint">${e.net?"Sem internet: a frota aparece quando o sinal voltar.":esc(errTxt(e))}</p>`;return}
+ if(!$(eid))return;
+ if(!D.vs.length){if(curto){el.hidden=true;el.innerHTML="";return}
+  el.innerHTML=`<h3 style="margin-top:0">Frota e CPK</h3><p class="hint">O cliente ainda não cadastrou veículos na Plataforma de controle. Quando ele montar a frota e fizer as inspeções, o CPK por marca e os pneus para recapar aparecem aqui.</p>`;return}
+ const R={...frCalc(D),vs:D.vs.length};FR_CACHE[c.id]=R;
+ const pode=f.pode_coleta!==false&&!SUP()||VE();
+ const com=R.mar.filter(o=>o.cpk!=null),mx=Math.max(0,...com.map(o=>o.cpk));
+ const nums=[[R.vs,"veículos"],[R.P.length,"pneus montados"],[R.coletar.length,"para recapar (≤ 3 mm)",R.coletar.length?"rd":""],[R.irr.length+R.calib.length,"alinhamento / calibragem",R.irr.length+R.calib.length?"am":""],[R.venc.length,"sem inspeção há 30 dias",R.venc.length?"am":""],[R.kmmm?frKm(R.kmmm):"—","km por mm (média)"]];
+ const marcas=R.mar.length?`<div class="ls">${R.mar.map((o,i)=>{const mel=o.cpk!=null&&i===0&&com.length>1,mods=Object.entries(o.mod).sort((a,b)=>b[1]-a[1]).map(([m,n])=>m+" ("+n+")").join(" · ");
+  return `<div class="li frm${mel?" mel":""}" style="cursor:default;display:block"><div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><b style="font:700 18px var(--fn)">${esc(o.marca)}</b>${o.cpk!=null?`<b class="frv">${frBrl(o.cpk,4)} <small style="font-size:14px;color:var(--mu)">/km</small></b>`:`<b class="frv" style="color:var(--mu)">sem CPK</b>`}</div><div style="display:flex;justify-content:space-between;gap:8px"><small class="hint" style="margin:0">${esc(mods)}</small><small class="hint" style="margin:0;text-align:right">${o.cpk!=null?frBrl(o.cpk*1000)+" a cada 1.000 km":o.sc===o.n?"falta o custo":"faltam medições"}</small></div>
+  ${o.cpk!=null?`<i class="frb" style="width:${Math.max(6,o.cpk/mx*100)}%"></i>`:""}<small class="hint" style="display:block;margin:4px 0 0">${o.n} ${o.n===1?"pneu":"pneus"}${o.nd&&o.nd<o.n?" ("+o.nd+" com CPK)":""} · ${o.kmmm?frKm(o.kmmm):"—"} km por mm · ${o.kmVida?frKm(o.kmVida)+" km":"—"} previstos por vida</small>${mel?`<div class="frsel">Menor custo por km da frota</div>`:""}</div>`}).join("")}</div>`:`<p class="hint">Nenhum pneu montado nos veículos.</p>`;
+ const liPn=(x,t,cor)=>`<div class="li" style="cursor:default"><span class="frfg">${esc(x.p.fogo||"—")}</span><div class="m"><b>${esc(frNomeV(x.v))} · ${esc(x.p.posicao||"")}</b><small>${esc([x.p.marca,x.p.modelo,x.p.medida].filter(Boolean).join(" ")||"Sem marca")}</small></div><div class="r"><b style="color:var(--${cor})">${esc(t)}</b></div></div>`;
+ const n=curto?5:40;
+ el.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3 style="margin:0">Frota e CPK</h3><span class="pill">Plataforma</span></div>
+ <div class="frcpk">${R.cpk!=null?`<b>${frBrl(R.cpk,4)}<small> /km</small></b><span>CPK previsto da frota · ${frBrl(R.cpk*1000)} a cada 1.000 km</span>`:`<b style="color:var(--mu)">sem CPK</b><span>${R.semCusto?R.semCusto+" pneu(s) sem custo informado pelo cliente":"Faltam inspeções com km para medir o desgaste"}</span>`}</div>
+ <div class="frk">${nums.map(([v,t,c])=>`<div class="${c||""}"><b>${esc(v)}</b><span>${esc(t)}</span></div>`).join("")}</div>
+ ${R.coletar.length?`<h3>Para recapar · ${R.coletar.length}</h3><div class="ls">${R.coletar.slice(0,n).map(x=>liPn(x,frN1(x.atual)+" mm","rd")).join("")}</div>${R.coletar.length>n?`<p class="hint">Mais ${R.coletar.length-n} pneu(s). Abra a tela do App do cliente para ver todos.</p>`:""}${pode&&f.locais?`<button class="b p w" id="${eid}Col" style="margin-top:8px">${ico("col")}Pedir coleta destes pneus</button>`:""}`:`<p class="hint" style="margin-top:10px">Nenhum pneu no ponto de recapagem (3 mm).</p>`}
+ <h3>CPK por marca</h3>${marcas}${R.semCusto?`<p class="hint">${R.semCusto} pneu(s) sem custo: o cliente preenche em Relatórios › Custos no app dele.</p>`:""}
+ ${curto?"":`${R.irr.length||R.calib.length?`<h3>Alinhamento e calibragem</h3><div class="ls">${R.irr.slice(0,n).map(x=>liPn(x,"irregular","am")).join("")}${R.calib.slice(0,n).map(x=>liPn(x,x.libras+" lb","am")).join("")}</div>`:""}
+ ${R.venc.length?`<h3>Sem inspeção há mais de 30 dias · ${R.venc.length}</h3><div class="ls">${R.venc.slice(0,n).map(v=>{const d=R.dias(v);return `<div class="li" style="cursor:default"><div class="m"><b>${esc(frNomeV(v))}</b><small>${esc([v.modelo,(D.lo.find(l=>l.id===v.local_id)||{}).nome].filter(Boolean).join(" · "))}</small></div><div class="r"><small>${d==null?"nunca inspecionado":"há "+d+" dias"}</small></div></div>`}).join("")}</div>`:""}
+ ${R.porLoc.length>1?`<h3>Por local</h3><div class="frt"><table><thead><tr><th>Local</th><th>Veíc.</th><th>Pneus</th><th>Recapar</th><th>Sem insp.</th><th>CPK /km</th></tr></thead><tbody>${R.porLoc.map(o=>`<tr><td>${esc(o.l.nome)}</td><td>${o.v}</td><td>${o.p}</td><td>${o.col}</td><td>${o.venc}</td><td>${o.cpk!=null?frBrl(o.cpk,4):"—"}</td></tr>`).join("")}</tbody></table></div>`:""}`}
+ <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="b" id="${eid}Wa" style="flex:1">${ico("wa")}Resumo no WhatsApp</button>${curto?`<button class="b" id="${eid}Mais" style="flex:1">Ver tudo</button>`:""}</div>
+ <p class="hint" style="margin:8px 0 0">Números da Plataforma do cliente. O CPK usa o custo que o próprio cliente informou; o app não gera preço.</p>`;
+ $(eid+"Wa").onclick=()=>window.open(appWa(c.whatsapp||c.telefone,frWa(c,R)),"_blank","noopener");
+ if($(eid+"Mais"))$(eid+"Mais").onclick=()=>ir("appcli",c.id);
+ if($(eid+"Col"))$(eid+"Col").onclick=()=>colForm(f,null)}
+// demonstração: frota de exemplo para clientes com local cadastrado
+function frDemo(path){const emp=decodeURIComponent((path.match(/empresa_id=eq\.([^&]+)/)||[])[1]||"");const L=(D.lc||[]).filter(l=>l.empresa_id===emp);if(!L.length)return [];
+ const hj=frHoje(),dd=n=>{const d=new Date(Date.parse(hj)-n*864e5);return d.toISOString().slice(0,10)};
+ const VS=[["21045","KXP4H21","Mercedes O-500U",412350],["21046","KXP4H22","Mercedes O-500U",398020],["30210","","Volare W9",155800],["50101","LTA2B19","Volvo B450R",688400]].map((x,i)=>({id:emp+"v"+i,empresa_id:emp,local_id:L[i%L.length].id,tipo:i===2?"micro":i===3?"rodoviario":"urbano",numero:x[0],placa:x[1],modelo:x[2],km:x[3]}));
+ const MAR=[["Bridgestone","R167E"],["Firestone","FS400"],["Michelin","X InCity"]],POS=["1E","1D","2EI","2DI","2EE","2DE"];
+ const PN=[],IN=[],MV=[];let k=0;
+ VS.forEach((v,vi)=>POS.slice(0,vi===2?4:6).forEach((pos,pi)=>{const m=MAR[(vi+pi)%3],id=emp+"p"+k,fogo=String(100200+k++),km0=v.km-40000;
+  PN.push({id,fogo,marca:m[0],modelo:m[1],medida:vi===2?"215/75R17.5":"275/80R22.5",custo:null,veiculo_id:v.id,posicao:pos,pedido_pneus:pi===5?[{reprovado:false,pedidos:{status:"Devolvido"}}]:[]});
+  MV.push({veiculo_id:v.id,pneu_entra:id,sulco_entra:16,km:km0,data:dd(120),criado_em:dd(120)+"T10:00:00Z"});
+  const taxa=m[0]==="Michelin"?2.6:m[0]==="Bridgestone"?2.9:3.15,s=Math.max(1.8,16-taxa*4-(pi===0&&vi===0?7.5:0)),dias=vi===3?45:6+vi;
+  IN.push({pneu_id:id,veiculo_id:v.id,local_id:v.local_id,sulco_ext:+(s+(pi===2&&vi===1?2:0)).toFixed(1),sulco_cen:+s.toFixed(1),sulco_int:+(s+0.3).toFixed(1),libras:pi===3&&vi===0?95:110,km:v.km,data:dd(dias),criado_em:dd(dias)+"T09:00:00Z"})}));
+ if(/^veiculos\?/.test(path))return VS;if(/^pneus\?/.test(path))return PN;if(/^inspecoes\?/.test(path))return IN;if(/^movimentos\?/.test(path))return MV;if(/^locais\?/.test(path))return L.map(l=>({id:l.id,nome:l.nome}));
+ if(/^custos\?/.test(path))return [{tipo:"novo",marca:"Bridgestone",modelo:"",medida:"275/80R22.5",valor:2499},{tipo:"novo",marca:"Firestone",modelo:"",medida:"275/80R22.5",valor:1980},{tipo:"novo",marca:"Michelin",modelo:"",medida:"275/80R22.5",valor:2890},{tipo:"recap",medida:"275/80R22.5",valor:650}];return []}
 // v22.8: App do cliente com tela própria (Início, menu lateral e selo da ficha levam para cá)
 const apEstado=r=>!r||(!r.acessos&&!r.aut_nome)?{c:"cz",t:"Sem acesso"}:r.aut_nome&&!r.autorizado_em?{c:"am",t:"Aguardando autorização"}:r.modo==="completo"?{c:"ok",t:"Plataforma ativa"}:{c:"ok",t:"App de coleta"};
 const apDeA=A=>apEstado(A&&{modo:A.modo,aut_nome:(A.autorizacao||{}).nome,autorizado_em:(A.autorizacao||{}).autorizado_em,acessos:(A.acessos||[]).length});
@@ -1578,9 +1674,9 @@ function vAppCliUm(id){const cf=LS.get("ac_f_"+id),c0=(cf&&cf.cliente)||CLI.find
  const c={...c0,...(CLI.find(x=>String(x.id)===String(id))||{})};
  V(`<div class="aphd"><h2>${esc(c.nome||"Cliente")}</h2><p>${esc(c.razao_social||"")}${c.cnpj?" · "+esc(c.cnpj):""}</p>
  <div class="apac"><a href="${esc(apDemoUrl())}" target="_blank" rel="noopener">${ico("olho")}Ver como funciona</a><button id="apCop">${ico("copia")}Copiar link do app</button><button id="apFi">${ico("cli")}Abrir ficha</button></div></div>
- <div class="apw"><div class="card full" id="apUm"><p class="hint">Carregando…</p></div></div>`);
+ <div class="apw"><div class="card full" id="apUm"><p class="hint">Carregando…</p></div><div class="card full" id="apFr" hidden></div></div>`);
  $("apCop").onclick=apLinkCopia;$("apFi").onclick=()=>ir("ficha",id);
- appCliPinta({cliente:c,pode_coleta:cf?cf.pode_coleta:undefined},"apUm")}
+ appCliPinta({cliente:c,pode_coleta:cf?cf.pode_coleta:undefined},"apUm");frPinta({cliente:c,pode_coleta:cf?cf.pode_coleta:undefined},"apFr",false)}
 const fgDoPedido=async id=>await rest(`pedido_pneus?pedido_id=eq.${encodeURIComponent(id)}&select=${encodeURIComponent("n,medida,banda,marca,modelo,dot,sem_marcacao,reprovado,pneus(fogo)")}&order=n`)||[];
 function colDetalhe(f,p){const H=p.hist||[],quando=s=>{const h=H.filter(x=>x.status===s).pop();return h?dthm(h.em):""};
  const passos=p.status==="Cancelado"?[["Solicitado",quando("Solicitado")||dthm(p.criado_em),1],["Cancelado",quando("Cancelado"),1]]
@@ -3875,6 +3971,7 @@ const DEMO_AV=[{id:"av1",texto:"Tabela de recapagem de dezembro já está valend
 const DEMO_PROMO=[{id:"pm1",titulo:"R268 de dezembro (exemplo)",obs:"Enquanto durar o estoque. Frete grátis para Nova Iguaçu.",inicio:hojeISO(),fim:somaDias(10),ativa:true,criada_em:new Date().toISOString(),atualizada_em:"1",itens:[{ik:"carga_bs|D1",nome:"295/80 R22.5 R268",vista:2790,ate6:2950}]}];
 async function demo(path,o){
  await new Promise(r=>setTimeout(r,120));
+ if(/^(veiculos|inspecoes|movimentos|custos|locais)\?/.test(path)||/^pneus\?.*veiculo_id=not/.test(path))return frDemo(path);
  if(/^pneus\?/.test(path))return fgDemoPneus(decodeURIComponent((path.match(/empresa_id=eq\.([^&]+)/)||[])[1]||""));
  if(/^pedido_pneus\?/.test(path)){const pid=decodeURIComponent((path.match(/pedido_id=eq\.([^&]+)/)||[])[1]||"");const p=(D.pd||[]).find(x=>String(x.id)===pid)||((D.op&&D.op.ped)||[]).find(x=>String(x.id)===pid);return p?(p.pedido_pneus||[]):[]}
  const m=path.match(/^rpc\/(\w+)/),a=o.body||{},id=(path.match(/id=eq\.([\w-]+)/)||[])[1];
