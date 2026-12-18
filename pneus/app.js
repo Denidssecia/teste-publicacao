@@ -189,7 +189,11 @@
       st.tela = "inicio"; render();
     } catch (e) { telaLogin(erroTxt(e)); }
   }
-  async function carregar() { const [ps, pn] = await Promise.all([API.pedidos(), API.pneus()]); st.pedidos = ps; st.pneus = pn; }
+  const completo = () => st.empresa && st.empresa.modo === "completo";
+  async function carregar() {
+    const [ps, pn, vs, ms] = await Promise.all([API.pedidos(), API.pneus(), completo() ? API.veiculos() : [], completo() ? API.movimentos() : []]);
+    st.pedidos = ps; st.pneus = pn; st.veiculos = vs; st.movs = ms;
+  }
   async function recarregar() { try { await carregar(); if (!$modal.hidden && $modal.querySelector("#v-voz")) return; render(); } catch (e) { toast(erroTxt(e), true); } }
   function ligarTempoReal() {
     if (st.canal) return; st.canal = true;
@@ -370,6 +374,12 @@
     if (t === "coleta") return telaColeta(st.arg);
     if (t === "empresa") return telaEmpresa();
     if (t === "local") return telaLocal(st.arg);
+    if (completo() || API.demo) {
+      if (t === "frota") return window.Frota.telaFrota();
+      if (t === "veiculo") return window.Frota.telaVeiculo(st.arg);
+      if (t === "veic-form") return window.Frota.telaVeicForm(st.arg);
+      if (t === "mov") return window.Frota.telaMov(st.arg);
+    }
     return telaInicio();
   }
 
@@ -390,6 +400,8 @@
       <div class="h3 linha"><span>Onde estão meus pneus</span>${andam.length ? `<span class="sub mini">${plural(andam.length, "pedido", "pedidos")}${pneusAlta ? ` · ${pneusAlta} na Alta` : ""}</span>` : ""}</div>
       ${andam.length ? andam.slice(0, 3).map(mini).join("") : `<div class="cartao vazio-ini">${ICO.pino}<div>Nenhum pedido em andamento.<br><span class="sub mini">Quando você pedir coleta, acompanha aqui cada etapa, até a entrega.</span></div></div>`}
       <button class="btn sec cheio" data-ir="onde">${andam.length > 3 ? `Ver os ${andam.length} pedidos` : "Ver todos os pedidos"} ›</button>
+      ${completo() ? (() => { const vs = st.veiculos || [], tot = vs.reduce((a, v) => a + window.Frota.posicoes(v.tipo).length - 1, 0), m = st.pneus.filter((p) => p.veiculo_id && p.posicao !== "EST").length;
+        return `<button class="faixa-emp frota-b" data-ir="frota"><span class="ic">${ICO.caminhao}</span><div><b>Minha frota</b><small>${vs.length ? `${plural(vs.length, "veículo", "veículos")} · ${fmt(m)} de ${fmt(tot)} pneus lançados` : "Cadastre os veículos e lance os pneus montados"}</small></div><span class="seta">›</span></button>`; })() : ""}
       <div class="duas-ini">
         <button class="botao-p" data-ir="pneus"><span class="ic">${ICO.pneu}</span><div><b>Meus pneus</b><small>${st.pneus.length ? plural(st.pneus.length, "pneu", "pneus") : "pelo nº de fogo"}</small></div></button>
         <button class="botao-p" data-ir="relatorios"><span class="ic">${ICO.graf}</span><div><b>Relatórios</b><small>${noMes ? `${noMes} entregues no mês` : "coletas e recapagens"}</small></div></button>
@@ -713,6 +725,8 @@
     const pn = st.pneus.find((x) => x.id === id);
     if (!pn) { st.tela = "pneus"; return telaPneus(); }
     const H = histPneu(pn), u = H[0], idd = idadeTxt(pn.dot);
+    const vm = pn.veiculo_id && (st.veiculos || []).find((v) => v.id === pn.veiculo_id);
+    const mvs = (st.movs || []).filter((m) => m.pneu_sai === pn.id || m.pneu_entra === pn.id).sort((a, b) => (b.criado_em || "").localeCompare(a.criado_em || ""));
     const info = (r, v) => `<div class="kpi" style="padding:10px 12px"><span>${r}</span><div style="font:700 22px var(--fn);color:var(--azul)">${v || "—"}</div></div>`;
     $app.innerHTML = `${topo(`Pneu ${pn.fogo}`, u ? sitPneu(u) : "", true)}
     <main class="pag">
@@ -721,7 +735,11 @@
         ${info("Medida", esc(pn.medida))}${info("DOT (fabricação)", pn.dot ? esc(pn.dot === "ILEGIVEL" ? "Ilegível" : pn.dot.length === 4 ? `${pn.dot.slice(0, 2)}/${pn.dot.slice(2)}` : pn.dot) + (idd ? `<div class="sub mini" style="font:400 13px Roboto,sans-serif">${idd}</div>` : "") : "—")}
         ${info("Recapagens na Alta", fmt(recapsPneu(pn)))}${info("Situação", esc(u ? sitPneu(u) : "—"))}
       </div>
-      <div class="h3">Histórico</div>
+      ${vm ? `<button class="faixa-emp frota-b" data-veic="${esc(vm.id)}"><span class="ic">${ICO.caminhao}</span><div><b>Montado no ${esc(window.Frota.nomeV(vm))}</b><small>${esc(pn.posicao)} · ${esc(window.Frota.lblPos(vm.tipo, pn.posicao))}</small></div><span class="seta">›</span></button>` : ""}
+      ${mvs.length ? `<div class="h3">Movimentos na frota</div><div class="cartao"><div class="hist">${mvs.map((m) => { const vv = (st.veiculos || []).find((v) => v.id === m.veiculo_id);
+        const t = { instalacao: "Instalado", troca: m.pneu_sai === pn.id ? "Retirado na troca" : "Instalado na troca", rodizio: "Rodízio", retirada: "Retirado" }[m.tipo];
+        return `<div class="${m.pneu_sai === pn.id && m.tipo !== "rodizio" ? "rp" : ""}"><b>${t} · ${esc(vv ? window.Frota.nomeV(vv) : "")} ${esc(m.tipo === "rodizio" ? m.posicao + " → " + m.posicao_destino : m.posicao)}</b><div class="sub mini">${esc([fDA(m.data), m.km ? fmt(m.km) + " km" : "", m.sulco_sai != null && m.pneu_sai === pn.id ? String(m.sulco_sai).replace(".", ",") + " mm" : "", m.motivo].filter(Boolean).join(" · "))}</div></div>`; }).join("")}</div></div>` : ""}
+      <div class="h3">Histórico de recapagem</div>
       <div class="cartao">${H.length ? `<div class="hist">${H.map((x) => `<div class="${x.reprovado ? "rp" : ""}"><b>Pedido nº ${num(x.pedidos.num)} · ${esc(sitPneu(x))}</b><div class="sub mini">${esc([x.banda ? "Banda " + x.banda : "", x.pedidos.coletado_em ? "coletado " + fDA(dia(x.pedidos.coletado_em)) : "coleta prevista " + fDA(x.pedidos.coleta_prevista), x.pedidos.devolvido_em ? "entregue " + fDA(dia(x.pedidos.devolvido_em)) : ""].filter(Boolean).join(" · "))}</div>
         ${x.pedidos.id ? `<button class="link" style="padding:4px 0;min-height:32px" data-ped="${esc(x.pedidos.id)}">Ver pedido</button>` : ""}</div>`).join("")}</div>` : `<p class="sub" style="margin:0">Sem pedidos.</p>`}</div>
     </main>`;
@@ -780,11 +798,12 @@
 
   // ------------------------------------------------------------ cliques
   document.addEventListener("click", async (ev) => {
-    const el = ev.target.closest("[data-acao],[data-ir],[data-ped],[data-pn],[data-filtro],[data-fpn],[data-per]"); if (!el) return;
+    const el = ev.target.closest("[data-acao],[data-ir],[data-ped],[data-pn],[data-veic],[data-filtro],[data-fpn],[data-per]"); if (!el) return;
     const d = el.dataset;
     if (d.ir) { st._form = null; return ir(d.ir); }
     if (d.ped) return ir("pedido", d.ped);
     if (d.pn) return ir("pneu", d.pn);
+    if (d.veic) return ir("veiculo", d.veic);
     if (d.filtro) { st.filtro = d.filtro; return render(); }
     if (d.fpn) { st.fPn = d.fpn; return render(); }
     if (d.per) { st.per = d.per; return render(); }
@@ -826,10 +845,20 @@
       }
       case "imprimir": return window.print();
       case "local": return ir("local", d.id || "novo");
+      case "veic-novo": st._vf = null; return ir("veic-form", "novo");
+      case "veic-editar": st._vf = null; return ir("veic-form", d.id);
+      case "mov": st._mv = null; return ir("mov", { v: d.id });
+      case "id-veic":
+        if (st.empresa.id_veiculo === d.id) return;
+        try { await API.definirIdVeiculo(d.id); st.empresa.id_veiculo = d.id; render(); toast(d.id === "carro" ? "Veículos identificados pelo nº do carro." : "Veículos identificados pela placa."); } catch (e) { toast(erroTxt(e), true); }
+        return;
       case "ver-como": if (API.demo && API.verComo) { API.verComo(d.id || null); st.fLoc = ""; return entrar(); } return;
       case "zap": return window.open("https://wa.me/?text=" + encodeURIComponent(st._resumo || ""), "_blank");
     }
   });
+
+  window.AP = { st, api: () => API, esc, topo, ir, toast, abrirModal, fecharModal, confirmar, ICO, fmt, plural, erroTxt, VEIC, VEIC_N, locaisDe, nomeLocal, meuLocal, ehDirecao,
+    hoje, fDA, dia, up, dotTxt, render, carregar, get $app() { return $app; } };
 
   if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
   iniciar();

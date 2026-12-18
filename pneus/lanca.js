@@ -270,5 +270,5 @@
     });
   }
 
-  window.Lanca = { caixa, conferir, dotOk, fogoOk, dotLe, janela, som, lerVoz };
+  window.Lanca = { caixa, conferir, dotOk, fogoOk, dotLe, janela, som, lerVoz, marcas, modelos, MEDS0 };
 })();

@@ -344,3 +344,45 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--azul2);outline-o
 .lz-treme{animation:lzTreme .35s;border-color:var(--vermelho)!important;background:#fdecea!important}
 @keyframes lzTreme{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
 @media (prefers-reduced-motion:reduce){.lz-mod,.lz-treme{animation:none!important}}
+
+/* ---------- Fase 3 · frota e movimentos */
+.frota-b{margin-top:12px;background:#fff;color:var(--azul)}
+.frota-b .ic{background:var(--azul-claro);color:var(--azul)}
+.frota-b small{color:var(--cinza);opacity:1}
+.idv{display:flex;flex-direction:column;gap:10px}
+.idv b{display:block;font:700 20px var(--fn);color:var(--azul)}.idv small{display:block;color:var(--cinza);font-size:14px}
+.veic .vk{text-align:right;flex:none}.veic .vk b{display:block;font:700 22px/1 var(--fn);color:var(--azul)}.veic .vk small{color:var(--cinza);font-size:13px}
+.vb{height:8px;border-radius:5px;background:var(--borda);margin-top:10px;overflow:hidden}.vb i{display:block;height:100%;background:var(--laranja);border-radius:5px}.vb i.cheia{background:var(--verde)}
+.tipos{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.tipos button{min-height:64px;border:1.5px solid var(--borda);border-radius:12px;background:#fff;text-align:left;padding:8px 12px;color:var(--azul)}
+.tipos button b{display:block;font:700 19px/1.1 var(--fn)}.tipos button small{color:var(--cinza);font-size:13px}
+.tipos button.on{background:var(--azul);border-color:var(--azul);color:#fff}.tipos button.on small{color:#fff;opacity:.85}
+.tipos button:disabled{opacity:.4}
+.loc-n.v3{flex:1;margin-top:0}
+.veic-d{text-align:center}
+.veic-svg{width:100%;max-width:340px;height:auto;display:block;margin:0 auto;user-select:none}
+.ch-corpo{fill:#E8EEF3;stroke:#C5D2DD;stroke-width:2}.ch-vidro{fill:#C9DCEB}
+.ch-eixo{stroke:#9FB2C3;stroke-width:5;stroke-linecap:round}
+.ch-en{font:600 12px Roboto,sans-serif;fill:var(--cinza);text-anchor:middle}
+.ch-frente{font:700 13px "Barlow Condensed",sans-serif;letter-spacing:2px;fill:var(--cinza);text-anchor:middle}
+.pt{cursor:pointer;outline:none}
+.pt rect{stroke-width:2.5;transition:fill .15s}
+.pt text{font:700 13px "Barlow Condensed",sans-serif;text-anchor:middle;letter-spacing:.5px;pointer-events:none}.pt text.pq{font-size:11px}
+.pt.ch rect{fill:var(--azul);stroke:var(--azul)}.pt.ch text{fill:#fff}
+.pt.vz rect{fill:#fff;stroke:#9FB2C3;stroke-dasharray:5 4}.pt.vz text{fill:#9FB2C3;font-size:22px}
+.pt:focus-visible rect,.pt:hover rect{stroke:var(--laranja)}
+.pt.sel rect{fill:var(--laranja);stroke:var(--laranja2);stroke-dasharray:none}.pt.sel text{fill:#fff}
+.pt.alvo rect{fill:#FFE3C7;stroke:var(--laranja);stroke-width:3;stroke-dasharray:none}.pt.alvo text{fill:var(--laranja2)}
+.pt.dis{opacity:.35}
+.mini-d .veic-svg{max-width:250px}
+.leg{display:flex;justify-content:center;gap:16px;font-size:13px;color:var(--cinza);margin-top:6px}
+.leg i{display:inline-block;width:12px;height:18px;border-radius:3px;vertical-align:-4px;margin-right:5px}.leg i.ch{background:var(--azul)}.leg i.vz{border:2px dashed #9FB2C3}
+.pn .pc{font:700 18px var(--fn);color:var(--azul);background:var(--azul-claro);border-radius:8px;min-width:50px;text-align:center;padding:4px 6px}
+.seta-p{font:700 26px/1 var(--fn);color:var(--cinza)}
+.bts-pos{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:10px}.bts-pos .btn{padding:8px 6px}
+.mov4{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.mov4 button{min-height:54px;border:2px solid var(--borda);border-radius:12px;background:#fff;font:700 20px var(--fn);color:var(--azul)}
+.mov4 button.on{background:var(--laranja);border-color:var(--laranja);color:#fff}
+.pos-at{color:var(--laranja2)}
+.sn{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px}.sn span{font-weight:600;font-size:15px}.sn .opc{flex:none;width:150px}.sn .opc button{min-height:42px}
+@media (min-width:700px){.tipos{grid-template-columns:repeat(4,1fr)}.mov4{grid-template-columns:repeat(4,1fr)}}
