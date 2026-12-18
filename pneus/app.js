@@ -499,7 +499,7 @@
       </div>
       <div class="cartao">
         <div class="linha"><div><b style="font:700 21px var(--fn);color:var(--azul)">Números de fogo e DOT</b><div class="sub mini">Opcional. Se não lançar, o motorista anota na coleta.</div></div></div>
-        ${f.vozAberta ? `<div id="v-voz"></div>` : `<button class="btn sec cheio" style="margin-top:10px" id="p-voz">Lançar agora (falando ou digitando)</button>`}
+        ${f.vozAberta ? `<div id="v-voz"></div>` : `<button class="btn sec cheio" style="margin-top:10px" id="p-voz">Lançar agora (digitando ou falando)</button>`}
       </div>
       <div id="p-erro"></div>
       <div class="acoes"><button class="btn sec" data-acao="voltar">Voltar</button><button class="btn" id="p-salvar">${ICO.ok} ${p ? "Salvar alterações" : "Enviar pedido"}</button></div>
@@ -525,7 +525,7 @@
     document.querySelectorAll('[data-c="medida"],[data-c="banda"]').forEach((el) => (el.onchange = ler));
     document.getElementById("p-add").onclick = () => { ler(); const u = f.itens[f.itens.length - 1]; f.itens.push({ qtd: "", medida: u ? u.medida : "", banda: u ? u.banda : "Tração" }); redesenha(); };
     const bv = document.getElementById("p-voz"); if (bv) bv.onclick = () => { ler(); f.vozAberta = true; telaColeta(id); setTimeout(() => { const t = document.getElementById("vzT"); if (t) t.focus(); }, 50); };
-    if (f.vozAberta) pintaVoz = caixaVoz(document.getElementById("v-voz"), f.L, { alvo: total, meds: () => f.itens.map((i) => i.medida).filter(Boolean).concat(st.medidas), banda: (me) => (f.itens.find((i) => i.medida === me) || {}).banda || "" });
+    if (f.vozAberta) pintaVoz = window.Lanca.caixa(document.getElementById("v-voz"), f.L, { ped: () => pedDe(f.itens), meds: () => st.medidas, banda: (me) => (f.itens.find((i) => i.medida === me) || {}).banda || "" });
     pintaTotal();
     document.getElementById("p-salvar").onclick = async (ev) => {
       const b = ev.currentTarget; ler();
@@ -537,7 +537,7 @@
       if (!f.local) return erro("Sua empresa ainda não tem local de coleta. Fale com o seu vendedor.");
       const v = validaLista(f.L); if (v) return erro(v);
       const t = total(), n = f.L.length;
-      if (n && n !== t && !(await confirmar("Quantidade diferente", `O pedido tem ${t} pneus e você lançou ${n} números de fogo. Enviar assim mesmo?`, "Enviar"))) return;
+      if (n && !(await window.Lanca.conferir(f.L, pedDe(itens)))) return;
       b.disabled = true; b.textContent = "Enviando…";
       try {
         const pid = await API.salvarPedido(f.id, f.local, f.data, itens);
@@ -551,11 +551,14 @@
       } catch (e) { b.disabled = false; b.innerHTML = `${ICO.ok} ${p ? "Salvar alterações" : "Enviar pedido"}`; erro(erroTxt(e)); }
     };
   }
+  // medidas do pedido com quantidade (para o contador "4/6" do lançamento)
+  const pedDe = (itens) => { const m = {}; (itens || []).forEach((i) => { if (i.medida) m[i.medida] = (m[i.medida] || 0) + (parseInt(i.qtd, 10) || 0); }); return Object.entries(m).map(([medida, qtd]) => ({ medida, qtd })); };
   const envia = (L) => L.map((r) => ({ fogo: up(r.fogo), marca: r.marca || "", modelo: r.modelo || "", medida: r.medida || "", banda: r.banda || "", dot: r.dot || "", sem_marcacao: !up(r.fogo) }));
   function validaLista(L) {
     const vs = L.map((r) => up(r.fogo)).filter(Boolean), rep = vs.find((v, i) => vs.indexOf(v) !== i);
     if (rep) return "Número de fogo repetido: " + rep;
-    const d = L.find((r) => r.dot && !dotOk(r.dot)); if (d) return `DOT inválido no pneu ${d.fogo || "sem número"}: ${d.dot}. Use semana e ano, ex.: 2524.`;
+    const d = L.find((r) => r.dot && !window.Lanca.dotOk(r.dot)); if (d) return `DOT inválido no pneu ${d.fogo || "sem número"}: ${d.dot}. São 4 números: semana e ano, ex.: 2524.`;
+    const c = L.find((r) => !window.Lanca.fogoOk(up(r.fogo))); if (c) return `Número de fogo ${c.fogo}: tem de ter de 5 a 9 dígitos.`;
     return "";
   }
   // Lançar/alterar só os números de fogo de um pedido
@@ -564,61 +567,15 @@
     const L = fogosDe(p);
     const fol = abrirModal(`<h2>Números de fogo · nº ${num(p.num)}</h2><p class="sub" style="margin-top:-4px">${plural(totalItens(p), "pneu", "pneus")} no pedido</p><div id="v-voz"></div><div id="f-erro"></div>
       <div class="acoes fixas"><button class="btn sec" data-r="0">Voltar</button><button class="btn" data-r="1">${ICO.ok} Salvar</button></div>`);
-    caixaVoz(document.getElementById("v-voz"), L, { alvo: () => totalItens(p), meds: () => (p.itens || []).map((i) => i.medida).concat(st.medidas), banda: (me) => ((p.itens || []).find((i) => i.medida === me) || {}).banda || "" });
+    window.Lanca.caixa(document.getElementById("v-voz"), L, { ped: () => pedDe(p.itens || []), meds: () => st.medidas, banda: (me) => ((p.itens || []).find((i) => i.medida === me) || {}).banda || "" });
     fol.querySelector('[data-r="0"]').onclick = fecharModal;
     fol.querySelector('[data-r="1"]').onclick = async (ev) => {
       const bt = ev.currentTarget; const v = validaLista(L); if (v) { document.getElementById("f-erro").innerHTML = `<div class="erro">${esc(v)}</div>`; return; }
+      if (L.length && !(await window.Lanca.conferir(L, pedDe(p.itens || [])))) return;
       bt.disabled = true;
       try { await API.registrarFogos(p.id, envia(L)); fecharModal(); toast("Números de fogo salvos."); await recarregar(); }
       catch (e) { bt.disabled = false; document.getElementById("f-erro").innerHTML = `<div class="erro">${esc(erroTxt(e))}</div>`; }
     };
-  }
-
-  // ---------- Caixa de voz: o cliente fala pelo 🎤 do teclado ("Bridgestone R268 295, DOT 2524, fogo 11, 25 e 32")
-  function caixaVoz(el, L, o) {
-    const ul = L[L.length - 1]; let ult = ul ? { marca: ul.marca, modelo: ul.modelo, medida: ul.medida } : {}, ed = -1;
-    el.innerHTML = `<div class="voz">
-      <div class="voz-cont" id="vzC"></div>
-      <textarea id="vzT" rows="2" placeholder="Toque aqui, use o 🎤 do teclado e fale. Ex.: Bridgestone R268 295, DOT 2524, fogo 11, 25 e 32" autocapitalize="sentences" enterkeyhint="done" aria-label="Fale ou digite marca, modelo, medida, DOT e números de fogo"></textarea>
-      <div class="duas"><button type="button" class="btn" id="vzAdd">${ICO.mais} Adicionar</button><button type="button" class="btn sec" id="vzSem">+ Sem número</button></div>
-      <div class="voz-msg" id="vzM" aria-live="polite"></div>
-      <div id="vzL"></div></div>
-      <datalist id="vzMar">${V.marcas.map((m) => `<option value="${esc(m)}">`).join("")}</datalist><datalist id="vzMed">${[...new Set(o.meds())].map((m) => `<option value="${esc(m)}">`).join("")}</datalist>`;
-    const $ = (i) => el.querySelector("#" + i);
-    const msg = (t, ruim) => { const m = $("vzM"); m.textContent = t || ""; m.className = "voz-msg" + (ruim ? " ruim" : ""); };
-    const pinta = () => {
-      const a = o.alvo ? o.alvo() : 0, n = L.length;
-      $("vzC").innerHTML = `<b class="${a && n === a ? "ok" : a && n > a ? "mais" : ""}">${n}</b><span>${a ? `de ${a} pneus do pedido` : n === 1 ? "pneu lançado" : "pneus lançados"}</span>`;
-      $("vzL").innerHTML = n ? L.map((r, i) => i === ed
-        ? `<div class="vl"><span class="n">${i + 1}</span><div class="m"><input class="fgi" data-f="${i}" value="${esc(r.fogo)}" placeholder="sem nº" maxlength="20" autocapitalize="characters" autocomplete="off" spellcheck="false" aria-label="Número de fogo">
-            <div class="g3"><input data-k="marca" list="vzMar" value="${esc(r.marca)}" placeholder="Marca" aria-label="Marca"><input data-k="modelo" value="${esc(r.modelo)}" placeholder="Modelo" aria-label="Modelo">
-            <input data-k="medida" list="vzMed" value="${esc(r.medida)}" placeholder="Medida" aria-label="Medida"><input data-k="dot" value="${esc(r.dot === "ILEGIVEL" ? "Ilegível" : r.dot)}" placeholder="DOT ex. 2524" maxlength="8" aria-label="DOT: semana e ano de fabricação"></div>
-            <button type="button" class="btn cheio" style="margin-top:6px;min-height:44px" data-okk>Pronto</button></div><button type="button" class="x" data-x="${i}" aria-label="Tirar pneu ${i + 1}">✕</button></div>`
-        : `<div class="vl"><span class="n">${i + 1}</span><div class="m"><input class="fgi" data-f="${i}" value="${esc(r.fogo)}" placeholder="sem nº" maxlength="20" autocapitalize="characters" autocomplete="off" spellcheck="false" aria-label="Número de fogo do pneu ${i + 1}"><button type="button" class="d" data-e="${i}">${esc(desc(r) || "Marca, modelo, medida e DOT")}${r.dot ? "" : " · sem DOT"} ✎</button></div><button type="button" class="x" data-x="${i}" aria-label="Tirar pneu ${i + 1}">✕</button></div>`).reverse().join("")
-        : `<p class="sub mini" style="text-align:center;margin:8px 0 0">Nenhum pneu lançado ainda.</p>`;
-      const B = $("vzL");
-      B.querySelectorAll("[data-f]").forEach((e) => (e.oninput = () => { const v = up(e.value); if (e.value !== v) e.value = v; L[+e.dataset.f].fogo = v; }));
-      B.querySelectorAll("[data-k]").forEach((e) => (e.oninput = () => { const r = L[ed]; const k = e.dataset.k; r[k] = k === "dot" ? dotN(e.value) : e.value.trim(); if (k === "medida") r.banda = o.banda ? o.banda(r.medida) : ""; }));
-      B.querySelectorAll("[data-e]").forEach((e) => (e.onclick = () => { ed = +e.dataset.e; pinta(); }));
-      B.querySelectorAll("[data-okk]").forEach((e) => (e.onclick = () => { const r = L[ed]; if (r) { if (r.dot && !dotOk(r.dot)) return msg(`DOT ${r.dot}: use semana e ano, ex.: 2524`, true); ult = { marca: r.marca, modelo: r.modelo, medida: r.medida }; } ed = -1; msg(""); pinta(); }));
-      B.querySelectorAll("[data-x]").forEach((e) => (e.onclick = () => { const r = L.splice(+e.dataset.x, 1)[0]; ed = -1; msg(`Tirado: ${r.fogo || "pneu sem número"}`); pinta(); }));
-    };
-    const add = () => {
-      const t = $("vzT").value.trim();
-      if (!t) { $("vzT").focus(); return msg("Toque no 🎤 do teclado e fale a marca, a medida, o DOT e os números de fogo."); }
-      const r = V.lerFrase(t, ult, [...new Set(o.meds())]);
-      const ja = new Set(L.map((x) => up(x.fogo)).filter(Boolean)), rep = [], nov = [];
-      r.pneus.forEach((x) => { if (x.fogo && ja.has(x.fogo)) return rep.push(x.fogo); if (x.fogo) ja.add(x.fogo); nov.push(Object.assign({}, x, { banda: o.banda ? o.banda(x.medida) : "", reprovado: false })); });
-      if (L.length + nov.length > 300) return msg("Máximo de 300 pneus por pedido.", true);
-      L.push(...nov); if (nov.length) ult = r.ult; $("vzT").value = ""; ed = -1;
-      msg(nov.length ? `✓ ${nov.length === 1 ? "1 pneu" : nov.length + " pneus"}: ${nov.map((x) => x.fogo || "sem nº").join(", ")}${desc(nov[0]) ? " · " + desc(nov[0]) : " · sem marca e medida (toque em ✎)"}${nov[0].dot ? "" : " · sem DOT"}${rep.length ? " · já estava na lista: " + rep.join(", ") : ""}${r.aviso ? " · " + r.aviso : ""}`
-        : rep.length ? "Já estava na lista: " + rep.join(", ") : r.aviso, !nov.length);
-      pinta();
-    };
-    $("vzAdd").onclick = add;
-    $("vzT").onkeydown = (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); add(); } };
-    $("vzSem").onclick = () => { if (L.length >= 300) return; L.push({ fogo: "", marca: ult.marca || "", modelo: ult.modelo || "", medida: ult.medida || "", dot: "", banda: o.banda ? o.banda(ult.medida) : "", reprovado: false }); ed = -1; msg("✓ Pneu sem número lançado"); pinta(); };
-    pinta(); return pinta;
   }
 
   // ---------- Minha empresa: dados, autorização, locais (responsável e frota) e acessos
