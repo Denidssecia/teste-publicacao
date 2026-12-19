@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Púlpito</title>
+<title>Pregar · Sermão Estruturado</title>
 <meta name="theme-color" content="#101826">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -177,7 +177,7 @@ html.light #refs .vref.has{color:#fff}
 <section id="home">
   <div class="hero">
     <div class="logo"><svg viewBox="0 0 64 64" width="72" height="72" aria-hidden="true"><path d="M32 16c-6-5-15-6-24-5v36c9-1 18 0 24 5 6-5 15-6 24-5V11c-9-1-18 0-24 5z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M32 16v36" stroke="currentColor" stroke-width="3"/><path d="M14 22c5-.5 9 0 12 2M14 30c5-.5 9 0 12 2M38 24c3-2 7-2.5 12-2M38 32c3-2 7-2.5 12-2" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".6"/></svg></div>
-    <h1>Púlpito</h1>
+    <h1>Pregar</h1>
     <p class="tag">Seu esboço, seu tempo e sua Bíblia em uma tela.</p>
   </div>
   <div class="cont" id="hCont"></div>
@@ -524,6 +524,7 @@ html.light #refs .vref.has{color:#fff}
   $("bIdxX").onclick=function(){$("idx").classList.remove("on")};
   $("idx").addEventListener("click",function(e){if(e.target===this)this.classList.remove("on")});
   $("bTheme").onclick=function(){S.theme=S.theme==="light"?"dark":"light";applyTheme();save()};
+  window.addEventListener("message",function(e){if(e.source!==window.parent||e.source===window)return;var d=e.data;if(d&&d.tipo==="se-tema"&&(d.theme==="light"||d.theme==="dark")){S.theme=d.theme;applyTheme();save()}});
   $("bPlus").onclick=function(){S.size=Math.min(90,S.size+4);render()};
   $("bMinus").onclick=function(){S.size=Math.max(18,S.size-4);render()};
   $("bBib").onclick=function(){var b=$("bible");b.style.display=b.style.display==="flex"?"none":"flex"};

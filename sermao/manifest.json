@@ -2,7 +2,7 @@
   "name": "Sermão Estruturado",
   "short_name": "Sermão",
   "description": "Preparar e pregar sermões com método: Robinson, Lowry, Chapell e Stott. Caderno, ensaio cronometrado e modo púlpito.",
-  "id": "/sermao/",
+  "id": "./",
   "start_url": "/sermao/",
   "scope": "/sermao/",
   "display": "standalone",
@@ -40,5 +40,69 @@
     "books",
     "education",
     "productivity"
+  ],
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "dir": "ltr",
+  "launch_handler": {
+    "client_mode": "focus-existing"
+  },
+  "shortcuts": [
+    {
+      "name": "Novo sermão",
+      "short_name": "Novo",
+      "url": "./?acao=novo",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Pregar",
+      "short_name": "Pregar",
+      "url": "./#pregar",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "tela-1.png",
+      "sizes": "1080x1920",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Biblioteca de sermões"
+    },
+    {
+      "src": "tela-2.png",
+      "sizes": "1080x1920",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Preparo guiado em passos"
+    },
+    {
+      "src": "tela-3.png",
+      "sizes": "1080x1920",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Pregar: letra grande e cronômetro"
+    },
+    {
+      "src": "tela-larga.png",
+      "sizes": "1600x1000",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "No tablet, pronto para o púlpito"
+    }
   ]
 }

@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sermão Estruturado</title>
+<meta name="claude:search" content="App para preparar e pregar sermões em português, com métodos de homilética passo a passo e um modo púlpito com letra grande e cronômetro. A pessoa escolhe um método, responde às perguntas de cada passo e depois prega pela aba Pregar. Visual escuro com dourado, parecido com um app de celular instalado.">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
@@ -513,6 +514,13 @@ const AJUDA=[
   '• Para escrever direto no Pregar: separe os blocos com uma linha só com ---. A 1ª linha do bloco é o título; linhas que começam com > são anotações de apoio.',
   '• Referências como João 3:16 viram botões para abrir a Bíblia.',
   '• Use a tela cheia (botão do quadrado) e deixe o aparelho na tomada: a tela não apaga durante a pregação.']},
+ {t:'Enviar e receber sermões',p:[
+  '• Para enviar: abra o sermão e toque em “Enviar”. Escolha “Como texto” (para a pessoa ler no WhatsApp) ou “Como arquivo” (para ela importar no app, completo).',
+  '• Para receber: salve o arquivo que chegou no WhatsApp, abra ⚙️ Ajustes > Receber sermão e escolha o arquivo. Ele entra como rascunho, com o nome de quem enviou.',
+  '• Em ⚙️ Ajustes você também envia o link do app para um amigo.']},
+ {t:'Ajustes',p:[
+  '• Toque em ⚙️ na tela inicial. Lá você troca o tema (claro ou escuro), aumenta a letra, coloca seu nome, faz backup e entra na conta.',
+  '• Atalhos: no Android, segure o ícone do app para abrir direto em “Novo sermão” ou “Pregar”.']},
  {t:'Celular ou tablet?',p:[
   '• Celular: ótimo para preparar aos poucos, no ônibus ou na fila, e para ditar ideias por voz.',
   '• Tablet: melhor para pregar (letra grande, menos rolagem) e para revisar o sermão inteiro.',
@@ -568,9 +576,8 @@ function vLista(){
      h('button',{class:'dg gh',onclick:()=>{if(S.confirma===s.id){S.lista=S.lista.filter(x=>x.id!==s.id);S.confirma=null;guardaLocal();apagaNuvem(s.id);N.vistos.delete(s.id);render()}else{S.confirma=s.id;render()}}},S.confirma===s.id?'Confirmar exclusão?':'Excluir')))};
  busca.addEventListener('input',pintar);fil.addEventListener('change',pintar);pintar();
  return h('div',{},
-  h('div',{class:'row'},h('h1',{},'Sermão Estruturado'),h('span',{class:'sp'}),h('button',{class:'gh',onclick:()=>{S.view='ajuda';render()},'aria-label':'Ajuda'},'❓ Ajuda')),
+  h('div',{class:'row hdr'},h('h1',{},'Sermão Estruturado'),h('span',{class:'sp'}),h('button',{class:'gh hdr-ic',onclick:()=>{S.view='ajuda';render()},'aria-label':'Ajuda',title:'Ajuda'},'❓'),h('button',{class:'gh hdr-ic',onclick:()=>{S.view='ajustes';render()},'aria-label':'Ajustes',title:'Ajustes'},'⚙️')),
   h('div',{class:'row'},h('p',{class:'mut small',style:'margin:4px 0'},'Preparação guiada: do texto à aplicação, em passos.'),h('span',{class:'sp'}),h('span',{id:'st',class:'small mut'})),
-  (()=>{let v=false;try{v=localStorage.getItem('sermao-viu-ajuda')==='1'}catch(e){}return v?null:h('div',{class:'hint'},'Primeira vez aqui? ',h('a',{href:'#',onclick:e=>{e.preventDefault();try{localStorage.setItem('sermao-viu-ajuda','1')}catch(x){}S.view='ajuda';render()}},'Veja a ajuda em 2 minutos'),' e conheça os 4 métodos.')})(),
   h('div',{class:'card'},h('div',{class:'row'},sel,
    h('button',{class:'pri',onclick:()=>{const s={id:uid(),titulo:'',metodo:sel.value,status:'rascunho',dados:{},criado:Date.now(),atualizado:Date.now()};S.lista.push(s);S.id=s.id;gravar(s.id);S.passo=0;S.view='editor';render()}},'+ Novo sermão'),!S.lista.some(x=>x.exemplo)&&h('button',{onclick:criaExemplo},'Ver sermão de exemplo'))),
   h('div',{class:'card'},h('div',{class:'row'},h('b',{},'📚 Banco de ilustrações'),h('span',{class:'mut small'},S.ilus.length+(S.ilus.length===1?' guardada':' guardadas')),h('span',{class:'sp'}),h('button',{onclick:()=>{S.view='banco';render()}},'Abrir'))),
@@ -628,7 +635,8 @@ function vEditor(){
   h('div',{class:'top'},h('div',{class:'row'},
    h('button',{onclick:()=>{S.view='lista';render()}},'← Biblioteca'),h('span',{id:'st',class:'small mut'}),h('span',{class:'sp'}),
    h('button',{onclick:()=>{S.view='caderno';render()}},'Caderno'),
-   h('button',{onclick:()=>{S.view='leitura';render()}},'Ler'))),
+   h('button',{onclick:()=>{S.view='leitura';render()}},'Ler'),
+   h('button',{'aria-label':'Enviar para um amigo',title:'Enviar para um amigo',onclick:()=>{if(typeof dlgEnviar==='function')dlgEnviar(s)}},'Enviar'))),
   h('label',{style:'margin-top:4px'},'Título do sermão'),
   campo({t:'text',ph:'Dê um título'},s.titulo,v=>{s.titulo=v;s.atualizado=Date.now();gravar()}),
   meta,painelDespejo(s),h('div',{class:'steps',role:'tablist'},chips),corpo,
@@ -885,5 +893,6 @@ function vEnsaio(){
 modo(location.hash==='#pregar'?'pregar':'preparar');
 render();
 </script>
+<script src="extras.js"></script>
 </body>
 </html>
