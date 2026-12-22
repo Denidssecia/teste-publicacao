@@ -1,0 +1,183 @@
+/* Sermão Estruturado: ligação Preparar <-> Pregar.
+   O sermão do Preparar é a fonte. O texto do Pregar é montado a partir dele, bloco a bloco,
+   e o que for editado no Pregar volta para os campos. Nada é apagado em silêncio:
+   - bloco criado no Pregar  -> s.pulpito.ex   (aparece no Preparar como "bloco do Pregar")
+   - bloco tirado do Pregar  -> s.pulpito.fora (continua no Preparar, só não vai ao púlpito)
+   - bloco editado no Pregar -> campos + s.pulpito.ov (guarda o texto exato até o campo mudar) */
+const pul=s=>{const q=s.pulpito=s.pulpito||{};q.ov=q.ov||{};q.tit=q.tit||{};q.ex=q.ex||[];q.fora=q.fora||[];return q};
+const nb=t=>String(t||'').split('\n').map(x=>x.trim()).filter(Boolean).join('\n');
+const separa=t=>('\n'+String(t||'')+'\n').split(/\n\s*---\s*(?=\n)/).map(b=>b.trim()).filter(Boolean);
+const juntaB=a=>a.join('\n---\n');
+const nomeP=s=>s.titulo||val(s,'texto','ref')||'Sermão';
+const alvoP=s=>String((s.ensaio&&s.ensaio.alvo)||'');
+const PULA_P=new Set(['texto','contexto','contextotextos','ideia','tema']);
+const passoDe=(s,k)=>METODOS[s.metodo].passos.find(p=>p.id===k);
+const passoGrupo=s=>METODOS[s.metodo].passos.find(p=>p.tipo==='grupo');
+const pontoDe=(s,k)=>pontos(s).find(p=>'pt:'+p.kid===k);
+
+/* ---------- Preparar -> blocos ---------- */
+function geraBloco(s,k){
+ const q=pul(s);
+ if(k==='abre'){const ref=val(s,'texto','ref'),L=[q.tit.abre||s.titulo||ref||val(s,'tema','tema')||'Sermão'];
+  if(ref)L.push('Texto: '+ref);
+  if(val(s,'tema','tema'))L.push('Tema: '+val(s,'tema','tema'));
+  if(ref)L.push('> [Colar aqui '+ref+', '+versaoAtual(s)+']');
+  if(ideia(s))L.push('Grande ideia: '+ideia(s));
+  linhasDe(q.abre).forEach(x=>L.push(x));
+  L.push('> Método: '+METODOS[s.metodo].nome);return L.join('\n')}
+ if(k.startsWith('pt:')){const pt=pontoDe(s,k);if(!pt)return '';const i=pontos(s).indexOf(pt);
+  const tt=(pt.titulo||'').trim(),apoio=(pt.texto||'').trim(),L=[(i+1)+'. '+(tt||'Ponto '+(i+1))+(apoio?' ('+apoio+')':'')];
+  linhasDe(pt.explicacao).forEach(x=>L.push(x));
+  linhasDe(pt.ilustracao).forEach((x,j)=>L.push('> '+(j?'':'Ilustração: ')+x));
+  const ap=linhasDe(pt.aplicacao);if(ap.length){L.push('Aplicação: '+ap[0]);ap.slice(1).forEach(x=>L.push(x))}
+  return L.length>1||tt?L.join('\n'):''}
+ const p=passoDe(s,k);if(!p||p.tipo==='grupo')return '';
+ const cs=p.campos.filter(c=>val(s,k,c.k)),L=[q.tit[k]||p.titulo];
+ cs.forEach(c=>linhasDe(val(s,k,c.k)).forEach((x,j)=>L.push(j===0&&cs.length>1?rotulo(c.l)+x:x)));
+ return L.length>1?L.join('\n'):''}
+function bloco(s,k){const q=pul(s);
+ if(k.startsWith('x:')){const e=q.ex.find(x=>'x:'+x.id===k);return e?e.t:''}
+ const g=geraBloco(s,k),o=q.ov[k];return o&&o.b===g?o.t:g}
+function chaves(s){
+ const q=pul(s),nat=['abre'];pontos(s).forEach(p=>{if(!p.kid)p.kid=uid()});
+ METODOS[s.metodo].passos.forEach(p=>{if(p.tipo==='grupo')pontos(s).forEach(x=>nat.push('pt:'+x.kid));else if(!PULA_P.has(p.id))nat.push(p.id)});
+ const ex=q.ex.map(e=>'x:'+e.id);if(!q.ordem)return nat.concat(ex);
+ const existe=new Set(nat.concat(ex)),r=q.ordem.filter((k,i,a)=>existe.has(k)&&a.indexOf(k)===i);
+ nat.forEach((k,i)=>{if(r.includes(k))return;let j=-1;for(let n=i-1;n>=0&&j<0;n--)j=r.indexOf(nat[n]);r.splice(j+1,0,k)});
+ ex.forEach(k=>{if(!r.includes(k))r.push(k)});
+ /* a ordem dos pontos é sempre a do Preparar */
+ const pts=nat.filter(k=>k.startsWith('pt:'));let n=0;return r.map(k=>k.startsWith('pt:')?pts[n++]:k)}
+function blocosP(s){const fora=new Set(pul(s).fora);return chaves(s).filter(k=>!fora.has(k)).map(k=>({k,t:bloco(s,k)})).filter(b=>b.t.trim())}
+function textoPulpito(s){return juntaB(blocosP(s).map(b=>b.t))}
+
+/* ---------- casar blocos antigos e novos ---------- */
+const titN=b=>norm(String(b).split('\n')[0]).replace(/^\s*\d+\s*[.)]\s*/,'').trim();
+function parecido(a,b){const A=new Set(norm(a).split(/[^a-z0-9]+/).filter(w=>w.length>2)),B=new Set(norm(b).split(/[^a-z0-9]+/).filter(w=>w.length>2));
+ if(!A.size||!B.size)return 0;let n=0;A.forEach(w=>{if(B.has(w))n++});return n/Math.max(Math.min(A.size,B.size),4)}
+function alinha(vel,nov,sobra){
+ const r=nov.map(()=>-1),us=new Set();
+ const passa=f=>nov.forEach((b,j)=>{if(r[j]>=0)return;const i=vel.findIndex((v,i)=>!us.has(i)&&f(v,b));if(i>=0){r[j]=i;us.add(i)}});
+ passa((v,b)=>nb(v)===nb(b));passa((v,b)=>titN(v)&&titN(v)===titN(b));
+ nov.forEach((b,j)=>{if(r[j]>=0)return;let m=.5,i=-1;vel.forEach((v,n)=>{if(us.has(n))return;const p=parecido(v,b);if(p>=m){m=p+1e-9;i=n}});if(i>=0){r[j]=i;us.add(i)}});
+ if(sobra&&vel.length===nov.length&&us.size===vel.length-1){const j=r.indexOf(-1);r[j]=vel.findIndex((v,i)=>!us.has(i))}
+ return r}
+
+/* ---------- blocos do Pregar -> campos do Preparar ---------- */
+function poe(o,k,L,umaLinha){const n=L.join(umaLinha?' ':'\n');if(linhasDe(o[k]).join(umaLinha?' ':'\n')!==n)o[k]=n}
+function leBloco(s,k,t){
+ const q=pul(s),L=linhasDe(t),cab=L.shift()||'',d=s.dados;
+ if(k==='abre'){
+  const pad=s.titulo||val(s,'texto','ref')||val(s,'tema','tema')||'Sermão';
+  if(cab&&cab!==pad.trim())q.tit.abre=cab;else delete q.tit.abre;
+  const resto=[];let mr=false,mt=false,mi=false;
+  L.forEach(l=>{let m;
+   if(/^Texto:/i.test(l)&&(mr||/^Texto:\s*Texto:/i.test(l))){const r=l.replace(/^(Texto:\s*)+/i,'');if(r===val(s,'texto','ref'))return;l='Texto: '+r}
+   if(ideia(s)&&l===ideia(s))return;
+   if(!mr&&val(s,'texto','ref')&&(m=l.match(/^Texto:\s*(.+)/i))){mr=true;if(m[1]!==val(s,'texto','ref'))d.texto.ref=m[1]}
+   else if(!mt&&val(s,'tema','tema')&&(m=l.match(/^Tema:\s*(.+)/i))){mt=true;if(m[1]!==val(s,'tema','tema'))d.tema.tema=m[1]}
+   else if(!mi&&passoDe(s,'ideia')&&(m=l.match(/^Grande ideia:\s*(.+)/i))){mi=true;if(m[1]!==ideia(s)){const i=m[1].indexOf(' — '),o=d.ideia=d.ideia||{};
+     if(i>0){o.assunto=m[1].slice(0,i).trim();o.complemento=m[1].slice(i+3).trim()}else if(!val(s,'ideia','assunto')&&val(s,'ideia','complemento'))o.complemento=m[1];else{o.assunto=m[1];o.complemento=''}}}
+   else if(!/^>\s*\[Colar aqui /.test(l)&&!/^>\s*Método:/.test(l))resto.push(l)});
+  if(resto.length)q.abre=resto.join('\n');else delete q.abre;return}
+ if(k.startsWith('pt:')){const pt=pontoDe(s,k);if(!pt)return;const i=pontos(s).indexOf(pt);
+  let tt=cab.replace(/^\d+\s*[.)]\s*/,''),m;
+  if(passoGrupo(s).sub.some(c=>c.k==='texto')){m=tt.match(/^(.*?)\s*\(([^()]*)\)$/);if(m){tt=m[1];pt.texto=m[2].trim()}else pt.texto=''}
+  if(tt==='Ponto '+(i+1))tt='';if((pt.titulo||'').trim()!==tt)pt.titulo=tt;
+  const ex=[],il=[],ap=[];let em=ex;
+  L.forEach(l=>{if(/^>/.test(l)){il.push(il.length?l.replace(/^>\s?/,''):l.replace(/^>\s?/,'').replace(/^Ilustração:\s*/i,''));return}
+   const a=em===ex&&l.match(/^Aplicação:\s*(.*)/i);if(a){em=ap;if(a[1])ap.push(a[1]);return}em.push(l)});
+  poe(pt,'explicacao',ex);poe(pt,'ilustracao',il.filter(Boolean));poe(pt,'aplicacao',ap);return}
+ const p=passoDe(s,k);if(!p)return;
+ if(cab&&cab!==p.titulo)q.tit[k]=cab;else delete q.tit[k];
+ const o=d[k]=d[k]||{},R={};let at=(p.campos.find(c=>val(s,k,c.k))||p.campos[0]).k;
+ L.forEach(l=>{const c=p.campos.length>1&&p.campos.find(c=>l.toLowerCase().startsWith(rotulo(c.l).trim().toLowerCase()));
+  if(c){at=c.k;l=l.slice(rotulo(c.l).trim().length).trim();if(!l)return}(R[at]=R[at]||[]).push(l)});
+ p.campos.forEach(c=>poe(o,c.k,R[c.k]||[],c.t==='text'))}
+
+/* recebe o texto inteiro do Pregar e distribui no sermão */
+function absorve(s,m){
+ const q=pul(s),vis=blocosP(s),nov=separa(m.txt),r=alinha(vis.map(b=>b.t),nov,true);
+ const usadas=new Set(r.filter(i=>i>=0).map(i=>vis[i].k)),K=r.map(i=>i>=0?vis[i].k:null);
+ /* bloco que tinha saído e voltou (recortar e colar, desfazer) */
+ const livres=K.map((k,j)=>k?-1:j).filter(j=>j>=0),fora=q.fora.map(k=>({k,t:bloco(s,k)})).filter(b=>b.t);
+ if(livres.length&&fora.length)alinha(fora.map(b=>b.t),livres.map(j=>nov[j])).forEach((i,n)=>{if(i>=0)K[livres[n]]=fora[i].k});
+ K.forEach((k,j)=>{if(!k){const e={id:uid(),t:nov[j]};q.ex.push(e);K[j]='x:'+e.id}else if(k.startsWith('x:'))q.ex.find(e=>'x:'+e.id===k).t=nov[j]});
+ vis.forEach(b=>{if(usadas.has(b.k))return;if(b.k.startsWith('x:'))q.ex=q.ex.filter(e=>'x:'+e.id!==b.k);else if(!q.fora.includes(b.k))q.fora.push(b.k)});
+ q.fora=q.fora.filter(k=>!K.includes(k));
+ const n=String(m.name||'').trim();if(n&&n!==nomeP(s).trim())s.titulo=n;
+ K.forEach((k,j)=>{if(!k.startsWith('x:')&&nb(bloco(s,k))!==nb(nov[j]))leBloco(s,k,nov[j])});
+ /* mudou a ordem dos pontos no Pregar: muda no Preparar também */
+ const po=K.filter(k=>k.startsWith('pt:'));let c=0;const L=pontos(s),nl=L.map(p=>{if(!po.includes('pt:'+p.kid))return p;const k=po[c++];return L.find(x=>'pt:'+x.kid===k)});nl.forEach((p,i)=>{L[i]=p});
+ q.ordem=K.slice();
+ K.forEach((k,j)=>{if(k.startsWith('x:'))return;const g=geraBloco(s,k);if(nb(g)===nb(nov[j]))delete q.ov[k];else q.ov[k]={b:g,t:nov[j]}});
+ const t=parseInt(m.tgt,10);if(t>0&&String(t)!==alvoP(s)){s.ensaio=s.ensaio||{};s.ensaio.alvo=t}
+ q.lig=1;s.atualizado=Date.now()}
+
+/* ---------- primeira ligação de um sermão que já existia nas duas abas ---------- */
+function mescla3(orig,txt,ger){
+ const o=separa(orig),p=separa(txt),a=alinha(o,p),b=alinha(o,ger),out=[],onde={};
+ p.forEach((t,j)=>{const i=a[j],g=i>=0?b.indexOf(i):-1;
+  if(i>=0&&nb(t)===nb(o[i])){if(g<0)return;out.push(ger[g]);onde[g]=out.length-1}else{out.push(t);if(g>=0)onde[g]=out.length-1}});
+ const soltos=p.filter((t,j)=>a[j]<0),novos=ger.map((t,g)=>g).filter(g=>b[g]<0),rep=alinha(soltos,novos.map(g=>ger[g]));
+ novos.forEach((g,n)=>{if(rep[n]>=0)return;let pos=-1;for(let x=g-1;x>=0&&pos<0;x--)if(onde[x]!=null)pos=onde[x];
+  out.splice(pos+1,0,ger[g]);for(const x in onde)if(onde[x]>pos)onde[x]++;onde[g]=pos+1});
+ return juntaB(out)}
+function ligaAntigo(s,it){
+ const q=pul(s),ger=blocosP(s).map(b=>b.t),g=nb(juntaB(ger)),t=nb(it.txt),o=it.orig==null?null:nb(it.orig);
+ if(t!==g&&t!==o){
+  if(o!==null&&o!==g){/* mudou nos dois lados: junta, e guarda como o Preparar estava */
+   const c=JSON.parse(JSON.stringify(s));c.id='antes-'+s.id;c.titulo=(s.titulo||'Sermão')+' (Preparar, antes de juntar)';delete c.pulpito;c.atualizado=Date.now();
+   if(!S.lista.some(x=>x.id===c.id)){S.lista.push(c);gravar(c.id)}
+   absorve(s,{name:it.name,tgt:it.tgt,txt:mescla3(it.orig,it.txt,ger)})}
+  else absorve(s,it)}
+ q.lig=1;s.atualizado=Date.now();LG.sujo=true;gravar(s.id)}
+
+/* ---------- conversa com a aba Pregar ---------- */
+var LG_OK=true;
+const LG={itens:{},t:{},sujo:false,verso:{},tl:null};
+const noPregar=()=>document.body.classList.contains('modo-pregar');
+/* só junta depois que a nuvem respondeu (ou se a pessoa usa sem conta) */
+function prontoLigar(){if(N.col)return !N.primeiro;if(PN.sem)return true;try{return !localStorage.getItem('sermao-auth')}catch(e){return true}}
+function atualizaPregar(id){
+ clearTimeout(LG.t[id]);delete LG.t[id];
+ const s=S.lista.find(x=>x.id===id),it=LG.itens['se_'+id];if(!s||!it||!s.pulpito||!s.pulpito.lig)return;
+ const m={id:'se_'+id,name:nomeP(s),txt:textoPulpito(s),tgt:alvoP(s)||it.tgt||'',ref:val(s,'texto','ref')},v=val(s,'texto','versiculo');
+ if(LG.verso[id]!=null&&LG.verso[id]!==v)m.verso=v;LG.verso[id]=v;
+ if(nb(m.txt)===nb(it.txt)&&m.name.trim()===String(it.name||'').trim()&&m.tgt===String(it.tgt||'')&&!m.verso)return;
+ LG.itens[m.id]=Object.assign({},it,m,{upd:Date.now()});
+ postaPregar({tipo:'se-atualiza',vis:noPregar(),sermao:m})}
+function agendaPregar(id){const s=S.lista.find(x=>x.id===id);if(!s||!s.pulpito||!s.pulpito.lig)return;clearTimeout(LG.t[id]);LG.t[id]=setTimeout(()=>atualizaPregar(id),350)}
+function descarregaPregar(){Object.keys(LG.t).forEach(atualizaPregar)}
+function reconcilia(){
+ clearTimeout(LG.tl);if(!prontoLigar()){return}
+ S.lista.slice().forEach(s=>{const it=LG.itens['se_'+s.id];if(!it)return;
+  if(LG.verso[s.id]==null)LG.verso[s.id]=val(s,'texto','versiculo');
+  if(!s.pulpito||!s.pulpito.lig){ligaAntigo(s,it);atualizaPregar(s.id);return}
+  /* texto do Pregar mais novo que o Preparar: veio de outro aparelho, o Preparar chega em seguida */
+  if((it.upd||0)<=(s.atualizado||0))atualizaPregar(s.id)});
+ repinta()}
+function agendaReconcilia(){clearTimeout(LG.tl);LG.tl=setTimeout(reconcilia,1200)}
+function repinta(){if(LG.sujo&&!noPregar()&&S.view!=='ensaio'){LG.sujo=false;const y=scrollY;render();scrollTo(0,y)}}
+function doPregar(d){
+ if(d.tipo==='pregar-lista'){LG.itens={};(d.itens||[]).forEach(i=>{LG.itens[i.id]=i});agendaReconcilia()}
+ if(d.tipo==='pregar-editou'&&d.sermao){const m=d.sermao;LG.itens[m.id]=Object.assign({},LG.itens[m.id],m,{upd:Date.now()});
+  const s=S.lista.find(x=>'se_'+x.id===m.id);if(!s||!s.pulpito||!s.pulpito.lig)return;
+  absorve(s,m);LG.sujo=true;gravar(s.id)}}
+function enviarPregar(s){
+ const it=LG.itens['se_'+s.id];if(it&&!(s.pulpito&&s.pulpito.lig))ligaAntigo(s,it);
+ pul(s).lig=1;const ref=val(s,'texto','ref'),m={id:'se_'+s.id,name:nomeP(s),txt:textoPulpito(s),tgt:alvoP(s)||(it&&it.tgt)||'',ref:ref,verso:val(s,'texto','versiculo')};
+ LG.verso[s.id]=m.verso;clearTimeout(LG.t[s.id]);delete LG.t[s.id];
+ if((s.status||'rascunho')==='rascunho')s.status='pronto';
+ s.atualizado=Date.now();gravar(s.id);
+ LG.itens[m.id]=Object.assign({},it,m,{upd:Date.now()});postaPregar({tipo:'se-pregar',sermao:m});modo('pregar')}
+
+/* ---------- no Preparar: blocos que só existem no Pregar e blocos fora do púlpito ---------- */
+function painelSoPregar(s){
+ const q=s.pulpito;if(!q||!((q.ex||[]).length||(q.fora||[]).some(k=>bloco(s,k))))return null;
+ const muda=()=>{s.atualizado=Date.now();gravar(s.id)},fora=q.fora.filter(k=>bloco(s,k));
+ return h('details',{class:'aj',id:'soPregar'},h('summary',{},'Blocos do Pregar ('+(q.ex.length+fora.length)+')'),
+  q.ex.length?h('p',{class:'small mut'},'Criados na aba Pregar. A primeira linha é o título. O que mudar aqui muda lá.'):null,
+  q.ex.map(e=>campo({t:'area'},e.t,v=>{e.t=v;muda()})),
+  fora.length?h('p',{class:'small mut'},'Tirados do Pregar. O texto continua guardado aqui no Preparar:'):null,
+  fora.map(k=>h('div',{class:'hist'},h('span',{class:'sp'},bloco(s,k).split('\n')[0]),h('button',{onclick:()=>{q.fora=q.fora.filter(x=>x!==k);muda();render()}},'Voltar ao Pregar'))),
+  h('div',{style:'height:12px'}))}

@@ -184,15 +184,16 @@ const KEYI='sermao-ilustracoes-v1';let memI=null;
 function lerIlus(){try{const r=localStorage.getItem(KEYI);return r?JSON.parse(r):[]}catch(e){return memI||[]}}
 function guardaIlus(){memI=S.ilus;try{localStorage.setItem(KEYI,JSON.stringify(S.ilus))}catch(e){}}
 const S={lista:ler(),ilus:lerIlus(),iid:null,buscaI:'',tipoI:'todos',tagI:'todas',confirmaI:null,view:'lista',id:null,passo:0,confirma:null,backup:false,busca:'',filtro:'todos',enxuto:false,fonte:20};
-const N={col:null,fila:new Set(),t:null,busy:false,vistos:new Set(),vistosI:new Set(),primeiro:true,estado:'local'};
-function gravar(id){guardaLocal();agenda(id||S.id)}
+const N={col:null,fila:new Set(),t:null,busy:false,vistos:new Set(),vistosI:new Set(),velhos:new Set(),primeiro:true,estado:'local'};
+function gravar(id){N.toque=Date.now();guardaLocal();agenda(id||S.id);agendaPregar(id||S.id)}
 function gravarIlus(id){guardaIlus();agenda('i:'+id)}
 function status(e){if(e)N.estado=e;const el=document.getElementById('st');if(el)el.textContent={local:'só neste aparelho',ok:'☁ salvo na nuvem',salvando:'salvando…',erro:'erro ao sincronizar'}[N.estado]||''}
 function agenda(id){if(!N.col||!id)return;N.fila.add(id);clearTimeout(N.t);N.t=setTimeout(flush,900);status('salvando')}
 async function flush(){
  if(N.busy){N.t=setTimeout(flush,500);return}N.busy=true;
- try{for(const id of [...N.fila]){N.fila.delete(id);if(id.startsWith('i:')){const i=S.ilus.find(x=>x.id===id.slice(2));if(i)await N.col.doc('i_'+i.id).set(JSON.parse(JSON.stringify(i)));continue}const s=S.lista.find(x=>x.id===id);if(s)await N.col.doc('s_'+id).set(JSON.parse(JSON.stringify(s)))}status('ok')}
- catch(e){status('erro')}finally{N.busy=false}}
+ let em=null;try{for(const id of [...N.fila]){em=id;N.fila.delete(id);if(id.startsWith('i:')){const i=S.ilus.find(x=>x.id===id.slice(2));if(i)await N.col.doc('i_'+i.id).set(JSON.parse(JSON.stringify(i)));continue}const s=S.lista.find(x=>x.id===id);if(s)await N.col.doc('s_'+id).set(JSON.parse(JSON.stringify(s)))}status('ok')}
+ catch(e){if(em)N.fila.add(em);status('erro')}finally{N.busy=false}}
+window.addEventListener('online',()=>{if(N.col&&N.fila.size)flush()});
 /* ponte da nuvem para a aba Pregar: docs p_<id> (sermões) e pv (versículos) */
 const PN={docs:[],pv:null,tem:false,servidor:false,sem:false};
 const ehDocPregar=id=>String(id).startsWith('p_')||id==='pv';
@@ -210,6 +211,10 @@ async function gravaNuvemPregar(m){if(!N.col)return;status('salvando');
   if(m.pv&&m.pv.verses)await N.col.doc('pv').set(JSON.parse(JSON.stringify(m.pv)));status('ok')}catch(e){status('erro')}}
 async function apagaNuvem(id){if(!N.col)return;try{await N.col.doc('s_'+id).delete()}catch(e){}}
 async function apagaIlusNuvem(id){if(!N.col)return;try{await N.col.doc('i_'+id).delete()}catch(e){}}
+/* a pessoa está digitando neste sermão agora: o que chegar de outro aparelho espera ela parar */
+function editando(id){const a=document.activeElement;return S.view==='editor'&&S.id===id&&!document.hidden&&!!a&&/^(INPUT|TEXTAREA)$/.test(a.tagName)&&Date.now()-(N.toque||0)<20000}
+setInterval(()=>{const v=N.espera;if(!v||editando(v.id))return;N.espera=null;const i=S.lista.findIndex(x=>x.id===v.id);
+ if(i>=0&&(v.atualizado||0)>(S.lista[i].atualizado||0)){S.lista[i]=JSON.parse(JSON.stringify(v));LG.sujo=true;guardaLocal();agendaReconcilia()}},3000);
 async function iniciaNuvem(){
  try{if(!(window.claude&&claude.use)){semNuvemPregar();return}
   const [db,user]=await Promise.all([claude.use('db'),claude.use('user')]);
@@ -219,14 +224,16 @@ async function iniciaNuvem(){
    let mudou=false,mudouI=false;
    recebeNuvemPregar(snap);
    snap.docs.forEach(d=>{if(ehDocPregar(d.id))return;const v=d.data();if(v&&v.id&&String(d.id).startsWith('i_')){N.vistosI.add(v.id);if(S.view==='ilus'&&S.iid===v.id)return;const k=S.ilus.findIndex(x=>x.id===v.id);if(k<0){S.ilus.push(JSON.parse(JSON.stringify(v)));mudouI=true}else if((v.atualizado||0)>(S.ilus[k].atualizado||0)){S.ilus[k]=JSON.parse(JSON.stringify(v));mudouI=true}return}if(!v||!v.id||!METODOS[v.metodo])return;N.vistos.add(v.id);
-    if(S.view==='editor'&&S.id===v.id)return;
+    if(editando(v.id)){N.espera=v;return}
     const i=S.lista.findIndex(x=>x.id===v.id);
     if(i<0){S.lista.push(JSON.parse(JSON.stringify(v)));mudou=true}
-    else if((v.atualizado||0)>(S.lista[i].atualizado||0)){S.lista[i]=JSON.parse(JSON.stringify(v));mudou=true}});
+    else if((v.atualizado||0)>(S.lista[i].atualizado||0)){S.lista[i]=JSON.parse(JSON.stringify(v));mudou=true;if(S.id===v.id&&S.view!=='lista')LG.sujo=true}
+    else if(N.primeiro&&(v.atualizado||0)<(S.lista[i].atualizado||0))N.velhos.add(v.id)});
    snap.docChanges().forEach(c=>{if(ehDocPregar(c.doc.id))return;if(c.type==='removed'&&String(c.doc.id).startsWith('i_')){const id=c.doc.id.slice(2);if(N.vistosI.has(id)&&!(S.view==='ilus'&&S.iid===id)){S.ilus=S.ilus.filter(x=>x.id!==id);N.vistosI.delete(id);mudouI=true}return}if(c.type==='removed'){const id=c.doc.id.replace(/^s_/,'');
     if(N.vistos.has(id)&&S.id!==id){S.lista=S.lista.filter(x=>x.id!==id);N.vistos.delete(id);mudou=true}}});
-   if(N.primeiro&&!snap.metadata.fromCache){N.primeiro=false;S.lista.forEach(s=>{if(!N.vistos.has(s.id))agenda(s.id)});S.ilus.forEach(i=>{if(!N.vistosI.has(i.id))agenda('i:'+i.id)})}
-   if(mudou){guardaLocal();if(S.view==='lista')render()}if(mudouI){guardaIlus();if(S.view==='banco'||S.view==='lista')render()}
+   if(N.primeiro&&!snap.metadata.fromCache){N.primeiro=false;S.lista.forEach(s=>{if(!N.vistos.has(s.id)||N.velhos.has(s.id))agenda(s.id)});S.ilus.forEach(i=>{if(!N.vistosI.has(i.id))agenda('i:'+i.id)})}
+   if(mudou){guardaLocal();if(S.view==='lista')render()}
+   if(typeof LG_OK!=='undefined')agendaReconcilia();if(mudouI){guardaIlus();if(S.view==='banco'||S.view==='lista')render()}
   },()=>{N.estado='local';status();semNuvemPregar()});
  }catch(e){semNuvemPregar()}}
 iniciaNuvem();
@@ -251,7 +258,7 @@ const val=(s,p,k)=>((s.dados[p]||{})[k]||'').trim();
 function setV(p,k,v){const s=atual();(s.dados[p]=s.dados[p]||{})[k]=v;s.atualizado=Date.now();gravar()}
 function pontos(s){return s.dados.pontos_lista=s.dados.pontos_lista||[]}
 function passoFeito(s,p){
- if(p.tipo==='grupo')return pontos(s).some(x=>Object.values(x).some(v=>String(v).trim()));
+ if(p.tipo==='grupo')return pontos(s).some(x=>p.sub.some(c=>String(x[c.k]||'').trim()));
  return p.campos.some(c=>val(s,p.id,c.k));}
 function ideia(s){const a=val(s,'ideia','assunto'),c=val(s,'ideia','complemento');return a&&c?a+' — '+c:(a||c)}
 function h(tag,at,...kids){const e=document.createElement(tag);for(const[k,v]of Object.entries(at||{})){
@@ -430,38 +437,13 @@ function vSerie(){
 /* ===== ENVIAR PARA O PREGAR (aba Púlpito) ===== */
 const linhasDe=t=>String(t||'').split('\n').map(x=>x.trim()).filter(x=>x&&x!=='---');
 const rotulo=l=>/[?:]$/.test(l)?l+' ':l+': ';
-function textoPulpito(s){
- const m=METODOS[s.metodo],ref=val(s,'texto','ref'),B=[];
- const abre=[s.titulo||ref||val(s,'tema','tema')||'Sermão'];
- if(ref)abre.push('Texto: '+ref);
- if(val(s,'tema','tema'))abre.push('Tema: '+val(s,'tema','tema'));
- if(ref)abre.push('> [Colar aqui '+ref+', '+versaoAtual(s)+']');
- if(ideia(s))abre.push('Grande ideia: '+ideia(s));
- abre.push('> Método: '+m.nome);B.push(abre);
- const PULA=new Set(['texto','contexto','contextotextos','ideia','tema']);
- m.passos.forEach(p=>{
-  if(PULA.has(p.id))return;
-  if(p.tipo==='grupo'){pontos(s).forEach((pt,i)=>{
-   const tt=(pt.titulo||'').trim(),apoio=(pt.texto||'').trim(),L=[(i+1)+'. '+(tt||'Ponto '+(i+1))+(apoio?' ('+apoio+')':'')];
-   linhasDe(pt.explicacao).forEach(x=>L.push(x));
-   linhasDe(pt.ilustracao).forEach((x,j)=>L.push('> '+(j?'':'Ilustração: ')+x));
-   const ap=linhasDe(pt.aplicacao);if(ap.length){L.push('Aplicação: '+ap[0]);ap.slice(1).forEach(x=>L.push(x))}
-   if(L.length>1||tt)B.push(L)});return}
-  const cs=p.campos.filter(c=>val(s,p.id,c.k)),L=[p.titulo];
-  cs.forEach(c=>linhasDe(val(s,p.id,c.k)).forEach((x,j)=>L.push(j===0&&cs.length>1?rotulo(c.l)+x:x)));
-  if(L.length>1)B.push(L)});
- return B.map(b=>b.join('\n')).join('\n---\n')}
-const P={ok:false,fila:null};
+const P={ok:false,fila:[]};
 function framePregar(){return document.getElementById('pregar')}
-function postaPregar(msg){const f=framePregar();if(P.ok&&f&&f.contentWindow){f.contentWindow.postMessage(msg,'*');P.fila=null}else P.fila=msg}
-function enviarPregar(s){
- const ref=val(s,'texto','ref');
- postaPregar({tipo:'se-pregar',sermao:{id:'se_'+s.id,name:s.titulo||ref||'Sermão',txt:textoPulpito(s),tgt:String((s.ensaio&&s.ensaio.alvo)||''),ref:ref,verso:val(s,'texto','versiculo')}});
- if((s.status||'rascunho')==='rascunho'){s.status='pronto';s.atualizado=Date.now();gravar(s.id)}
- modo('pregar');toast('Enviado para o Pregar')}
+function postaPregar(msg){const f=framePregar();if(P.ok&&f&&f.contentWindow){f.contentWindow.postMessage(msg,'*')}else P.fila.push(msg)}
 window.addEventListener('message',e=>{const f=framePregar();if(!f||e.source!==f.contentWindow)return;
- if(e.data&&e.data.tipo==='pulpito-pronto'){P.ok=true;if(P.fila)postaPregar(P.fila);mandaNuvemPregar()}
- if(e.data&&e.data.tipo==='pregar-gravar')gravaNuvemPregar(e.data)});
+ if(e.data&&e.data.tipo==='pulpito-pronto'){P.ok=true;P.fila.splice(0).forEach(postaPregar);mandaNuvemPregar()}
+ if(e.data&&e.data.tipo==='pregar-gravar')gravaNuvemPregar(e.data);
+ if(e.data&&(e.data.tipo==='pregar-lista'||e.data.tipo==='pregar-editou'))doPregar(e.data)});
 
 /* ===== TEMA: o mesmo escolhido no Pregar (claro/escuro) ===== */
 function aplicaTema(){let tm='dark';try{const o=JSON.parse(localStorage.getItem('pulpito-v1')||'{}');if(o&&o.theme)tm=o.theme}catch(e){}
@@ -475,6 +457,7 @@ function modo(m){
  const a=document.getElementById('tPrep'),b=document.getElementById('tPreg');
  a.classList.toggle('on',!pg);b.classList.toggle('on',pg);a.setAttribute('aria-pressed',String(!pg));b.setAttribute('aria-pressed',String(pg));
  try{if(pg){if(location.hash!=='#pregar')history.replaceState(null,'','#pregar')}else if(location.hash)history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+ if(typeof LG_OK!=='undefined'){if(pg)descarregaPregar();else repinta()}
  if(!pg)window.scrollTo(0,0)}
 document.getElementById('tPrep').addEventListener('click',()=>modo('preparar'));
 document.getElementById('tPreg').addEventListener('click',()=>modo('pregar'));
@@ -486,7 +469,8 @@ const AJUDA=[
  {t:'Comece em 3 passos',p:[
   '1. Em Preparar, escolha o método e toque em “+ Novo sermão”. Se for a primeira vez, abra antes o “sermão de exemplo” para ver um pronto.',
   '2. Siga os passos de cima (Texto, Contexto, Grande Ideia…). Responda às perguntas com suas palavras. Não precisa preencher tudo de uma vez: o app salva sozinho.',
-  '3. Quando estiver pronto, toque em “Pregar”. O esboço vai para a aba Pregar, em blocos, com cronômetro e letra grande para o púlpito.']},
+  '3. Quando estiver pronto, toque em “Pregar”. O esboço vai para a aba Pregar, em blocos, com cronômetro e letra grande para o púlpito.',
+  'Daí em diante é um sermão só: o que você mudar no Preparar aparece no Pregar, e o que mudar no Pregar volta para o Preparar.']},
  {t:'Qual método escolher?',p:[
   '• Expositivo (Robinson): para pregar um texto bíblico do começo ao fim, com uma ideia central clara. É o melhor ponto de partida.',
   '• Narrativo (Lowry): para histórias da Bíblia e para prender a atenção pela tensão: começa no problema e chega ao evangelho.',
@@ -509,6 +493,7 @@ const AJUDA=[
   '• Status: Rascunho, Pronto e Pregado. O app registra quando e onde você pregou.']},
  {t:'Aba Pregar (púlpito)',p:[
   '• Cada bloco é uma tela. Toque em “Próximo” ou deslize para avançar. “Índice” mostra todos os blocos.',
+  '• Bloco novo criado no Pregar aparece no Preparar em “Blocos do Pregar”. Bloco excluído no Pregar continua guardado no Preparar, e dá para trazer de volta.',
   '• O cronômetro e a barra mostram o tempo gasto em relação ao tempo previsto.',
   '• A− e A+ mudam o tamanho da letra. “Ocultar aux.” esconde as anotações de apoio.',
   '• Para escrever direto no Pregar: separe os blocos com uma linha só com ---. A 1ª linha do bloco é o título; linhas que começam com > são anotações de apoio.',
@@ -609,8 +594,8 @@ function vEditor(){
   L.forEach((pt,i)=>{
    corpo.append(h('div',{class:'card'},
     h('div',{class:'row'},h('h3',{},'Ponto '+(i+1)),h('span',{class:'sp'}),
-     h('button',{class:'gh',disabled:i===0,'aria-label':'Subir',onclick:()=>{[L[i-1],L[i]]=[L[i],L[i-1]];gravar();render()}},'↑'),
-     h('button',{class:'gh',disabled:i===L.length-1,'aria-label':'Descer',onclick:()=>{[L[i+1],L[i]]=[L[i],L[i+1]];gravar();render()}},'↓'),
+     h('button',{class:'gh',disabled:i===0,'aria-label':'Subir',onclick:()=>{[L[i-1],L[i]]=[L[i],L[i-1]];s.atualizado=Date.now();gravar();render()}},'↑'),
+     h('button',{class:'gh',disabled:i===L.length-1,'aria-label':'Descer',onclick:()=>{[L[i+1],L[i]]=[L[i],L[i+1]];s.atualizado=Date.now();gravar();render()}},'↓'),
      h('button',{class:'gh dg',onclick:()=>{L.splice(i,1);s.atualizado=Date.now();gravar();render()}},'Remover')),
     p.sub.map(c=>{let bb=null;const el=campo(c,pt[c.k]||'',v=>{pt[c.k]=v;s.atualizado=Date.now();gravar();if(bb)bb.upd()});
      if(c.k==='texto'){bb=painelBiblia(s,()=>(pt.texto||'').trim());return [h('label',{},c.l),el,bb.el]}
@@ -639,7 +624,7 @@ function vEditor(){
    h('button',{'aria-label':'Enviar para um amigo',title:'Enviar para um amigo',onclick:()=>{if(typeof dlgEnviar==='function')dlgEnviar(s)}},'Enviar'))),
   h('label',{style:'margin-top:4px'},'Título do sermão'),
   campo({t:'text',ph:'Dê um título'},s.titulo,v=>{s.titulo=v;s.atualizado=Date.now();gravar()}),
-  meta,painelDespejo(s),h('div',{class:'steps',role:'tablist'},chips),corpo,
+  meta,painelDespejo(s),painelSoPregar(s),h('div',{class:'steps',role:'tablist'},chips),corpo,
   h('div',{class:'bar'},h('div',{class:'in'},
    h('button',{disabled:S.passo===0,onclick:()=>{S.passo--;render()}},'← Anterior'),
    ultimo?h('button',{class:'pri',onclick:()=>{S.view='leitura';render()}},'Ver sermão'):h('button',{class:'pri',onclick:()=>{S.passo++;render()}},'Próximo →'))))}
@@ -653,6 +638,7 @@ function secoes(s){
     if((pt.titulo||'').trim()||lin.length)out.push({t:'Ponto '+(i+1)+(pt.titulo?': '+pt.titulo.trim():''),l:lin})});
   }else if(p.id==='ideia'){const f=ideia(s);if(f)out.push({t:p.titulo,l:[['',f]]})}
   else{const lin=p.campos.filter(c=>val(s,p.id,c.k)).map(c=>[c.l,val(s,p.id,c.k)]);if(lin.length)out.push({t:p.titulo,l:lin})}});
+ ((s.pulpito&&s.pulpito.ex)||[]).forEach(e=>{const L=linhasDe(e.t);if(L.length)out.push({t:L[0],l:L.length>1?[['',L.slice(1).map(x=>x.replace(/^>\s?/,'')).join('\n')]]:[]})});
  return out}
 function enxutas(s){return secoes(s).map(x=>{
  if(x.t==='Grande Ideia')return x;
@@ -893,6 +879,7 @@ function vEnsaio(){
 modo(location.hash==='#pregar'?'pregar':'preparar');
 render();
 </script>
+<script src="ligacao.js"></script>
 <script src="extras.js"></script>
 </body>
 </html>

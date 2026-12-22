@@ -1,14 +1,11 @@
 /* Sermão Estruturado v3: boas-vindas, Ajustes, enviar/receber sermão, novidades, aviso sem internet.
    Usa as funções do app principal (h, S, render, toast, uid, gravar, guardaLocal, agenda, texto, METODOS). */
-const APP_VERSAO='3.0';
+const APP_VERSAO='3.1';
 const NOVIDADES=[
- 'Tela de boas-vindas para quem abre o app pela primeira vez',
- 'Ajustes: tema claro ou escuro, tamanho da letra e seu nome',
- 'Enviar um sermão para um amigo pelo WhatsApp (texto ou arquivo para importar)',
- 'Receber sermão de um amigo direto no app',
- 'Atalhos no ícone: segure o ícone para “Novo sermão” ou “Pregar”',
- 'Aviso quando estiver sem internet (o app continua salvando no aparelho)',
- 'Lembrete mensal de backup para quem usa sem conta'
+ 'Um sermão só: o que você muda no Preparar aparece no Pregar, e o que muda no Pregar volta para o Preparar',
+ 'Bloco novo criado no Pregar aparece no Preparar, em “Blocos do Pregar”',
+ 'Bloco tirado do Pregar continua guardado no Preparar, e dá para trazer de volta',
+ 'O que for salvo sem internet sobe para a nuvem quando a conexão volta'
 ];
 const LINK_APP='https://publicacao.denilson-prosseguir.workers.dev/sermao/';
 

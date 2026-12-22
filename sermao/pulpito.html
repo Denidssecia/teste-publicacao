@@ -299,6 +299,7 @@ html.light #refs .vref.has{color:#fff}
   function nBlocks(s){return s.txt.split(/\n\s*---\s*\n/).filter(function(b){return b.trim()}).length}
 
   function show(v){
+    if(v!=="edit"){for(var pk in PEND){var pm=PEND[pk];delete PEND[pk];recebe(pm)}}
     view=v;
     ["home","lib","edit","pres"].forEach(function(k){$(k).style.display=k===v?"flex":"none"});
     document.body.dataset.view=v;
@@ -355,23 +356,38 @@ html.light #refs .vref.has{color:#fff}
   function splitB(t){return (t||"").split(/\n\s*---\s*\n/).map(function(b){return b.replace(/^\s+|\s+$/g,"")}).filter(Boolean)}
   function unq(t){return t.trim().replace(/^[“"]\s*/,"").replace(/\s*[”"]$/,"")}
   function b2c(raw){
-    var l=raw.split("\n"),c={raw:raw,dirty:false,title:l[0]||"",ref:"",verse:"",body:[],app:"",aux:[]},rest=l.slice(1);
-    if(rest.length){var f=rest[0].trim().replace(/^Texto( base)?:\s*/i,""),m=f.match(REF);
-      if(m&&m[0]===f){c.ref=f;rest.shift()}
+    var l=raw.split("\n"),c={raw:raw,dirty:false,title:l[0]||"",ref:"",verse:"",body:[],app:"",aux:[]},rest=l.slice(1),emApp=false;
+    if(rest.length){var f=rest[0].trim().replace(/^(Texto( base)?:\s*)+/i,""),m=f.match(REF);
+      if(m&&f.indexOf(m[0])===0&&/^(\s*[,;]\s*\d[\d:.\s–-]*)*$/.test(f.slice(m[0].length))){c.ref=f;rest.shift()}
       if(rest.length&&/^\s*[“"]/.test(rest[0]))c.verse=unq(rest.shift())}
-    rest.forEach(function(x){if(/^\s*>/.test(x))c.aux.push(x.replace(/^\s*>\s?/,""));else if(!c.app&&/^\s*Aplicação:/i.test(x))c.app=x.replace(/^\s*Aplicação:\s*/i,"");else c.body.push(x)});
+    rest.forEach(function(x){if(/^\s*>/.test(x))c.aux.push(x.replace(/^\s*>\s?/,""));else if(!emApp&&/^\s*Aplicação:/i.test(x)){emApp=true;c.app=x.replace(/^\s*Aplicação:\s*/i,"")}else if(emApp)c.app+="\n"+x;else c.body.push(x)});
     c.body=c.body.join("\n");c.aux=c.aux.join("\n");return c}
   function blank(){return {raw:"",dirty:true,title:"",ref:"",verse:"",body:"",app:"",aux:""}}
   function c2b(c){
     if(!c.dirty)return c.raw;
     var o=[c.title.trim()||"Sem título"];
-    if(c.ref.trim())o.push("Texto: "+c.ref.trim());
+    var rf=c.ref.trim().replace(/^(Texto( base)?:\s*)+/i,"");if(rf)o.push("Texto: "+rf);
     if(c.verse.trim())o.push("“"+unq(c.verse.replace(/\s*\n\s*/g," "))+"”");
     c.body.split("\n").forEach(function(x){if(x.trim())o.push(x)});
-    if(c.app.trim())o.push("Aplicação: "+c.app.trim());
+    if(c.app.trim())o.push("Aplicação: "+c.app.split("\n").filter(function(x){return x.trim()}).join("\n"));
     c.aux.split("\n").forEach(function(x){if(x.trim())o.push("> "+x.trim())});
     return o.join("\n")}
-  function commit(){var s=cs();s.txt=cards.map(c2b).join("\n---\n");$("txt").value=s.txt;save()}
+  /* edição feita aqui volta para o Preparar (sermões que nasceram lá) */
+  var PEND={},ULT=0;
+  function digitando(){return Date.now()-ULT<20000}
+  setInterval(function(){if(!digitando())for(var k in PEND){var m=PEND[k];delete PEND[k];recebe(m)}},3000);
+  function editou(){var s=cs();if(!s||String(s.id).indexOf("se_")!==0||window.parent===window)return;delete PEND[s.id];ULT=Date.now();
+    try{window.parent.postMessage({tipo:"pregar-editou",sermao:{id:s.id,name:s.name,txt:s.txt,tgt:s.tgt}},"*")}catch(e){}}
+  function mandaLista(){if(window.parent===window)return;
+    try{window.parent.postMessage({tipo:"pregar-lista",itens:S.sermons.filter(function(x){return String(x.id).indexOf("se_")===0}).map(function(x){return {id:x.id,name:x.name,txt:x.txt,tgt:x.tgt,orig:x.orig==null?null:x.orig,upd:x.upd||0}})},"*")}catch(e){}}
+  function recebe(m){var x=null;S.sermons.forEach(function(y){if(y.id===m.id)x=y});if(!x)return;
+    var atualS=S.cur===x.id;x.name=String(m.name||"Sermão");x.txt=String(m.txt||"");x.orig=x.txt;if(m.tgt)x.tgt=String(m.tgt);
+    if(m.ref&&m.verso&&!/^\(Exemplo/.test(m.verso))setV(m.ref,m.verso);
+    save();
+    if(view==="lib")renderLib();else if(view==="home")renderHome();
+    else if(atualS&&view==="edit"){$("nm").value=x.name;$("txt").value=x.txt;$("tgt").value=x.tgt;$("ttl").textContent=x.name;loadCards()}
+    else if(atualS&&view==="pres"){$("ttl").textContent=x.name;parse();if(x.idx>=blocks.length)x.idx=blocks.length-1;renderKeep()}}
+  function commit(){var s=cs();s.txt=cards.map(c2b).join("\n---\n");$("txt").value=s.txt;save();editou()}
   function grow(t){t.style.height="auto";t.style.height=(t.scrollHeight+2)+"px"}
   function loadCards(){cards=splitB(cs().txt).map(b2c);if(!cards.length)cards=[blank()];if(emode==="cards")renderCards()}
   function renderCards(focusI){
@@ -398,7 +414,7 @@ html.light #refs .vref.has{color:#fff}
       g.appendChild(d.lastChild);
       fld("Texto do versículo","verse","Cole aqui o texto da sua Bíblia","verse");
       fld("Conteúdo","body","Um ponto por linha. Use - no início para listar.");
-      fld("Aplicação","app","Opcional","",true);
+      fld("Aplicação","app","Opcional");
       fld("Nota pessoal / ilustração","aux","Só você vê, e dá para ocultar na pregação","aux");
       w.appendChild(d);
       if(i===focusI)setTimeout(function(){d.scrollIntoView({behavior:"smooth",block:"start"});ti.focus()},50);
@@ -481,17 +497,20 @@ html.light #refs .vref.has{color:#fff}
   $("bMode").onclick=function(){if(view==="edit")openPres();else openEdit()};
   $("bGo").onclick=openPres;
   $("bPaste").onclick=function(){
-    try{navigator.clipboard.readText().then(function(t){if(t){$("txt").value=t;cs().txt=t;save();loadCards();toast("Texto colado")}else toast("Nada copiado ainda")}).catch(function(){toast("Toque na caixa, segure e escolha Colar")})}catch(e){toast("Toque na caixa, segure e escolha Colar")}
+    try{navigator.clipboard.readText().then(function(t){if(t){$("txt").value=t;cs().txt=t;save();editou();loadCards();toast("Texto colado")}else toast("Nada copiado ainda")}).catch(function(){toast("Toque na caixa, segure e escolha Colar")})}catch(e){toast("Toque na caixa, segure e escolha Colar")}
   };
   $("bClr").onclick=function(){var b=this;
     if(!b.dataset.arm){b.dataset.arm="1";b.textContent="Confirmar limpar";setTimeout(function(){b.dataset.arm="";b.textContent="Limpar"},3000)}
-    else{b.dataset.arm="";b.textContent="Limpar";$("txt").value="";cs().txt="";save();loadCards();if(emode==="text")$("txt").focus()}
+    else{b.dataset.arm="";b.textContent="Limpar";$("txt").value="";cs().txt="";save();editou();loadCards();if(emode==="text")$("txt").focus()}
   };
-  $("nm").oninput=function(){cs().name=this.value;$("ttl").textContent=this.value;save()};
-  $("txt").oninput=function(){cs().txt=this.value;save()};
+  $("nm").oninput=function(){var s=cs(),l=s.txt.split("\n"),novo=this.value;
+    /* o título do 1º bloco acompanha o nome do sermão quando os dois são iguais */
+    if(String(s.id).indexOf("se_")===0&&novo.trim()&&s.name.trim()&&l[0].trim()===s.name.trim()){l[0]=novo;s.txt=l.join("\n");$("txt").value=s.txt;if(cards[0]){cards[0].title=novo;cards[0].raw=c2b(cards[0]).replace(/^[^\n]*/,novo);var c1=document.querySelector("#cards .ct");if(c1)c1.value=novo}}
+    s.name=novo;$("ttl").textContent=novo;save();editou()};
+  $("txt").oninput=function(){cs().txt=this.value;save();editou()};
   $("mCards").onclick=function(){setMode("cards")};
-  $("mText").onclick=function(){if(emode==="cards")commit();setMode("text")};
-  $("tgt").oninput=function(){cs().tgt=this.value;save();tick()};
+  $("mText").onclick=function(){setMode("text")};
+  $("tgt").oninput=function(){cs().tgt=this.value;save();editou();tick()};
   $("bNew").onclick=function(){var s=mk("Novo sermão","");S.sermons.unshift(s);S.cur=s.id;save();openEdit();$("nm").select()};
   $("bBackup").onclick=function(){var b=$("bk");b.style.display=b.style.display==="flex"?"none":"flex"};
   $("bGen").onclick=function(){var j=JSON.stringify({pulpito:1,sermons:S.sermons,verses:S.verses});$("bkTxt").value=j;$("bkTxt").select();copy(j,"Backup copiado")};
@@ -514,7 +533,7 @@ html.light #refs .vref.has{color:#fff}
     b.dataset.arm="";b.textContent="Restaurar e substituir tudo";
     var seen={};S.sermons=o.sermons.map(function(s){var id=String(s.id||uid());if(seen[id])id=uid();seen[id]=1;return {id:id,name:String(s.name||"Importado"),date:String(s.date||today()),txt:String(s.txt||""),tgt:String(s.tgt||""),idx:+s.idx||0}});
     if(o.verses&&typeof o.verses==="object"){S.verses={};for(var k in o.verses){var v=o.verses[k];if(v&&v.t)S.verses[k]={ref:String(v.ref||k),t:String(v.t)}}}
-    S.cur=S.sermons[0].id;save();renderLib();$("bkTxt").value="";toast("Pronto: ficaram só os "+S.sermons.length+" sermões do backup")};
+    S.cur=S.sermons[0].id;save();mandaLista();renderLib();$("bkTxt").value="";toast("Pronto: ficaram só os "+S.sermons.length+" sermões do backup")};
   $("bFile").onclick=function(){$("fIn").click()};
   $("fIn").onchange=function(){var f=this.files&&this.files[0];if(!f)return;var r=new FileReader();r.onload=function(){$("bkTxt").value=String(r.result||"");$("bImp").click()};r.onerror=function(){toast("Não consegui ler o arquivo")};r.readAsText(f);this.value=""};
   $("bNext").onclick=function(){var s=cs();if(s.idx<blocks.length-1){s.idx++;render()}};
@@ -575,7 +594,7 @@ html.light #refs .vref.has{color:#fff}
       a.appendChild(o);a.appendChild(x);d.appendChild(a);l.appendChild(d)})}
   function clip(cb){try{navigator.clipboard.readText().then(function(t){if(t)cb(t);else toast("Nada copiado ainda")}).catch(function(){toast("Toque na caixa, segure e escolha Colar")})}catch(e){toast("Toque na caixa, segure e escolha Colar")}}
   $("bVers").onclick=openVL;
-  $("bVers2").onclick=function(){if(emode==="cards")commit();openVL()};
+  $("bVers2").onclick=function(){openVL()};
   $("vlX").onclick=function(){$("vl").classList.remove("on")};
   $("vpX").onclick=function(){$("vp").classList.remove("on")};
   ["vl","vp"].forEach(function(id){$(id).addEventListener("click",function(e){if(e.target===this)this.classList.remove("on")})});
@@ -591,15 +610,17 @@ html.light #refs .vref.has{color:#fff}
   /* ---- recebe sermões da aba Preparar (mesmo app) ---- */
   window.addEventListener("message",function(e){
     if(e.source!==window.parent||e.source===window)return;
-    var d=e.data;if(!d||d.tipo!=="se-pregar"||!d.sermao)return;
+    var d=e.data;
+    if(d&&d.tipo==="se-atualiza"&&d.sermao){if(d.vis&&digitando()&&view==="edit"&&S.cur===d.sermao.id)PEND[d.sermao.id]=d.sermao;else recebe(d.sermao);return}
+    if(!d||d.tipo!=="se-pregar"||!d.sermao)return;
     var m=d.sermao,ex=null;S.sermons.forEach(function(x){if(x.id===m.id)ex=x});
     if(m.ref&&m.verso&&String(m.verso).trim()&&!/^\(Exemplo/.test(m.verso))setV(m.ref,m.verso);
     if(ex){
-      if(ex.orig!=null&&ex.txt!==ex.orig){var c=mk(ex.name+" (ajustes feitos no Pregar)",ex.txt);c.tgt=ex.tgt;S.sermons.splice(S.sermons.indexOf(ex)+1,0,c)}
+delete PEND[ex.id];
       S.sermons.splice(S.sermons.indexOf(ex),1);
       ex.name=String(m.name||"Sermão");ex.txt=String(m.txt||"");ex.orig=ex.txt;ex.tgt=String(m.tgt||"");ex.idx=0;ex.date=today();
     }else{ex={id:String(m.id),name:String(m.name||"Sermão"),date:today(),txt:String(m.txt||""),orig:String(m.txt||""),tgt:String(m.tgt||""),idx:0}}
-    S.sermons.unshift(ex);S.cur=ex.id;save();openPres();toast("Sermão recebido do Preparar");
+    S.sermons.unshift(ex);S.cur=ex.id;save();openPres();toast("Pronto para pregar");mandaLista();
   });
   /* ---- nuvem: sincroniza os sermões do Pregar entre aparelhos (a aba Preparar faz a ponte) ---- */
   var SEEDS={raizes:1,raizes2:1,arado:1,arado2:1,modelo:1,caravelas:1,arado3:1};
@@ -651,7 +672,7 @@ html.light #refs .vref.has{color:#fff}
   function nvRefresh(antes){
     if(!S.sermons.length)S.sermons.push(mk("Novo sermão","Título do primeiro bloco\nTexto do bloco."));
     if(!cs())S.cur=S.sermons[0].id;
-    save();
+    save();mandaLista();
     if(view==="lib")renderLib();else if(view==="home")renderHome();
     else if((view==="pres"||view==="edit")&&antes&&!cs())show("lib");
     else if(view==="pres"&&antes&&cs()&&cs().txt!==antes.txt){parse();if(cs().idx>=blocks.length)cs().idx=blocks.length-1;render()}
@@ -697,6 +718,8 @@ html.light #refs .vref.has{color:#fff}
       if((d.upd||0)>(x.upd||0)){if(SY.p[id]===1&&shash(x)!==JSON.stringify([String(d.name||"Sermão"),String(d.txt||""),String(d.tgt||""),String(d.date||x.date),d.orig==null?null:String(d.orig)])){S.sermons.push(copiaLocal(x,"versão deste aparelho"));delete SY.p[id]}x.name=String(d.name||"Sermão");x.date=String(d.date||x.date);x.txt=String(d.txt||"");x.tgt=String(d.tgt||"");if(d.orig!=null)x.orig=String(d.orig);else delete x.orig;x.upd=d.upd;SY.h[id]=shash(x);delete SY.p[id];mudou=true}
     });
     if(c.servidor)S.sermons.forEach(function(x){if(!naNuvem[x.id])SY.p[x.id]=1});
+    /* uma vez por abertura: o que ficou mais novo aqui (editado sem internet) sobe */
+    if(c.servidor&&!NV.curou){NV.curou=true;c.docs.forEach(function(d){var x=d&&loc[d.id];if(x&&!d.apagado&&(x.upd||0)>(d.upd||0)&&x.txt!==String(d.txt||""))SY.p[d.id]=1})}
     if(c.pv&&c.pv.verses){
       var cv=c.pv.verses,m=(c.pv.upd||0)>(SY.vu||0)?Object.assign({},S.verses||{},cv):Object.assign({},cv,S.verses||{});
       if(JSON.stringify(m)!==vhash()){S.verses=m;mudou=true}
@@ -716,7 +739,7 @@ html.light #refs .vref.has{color:#fff}
   });
   load();applyTheme();S.cur=S.cur||S.sermons[0].id;if(!cs())S.cur=S.sermons[0].id;save();show("home");tick();setInterval(tick,500);
   nvUI();if(window.parent===window){NV.sem=true;nvUI()}
-  try{if(window.parent!==window)window.parent.postMessage({tipo:"pulpito-pronto"},"*")}catch(e){}
+  try{if(window.parent!==window){window.parent.postMessage({tipo:"pulpito-pronto"},"*");mandaLista()}}catch(e){}
 })();
 </script>
 </body>
