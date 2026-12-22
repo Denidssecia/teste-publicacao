@@ -1,16 +1,16 @@
 /* Próximo Passo: abre na hora, direto do aparelho, e recebe avisos. Só guarda arquivos do app, nunca dados da mentoria. */
-const V = 'proximo-passo-1.0.3';
+const V = 'proximo-passo-1.0.4';
 const BASE = {
   './': '4cb9233be5b57d0c79105f58852d87e5cd07ea32cf343a126ed314175f26a150',
-  'app.css': 'b92dcd057ce9c1979b89e4f1a9690fcaa90d30695ad77467507bb85961f19f14',
-  'config.js': '56683e540c2398ba098f36ca0cb53bd5f077778a211c9bc5aaeb35014b13c931',
-  'base.js': '6f97f9e72a548b265c6e1e03ed1be7f676d7c1b52d784e8babbbe1c8a69f9197',
+  'app.css': '416033de175f61cbca9f6113c69904c857cc4679db5d67c5acd839a00be992c5',
+  'config.js': 'd9f6696537d699990cc4fcddda91bb90bb717e793eac68ff7d4aadd2048e4c69',
+  'base.js': '8803cb23fb2263b43673c3303d5df0344fd392c4c550146d32e13c4ffba1f6f1',
   'textos.js': '4add3641e4127be5486a07a8a0b5a7894e6490dfbf88e12ef4c38ce953865425',
   'mentorado.js': 'd0d846d2e498e43b93c4aff8c2ed691b2de2836ebfed1a5733ebe98a73029e48',
   'mentor.js': 'b744e9c4f00de07fb5bdb8995404f48a5ca86af1eff57d63fec718bfb9036e6e',
-  'app.js': '6f393c1e85704b7f6ba985456073fb70ff565fe796bb94699b6814e48d792bc1',
+  'app.js': 'b273d30a330df53c59a76775132b8f5cf4450f72e1b497a87a5a97c21e6b343b',
   'vendor/supabase.js': '4ec3b7e87b1e41c3b11e62ff3a5a066bb8f35cc18a9f06ea97e03ed58952b782',
-  'manifest.webmanifest': '6b93364fd9055a24590b20fb4f3f4b451594ec1557533b9bffc8a0127ce20a36',
+  'manifest.webmanifest': 'd5a44cddd169045536564245545267a164d505683d1917afca2765e53edaf6e0',
   'fontes/bodoni.woff2': 'c032219ef636f7b4932f7d1dc91bdab602c970f090770b546bea4effaab3463c',
   'fontes/bodoni-i.woff2': 'b737328c13b92784ee78d99e62e3bcc38eeef0f2dba41d107637b3acea46781f',
   'fontes/manrope.woff2': '8c2def024c1bf31aacf3624ae3c4d701269b4ec3dc765c04830839f0d36b2d9e',
@@ -35,6 +35,14 @@ self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promi
 self.addEventListener('message', e => { if (e.data === 'troca') self.skipWaiting(); });
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
+  /* Foto ou vídeo que veio pelo Compartilhar do celular: fica numa gaveta até a pessoa dizer onde usar, e então é apagado. */
+  if (e.request.method === 'POST' && u.href === new URL('recebe', location).href) return e.respondWith((async () => {
+    try {
+      const f = (await e.request.formData()).get('arquivo');
+      if (f?.size) await (await caches.open('pp-recebido')).put('arquivo', new Response(f, { headers: { 'content-type': f.type || 'application/octet-stream', 'x-nome': encodeURIComponent(f.name || 'arquivo'), 'x-em': String(Date.now()) } }));
+    } catch (_) {}
+    return Response.redirect(new URL('./#recebido', location).href, 303);
+  })());
   if (e.request.method !== 'GET' || u.origin !== location.origin || !u.pathname.startsWith(new URL('./', location).pathname)) return;
   e.respondWith(caches.open(V).then(c => e.request.mode === 'navigate' ? c.match('./') : c.match(e.request, { ignoreSearch: true })).then(r => r || fetch(e.request)));
 });

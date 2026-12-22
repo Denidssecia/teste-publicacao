@@ -82,12 +82,12 @@ async function limpaAparelho() {
   try { if (st.push) { const s = await (await navigator.serviceWorker.ready).pushManager.getSubscription(); if (s) { await sb.rpc('pp_push_apagar', { p_endpoint: s.endpoint }); await s.unsubscribe(); } } } catch (_) {}
   clearTimeout(tf); F = null; const id = U?.id; await sb.auth.signOut({ scope: 'local' }).catch(() => {});
   Object.keys(localStorage).filter(k => /^pp-(foto:|rasc:|form:|ed:|uid|auth)/.test(k)).forEach(k => localStorage.removeItem(k));
-  await idb('readwrite', s => s.clear()).catch(() => {}); Object.assign(st, { ver: null, mid: null, links: {}, env: null, ed: null, pp: null, push: false, offline: false, txt: {} }); U = null; D = {};
+  await idb('readwrite', s => s.clear()).catch(() => {}); await window.caches?.delete('pp-recebido').catch(() => {}); Object.assign(st, { ver: null, mid: null, links: {}, env: null, ed: null, pp: null, push: false, offline: false, txt: {} }); U = null; D = {};
 }
 /* ---------- formulários ---------- */
 const comErro = async (f, fn) => { try { await fn(); } catch (e) { const p = $('.erro', f); if (p) p.textContent = msgErro(e); else throw e; } };
 const SUB = {
-  entrar: (f, v) => comErro(f, async () => { await entra(await senhaEntra(v.email, $('[name=senha]', f).value)); location.hash = ''; render(); }),
+  entrar: (f, v) => comErro(f, async () => { await entra(await senhaEntra(v.email, $('[name=senha]', f).value)); location.hash = ''; render(); recebido().catch(() => {}); }),
   criar: f => comErro(f, async () => { const s = $('[name=senha]', f).value, r = await servico('criar', { token: st.conv.tk, senha: s }); if (r.existe) { st.conv.existe = true; render(); return; } await chega(r.email, s); }),
   'nova-senha': f => comErro(f, async () => { const s = $('[name=senha]', f).value, r = await servico('senha', { token: st.conv.tk, senha: s }); await chega(r.email, s); }),
   vincular: f => comErro(f, async () => { if (U) await limpaAparelho(); const s = await senhaEntra(st.conv.email, $('[name=senha]', f).value); ok(await sb.rpc('pp_aceitar_convite', { p_token: st.conv.tk })); empurra(); await entra(s); st.conv = null; location.hash = ''; render(); }),
@@ -185,7 +185,7 @@ function busca(t) {
 document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && (st.avisos || st.prev || st.ag)) { st.avisos = false; st.prev = st.ag = null; renderLayer(); } if (ev.key === 'Enter' && ev.target.matches('tr[data-go]')) go(ev.target.dataset.go); });
 document.addEventListener('toggle', async ev => { const d = ev.target; if (!d.matches?.('[data-diag]') || !d.open) return; const box = $('#diag2'), L = [];
   const mf = await fetch('manifest.webmanifest').then(r => r.json()).catch(() => null); L.push(['Manifesto do app', !!mf], ['Ícone de 512', !!(mf && await fetch('icon-512.png').then(r => r.ok).catch(() => 0))]); const r = await navigator.serviceWorker?.getRegistration().catch(() => null); L.push(['Funciona sem internet (service worker ativo)', !!r?.active]); if (!IOS) L.push(['O navegador liberou a instalação', !!st.instalar]); if (box) box.innerHTML = `<div style="display:grid;gap:6px">${L.map(diagL).join('')}</div>${IOS || st.instalar ? '' : '<p class="mut" style="margin-top:6px">Se só o último item faltar, o app pode já estar instalado ou o Chrome ainda está liberando. Use o menu do navegador.</p>'}`; }, true);
-addEventListener('hashchange', () => { st.avisos = false; st.prev = st.ag = null; $('#modal').innerHTML = ''; renderLayer(); render(); });
+addEventListener('hashchange', () => { st.avisos = false; st.prev = st.ag = null; CAM?.(); $('#modal').innerHTML = ''; renderLayer(); render(); });
 addEventListener('resize', () => { clearTimeout(window.__rz); window.__rz = setTimeout(drawRoutes, 120); });
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); st.instalar = e; if (U && !quieto()) render(true); });
 addEventListener('appinstalled', () => { st.instalar = null; toast('App instalado. Abra pelo ícone na tela.'); });
@@ -250,6 +250,7 @@ async function sincroniza() {
   }
   if (erro) $('#root').innerHTML = `<div class="ob">${LOGO()}<div class="ob-in" style="margin-top:14vh"><h1 style="font-size:42px">Não consegui abrir seus dados.</h1><p class="lead">${esc(msgErro(erro))}</p><button class="btn gold" id="de-novo" style="justify-self:start">Tentar de novo</button></div></div>`, $('#de-novo').onclick = () => location.reload(); else if (!pronto) render();
   const esc0 = le('escolha'); guarda('escolha');
-  if (esc0 && Date.now() - esc0.em < 600000 && U) janela('O celular fechou o app', 'Ao abrir a galeria ou a câmera, o Android fechou o Próximo Passo para liberar memória, e o arquivo não chegou. Feche os outros apps abertos e tente de novo.', 'Entendi');
-  fimSplash(); if (pronto) await sincroniza(); clearTimeout(poll); poll = setTimeout(atualiza, 20000);
+  if (esc0 && Date.now() - esc0.em < 600000 && U) { guarda('fechou', 1); janela('O celular fechou o app', `Ao abrir a galeria, o Android fechou o Próximo Passo e o arquivo não chegou. ${CAMERA ? 'Tente de novo e use a câmera do próprio app. Para uma foto que já existe, ' : 'Para enviar, '}${VIA_ENVIAR}.`, 'Entendi'); }
+  if (location.hash === '#recebido') history.replaceState(null, '', location.pathname);
+  fimSplash(); recebido().catch(() => {}); if (pronto) await sincroniza(); clearTimeout(poll); poll = setTimeout(atualiza, 20000);
 })();

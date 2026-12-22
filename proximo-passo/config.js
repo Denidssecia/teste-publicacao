@@ -2,5 +2,5 @@
 window.PP = {
   url: 'https://axhkmgomqbbigzmfpzqs.supabase.co',
   chave: 'sb_publishable_QxD-vu5ywWwkdpQWe63Fhw_U6dBMO2x',
-  versao: '1.0.3'
+  versao: '1.0.4'
 };

@@ -137,6 +137,81 @@ function escolhe(aceita, camera) {
     document.body.append(i); guarda('escolha', { em: Date.now() }); i.click();
   });
 }
+/* ---------- câmera dentro do app ---------- */
+/* Em celular com pouca memória, abrir a galeria ou a câmera do Android fecha o app e o arquivo se perde. Aqui o app não sai da tela. */
+const CAMERA = !!(navigator.mediaDevices?.getUserMedia && window.isSecureContext);
+const FORMAS = ['video/mp4;codecs=avc1.42E01F,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp8,opus', 'video/webm'];
+let CAM = null;
+async function camera(video, lente) {
+  const forma = video && FORMAS.find(t => window.MediaRecorder?.isTypeSupported(t)); if (video && !forma) throw new Aviso('Este navegador não grava vídeo. Use a galeria.');
+  if (REC) await REC.para();
+  let fluxo = null, mr = null, rel, fora = false; const para = () => { clearInterval(rel); fluxo?.getTracks().forEach(t => t.stop()); fluxo = null; };
+  const liga = async () => {
+    para(); const v = { facingMode: { ideal: lente }, width: { ideal: video ? 1280 : 1920 }, height: { ideal: video ? 720 : 1080 } };
+    let f; try { f = await navigator.mediaDevices.getUserMedia({ video: v, audio: video ? { echoCancellation: true, noiseSuppression: true } : false }); }
+    catch (e) { throw new Aviso(e.name === 'NotAllowedError' ? `Libere a câmera${video ? ' e o microfone' : ''} para este app nas permissões do navegador.` : e.name === 'NotFoundError' ? 'Não encontrei câmera neste aparelho.' : 'A câmera não abriu. Feche outro app que esteja usando a câmera e tente de novo.'); }
+    if (fora) { f.getTracks().forEach(t => t.stop()); return; } fluxo = f;
+  };
+  const m = $('#modal'); m.innerHTML = '<div class="cam"><p class="cam-e">Abrindo a câmera…</p></div>';
+  try { await liga(); } catch (e) { m.innerHTML = ''; throw e; }
+  return new Promise(r => {
+    let url = null; const larga = () => { if (url) URL.revokeObjectURL(url); url = null; };
+    const sai = f => { if (fora) return; fora = true; CAM = null; if (mr?.state === 'recording') { mr.ondataavailable = mr.onstop = null; mr.stop(); } para(); larga(); document.removeEventListener('visibilitychange', some); document.removeEventListener('keydown', esq); m.innerHTML = ''; r(f); };
+    const some = () => { if (document.hidden && mr?.state === 'recording') mr.stop(); }, esq = e => { if (e.key === 'Escape') sai(null); };
+    const falha = e => { sai(null); toast(esc(e instanceof Aviso ? e.message : 'A câmera falhou. Tente de novo.')); };
+    const vivo = () => {
+      larga(); m.innerHTML = `<div class="cam" role="dialog" aria-modal="true" aria-label="${video ? 'Gravar vídeo' : 'Tirar foto'}"><video class="${lente === 'user' ? 'esp' : ''}" autoplay playsinline muted></video><span class="cam-t" aria-live="off">${video ? 'Até 1 minuto' : ''}</span><div class="cam-b"><button type="button" class="ib cam-i" id="cm-x" aria-label="Fechar câmera">${I('x')}</button><button type="button" class="cam-d${video ? ' v' : ''}" id="cm-d" aria-label="${video ? 'Começar a gravar' : 'Tirar foto'}"></button><button type="button" class="cam-i txt" id="cm-v">Virar</button></div></div>`;
+      const v = $('.cam video'); v.srcObject = fluxo; v.play().catch(() => {}); $('#cm-x').onclick = () => sai(null); $('#cm-d').focus({ preventScroll: true });
+      $('#cm-v').onclick = async e => { e.target.disabled = true; lente = lente === 'user' ? 'environment' : 'user'; try { await liga(); if (!fora) vivo(); } catch (x) { falha(x); } };
+      $('#cm-d').onclick = () => (video ? grava(v) : clica(v)).catch(falha);
+    };
+    const clica = async v => {
+      if (!v.videoWidth) return; const c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight; c.getContext('2d').drawImage(v, 0, 0);
+      const b = await new Promise(k => c.toBlob(k, 'image/jpeg', .92)); c.width = c.height = 0; if (!b) throw new Error('foto'); if (!fora) ve(new File([b], 'foto.jpg', { type: 'image/jpeg' }));
+    };
+    const grava = async () => {
+      if (mr?.state === 'recording') return mr.stop();
+      const p = [], tipo = forma.split(';')[0]; let n = 0; mr = new MediaRecorder(fluxo, { mimeType: forma, videoBitsPerSecond: 2200000, audioBitsPerSecond: 96000 });
+      mr.ondataavailable = d => d.data.size && p.push(d.data); mr.onerror = falha;
+      mr.onstop = () => { clearInterval(rel); if (!fora) p.length ? ve(new File(p, 'video.' + EXT[tipo], { type: tipo })) : falha(); };
+      mr.start(1000); $('.cam').classList.add('grava'); $('#cm-d').setAttribute('aria-label', 'Parar de gravar'); $('#cm-v').style.visibility = 'hidden'; const t = $('.cam-t'); t.textContent = '0:00';
+      rel = setInterval(() => { t.textContent = seg(++n); if (n >= 60 && mr.state === 'recording') mr.stop(); }, 1000);
+    };
+    const ve = f => {
+      para(); larga(); url = URL.createObjectURL(f);
+      m.innerHTML = `<div class="cam" role="dialog" aria-modal="true" aria-label="Conferir">${video ? `<video src="${url}" controls playsinline></video>` : `<img src="${url}" alt="Foto que você tirou">`}<div class="cam-b"><button type="button" class="btn cam-r" id="cm-n">${video ? 'Gravar outro' : 'Tirar outra'}</button><button type="button" class="btn gold" id="cm-s">${video ? 'Usar este' : 'Usar esta'}</button></div></div>`;
+      $('#cm-s').onclick = () => sai(f); $('#cm-n').onclick = async () => { try { await liga(); if (!fora) vivo(); } catch (x) { falha(x); } }; $('#cm-s').focus({ preventScroll: true });
+    };
+    CAM = () => sai(null); document.addEventListener('visibilitychange', some); document.addEventListener('keydown', esq); vivo();
+  });
+}
+/* Pergunta de onde vem a foto ou o vídeo. O clique abre a galeria na mesma hora, como o navegador exige. */
+const VIA_ENVIAR = 'abra a galeria do celular, toque em Compartilhar e escolha Próximo Passo';
+function traz(video, lente) {
+  const aceita = video ? 'video/*' : 'image/*'; if (!CAMERA) return escolhe(aceita);
+  return new Promise((r, n) => {
+    const m = $('#modal'), sai = f => { document.removeEventListener('keydown', esq); m.innerHTML = ''; Promise.resolve().then(f).then(r, n); }, esq = e => { if (e.key === 'Escape') sai(() => null); };
+    m.innerHTML = `<div class="modal"><div class="in" role="dialog" aria-modal="true" aria-label="${video ? 'Vídeo' : 'Foto'}"><h2>${video ? 'Vídeo' : 'Foto'}</h2><button type="button" class="btn gold" id="tz-c">${I(video ? 'video' : 'img', 's')} ${video ? 'Gravar agora' : 'Tirar agora'}</button><button type="button" class="btn dark" id="tz-g">Escolher da galeria</button>${le('fechou') ? `<p class="mut sm">Neste aparelho a galeria já fechou o app uma vez. Se acontecer de novo, ${VIA_ENVIAR}.</p>` : ''}<button type="button" class="btn soft" id="tz-n">Cancelar</button></div></div>`;
+    $('#tz-c').onclick = () => sai(() => camera(video, lente)); $('#tz-n').onclick = () => sai(() => null); $('#tz-c').focus();
+    $('#tz-g').onclick = () => { const p = escolhe(aceita); sai(() => p); }; document.addEventListener('keydown', esq);
+  });
+}
+/* ---------- arquivo que chegou pelo Compartilhar do celular ---------- */
+async function recebido() {
+  if (!('caches' in window) || !U || U.papel === 'sem') return; const c = await caches.open('pp-recebido'), x = await c.match('arquivo'); if (!x) return;
+  const apaga = () => c.delete('arquivo'); if (Date.now() - +x.headers.get('x-em') > 36e5) return apaga();
+  const b = await x.blob(), f = new File([b], decodeURIComponent(x.headers.get('x-nome') || 'arquivo'), { type: b.type }), t = tipoDe(f), video = /^video\//.test(t), foto = /^image\//.test(t), m = $('#modal');
+  const op = U.papel === 'mentor' ? (video ? [['Pôr como meu vídeo', () => midiaMentor('video', f)]] : foto ? [['Pôr como minha foto', () => midiaMentor('foto', f)]] : [])
+    : foto ? [...T('atividades', U.eu.id).filter(a => ['enviada', 'refazer'].includes(a.status)).slice(0, 4).map(a => ['Anexar em: ' + a.titulo, () => anexaEm(a.id, f)]), ['Mandar na conversa', async () => { const m = U.eu.id, y = await anexa(m, 1, f); await rpc('enviar_mensagem', { p_mentorado: m, p_texto: '', p_anexo: y }, 1); await carrega('mensagens'); go('e-conversa'); }]] : [];
+  const url = foto ? URL.createObjectURL(b) : null, fim = () => { if (url) URL.revokeObjectURL(url); m.innerHTML = ''; return apaga(); };
+  m.innerHTML = `<div class="modal"><div class="in" role="dialog" aria-modal="true" aria-label="Arquivo recebido"><h2>${video ? 'Vídeo recebido' : foto ? 'Foto recebida' : 'Arquivo recebido'}</h2>${url ? `<img src="${url}" alt="Foto recebida" style="max-height:36vh;max-width:100%;border-radius:14px;justify-self:center">` : ''}${op.length ? op.map((o, i) => `<button type="button" class="btn ${i ? 'dark' : 'gold'}" data-rc="${i}" style="white-space:normal;padding-block:10px">${esc(o[0])}</button>`).join('') : `<p class="mut">${video ? 'Vídeo não entra como anexo. Cole o link dele na conversa ou no desafio.' : 'Este tipo de arquivo não é aceito aqui.'}</p>`}<button type="button" class="btn soft" id="rc-n">Descartar</button></div></div>`;
+  $('#rc-n').onclick = fim; $$('[data-rc]', m).forEach(e => e.onclick = async () => { const o = op[+e.dataset.rc]; await fim(); try { await o[1](); } catch (z) { janela('Não consegui enviar', msgErro(z), 'Entendi'); } });
+}
+async function anexaEm(id, f) {
+  go('e-desafio/' + id); for (let i = 0; i < 40 && F?.id !== 'atv-' + id; i++) await new Promise(k => setTimeout(k, 50));
+  const d = F; if (d?.id !== 'atv-' + id) throw new Aviso('Não consegui abrir o desafio.'); if (d.anx.length >= 10) throw new Aviso('O limite é de 10 anexos.');
+  const x = await anexa(U.eu.id, 1, f); if (F !== d) throw new Aviso('O desafio foi fechado antes do fim do envio. Tente de novo.'); d.anx.push(x); mudou(); if ($('#anx')) $('#anx').innerHTML = d.anx.map((a, i) => anexo(a, ['tira-anexo', i])).join('');
+}
 /* ---------- foto e vídeo do mentor: janela com andamento ---------- */
 function janela(t, x, botao) {
   $('#modal').innerHTML = `<div class="modal"><div class="in" role="dialog" aria-modal="true" aria-label="${esc(t)}"><h2>${esc(t)}</h2><p class="mut" id="jn-x" aria-live="polite">${esc(x)}</p>${botao ? `<button type="button" class="btn dark" id="jn-ok">${esc(botao)}</button>` : '<div class="anda"><i id="jn-b"></i></div>'}</div></div>`;
@@ -156,7 +231,7 @@ async function sobeGrande(bucket, path, blob, tipo, passo) {
 /* Vídeo de celular passa fácil do limite. O próprio aparelho regrava em 720p; leva o tempo do vídeo. */
 const LIM_VIDEO = 45e6;
 async function encolhe(f, passo) {
-  const forma = ['video/mp4;codecs=avc1.42E01F,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp8,opus', 'video/webm'].find(t => window.MediaRecorder?.isTypeSupported(t)), v = document.createElement('video'), c = document.createElement('canvas');
+  const forma = FORMAS.find(t => window.MediaRecorder?.isTypeSupported(t)), v = document.createElement('video'), c = document.createElement('canvas');
   if (!forma || !c.captureStream) throw new Aviso('O vídeo passa de 45 MB e este navegador não consegue reduzir. Grave um mais curto ou em qualidade menor.');
   const u = URL.createObjectURL(f); let ac, luz, vivo = true; v.playsInline = true; v.preload = 'auto';
   try {
@@ -177,8 +252,8 @@ async function encolhe(f, passo) {
   } catch (e) { if (e instanceof Aviso) throw e; throw new Aviso('O celular não conseguiu reduzir este vídeo. Grave um mais curto ou em qualidade menor (720p).'); }
   finally { vivo = false; v.pause(); v.removeAttribute('src'); v.load(); URL.revokeObjectURL(u); ac?.close(); luz?.release?.(); }
 }
-async function midiaMentor(t) {
-  bloqueia(); const f = await escolhe(t === 'foto' ? 'image/*' : 'video/*'); if (!f) return;
+async function midiaMentor(t, f) {
+  bloqueia(); f ||= await traz(t === 'video', 'user'); if (!f) return;
   const nome = t === 'foto' ? 'a foto' : 'o vídeo', info = `${tipoDe(f) || 'sem tipo'}, ${(f.size / 1048576).toFixed(1).replace('.', ',')} MB`;
   try {
     janela(`Preparando ${nome}`, 'Não feche o app.'); let b = f, tipo = tipoDe(f);
@@ -194,8 +269,8 @@ async function midiaMentor(t) {
   } catch (e) { janela(`Não consegui enviar ${nome}`, `${msgErro(e)} (${info})`, 'Entendi'); }
 }
 const DOCS = '.pdf,.docx,.pptx,.xlsx,.txt,.jpg,.jpeg,.png,.webp,.mp3,.m4a';
-async function anexa(pasta, soFoto) {
-  bloqueia(); const f = await escolhe(soFoto ? 'image/*' : DOCS); if (!f) return null;
+async function anexa(pasta, soFoto, f) {
+  bloqueia(); f ||= await (soFoto ? traz(false, 'environment') : escolhe(DOCS)); if (!f) return null;
   const b = await reduz(f), tipo = b.type || tipoDe(f);
   if (!EXT[tipo] || /^video/.test(tipo)) throw new Aviso('Este tipo de arquivo não é aceito. Use foto, PDF, Word, Excel, PowerPoint ou áudio.');
   if (b.size > 10485760) throw new Aviso('O arquivo passa de 10 MB. Envie um menor ou cole um link.');
