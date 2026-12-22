@@ -186,7 +186,7 @@ function busca(t) {
 document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && (st.avisos || st.prev || st.ag)) { st.avisos = false; st.prev = st.ag = null; renderLayer(); } if (ev.key === 'Enter' && ev.target.matches('tr[data-go]')) go(ev.target.dataset.go); });
 document.addEventListener('toggle', async ev => { const d = ev.target; if (!d.matches?.('[data-diag]') || !d.open) return; const box = $('#diag2'), L = [];
   const mf = await fetch('manifest.webmanifest').then(r => r.json()).catch(() => null); L.push(['Manifesto do app', !!mf], ['Ícone de 512', !!(mf && await fetch('icon-512.png').then(r => r.ok).catch(() => 0))]); const r = await navigator.serviceWorker?.getRegistration().catch(() => null); L.push(['Funciona sem internet (service worker ativo)', !!r?.active]); if (!IOS) L.push(['O navegador liberou a instalação', !!st.instalar]); if (box) box.innerHTML = `<div style="display:grid;gap:6px">${L.map(diagL).join('')}</div>${IOS || st.instalar ? '' : '<p class="mut" style="margin-top:6px">Se só o último item faltar, o app pode já estar instalado ou o Chrome ainda está liberando. Use o menu do navegador.</p>'}`; }, true);
-addEventListener('hashchange', () => { st.avisos = false; st.prev = st.ag = null; CAM?.(); $('#modal').innerHTML = ''; renderLayer(); render(); });
+addEventListener('hashchange', () => { st.avisos = false; st.prev = st.ag = null; CAM?.(); $('#modal').innerHTML = ''; renderLayer(); render(); aplica(true); });
 addEventListener('resize', () => { clearTimeout(window.__rz); window.__rz = setTimeout(drawRoutes, 120); });
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); st.instalar = e; if (U && !quieto()) render(true); });
 addEventListener('appinstalled', () => { st.instalar = null; toast('App instalado. Abra pelo ícone na tela.'); });
@@ -220,8 +220,19 @@ async function trocaVersao() {
   const r = await Promise.race([navigator.serviceWorker.getRegistration(), new Promise(k => setTimeout(k, 800))]).catch(() => null);
   if (!r?.waiting) return false;
   const foi = await new Promise(k => { navigator.serviceWorker.addEventListener('controllerchange', () => k(true), { once: true }); setTimeout(() => k(false), 3000); r.waiting.postMessage('troca'); });
-  if (foi) location.reload(); return foi;
+  if (foi) location.reload(); else trocando = true; return foi;
 }
+// Versão nova que chegou com o app aberto: entra sozinha, sem fechar o app, e só quando não há nada sendo preenchido, gravado ou enviado.
+let REG_SW = null, trocando = false, olhou = Date.now();
+const ocupado = tela => quieto() || !!F || (!tela && !!$('form'));
+function aplica(tela) { if (!trocando && REG_SW?.waiting && REG_SW.active && !ocupado(tela)) { trocando = true; REG_SW.waiting.postMessage('troca'); } }
+function vigiaVersao(r) {
+  REG_SW = r; const ve = w => w?.addEventListener('statechange', () => { if (w.state === 'installed') aplica(); });
+  ve(r.installing); r.addEventListener('updatefound', () => ve(r.installing)); aplica();
+}
+navigator.serviceWorker?.addEventListener('controllerchange', () => { if (trocando && !ocupado(true)) location.reload(); });
+// O app pode ficar dias aberto em segundo plano: ao voltar, confere se saiu versão nova.
+document.addEventListener('visibilitychange', () => { if (!document.hidden && REG_SW && Date.now() - olhou > 600000) { olhou = Date.now(); REG_SW.update().catch(() => {}); } });
 const linha = v => { st.sinc = v; $('#sinc').classList.toggle('on', v); };
 function fimSplash() { const s = $('#splash'); if (!s || s.classList.contains('out')) return; s.classList.add('out'); setTimeout(() => s.remove(), 320); }
 /* A tela já está aberta com o último retrato do aparelho; aqui os dados novos chegam por trás. */
@@ -238,7 +249,7 @@ async function sincroniza() {
 }
 (async function comeca() {
   if (await trocaVersao()) return;
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(vigiaVersao).catch(() => {});
   const id = le('uid'), antes = id && le('auth') && le('foto:' + id); let erro, pronto = false;
   if (antes?.U && antes.D) try { U = antes.U; D = antes.D; U.fotoUrl = U.videoUrl = null; render(); pronto = true; } catch (_) { U = null; D = {}; ultR = null; }
   if (!pronto) {
