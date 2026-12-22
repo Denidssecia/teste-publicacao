@@ -100,19 +100,97 @@ async function sobe(bucket, path, blob, tipo) {
   bloqueia(); const { error } = await sb.storage.from(bucket).upload(path, new Blob([blob], { type: tipo }), { contentType: tipo, cacheControl: '3600' });
   if (error && !/exist|duplicate/i.test(error.message)) throw error; return path;
 }
+// Alguns celulares entregam o arquivo sem tipo, ou com um apelido dele: a extensão do nome resolve.
+const TIPO_EXT = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', heic: 'image/heic', heif: 'image/heic', mp4: 'video/mp4', m4v: 'video/mp4', webm: 'video/webm', mov: 'video/quicktime', '3gp': 'video/3gpp', mkv: 'video/x-matroska' };
+const tipoDe = f => ({ 'image/jpg': 'image/jpeg', 'image/heif': 'image/heic', 'video/x-m4v': 'video/mp4' })[f.type] || f.type || TIPO_EXT[(f.name || '').split('.').pop().toLowerCase()] || '';
+const espera = (ms, p) => Promise.race([p, new Promise((_, n) => setTimeout(() => n(new Error('demorou')), ms))]);
+/* Foto: o <img> abre fotos de muitos megapixels gastando menos memória que o createImageBitmap. */
 async function reduz(f, lado = 1600) {
-  if (!/^image\//.test(f.type)) return f;
+  const t = tipoDe(f); if (!/^image\//.test(t)) return f;
+  const u = URL.createObjectURL(f), im = new Image(), c = document.createElement('canvas');
   try {
-    const b = await createImageBitmap(f), e = Math.min(1, lado / Math.max(b.width, b.height)), c = document.createElement('canvas');
-    c.width = Math.round(b.width * e); c.height = Math.round(b.height * e); c.getContext('2d').drawImage(b, 0, 0, c.width, c.height);
-    return await new Promise((k, n) => c.toBlob(x => x ? k(x) : n(), 'image/jpeg', .84));
-  } catch (_) { if (EXT[f.type] && f.size < 1e7) return f; throw new Aviso('Não consegui abrir esta foto. Tente outra.'); }
+    await espera(30000, new Promise((k, n) => { im.onload = k; im.onerror = () => n(new Error('foto')); im.src = u; }));
+    const e = Math.min(1, lado / Math.max(im.naturalWidth, im.naturalHeight));
+    c.width = Math.max(1, Math.round(im.naturalWidth * e)); c.height = Math.max(1, Math.round(im.naturalHeight * e));
+    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height);
+    return await new Promise((k, n) => c.toBlob(b => b ? k(b) : n(new Error('foto')), 'image/jpeg', .84));
+  } catch (_) {
+    if (EXT[t] && f.size < 1e7) return new Blob([f], { type: t });
+    throw new Aviso(t === 'image/heic' ? 'Esta foto está no formato HEIC, que o navegador não abre. Tire um print dela e envie o print.' : 'O celular não conseguiu abrir esta foto. Se ela estiver só na nuvem, baixe para o aparelho e tente de novo.');
+  } finally { URL.revokeObjectURL(u); im.removeAttribute('src'); c.width = c.height = 0; }
 }
-function escolhe(aceita, camera) { return new Promise(r => { const i = document.createElement('input'); i.type = 'file'; i.accept = aceita; if (camera) i.capture = camera; i.onchange = () => r(i.files[0] || null); i.oncancel = () => r(null); i.click(); }); }
+/* O campo fica preso na página até a escolha: solto, o navegador pode descartá-lo enquanto a galeria está aberta.
+   A marca "escolha" sobrevive se o Android fechar o app para abrir a galeria ou a câmera; ao voltar, o app explica. */
+let CAMPO;
+function escolhe(aceita, camera) {
+  return new Promise(r => {
+    CAMPO?.remove(); const i = CAMPO = document.createElement('input'); i.type = 'file'; i.accept = aceita; if (camera) i.capture = camera;
+    i.className = 'campo-arq'; i.tabIndex = -1; i.setAttribute('aria-hidden', 'true');
+    const fim = f => { guarda('escolha'); r(f); setTimeout(() => { i.remove(); if (CAMPO === i) CAMPO = null; }, 0); };
+    i.onchange = () => fim(i.files[0] || null); i.oncancel = () => fim(null);
+    document.body.append(i); guarda('escolha', { em: Date.now() }); i.click();
+  });
+}
+/* ---------- foto e vídeo do mentor: janela com andamento ---------- */
+function janela(t, x, botao) {
+  $('#modal').innerHTML = `<div class="modal"><div class="in" role="dialog" aria-modal="true" aria-label="${esc(t)}"><h2>${esc(t)}</h2><p class="mut" id="jn-x" aria-live="polite">${esc(x)}</p>${botao ? `<button type="button" class="btn dark" id="jn-ok">${esc(botao)}</button>` : '<div class="anda"><i id="jn-b"></i></div>'}</div></div>`;
+  if (botao) { $('#jn-ok').onclick = () => { $('#modal').innerHTML = ''; }; $('#jn-ok').focus(); }
+}
+const anda = (x, f) => { const t = $('#jn-x'), b = $('#jn-b'); if (t && t.textContent !== x) t.textContent = x; if (b) b.style.transform = `scaleX(${Math.min(1, f)})`; };
+async function sobeGrande(bucket, path, blob, tipo, passo) {
+  bloqueia(); const { data } = await sb.auth.getSession(); if (!data.session) throw new Aviso('Sua sessão terminou. Entre de novo no app.');
+  return new Promise((k, n) => {
+    const x = new XMLHttpRequest(); x.open('POST', `${PP.url}/storage/v1/object/${bucket}/${path}`);
+    x.setRequestHeader('authorization', 'Bearer ' + data.session.access_token); x.setRequestHeader('apikey', PP.chave); x.setRequestHeader('content-type', tipo); x.setRequestHeader('cache-control', 'max-age=3600');
+    x.upload.onprogress = e => e.lengthComputable && passo(e.loaded / e.total);
+    x.onload = () => { if (x.status < 300) return k(path); let m = ''; try { m = JSON.parse(x.responseText).message; } catch (_) {} n(new Aviso(x.status === 413 || /size/i.test(m) ? 'O arquivo é grande demais para o servidor. Use um menor.' : `O servidor não aceitou o arquivo (código ${x.status}${m ? ': ' + m : ''}).`)); };
+    x.onerror = () => n(new Aviso('A internet caiu no meio do envio. Tente de novo, de preferência no Wi-Fi.')); x.send(blob);
+  });
+}
+/* Vídeo de celular passa fácil do limite. O próprio aparelho regrava em 720p; leva o tempo do vídeo. */
+const LIM_VIDEO = 45e6;
+async function encolhe(f, passo) {
+  const forma = ['video/mp4;codecs=avc1.42E01F,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp8,opus', 'video/webm'].find(t => window.MediaRecorder?.isTypeSupported(t)), v = document.createElement('video'), c = document.createElement('canvas');
+  if (!forma || !c.captureStream) throw new Aviso('O vídeo passa de 45 MB e este navegador não consegue reduzir. Grave um mais curto ou em qualidade menor.');
+  const u = URL.createObjectURL(f); let ac, luz, vivo = true; v.playsInline = true; v.preload = 'auto';
+  try {
+    await espera(30000, new Promise((k, n) => { v.onloadeddata = k; v.onerror = () => n(new Error('video')); v.src = u; }));
+    if (v.duration > 125) throw new Aviso('O vídeo passa de dois minutos. Grave um de até um minuto.');
+    const e = Math.min(1, 1280 / Math.max(v.videoWidth, v.videoHeight)); c.width = Math.round(v.videoWidth * e / 2) * 2; c.height = Math.round(v.videoHeight * e / 2) * 2;
+    ac = new AudioContext(); const alto = ac.createMediaStreamDestination(); ac.createMediaElementSource(v).connect(alto); await espera(8000, ac.resume());
+    luz = await navigator.wakeLock?.request('screen').catch(() => null);
+    const x = c.getContext('2d'), pinta = () => { if (!vivo) return; x.drawImage(v, 0, 0, c.width, c.height); passo(v.currentTime / v.duration); v.requestVideoFrameCallback ? v.requestVideoFrameCallback(pinta) : requestAnimationFrame(pinta); };
+    const mr = new MediaRecorder(new MediaStream([...c.captureStream(30).getVideoTracks(), ...alto.stream.getAudioTracks()]), { mimeType: forma, videoBitsPerSecond: 2200000, audioBitsPerSecond: 96000 }), p = [];
+    mr.ondataavailable = d => d.data.size && p.push(d.data);
+    await new Promise((k, n) => {
+      const sai = () => { if (document.hidden) n(new Aviso('A redução parou porque o app saiu da tela. Tente de novo e deixe o app aberto até o fim.')); };
+      document.addEventListener('visibilitychange', sai); mr.onstop = () => { document.removeEventListener('visibilitychange', sai); k(); }; mr.onerror = () => n(new Error('video'));
+      v.onended = () => mr.stop(); v.onerror = () => n(new Error('video')); pinta(); mr.start(1000); v.play().catch(n);
+    });
+    return new Blob(p, { type: forma.split(';')[0] });
+  } catch (e) { if (e instanceof Aviso) throw e; throw new Aviso('O celular não conseguiu reduzir este vídeo. Grave um mais curto ou em qualidade menor (720p).'); }
+  finally { vivo = false; v.pause(); v.removeAttribute('src'); v.load(); URL.revokeObjectURL(u); ac?.close(); luz?.release?.(); }
+}
+async function midiaMentor(t) {
+  bloqueia(); const f = await escolhe(t === 'foto' ? 'image/*' : 'video/*'); if (!f) return;
+  const nome = t === 'foto' ? 'a foto' : 'o vídeo', info = `${tipoDe(f) || 'sem tipo'}, ${(f.size / 1048576).toFixed(1).replace('.', ',')} MB`;
+  try {
+    janela(`Preparando ${nome}`, 'Não feche o app.'); let b = f, tipo = tipoDe(f);
+    if (!f.size) throw new Aviso('O arquivo chegou vazio. Se ele estiver só na nuvem, baixe para o aparelho e tente de novo.');
+    if (!tipo.startsWith(t === 'foto' ? 'image/' : 'video/')) throw new Aviso(t === 'foto' ? 'Este arquivo não é uma foto.' : 'Este arquivo não é um vídeo.');
+    if (t === 'foto') { b = await reduz(f, 1200); tipo = b.type; }
+    else if (f.size > LIM_VIDEO || !EXT[tipo]) { b = await encolhe(f, p => anda(`Reduzindo o vídeo para caber: ${Math.round(p * 100)}%. Deixe o app aberto, leva o tempo do vídeo.`, p)); tipo = b.type; if (b.size > LIM_VIDEO) throw new Aviso('Mesmo reduzido, o vídeo ficou grande demais. Grave um de até um minuto.'); }
+    if (!EXT[tipo]) throw new Aviso('Este formato não é aceito.');
+    janela(`Enviando ${nome}`, 'Não feche o app.');
+    const velho = U.mentor[t], path = await sobeGrande('pp-perfil', novoNome(U.id, tipo), b, tipo, p => anda(`${Math.round(p * 100)}% enviado. Não feche o app.`, p));
+    um(await tab('mentores').update({ [t]: path }).eq('id', U.id).select('id')); if (velho) sb.storage.from('pp-perfil').remove([velho]);
+    await carrega('mentores'); $('#modal').innerHTML = ''; render(true); toast(t === 'foto' ? 'Foto no ar' : 'Vídeo no ar');
+  } catch (e) { janela(`Não consegui enviar ${nome}`, `${msgErro(e)} (${info})`, 'Entendi'); }
+}
 const DOCS = '.pdf,.docx,.pptx,.xlsx,.txt,.jpg,.jpeg,.png,.webp,.mp3,.m4a';
 async function anexa(pasta, soFoto) {
   bloqueia(); const f = await escolhe(soFoto ? 'image/*' : DOCS); if (!f) return null;
-  const b = await reduz(f), tipo = b.type || f.type;
+  const b = await reduz(f), tipo = b.type || tipoDe(f);
   if (!EXT[tipo] || /^video/.test(tipo)) throw new Aviso('Este tipo de arquivo não é aceito. Use foto, PDF, Word, Excel, PowerPoint ou áudio.');
   if (b.size > 10485760) throw new Aviso('O arquivo passa de 10 MB. Envie um menor ou cole um link.');
   toast('Enviando arquivo…'); const path = await sobe('pp-arquivos', novoNome(pasta, tipo), b, tipo); toast('Arquivo anexado');

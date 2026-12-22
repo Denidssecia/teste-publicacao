@@ -214,5 +214,7 @@ navigator.serviceWorker?.addEventListener('message', e => { if (typeof e.data?.r
     if (data?.session) await entra(data.session); else if (error && semRede(error) && id) await entra({ user: { id } });
   } catch (e) { erro = e; }
   if (erro) $('#root').innerHTML = `<div class="ob">${LOGO()}<div class="ob-in" style="margin-top:14vh"><h1 style="font-size:42px">Não consegui abrir seus dados.</h1><p class="lead">${esc(msgErro(erro))}</p><button class="btn gold" id="de-novo" style="justify-self:start">Tentar de novo</button></div></div>`, $('#de-novo').onclick = () => location.reload(); else render();
+  const esc0 = le('escolha'); guarda('escolha');
+  if (esc0 && Date.now() - esc0.em < 600000 && U) janela('O celular fechou o app', 'Ao abrir a galeria ou a câmera, o Android fechou o Próximo Passo para liberar memória, e o arquivo não chegou. Feche os outros apps abertos e tente de novo.', 'Entendi');
   const s = $('#splash'); s.classList.add('out'); setTimeout(() => s.remove(), 320); poll = setTimeout(atualiza, 20000);
 })();

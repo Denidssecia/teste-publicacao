@@ -355,3 +355,5 @@ button.card{font:inherit;color:inherit}
 .ob .row .ic{background:rgba(201,162,91,.14);color:var(--brass2)}
 .ob .check input,.ob input[type=radio]{accent-color:var(--brass);color-scheme:dark}
 .cbar,.cbar .t{min-width:0;width:100%}.cbar{grid-template-columns:minmax(0,1fr)}
+.campo-arq{position:fixed;left:0;bottom:0;width:1px;height:1px;opacity:0;pointer-events:none}
+.anda{height:8px;border-radius:8px;background:var(--line);overflow:hidden}.anda i{display:block;height:100%;background:var(--brass);transform:scaleX(0);transform-origin:left;transition:transform .2s linear}
