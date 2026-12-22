@@ -121,7 +121,7 @@ function telaLogin(){
       <label class="f" for="lg-senha">Senha${cr?' (mínimo 8 caracteres)':''}<input type="password" id="lg-senha" autocomplete="${cr?'new-password':'current-password'}" required style="width:100%;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:10px 12px;font-size:15px;min-height:44px;color:var(--ink)"></label>
       <button class="btn primary" type="submit" id="lg-ok">${cr?'Criar minha conta':'Entrar'}</button>
     </form>
-    <p class="hint" id="lg-msg" role="status">${cr?'Depois de criar a conta, o pastor libera o seu acesso e escolhe o seu papel.':''}</p>
+    <p class="hint" id="lg-msg" role="status"${S.lgErro?' style="color:var(--out)"':''}>${S.lgErro?esc(S.lgErro):cr?'Depois de criar a conta, o pastor libera o seu acesso e escolhe o seu papel.':''}</p>
     ${cr?'':'<button class="btn sm" data-act="lg-esqueci" style="align-self:flex-start">Esqueci minha senha</button>'}
   </div>${cardInstalar()}</div>`;
 }
@@ -162,11 +162,15 @@ function abrirNovaSenha(){
 
 /* ---------- pessoas (Supabase) ---------- */
 function cardPessoasSb(){
-  const L=[...(S.membros||[])].sort((a,b)=>(a.papel?1:0)-(b.papel?1:0)||(a.nome||'').localeCompare(b.nome||''));
-  const pend=L.filter(m=>!m.papel).length;
-  return `<section class="card"><div class="card-head"><h2>Pessoas e níveis de acesso</h2>${pend?`<span class="st warn">${pend} aguardando</span>`:''}</div>
-    <div>${L.map(m=>`<div class="person">${av(null)}<div class="person-main"><b>${esc(m.nome||m.email)}${m.user_id===S.uid?' (você)':''}</b><small>${m.papel?esc(PAPEIS[m.papel].nome)+(m.papel==='lider'?' · '+esc(m.departamento):''):'<span style="color:var(--warn);font-weight:700">Aguardando liberação</span>'} · ${esc(m.email||'')}</small></div>${m.user_id!==S.uid?`<button class="btn sm ${m.papel?'':'primary'}" data-act="pessoa-edit:${esc(m.user_id)}">${m.papel?'Alterar':'Liberar'}</button>`:''}</div>`).join('')}</div>
-    <p class="hint">Cada pessoa abre o app e cria a conta com o próprio e-mail. Ela aparece aqui como "Aguardando liberação" e você escolhe o papel. Ninguém vê nada antes disso.</p></section>`;
+  const T=[...(S.membros||[])].sort((a,b)=>(a.nome||'').localeCompare(b.nome||''));
+  const fila=T.filter(m=>!m.papel&&!m.excluido_em),com=T.filter(m=>m.papel),fora=T.filter(m=>m.excluido_em);
+  const linha=(m,selo,bts)=>`<div class="pes"><b>${esc(m.nome||m.email)}${m.user_id===S.uid?' (você)':''}</b><small>${esc(m.email||'')}</small><div>${selo}</div>${bts?`<div class="pes-b">${bts}</div>`:''}</div>`;
+  const id=m=>esc(m.user_id);
+  return `<section class="card"><h2>Pessoas e níveis de acesso</h2>
+    ${fila.length?`<h3>Aguardando sua resposta (${fila.length})</h3><div>${fila.map(m=>linha(m,'<span class="st warn">Sem acesso</span>',`<button class="btn sm primary" data-act="pessoa-edit:${id(m)}">Liberar</button><button class="btn sm danger" data-act="pessoa-excluir:${id(m)}">Excluir</button>`)).join('')}</div>`:'<p class="hint">Ninguém aguardando liberação.</p>'}
+    <h3>Com acesso liberado (${com.length})</h3><div>${com.map(m=>linha(m,`<span class="st in">Liberado</span> <small>${esc(PAPEIS[m.papel].nome)}${m.papel==='lider'?' · '+esc(m.departamento):''}</small>`,m.user_id===S.uid?'':`<button class="btn sm" data-act="pessoa-edit:${id(m)}">Alterar papel</button><button class="btn sm danger" data-act="pessoa-excluir:${id(m)}">Excluir</button>`)).join('')}</div>
+    ${fora.length?`<details><summary>Excluídos (${fora.length})</summary>${fora.map(m=>linha(m,'<span class="st muted">Excluído, sem acesso</span>',`<button class="btn sm" data-act="pessoa-voltar:${id(m)}">Trazer de volta</button>`)).join('')}</details>`:''}
+    <p class="hint">Só aparece aqui quem criou conta ou entrou pela Tesouraria. Ninguém vê nada antes de você liberar.</p></section>`;
 }
 function abrirPessoaSb(id){
   const m=(S.membros||[]).find(x=>x.user_id===id);if(!m)return;
@@ -175,7 +179,7 @@ function abrirPessoaSb(id){
     <p style="margin:0"><b>${esc(m.nome||'')}</b><br><small>${esc(m.email||'')}</small></p>
     <div class="f" style="gap:8px"><span>Papel</span>${Object.entries(PAPEIS).map(([k,v])=>`<label style="display:flex;gap:10px;align-items:flex-start;padding:10px;border:1px solid var(--line);border-radius:10px;color:var(--ink);font-weight:500"><input type="radio" name="p-papel" value="${k}" ${papel===k?'checked':''} style="margin-top:3px"><span><b style="font-weight:700">${esc(v.nome)}</b><br><small>${esc(v.desc)}</small></span></label>`).join('')}</div>
     <label class="f" for="p-dep" id="p-depw">Departamento do líder<select id="p-dep">${S.cfg.departamentos.map(d=>`<option ${m.departamento===d?'selected':''}>${esc(d)}</option>`).join('')}</select></label>
-    <div class="sheet-actions">${m.papel?'<button class="btn danger" id="p-rem">Remover acesso</button>':`<button class="btn danger" data-act="pessoa-dispensar:${esc(m.user_id)}">Não é da tesouraria</button>`}<button class="btn primary" id="p-ok">Salvar</button></div>`,
+    <div class="sheet-actions">${m.papel?'<button class="btn danger" id="p-rem">Remover acesso</button>':`<button class="btn danger" data-act="pessoa-excluir:${esc(m.user_id)}">Excluir</button>`}<button class="btn primary" id="p-ok">Salvar</button></div>`,
   sh=>{
     const depw=sh.querySelector('#p-depw');const upd=()=>{papel=sh.querySelector('input[name=p-papel]:checked').value;depw.hidden=papel!=='lider'};
     sh.querySelectorAll('input[name=p-papel]').forEach(r=>r.onchange=upd);upd();
@@ -186,11 +190,16 @@ function abrirPessoaSb(id){
   });
 }
 
-async function dispensar(id){
+async function excluirPessoa(id){
   const m=(S.membros||[]).find(x=>x.user_id===id);if(!m)return;
-  const r=await confirmar({titulo:'Tirar da lista?',texto:`<b>${esc(m.nome||m.email||'')}</b> sai da lista de espera da Tesouraria. A conta dela nos outros apps continua igual.`,botao:'Tirar da lista',perigo:true});if(!r.ok)return;
-  const {error}=await sb.from('membros').delete().eq('user_id',id).is('papel',null);if(error){toast('Não consegui tirar agora.',true);return}
-  registrar('Tirou da lista de espera',m.nome||m.email||'','');toast('Pronto.');recarregar('membros');
+  const r=await confirmar({titulo:'Excluir da Tesouraria?',texto:`<b>${esc(m.nome||m.email||'')}</b> sai da lista${m.papel?' e perde o acesso na hora. O que ela já lançou continua no histórico':''}. Se tentar entrar de novo, continua sem ver nada e não volta para a fila. A conta dela nos outros apps não muda.`,botao:'Excluir',perigo:true});if(!r.ok)return;
+  const {data,error}=await sb.from('membros').update({excluido_em:new Date().toISOString()}).eq('user_id',id).select('user_id');if(error||!data||!data.length){toast((error&&erroSb(error).msg)||'Não consegui excluir agora. Verifique a internet e tente de novo.',true);return}
+  registrar('Excluiu pessoa',m.nome||m.email||'','');toast('Pessoa excluída.');recarregar('membros');
+}
+async function voltarPessoa(id){
+  const m=(S.membros||[]).find(x=>x.user_id===id);if(!m)return;
+  const {data,error}=await sb.from('membros').update({excluido_em:null}).eq('user_id',id).select('user_id');if(error||!data||!data.length){toast('Não consegui agora. Tente de novo.',true);return}
+  registrar('Trouxe pessoa de volta',m.nome||m.email||'','');toast('Voltou para a fila. Agora escolha o papel.');recarregar('membros');
 }
 
 /* ============ inicialização ============ */
@@ -203,7 +212,7 @@ async function boot(){
     const h=new URLSearchParams(location.hash.slice(1));const erroUrl=h.get('error_description');
     if(navigator.onLine===false&&abrirFoto())return;
     let session=null;try{session=(await Promise.race([sb.auth.getSession(),new Promise((_,x)=>setTimeout(()=>x(new Error('tempo')),12000))])).data.session}catch(e){console.warn(e);if(abrirFoto())return}
-    if(!session){S.login=true;S.lgModo='entrar';S.ready=true;render();if(erroUrl)msgLogin(/expired|invalid/i.test(erroUrl)?'O link expirou ou já foi usado. Entre com e-mail e senha ou peça um novo link.':erroUrl,true);return}
+    if(!session){S.login=true;S.lgModo='entrar';S.ready=true;if(erroUrl){S.lgErro=/expired|invalid/i.test(erroUrl)?'O link expirou ou já foi usado. Entre com e-mail e senha ou peça um novo link.':'Não consegui usar este link. Entre com e-mail e senha.';history.replaceState(null,'',location.pathname)}render();return}
     if(location.hash&&/access_token|type=/.test(location.hash))history.replaceState(null,'',location.pathname);
     await bootSb(session);return;
   }

@@ -44,7 +44,8 @@ document.addEventListener('click',async e=>{
     case 'restaurar':abrirRestaurar();break;
     case 'instalar':await instalar();break;
     case 'diag':await abrirDiag();break;
-    case 'pessoa-dispensar':await dispensar(arg);break;
+    case 'pessoa-excluir':await excluirPessoa(arg);break;
+    case 'pessoa-voltar':await voltarPessoa(arg);break;
     case 'fechar-mes':{const k=S.mes;const r=await confirmar({titulo:`Fechar ${nomeMes(k)}?`,texto:'Depois de fechado, ninguém consegue lançar, editar ou excluir neste mês. Só o pastor pode reabrir, informando o motivo.',botao:'Fechar mês'});
       if(!r.ok)break;const m={...(S.meses[k]||{}),status:'fechado',fechadoPor:S.uid||'demo',fechadoEm:new Date().toISOString()};
       if(await guard(()=>salvarMes(k,m),'Mês fechado.'))registrar('Fechou o mês',nomeMesCap(k),k);break}
@@ -68,7 +69,7 @@ document.addEventListener('click',async e=>{
     case 'rem':{const arr=[...S.cfg[arg]];if(arr.length<=1){toast('Mantenha pelo menos um item.',true);break}arr.splice(+arg2,1);await guard(()=>salvarCfg({...S.cfg,[arg]:arr}),'Removido. Lançamentos antigos mantêm o nome.');break}
     case 'pessoa-add':abrirPessoa(null);break;
     case 'pessoa-edit':if(S.sb)abrirPessoaSb(arg);else abrirPessoa(arg);break;
-    case 'lg-modo':S.lgModo=arg;render();break;
+    case 'lg-modo':S.lgErro='';S.lgModo=arg;render();break;
     case 'lg-esqueci':{const em=($('#lg-email')||{}).value;const email=(em||'').trim();if(!email){msgLogin('Digite seu e-mail acima e toque de novo em "Esqueci minha senha".',true);break}
       const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:BASE});msgLogin(error?traduzErro(error.message):'Se o e-mail tiver conta, enviamos um link para criar uma nova senha.',!!error);break}
     case 'sair':lsDel(KEY_SNAP);try{await sb.auth.signOut({scope:'local'})}catch(err){}location.hash='';location.reload();break;
