@@ -357,3 +357,9 @@ button.card{font:inherit;color:inherit}
 .cbar,.cbar .t{min-width:0;width:100%}.cbar{grid-template-columns:minmax(0,1fr)}
 .campo-arq{position:fixed;left:0;bottom:0;width:1px;height:1px;opacity:0;pointer-events:none}
 .anda{height:8px;border-radius:8px;background:var(--line);overflow:hidden}.anda i{display:block;height:100%;background:var(--brass);transform:scaleX(0);transform-origin:left;transition:transform .2s linear}
+.splash p{position:absolute;bottom:12vh;left:24px;right:24px;text-align:center;color:#c3cddb;font-size:15px;line-height:1.5}.splash p .btn{margin-top:14px}
+.sinc{position:fixed;top:0;left:0;right:0;height:3px;z-index:120;overflow:hidden;opacity:0;visibility:hidden;pointer-events:none;transition:opacity 200ms ease 300ms,visibility 0s 500ms}
+.sinc.on{opacity:1;visibility:visible;transition-delay:300ms,0s}
+.sinc::after{content:"";position:absolute;inset:0;background:var(--brass);transform:translateX(-100%)}.sinc.on::after{animation:sinc 1.4s linear infinite}
+@keyframes sinc{to{transform:translateX(100%)}}
+@media(prefers-reduced-motion:reduce){.sinc.on::after{animation:none;transform:none;opacity:.7}}

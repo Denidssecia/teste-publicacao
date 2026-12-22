@@ -59,11 +59,16 @@ function renderLayer() {
 async function entra(sess) {
   const u = sess.user, antes = le('foto:' + u.id);
   try {
-    const a = ok(await sb.from('pp_mentores').select('*').eq('id', u.id).maybeSingle());
-    if (a) U = { id: u.id, email: u.email, papel: 'mentor', mentor: a };
-    else { const m = ok(await sb.from('pp_mentorados').select('*').eq('user_id', u.id).maybeSingle()); U = { id: u.id, email: u.email, papel: m ? 'mentorado' : 'sem', eu: m }; }
-    if (U.papel === 'sem') { guarda('foto:' + u.id); return; }
-    await carrega(); guarda('uid', u.id); guarda('email', u.email);
+    // Conta já conhecida neste aparelho: lê tudo de uma vez e só confere o papel depois.
+    let certo = false; if (U?.id === u.id && U.papel !== 'sem') { await carrega(); certo = U.papel === 'mentor' ? D.mentores.some(m => m.id === u.id) : D.mentorados[0]?.user_id === u.id; }
+    if (!certo) {
+      const a = ok(await sb.from('pp_mentores').select('*').eq('id', u.id).maybeSingle());
+      if (a) U = { id: u.id, email: u.email, papel: 'mentor', mentor: a };
+      else { const m = ok(await sb.from('pp_mentorados').select('*').eq('user_id', u.id).maybeSingle()); U = { id: u.id, email: u.email, papel: m ? 'mentorado' : 'sem', eu: m }; }
+      if (U.papel === 'sem') { D = {}; guarda('foto:' + u.id); return; }
+      await carrega();
+    }
+    guarda('uid', u.id); guarda('email', u.email);
     if (U.papel === 'mentorado') audiosPendentes();
   } catch (e) { if (!antes || !semRede(e)) throw e; U = antes.U; D = antes.D; U.fotoUrl = U.videoUrl = null; st.offline = true; }
   if (TEMPUSH && Notification.permission === 'granted') navigator.serviceWorker.ready.then(r => r.pushManager.getSubscription()).then(s => { if (!!s !== !!st.push) { st.push = !!s; quieto() || render(true); } }).catch(() => {});
@@ -207,14 +212,44 @@ addEventListener('online', () => { if (F) sincF().catch(() => {}); audiosPendent
 addEventListener('offline', () => { st.offline = true; faixa(); });
 navigator.serviceWorker?.addEventListener('message', e => { if (typeof e.data?.rota === 'string' && e.data.rota) atualiza(true).then(() => go(e.data.rota)); });
 
+/* ---------- abertura ---------- */
+// Versão nova já baixada: troca antes de mostrar a tela. É local, leva um instante.
+async function trocaVersao() {
+  if (!('serviceWorker' in navigator)) return false;
+  const r = await Promise.race([navigator.serviceWorker.getRegistration(), new Promise(k => setTimeout(k, 800))]).catch(() => null);
+  if (!r?.waiting) return false;
+  const foi = await new Promise(k => { navigator.serviceWorker.addEventListener('controllerchange', () => k(true), { once: true }); setTimeout(() => k(false), 3000); r.waiting.postMessage('troca'); });
+  if (foi) location.reload(); return foi;
+}
+const linha = v => { st.sinc = v; $('#sinc').classList.toggle('on', v); };
+function fimSplash() { const s = $('#splash'); if (!s || s.classList.contains('out')) return; s.classList.add('out'); setTimeout(() => s.remove(), 320); }
+/* A tela já está aberta com o último retrato do aparelho; aqui os dados novos chegam por trás. */
+async function sincroniza() {
+  const id = U.id; linha(true); if (!navigator.onLine) { st.offline = true; faixa(); }
+  try {
+    const { data, error } = await sb.auth.getSession();
+    if (error && semRede(error)) throw error;
+    if (U?.id !== id) return;
+    if (!data?.session) { guarda('foto:' + id); U = null; D = {}; F = null; st.ver = null; toast('Sua sessão terminou. Entre de novo.'); return render(); }
+    await entra(data.session); if (U && !quieto()) render(true); else faixa();
+  } catch (e) { if (semRede(e)) { st.offline = true; faixa(); } else if (U) toast(esc(msgErro(e))); }
+  finally { linha(false); }
+}
 (async function comeca() {
+  if (await trocaVersao()) return;
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
-  let erro; try {
-    const { data, error } = await sb.auth.getSession(); const id = le('uid');
-    if (data?.session) await entra(data.session); else if (error && semRede(error) && id) await entra({ user: { id } });
-  } catch (e) { erro = e; }
-  if (erro) $('#root').innerHTML = `<div class="ob">${LOGO()}<div class="ob-in" style="margin-top:14vh"><h1 style="font-size:42px">Não consegui abrir seus dados.</h1><p class="lead">${esc(msgErro(erro))}</p><button class="btn gold" id="de-novo" style="justify-self:start">Tentar de novo</button></div></div>`, $('#de-novo').onclick = () => location.reload(); else render();
+  const id = le('uid'), antes = id && le('auth') && le('foto:' + id); let erro, pronto = false;
+  if (antes?.U && antes.D) try { U = antes.U; D = antes.D; U.fotoUrl = U.videoUrl = null; render(); pronto = true; } catch (_) { U = null; D = {}; ultR = null; }
+  if (!pronto) {
+    const p = $('#splash p'), t1 = setTimeout(() => { p.textContent = 'Buscando seus dados. A internet está lenta.'; }, 4000), t2 = setTimeout(() => { p.innerHTML = 'Está demorando mais que o normal.<br><button class="btn gold sm" id="sp-novo">Tentar de novo</button>'; $('#sp-novo').onclick = () => location.reload(); }, 20000);
+    try {
+      const { data, error } = await sb.auth.getSession();
+      if (data?.session) await entra(data.session); else if (error && semRede(error) && id) await entra({ user: { id } });
+    } catch (e) { erro = e; }
+    clearTimeout(t1); clearTimeout(t2);
+  }
+  if (erro) $('#root').innerHTML = `<div class="ob">${LOGO()}<div class="ob-in" style="margin-top:14vh"><h1 style="font-size:42px">Não consegui abrir seus dados.</h1><p class="lead">${esc(msgErro(erro))}</p><button class="btn gold" id="de-novo" style="justify-self:start">Tentar de novo</button></div></div>`, $('#de-novo').onclick = () => location.reload(); else if (!pronto) render();
   const esc0 = le('escolha'); guarda('escolha');
   if (esc0 && Date.now() - esc0.em < 600000 && U) janela('O celular fechou o app', 'Ao abrir a galeria ou a câmera, o Android fechou o Próximo Passo para liberar memória, e o arquivo não chegou. Feche os outros apps abertos e tente de novo.', 'Entendi');
-  const s = $('#splash'); s.classList.add('out'); setTimeout(() => s.remove(), 320); poll = setTimeout(atualiza, 20000);
+  fimSplash(); if (pronto) await sincroniza(); clearTimeout(poll); poll = setTimeout(atualiza, 20000);
 })();

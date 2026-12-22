@@ -37,13 +37,15 @@ const pn = n => String(n || '').trim().split(/\s+/)[0] || '';
 const ini = n => { const p = String(n || '').trim().split(/\s+/); return ((p[0]?.[0] || '') + (p.length > 1 ? p.at(-1)[0] : '')).toUpperCase(); };
 
 /* ---------- servidor ---------- */
-const sb = supabase.createClient(PP.url, PP.chave, { auth: { storageKey: 'pp-auth', detectSessionInUrl: false, persistSession: true, autoRefreshToken: true } });
+// Leitura que não responde em 25 s é dada como falha de rede; sem isso, o app esperaria para sempre. Envios não têm esse limite.
+const busca25 = (u, o = {}) => (o.method || 'GET') === 'GET' && !o.signal && String(u).includes('/rest/v1/') && AbortSignal.timeout ? fetch(u, { ...o, signal: AbortSignal.timeout(25000) }) : fetch(u, o);
+const sb = supabase.createClient(PP.url, PP.chave, { auth: { storageKey: 'pp-auth', detectSessionInUrl: false, persistSession: true, autoRefreshToken: true }, global: { fetch: busca25 } });
 const st = { ver: null, mid: null, links: {}, avisos: false, prev: null, offline: false, bcat: 'Todos', bq: '', env: null, ed: null, instalar: null };
 let U = null, D = {}, M = null, F = null, SCR = '';
 const TAB = { mentores: 'id', mentorados: 'id', ponto: 'mentorado_id', mapas: 'criado_em', caminhos: 'versao', competencias: 'ordem', modelos: 'criado_em', atividades: 'enviada_em', respostas: 'atividade_id', avaliacoes: 'criado_em', notas_comp: 'criado_em', conquistas: 'criado_em', resultados: 'criado_em', encontros: 'quando', tarefas: 'prazo', relatos: 'semana', mensagens: 'id', avisos: 'id', historico: 'id' };
 const TAB_M = { ...TAB, notas_privadas: 'atualizado_em', convites: 'criado_em' };
 const PKS = { ponto: 'mentorado_id', respostas: 'atividade_id' };
-const semRede = e => !navigator.onLine || /fetch|network|load failed|timeout/i.test(e?.message || '');
+const semRede = e => !navigator.onLine || e?.name === 'AuthRetryableFetchError' || /fetch|network|load failed|timeout|timed out/i.test(e?.message || '');
 class Aviso extends Error {}
 function msgErro(e) {
   if (semRede(e)) return 'Sem internet agora. Tente de novo quando o sinal voltar.';
@@ -72,9 +74,13 @@ async function todas(t) {
     const r = ok(await q.range(i, i + 999)); out = out.concat(r); if (r.length < 1000) return out;
   }
 }
+// Cada leitura leva um número: resposta atrasada nunca passa por cima de uma mais nova.
+let SEQ = 0; const APL = {};
 async function carrega(...ts) {
+  const dono = U.id, n = ++SEQ;
   if (!ts.length) ts = Object.keys(U.papel === 'mentor' ? TAB_M : TAB);
-  const r = await Promise.all(ts.map(todas)); ts.forEach((t, i) => D[t] = r[i]);
+  const r = await Promise.all(ts.map(todas)); if (U?.id !== dono) throw new Aviso('A conta mudou neste aparelho.');
+  ts.forEach((t, i) => { if (n > (APL[t] || 0)) { APL[t] = n; D[t] = r[i]; } });
   if (U.papel === 'mentor') U.mentor = D.mentores.find(m => m.id === U.id) || U.mentor;
   else { U.eu = D.mentorados[0] || U.eu; U.mentor = D.mentores[0] || U.mentor; }
   st.offline = false; guarda('foto:' + U.id, { U: { ...U }, D }); await perfil();
@@ -92,7 +98,7 @@ async function link(bucket, path) {
   const u = ok(await sb.storage.from(bucket).createSignedUrl(path, 3600)).signedUrl; urls[k] = { u, ate: Date.now() + 3e6 }; return u;
 }
 async function perfil() {
-  for (const k of ['foto', 'video']) { try { U[k + 'Url'] = U.mentor?.[k] ? await link('pp-perfil', U.mentor[k]) : null; } catch (_) { U[k + 'Url'] = null; } }
+  const u = U; await Promise.all(['foto', 'video'].map(async k => { let x = null; try { x = u.mentor?.[k] ? await link('pp-perfil', u.mentor[k]) : null; } catch (_) {} u[k + 'Url'] = x; }));
 }
 const EXT = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'audio/webm': 'webm', 'audio/mp4': 'm4a', 'audio/ogg': 'ogg', 'audio/mpeg': 'mp3', 'audio/aac': 'aac', 'application/pdf': 'pdf', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document': 'docx', 'application/vnd.openxmlformats-officedocument.presentationml.presentation': 'pptx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': 'xlsx', 'text/plain': 'txt', 'video/mp4': 'mp4', 'video/webm': 'webm', 'video/quicktime': 'mov' };
 const novoNome = (pasta, tipo) => `${pasta}/${Date.now()}-${crypto.randomUUID().slice(0, 8)}.${EXT[tipo] || 'bin'}`;
