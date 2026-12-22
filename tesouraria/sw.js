@@ -1,5 +1,5 @@
 // Tesouraria Prosseguir · abre sem internet. Os dados do banco nunca passam por este cache.
-const V='tesouraria-v3.0.0';
+const V='tesouraria-v3.0.1';
 const BASE=new URL('./',self.location).href;
 const ARQ=['./','app.css','config.js','app1.js','app2.js','app3.js','app4.js','manifest.json','icon.svg','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil((async()=>{

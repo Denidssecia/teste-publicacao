@@ -289,3 +289,4 @@ input,select,textarea{font-size:16px!important}
 .lnk{border:0;background:none;color:inherit;text-decoration:underline;text-align:left;padding:10px 0;min-height:44px;font-size:14px}
 .difs{display:flex;flex-direction:column;gap:3px;margin:6px 0;font-size:13px}.difs div{display:flex;flex-wrap:wrap;gap:2px 8px}.difs span{color:var(--muted);min-width:92px}.difs s{color:var(--out)}.difs b{color:var(--in);font-weight:600}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.center{gap:16px}.center>.inst{width:100%;text-align:left}
