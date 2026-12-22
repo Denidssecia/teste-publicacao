@@ -318,6 +318,14 @@ main.pc{max-width:1500px;padding:0}
 @media (max-width:1250px){.pkk{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:1100px){.pr21,.pr11{grid-template-columns:1fr}}
 @media (max-width:899px){.pcw{grid-template-columns:1fr;background:none}.pside{position:static;height:auto;flex-direction:row;flex-wrap:wrap}.psb,.psf{display:none}.pside button{width:auto}.pcm{padding:12px}.pkk{grid-template-columns:repeat(2,minmax(0,1fr))}.ptp h1{font-size:22px}}
+/* v22.15: cotações do resumo abrem o cartão */
+.rvb{display:flex;align-items:center;gap:10px;width:100%;min-height:56px;margin-top:8px;padding:8px 10px;border:1px solid var(--bd);border-radius:10px;background:var(--cl2);color:var(--tx);font:16px/1.3 inherit;font-family:inherit;text-align:start;cursor:pointer;transition:transform 140ms var(--eo)}
+.rvb:active{transform:scale(.98)}.rvb .m{flex:1;min-width:0;overflow-wrap:anywhere}.rvb .m b{display:block;font:700 20px/1.15 var(--fn)}.rvb .m small{display:block;color:var(--mu);font-size:14px}.rvb .m small.at{color:var(--rd);font-weight:600}
+.rvb .sit{flex:none;font-size:13px}.rvb:after{content:"";flex:none;width:9px;height:9px;border:solid var(--az);border-width:2.5px 2.5px 0 0;transform:rotate(45deg);margin-inline-end:4px}
+.rvb.cb{min-height:48px}.rvb.cb em{flex:none;font:700 17px var(--fn);font-style:normal}.rvb.cb em.rvat{color:var(--rd)}
+.rvtd{margin-top:8px;min-height:48px}
+.cq{scroll-margin-top:96px}.cq.alvo{outline:3px solid var(--or);outline-offset:1px}
+@media (prefers-reduced-motion:reduce){.rvb:active{transform:none}}
 /* v20: resumo do cliente antes da visita */
 .rv{border-left:4px solid var(--az)}.rvh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:6px}
 .rvg{display:grid;gap:10px}.rvg section{border-top:1px solid var(--bd);padding-top:8px}.rvt{display:block;font:700 16px var(--fn);color:var(--az);text-transform:uppercase;letter-spacing:.3px;margin-bottom:4px}
@@ -652,7 +660,7 @@ button.apsel{cursor:pointer;font:inherit;border:1px solid var(--bd)}button.apsel
 <script>
 (function(){
 "use strict";
-const VERSAO="Fase 9 · v22.14 · Ver como Cliente abre o App do cliente";
+const VERSAO="Fase 9 · v22.15 · Cotações em aberto na ficha";
 const CFG={url:"https://iexsmqkxozajtpqtgxsv.supabase.co",key:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlleHNtcWt4b3phanRwcXRneHN2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ1NzIxNDQsImV4cCI6MjExMDE0ODE0NH0.OMFYzxrXqKEFBDFCAu6K38c5rFlPtzVPjls1NYCj3Lc"};
 const $=id=>document.getElementById(id);
 const temaAtual=()=>{try{return localStorage.getItem("ac_tema")||"auto"}catch(e){return "auto"}};const temaAplica=t=>{t=t||temaAtual();if(t==="auto")document.documentElement.removeAttribute("data-tema");else document.documentElement.setAttribute("data-tema",t)};temaAplica();
@@ -1206,7 +1214,7 @@ function pintaFicha(f){
  ${pend&&pend.dados.unidade_definir?`<button class="undef" id="fUnD">${ico("alerta")}<span>Retorno marcado sem unidade. Toque para definir a unidade antes de ir.</span></button>`:""}
  <div class="acts"><a href="${fone?"tel:"+fone:"#"}" class="${fone?"":"off"}" data-reg="ligacao"><i>${ico("fone")}</i>Ligar</a><a href="${wa||"#"}" target="_blank" rel="noopener" class="${wa?"":"off"}" data-reg="whatsapp"><i>${ico("wa")}</i>WhatsApp</a><a href="${end?"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(end):"#"}" target="_blank" rel="noopener" class="${end?"":"off"}"><i>${ico("pin")}</i>Rota</a><button id="fEdit"><i>${ico("nota")}</i>Editar</button></div>
  <button class="b p w" id="fAnotar" style="margin-top:10px">${ico("mic")}Registrar contato</button><div class="row" style="margin-top:8px"><button class="b" id="fCot">${ico("cot")}Fazer cotação</button><button class="b" id="fAg">${ico("age")}Agendar visita</button></div></div>
- <div class="tabs" id="fTabs"><button data-t="resumo">Resumo</button><button data-t="compras">Compras</button><button data-t="pessoas">Pessoas (${f.contatos.length})</button><button data-t="tempo">Histórico</button><button data-t="cotacoes">Cotações (${cotacoes(f.eventos).length})</button><button data-t="coletas">Recapagem (${f.pedidos.length})</button><button data-t="cpk">CPK</button></div>
+ <div class="tabs" id="fTabs"><button data-t="resumo">Resumo</button><button data-t="compras">Compras</button><button data-t="pessoas">Pessoas (${f.contatos.length})</button><button data-t="tempo">Histórico</button><button data-t="cotacoes">${cotAbaTx(f)}</button><button data-t="coletas">Recapagem (${f.pedidos.length})</button><button data-t="cpk">CPK</button></div>
  <div id="fCorpo"></div>`);
  $("fEdit").onclick=()=>ir("editar",c.id);if(SUP())$("fEdit").hidden=true;$("fApp").onclick=()=>ir("appcli",c.id);apSelo(c.id);
  if($("fUnD"))$("fUnD").onclick=()=>{abrirSheet(`<h2 style="margin-bottom:0">Qual unidade?</h2><div class="hint">Retorno de ${esc(dmy(pend.dados.retorno))}${pend.dados.proximo?" · "+esc(pend.dados.proximo):""}</div><div class="ls" style="margin-top:10px">${f.locais.map(l=>`<div class="li" data-u="${esc(l.id)}"><span style="color:var(--az);display:inline-flex">${ico("pin")}</span><div class="m"><b>${esc(l.nome)}</b><small>${esc([l.endereco,l.bairro,l.cidade].filter(Boolean).join(", "))}</small></div></div>`).join("")}</div><button class="b w" style="margin-top:10px" id="unX">Voltar</button>`);
@@ -1216,7 +1224,13 @@ function pintaFicha(f){
  $("fAnotar").onclick=()=>anotar(c.id);$("fAg").onclick=()=>agendarCliente(c.id,c.nome);$("fCot").onclick=()=>cqEscolha({id:c.id,nome:c.nome});
  $("v").querySelectorAll("[data-reg]").forEach(a=>a.addEventListener("click",()=>{if(!a.classList.contains("off"))setTimeout(()=>anotar(c.id,a.dataset.reg),800)}));
  $("fTabs").onclick=e=>{const b=e.target.closest("button");if(b){ST.fTab=b.dataset.t;aba()}};aba()}
+const cotAbaTx=f=>{const cs=cotacoes(f.eventos),n=cs.filter(c=>c.sit==="aberta").length;return n?"Cotações · "+n+" em aberto":"Cotações ("+cs.length+")"};
+// v22.15: do resumo direto para o cartão da cotação (com destaque para achar na hora)
+function abreCot(id){ST.fTab="cotacoes";aba();const k=[...$("fCorpo").querySelectorAll(".cq")].find(x=>x.dataset.q===id);
+ if(!k){$("fTabs").scrollIntoView({block:"start"});return}
+ k.classList.add("alvo");const dt=k.querySelector("details");if(dt)dt.open=true;k.scrollIntoView({block:"start"});setTimeout(()=>k.classList.remove("alvo"),2600)}
 function aba(){const f=ST.ficha;$("fTabs").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.t===ST.fTab));
+ const tb=$("fTabs"),on=tb.querySelector(".on");if(on)tb.scrollLeft=Math.max(0,on.offsetLeft-tb.offsetLeft-16);
  ({resumo:abaResumo,compras:abaCompras,pessoas:abaPessoas,tempo:abaTempo,cotacoes:abaCotacoes,coletas:abaColetas,cpk:abaCpk}[ST.fTab]||abaResumo)(f)}
 function kv(pares){const p=pares.filter(x=>x[1]!=null&&x[1]!=="");return p.length?`<dl class="kv">${p.map(x=>`<dt>${esc(x[0])}</dt><dd>${x[2]?x[1]:esc(x[1])}</dd>`).join("")}</dl>`:`<p class="hint">Nada preenchido ainda. Toque em Editar.</p>`}
 function abaResumo(f){const c=f.cliente,li=CLI.find(x=>x.id===c.id)||{};
@@ -1228,6 +1242,7 @@ function abaResumo(f){const c=f.cliente,li=CLI.find(x=>x.id===c.id)||{};
  <div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3 style="margin:0">Unidades e locais${f.locais.length?" ("+f.locais.length+")":""}</h3>${f.pode_coleta===false?"":`<button class="b" id="fUnN" style="min-height:44px;font-size:16px;flex:none">${ico("mais3")}Unidade</button>`}</div>${f.locais.length?f.locais.map(l=>{const ed=[l.endereco,l.bairro,l.cidade].filter(Boolean).join(", ");return `<div class="un"><div style="flex:1;min-width:0"><b>${esc(l.nome)}</b><br><span class="hint">${esc(ed)}</span></div>${ed?`<a class="b" style="min-height:44px;flex:none" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(ed)}" aria-label="Rota até ${esc(l.nome)}">${ico("pin")}</a>`:""}${f.pode_coleta===false?"":`<button class="b" data-un="${esc(l.id)}" style="min-height:44px;flex:none" aria-label="Editar ${esc(l.nome)}">${ico("nota")}</button>`}</div>`}).join(""):`<p class="hint" style="margin:6px 0 0">Cliente com filiais ou pontos de apoio? Cadastre cada unidade. Ela serve para visita, retorno e coleta.</p>`}</div>
  ${EU.gestor?`<div class="card"><h3 style="margin-top:0">Vendedor responsável</h3><div class="row"><select id="fVend"><option value="">Carregando…</option></select><button class="b" id="fVendOk" style="flex:0 0 auto">Salvar</button></div></div>`:""}`;
  if($("fCombE"))$("fCombE").onclick=()=>ir("editar",c.id);$("rvInt").onclick=()=>rvPrevia(f,"int");$("rvCli").onclick=()=>rvPrevia(f,"cli");
+ $("fCorpo").querySelectorAll("[data-cot]").forEach(b=>b.onclick=()=>abreCot(b.dataset.cot));if($("rvTd"))$("rvTd").onclick=()=>abreCot("");
  const unF=l=>{locForm(f,l,()=>{history.back();ST.fTab="resumo";setTimeout(()=>vFicha(c.id),150)})};
  if($("fUnN"))$("fUnN").onclick=()=>unF(null);$("fCorpo").querySelectorAll("[data-un]").forEach(b=>b.onclick=()=>unF(f.locais.find(l=>l.id===b.dataset.un)));
  if(EU.gestor)equipeLista().then(eq=>{const s=$("fVend");if(!s)return;const vs=eq.filter(p=>p.papel==="vendedor"&&p.ativo);
@@ -1243,17 +1258,17 @@ function rvDados(f){const ev=(f.eventos||[]).slice().sort((a,b)=>String(b.em).lo
   cpk:cpkE?{em:cpkE.em,quem:cpkE.quem,ops:cpkE.dados.cpk.op.map(cpkOpTxt)}:null}}
 const rvCorta=(t,n)=>{t=String(t||"").replace(/\s+/g," ").trim();return t.length>n?t.slice(0,n-1)+"…":t};
 function rvCard(f){const R=rvDados(f),u=R.ult,lin=(a,b,c)=>`<div class="rvl"><span>${a}</span><div>${b}${c?`<small>${c}</small>`:""}</div></div>`;
- const atr=r=>dias(r)>0;
- return `<div class="card rv"><div class="rvh"><h3 style="margin:0">Antes da visita</h3><span class="hint">o que já foi tratado com este cliente</span></div>
- <div class="rvg">
- <section><b class="rvt">Combinados em aberto</b>${R.comb.length?R.comb.slice(0,4).map(e=>lin(`<em class="${atr(e.dados.retorno)?"rvat":""}">${esc(dmy(e.dados.retorno).slice(0,5))}</em>`,esc(e.dados.proximo||"Retornar ao cliente"),esc([atr(e.dados.retorno)?"atrasado "+dias(e.dados.retorno)+"d":"",e.quem].filter(Boolean).join(" · ")))).join(""):`<p class="hint">Nada em aberto.</p>`}</section>
- <section><b class="rvt">Último contato</b>${u?lin(`<span class="rvi">${ICON[u.tipo]||ICON.nota}</span>`,`${esc(TIPO[u.tipo]||u.tipo)} · ${esc(dmy(u.em))}${u.quem?" · "+esc(u.quem):""}${u.dados&&u.dados.resultado?` <span class="pill rs">${esc(u.dados.resultado)}</span>`:""}`,esc(rvCorta(u.texto,180))):`<p class="hint">Nenhum contato registrado ainda.</p>`}</section>
- <section><b class="rvt">Visitas importantes</b>${R.imp.length?R.imp.slice(0,3).map(e=>lin(`<span class="rvi rvs">★</span>`,`${esc(dmy(e.em))}${e.quem?" · "+esc(e.quem):""}`,esc(rvCorta(e.texto,140)))).join(""):`<p class="hint">Nenhuma marcada. Marque a estrela ao registrar a visita.</p>`}</section>
- <section><b class="rvt">Cotações</b>${R.cots.length?R.cots.slice(0,3).map(c=>{const s=SIT[c.sit];return lin(`<span class="sit ${s[1]}">${s[0]}</span>`,`${esc(rvCorta(cotTit(c),40))} · <b>${c.dados.total!=null?esc(brl(c.dados.total)):"sem valor"}</b>`,esc(dmy(c.em)+(c.quem?" · "+c.quem:"")))}).join(""):`<p class="hint">Nenhuma cotação ainda.</p>`}</section>
- <section><b class="rvt">Último CPK</b>${R.cpk?R.cpk.ops.map(o=>lin(`<span class="rvi">${ico("calc")}</span>`,`${esc(o.nome)}${o.medida?" "+esc(o.medida):""} · <b>${esc(cpkKmV(o.cpk))}/km</b>`,esc(dmy(R.cpk.em)))).join(""):`<p class="hint">Nenhum CPK calculado.</p>`}</section>
- </div>
- <div class="row" style="margin-top:10px"><button class="b" id="rvInt">${ico("nota")}PDF interno</button><button class="b p" id="rvCli">${ico("env")}PDF para o cliente</button></div>
- <p class="hint" style="margin:6px 0 0">Interno: tudo, com objeções e concorrentes. Para o cliente: só o que foi combinado e os próximos passos.</p></div>`}
+ const atr=r=>dias(r)>0,abC=R.cots.filter(c=>c.sit==="aberta"),cotDe=e=>e.tipo==="cotacao"?R.cots.find(c=>c.ids.includes(e.id)):null;
+ const comb=R.comb.filter(e=>!cotDe(e)),L=(abC.length?abC:R.cots).slice(0,3),sec=(t,h)=>h?`<section><b class="rvt">${t}</b>${h}</section>`:"";
+ const cot=L.map(c=>{const s=SIT[c.sit],d=c.dados,dd=dias(c.em),rt=c.sit==="aberta"&&d.retorno&&!d.retorno_ok?dias(d.retorno):null;return `<button type="button" class="rvb" data-cot="${esc(c.id)}"><span class="m"><b>${d.total!=null?esc(brl(d.total)):"Sem valor"}</b>${esc(rvCorta(cotTit(c),60))}<small${rt>0?' class="at"':""}>${rt!=null?(rt>0?"Retorno atrasado "+rt+(rt===1?" dia":" dias"):rt===0?"Retorno hoje":"Retorno "+esc(dmy(d.retorno).slice(0,5))):esc(dmy(c.em))+(c.sit==="aberta"&&dd>0?" · há "+dd+(dd===1?" dia":" dias"):"")}</small></span>${abC.length?"":`<span class="sit ${s[1]}">${s[0]}</span>`}</button>`}).join("")+(R.cots.length>L.length?`<button type="button" class="b w rvtd" id="rvTd">Ver todas as cotações (${R.cots.length})</button>`:"");
+ const corpo=sec(abC.length?"Cotações em aberto ("+abC.length+")":"Cotações",cot)
+ +sec("Combinados em aberto",comb.slice(0,3).map(e=>lin(`<em class="${atr(e.dados.retorno)?"rvat":""}">${esc(dmy(e.dados.retorno).slice(0,5))}</em>`,esc(e.dados.proximo||"Retornar ao cliente"),atr(e.dados.retorno)?"atrasado "+dias(e.dados.retorno)+"d":"")).join(""))
+ +sec("Último contato",u?lin(`<span class="rvi">${ICON[u.tipo]||ICON.nota}</span>`,`${esc(TIPO[u.tipo]||u.tipo)} · ${esc(dmy(u.em))}${u.dados&&u.dados.resultado?` <span class="pill rs">${esc(u.dados.resultado)}</span>`:""}`,esc(rvCorta(u.texto,120))):"")
+ +sec("Visitas importantes",R.imp.slice(0,2).map(e=>lin(`<span class="rvi rvs">★</span>`,esc(dmy(e.em)),esc(rvCorta(e.texto,120)))).join(""))
+ +sec("Último CPK",R.cpk?R.cpk.ops.map(o=>lin(`<span class="rvi">${ico("calc")}</span>`,`${esc(o.nome)}${o.medida?" "+esc(o.medida):""} · <b>${esc(cpkKmV(o.cpk))}/km</b>`,esc(dmy(R.cpk.em)))).join(""):"");
+ return `<div class="card rv"><div class="rvh"><h3 style="margin:0">Antes da visita</h3></div>
+ <div class="rvg">${corpo||`<p class="hint" style="margin:0">Nada registrado ainda com este cliente.</p>`}</div>
+ <div class="row" style="margin-top:14px"><button class="b" id="rvInt">PDF interno</button><button class="b" id="rvCli">PDF do cliente</button></div></div>`}
 async function rvDoc(f,modo){await cqLibs();const v=await cqVendedor(),R=rvDados(f),c=f.cliente,li=CLI.find(x=>x.id===c.id)||c,cli=modo==="cli";
  const{jsPDF}=window.jspdf,d=new jsPDF({unit:"mm",format:"a4"}),W=210,M=16,AZ=[31,78,121],NV=[15,61,94],LJ=[232,93,4],CZ=[110,118,128],TX=[27,36,48],wh=[255,255,255],RD=[179,38,30];
  let logo=null;try{logo=await catImgDados("icon.svg","JPEG",true)}catch(e){}
@@ -3955,6 +3970,9 @@ function dadosDemo(){
    if(sit==="aberta"){d.proximo="Acompanhar a cotação";d.retorno=dAgo(dd-3)}
    else{d.fechada_em=tAgo(Math.max(0,dd-2-r(6)),15);d.retorno_ok=d.fechada_em;if(sit==="perdida"){d.motivo_perda=MOTPERDA[r(MOTPERDA.length)];if(r(2))d.concorrente=["Recap Sul","Pneus Rio","Recapadora Dutra"][r(3)]}}
    ev.push({id:"dq"+i,empresa_id:e.id,tipo:"cotacao",texto:"Cotação enviada: "+it+" · "+brl(tot),em:tAgo(dd,9+r(8)),por:e.vendedor_id||"u1",dados:d})})})();
+ // v22.15: cliente de exemplo com 3 cotações em aberto
+ for(let i=ev.length-1;i>=0;i--)if(ev[i].tipo==="cotacao"&&ev[i].empresa_id==="d1")ev.splice(i,1);
+ [["8 pneus 275/80R22.5 R167E",19192,4,[["Pneus de carga","275/80 R22.5 R167E",8,2399]]],["5 baterias e 1 pneu 12.5/80-18",5272.7,11,[["Acessórios","BATERIA Z100E",4,632],["Acessórios","BATERIA Z150D",1,823.2],["Pneus de carga","Pneu 12.5/80-18",1,1921.5]]],["2 baterias Z100E",1290,15,[["Acessórios","BATERIA Z100E",2,645]]]].forEach((x,i)=>ev.push({id:"dz"+i,empresa_id:"d1",tipo:"cotacao",texto:"Cotação enviada: "+x[0]+" · "+brl(x[1]),em:tAgo(x[2],10),por:"u1",dados:{cotacao_id:"dz"+i,acao:"enviada",titulo:x[0],total:x[1],itens:x[3].length,situacao:"aberta",proximo:"Acompanhar a cotação",retorno:dAgo(x[2]-3),pagamento:"em 3 parcelas no boleto bancário",linhas:x[3].map(l=>({g:l[0],n:l[1],q:l[2],v:l[3]}))}}));
  const ag=[],seg=(()=>{const d=new Date();const w=d.getDay();d.setDate(d.getDate()-(w===0?6:w-1));return d})(),sd=n=>{const d=new Date(seg);d.setDate(d.getDate()+n);d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)};
  [["d1",0],["d6",0],["d2",1],["d3",dAgo(0)],["d10",2],["g1",3],["g5",4]].forEach((x,i)=>{const dia=typeof x[1]==="number"?sd(x[1]):x[1];if(!emp.find(e=>e.id===x[0]))return;ag.push({id:"ag"+i,vendedor_id:"u1",empresa_id:x[0],dia,status:dia<dAgo(0)&&i%2?"feita":"planejada",origem:"manual"})});
  return {eq,emp,ct,ev,pd,lc,ag,n:1000}}
