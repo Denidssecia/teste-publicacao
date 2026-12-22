@@ -652,7 +652,7 @@ button.apsel{cursor:pointer;font:inherit;border:1px solid var(--bd)}button.apsel
 <script>
 (function(){
 "use strict";
-const VERSAO="Fase 9 · v22.13 · Frota e CPK do cliente na ficha";
+const VERSAO="Fase 9 · v22.14 · Ver como Cliente abre o App do cliente";
 const CFG={url:"https://iexsmqkxozajtpqtgxsv.supabase.co",key:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlleHNtcWt4b3phanRwcXRneHN2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ1NzIxNDQsImV4cCI6MjExMDE0ODE0NH0.OMFYzxrXqKEFBDFCAu6K38c5rFlPtzVPjls1NYCj3Lc"};
 const $=id=>document.getElementById(id);
 const temaAtual=()=>{try{return localStorage.getItem("ac_tema")||"auto"}catch(e){return "auto"}};const temaAplica=t=>{t=t||temaAtual();if(t==="auto")document.documentElement.removeAttribute("data-tema");else document.documentElement.setAttribute("data-tema",t)};temaAplica();
@@ -2038,7 +2038,7 @@ async function vEditar(id){
   catch(e){toast(errTxt(e));$("eOk").disabled=false}}}
 
 // ---------- Ver como (modo teste do administrador) ----------
-const VC_PAP=[["adm","Administrador","Volta ao seu perfil normal"],["gestor","Gestor","Painel, equipe e carteira de todos"],["supervisor","Supervisor","Vê toda a equipe, sem alterar cadastro"],["vendedor","Vendedor","Ficha, cotação e coleta da carteira"],["operador","Operador de dados","Central de dados (planilhas)"],["cliente","Cliente","Pede coleta pelo app de Coleta (cliente de teste)"],["logistica","Logística","Confirma pedidos e monta a rota"],["motorista","Motorista","Rota do dia, coleta e entrega"],["recebimento","Recebimento","Confere os pneus que chegaram"]];
+const VC_PAP=[["adm","Administrador","Volta ao seu perfil normal"],["gestor","Gestor","Painel, equipe e carteira de todos"],["supervisor","Supervisor","Vê toda a equipe, sem alterar cadastro"],["vendedor","Vendedor","Ficha, cotação e coleta da carteira"],["operador","Operador de dados","Central de dados (planilhas)"],["cliente","Cliente","Usa o App do cliente (cliente de teste)"],["logistica","Logística","Confirma pedidos e monta a rota"],["motorista","Motorista","Rota do dia, coleta e entrega"],["recebimento","Recebimento","Confere os pneus que chegaram"]];
 const VC_COLETA=["cliente"];
 const vcNome=p=>(VC_PAP.find(x=>x[0]===p)||[p,p])[1];
 const vcColeta=()=>!!(EU&&EU.ver_como&&VC_COLETA.includes(EU.papel));
@@ -2056,8 +2056,8 @@ async function vcTrocar(p){const sh=!$("sheet").hidden;if((EU.ver_como?EU.papel:
  catch(e){toast(errTxt(e));document.querySelectorAll("[data-vc]").forEach(b=>b.disabled=false)}}
 function vcTelaColeta(){$("nav").hidden=true;$("hBack").hidden=true;$("hLogo").hidden=false;$("hTit").textContent="Modo teste";
  V(`<div class="card"><b style="font:700 22px var(--fn);color:var(--az)">Vendo como ${esc(vcNome(EU.papel))}</b>
- <p>${EU.papel==="cliente"?"O cliente pede e acompanha a coleta no <b>app de Coleta</b>, como a empresa <b>"+esc(EU.empresa_teste||"")+"</b>.":"Esse perfil trabalha no <b>app de Coleta</b>."} Entre lá com o mesmo e-mail. Se o app de Coleta já estiver aberto, feche e abra de novo para ele pegar o perfil novo.</p>
- <a class="b p w" href="/coleta/" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none">🚚 Abrir o app de Coleta</a></div>
+ <p>O cliente pede coleta e acompanha os pneus no <b>App do cliente</b>, como a empresa <b>${esc(EU.empresa_teste||"")}</b>. Entre lá com o mesmo e-mail. Se o App do cliente já estiver aberto, feche e abra de novo para ele pegar o perfil novo.</p>
+ <a class="b p w" href="${esc(appUrl())}" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none">🚚 Abrir o App do cliente</a></div>
  <button class="b w" id="vcTr" style="margin-top:8px">🎭 Trocar de perfil</button>
  <button class="b w" id="vcAdm" style="margin-top:8px">↩️ Voltar a ser Administrador</button>
  <p class="hint" style="text-align:center;margin-top:16px">Assistente Comercial Alta Performance · ${VERSAO}</p>`);

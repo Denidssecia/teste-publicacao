@@ -1,37 +1,15 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0F3D5E">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Pedido de Coleta">
-<meta name="description" content="Pedido de coleta e acompanhamento de pneus para recapagem — Alta Performance">
-<title>Pedido de Coleta · Alta Performance</title>
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" type="image/svg+xml" href="icons/icon.svg">
-<link rel="apple-touch-icon" href="icons/icon.svg">
-<link rel="stylesheet" href="style.css">
-</head>
-<body>
-<div id="splash" class="splash">
-  <div class="splash-in">
-    <img src="icons/logo-cor.svg" alt="Alta Performance" class="splash-logo">
-    <div class="splash-marca">Recapagem · Pedido de Coleta</div>
-    <div class="barra"><i id="splash-barra"></i></div>
-  </div>
-</div>
-<div id="app"></div>
-<div id="modal" class="modal" hidden></div>
-<div id="toast" class="toast" hidden></div>
-
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js"></script>
-
-<script src="regras.js"></script>
-<script src="api.js"></script>
-<script src="app.js"></script>
-</body>
-</html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Este app mudou · Alta Performance</title><meta name="theme-color" content="#0f3d5e"><link rel="icon" href="icons/icon.svg">
+<style>body{margin:0;font-family:"Roboto Condensed",Arial Narrow,Arial,sans-serif;background:#eef2f5;color:#14232e}
+header{background:#0f3d5e;padding:18px;text-align:center}header img{height:54px;background:#fff;border-radius:10px;padding:6px 12px}
+main{max-width:460px;margin:0 auto;padding:22px 18px}h1{font-size:28px;color:#0f3d5e;margin:0 0 8px}p{font-size:18px;line-height:1.35}
+a.b{display:block;margin:14px 0;padding:16px;border-radius:12px;background:#f28c28;color:#fff;font-size:20px;font-weight:700;text-align:center;text-decoration:none}
+a.b.s{background:#fff;color:#0f3d5e;border:2px solid #0f3d5e}small{display:block;font-size:15px;font-weight:400;margin-top:2px}</style></head>
+<body><header><img src="icons/logo-cor.svg" alt="Alta Performance"></header>
+<main><h1>Este app mudou</h1><p>O pedido de coleta agora fica no <b>App do cliente</b>, com tudo o que este app fazia e mais: onde estão seus pneus, relatórios e controle da frota. Entre com o mesmo e-mail e senha.</p>
+<a class="b" href="../pneus/">Sou cliente · abrir o App do cliente<small>pedir coleta e acompanhar meus pneus</small></a>
+<a class="b s" href="../assistente/">Sou da equipe Alta Performance<small>abrir o Assistente Comercial</small></a>
+<p style="font-size:15px;color:#5b6b78">Se você instalou este app no celular, pode apagar o ícone antigo e instalar o App do cliente pelo botão acima.</p></main>
+<script>if("serviceWorker"in navigator)navigator.serviceWorker.getRegistrations().then(r=>r.forEach(x=>{if(x.scope.indexOf("/coleta/")>-1)x.unregister()}));if(window.caches)caches.keys().then(k=>k.forEach(n=>{if(n.indexOf("ap-coleta")===0)caches.delete(n)}))</script>
+</body></html>
