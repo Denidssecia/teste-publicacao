@@ -1,7 +1,7 @@
 // Tesouraria Prosseguir · abre sem internet. Os dados do banco nunca passam por este cache.
 const V='tesouraria-v3.0.0';
 const BASE=new URL('./',self.location).href;
-const ARQ=['./','app.css','config.js','app1.js','app2.js','app3.js','manifest.json','icon.svg','icon-192.png','icon-512.png'];
+const ARQ=['./','app.css','config.js','app1.js','app2.js','app3.js','app4.js','manifest.json','icon.svg','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil((async()=>{
   const c=await caches.open(V);await c.addAll(ARQ.map(a=>new Request(a,{cache:'reload'})));
   const h=await (await c.match('./')).text(); // guarda também as bibliotecas que a página usa
