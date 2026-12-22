@@ -95,13 +95,14 @@ const SUB = {
   'meu-nome': async (f, v) => { await rpc('salvar_perfil', { p_apelido: v.apelido }); await carrega('mentorados'); render(true); toast('Salvo'); },
   'troca-senha': async f => { bloqueia(); const { error } = await sb.auth.updateUser({ password: $('[name=senha]', f).value }); if (error) throw semRede(error) ? error : new Aviso(error.code === 'same_password' ? 'Esta já é a sua senha atual.' : error.code === 'weak_password' ? 'Escolha uma senha mais forte, com letras e números.' : 'Não consegui trocar. Saia, entre de novo e tente outra vez.'); f.reset(); toast('Senha trocada'); },
   msg: async () => { const i = $('#msg-in'), t = i.value.trim(); if (!t) return; await rpc('enviar_mensagem', { p_mentorado: M, p_texto: t }, 1); i.value = ''; if (st.txt) st.txt[M] = ''; await novaMsg(); i.focus(); },
+  convidar: (f, v) => comErro(f, async () => { const id = f.dataset.id; if (v.email.toLowerCase() !== (mt(id).email || '')) await rpc('definir_email', { p_mentorado: id, p_email: v.email }); st.links[id] = { tipo: 'convite', tk: await rpc('criar_convite', { p_mentorado: id, p_tipo: 'convite' }) }; await carrega('mentorados', 'convites'); render(); scrollTo(0, 0); }),
   mentorado: async (f, v) => {
     const id = f.dataset.id, d = { nome: v.nome, telefone: v.telefone || null, inicio: v.inicio, objetivo: v.objetivo, agenda: v.agenda }; let m;
+    const em = (v.email || '').toLowerCase(), troca = id && !mt(id).user_id && em !== (mt(id).email || ''); if (troca) { await rpc('definir_email', { p_mentorado: id, p_email: em }); delete st.links[id]; }
     if (id) m = um(await tab('mentorados').update({ ...d, foco_de: v.foco_de, foco_para: v.foco_para }).eq('id', id).select('id'));
-    else { const r = await tab('mentorados').insert({ ...d, email: v.email.toLowerCase(), mentor_id: U.id }).select('id'); if (r.error?.code === '23505') throw new Aviso('Já existe um mentorado com este e-mail.'); m = um(r); }
+    else { const r = await tab('mentorados').insert({ ...d, email: em || null, mentor_id: U.id }).select('id'); if (r.error?.code === '23505') throw new Aviso('Já existe um mentorado com este e-mail.'); m = um(r); }
     const n = id && T('notas_privadas', id).find(x => !x.encontro_id); if (n) um(await tab('notas_privadas').update({ texto: v.obs, atualizado_em: new Date().toISOString() }).eq('id', n.id).select('id')); else if (v.obs) ok(await tab('notas_privadas').insert({ mentorado_id: m.id, texto: v.obs }));
-    limpaForm(f.dataset.rasc); await carrega('mentorados', 'notas_privadas'); if (id) { go('m-ficha/' + id); toast('Salvo'); return; }
-    st.links[m.id] = { tipo: 'convite', tk: await rpc('criar_convite', { p_mentorado: m.id, p_tipo: 'convite' }) }; await carrega('convites'); go('m-convite/' + m.id); },
+    limpaForm(f.dataset.rasc); await carrega('mentorados', 'notas_privadas', 'convites'); go('m-ficha/' + m.id); toast(id ? 'Salvo' : 'Cadastro salvo'); },
   comenta: async (f, v) => { await rpc('comentar_relato', { p_id: f.dataset.id, p_texto: v.texto }, 1); limpaForm(f.dataset.rasc); await carrega('relatos'); render(true); toast('Comentário enviado'); },
   caminho: async f => { const id = f.dataset.id, { v, c } = leCaminho(f), cp = [...new Set(linhas(v.comp))]; if (c.B.data && c.C.data && c.C.data <= c.B.data) throw new Aviso('O prazo de C precisa ser depois do prazo de B.');
     if (!await confirma(cam(id) ? `Enviar a versão ${cam(id).versao + 1}?` : 'Enviar o caminho?', `${nomeDe(mt(id))} recebe um aviso e pode aceitar ou pedir para conversar.`, 'Enviar', { bad: false })) return;
