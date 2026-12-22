@@ -1,0 +1,301 @@
+/* Próximo Passo · base: dados, envio, voz, arquivos e peças de tela */
+'use strict';
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const I = (n, c = '') => `<svg class="i ${c}" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]}"/></svg>`;
+const MK = (s = 34) => `<svg width="${s}" height="${s}" viewBox="0 0 64 64" aria-hidden="true" style="flex:none"><rect width="64" height="64" rx="16" fill="#C9A25B"/><path d="M14 46 C 24 20, 36 52, 50 18" fill="none" stroke="#0E1B2E" stroke-width="5.5" stroke-linecap="round"/><circle cx="14" cy="46" r="4.5" fill="#0E1B2E"/><circle cx="50" cy="18" r="4.5" fill="#0E1B2E"/></svg>`;
+const PLAY = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>';
+const PAUSE = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z" fill="currentColor"/></svg>';
+const CHECKI = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l5 5L20 6"/></svg>', ALERTI = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v6M12 17h.01"/></svg>';
+const LOGO = (sub = '') => `<div class="logo">${MK()}<div>Próximo Passo${sub ? `<small>${sub}</small>` : ''}</div></div>`;
+let tt; function toast(h) { const t = $('#toast'); t.innerHTML = h; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 3600); }
+
+/* ---------- memória do aparelho ---------- */
+const guarda = (k, v) => { try { v === undefined ? localStorage.removeItem('pp-' + k) : localStorage.setItem('pp-' + k, JSON.stringify(v)); return true; } catch (_) { return false; } };
+const le = k => { try { return JSON.parse(localStorage.getItem('pp-' + k)); } catch (_) { return null; } };
+const banco = modo => new Promise((ok, no) => { const r = indexedDB.open('proximo-passo', 1); r.onupgradeneeded = () => r.result.createObjectStore('audios'); r.onerror = () => no(r.error); r.onsuccess = () => ok(r.result.transaction('audios', modo).objectStore('audios')); });
+const idb = async (modo, f) => { const s = await banco(modo); return new Promise((ok, no) => { const r = f(s); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }); };
+
+/* ---------- datas ---------- */
+const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+const DIAS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
+const d2 = n => String(n).padStart(2, '0');
+const iso = d => `${d.getFullYear()}-${d2(d.getMonth() + 1)}-${d2(d.getDate())}`;
+const hoje = () => iso(new Date());
+const dt = v => new Date(/^\d{4}-\d\d-\d\d$/.test(v) ? v + 'T12:00' : v);
+const mais = (v, n) => { const d = dt(v); d.setDate(d.getDate() + n); return iso(d); };
+const br = v => { if (!v) return ''; const d = dt(v); return `${d2(d.getDate())}/${d2(d.getMonth() + 1)}` + (d.getFullYear() !== new Date().getFullYear() ? '/' + d.getFullYear() : ''); };
+const brA = v => { const d = dt(v); return `${d2(d.getDate())}/${d2(d.getMonth() + 1)}/${d.getFullYear()}`; };
+const hora = v => { const d = dt(v); return d.getHours() + 'h' + (d.getMinutes() ? d2(d.getMinutes()) : ''); };
+const diaS = v => DIAS[dt(v).getDay()];
+const dias = v => Math.round((dt(iso(dt(v))) - dt(hoje())) / 864e5);
+const quando = v => { const n = dias(v); return n === 0 ? 'hoje' : n === 1 ? 'amanhã' : n === -1 ? 'ontem' : br(v); };
+const segunda = (v = hoje()) => mais(v, -((dt(v).getDay() + 6) % 7));
+const semanaTxt = s => { const f = mais(s, 6), a = dt(s), b = dt(f); return a.getMonth() === b.getMonth() ? `${a.getDate()} a ${b.getDate()} de ${MESES[b.getMonth()]}` : `${br(s)} a ${br(f)}`; };
+const seg = n => `${Math.floor((n || 0) / 60)}:${d2(Math.round(n || 0) % 60)}`;
+const pn = n => String(n || '').trim().split(/\s+/)[0] || '';
+const ini = n => { const p = String(n || '').trim().split(/\s+/); return ((p[0]?.[0] || '') + (p.length > 1 ? p.at(-1)[0] : '')).toUpperCase(); };
+
+/* ---------- servidor ---------- */
+const sb = supabase.createClient(PP.url, PP.chave, { auth: { storageKey: 'pp-auth', detectSessionInUrl: false, persistSession: true, autoRefreshToken: true } });
+const st = { ver: null, mid: null, links: {}, avisos: false, prev: null, offline: false, bcat: 'Todos', bq: '', env: null, ed: null, instalar: null };
+let U = null, D = {}, M = null, F = null, SCR = '';
+const TAB = { mentores: 'id', mentorados: 'id', ponto: 'mentorado_id', mapas: 'criado_em', caminhos: 'versao', competencias: 'ordem', modelos: 'criado_em', atividades: 'enviada_em', respostas: 'atividade_id', avaliacoes: 'criado_em', notas_comp: 'criado_em', conquistas: 'criado_em', resultados: 'criado_em', encontros: 'quando', tarefas: 'prazo', relatos: 'semana', mensagens: 'id', avisos: 'id', historico: 'id' };
+const TAB_M = { ...TAB, notas_privadas: 'atualizado_em', convites: 'criado_em' };
+const PKS = { ponto: 'mentorado_id', respostas: 'atividade_id' };
+const semRede = e => !navigator.onLine || /fetch|network|load failed|timeout/i.test(e?.message || '');
+class Aviso extends Error {}
+function msgErro(e) {
+  if (semRede(e)) return 'Sem internet agora. Tente de novo quando o sinal voltar.';
+  if (e instanceof Aviso) return e.message;
+  if (/JWT|session/i.test(e?.message || '')) return 'Sua sessão venceu. Entre de novo.';
+  if (e?.code === 'P0001' || (e?.code === '42501' && /^[A-ZÀ-Ú]/.test(e.message) && !/permission|policy/i.test(e.message))) return e.message;
+  if (e?.code === '23505') return 'Isso já está cadastrado.';
+  if (e?.code === '23514') return 'Algum campo está fora do formato ou grande demais. Confira e tente de novo.';
+  console.error(e?.code || '', e?.message || e);
+  return 'Não consegui concluir. Tente de novo.';
+}
+const ok = r => { if (r.error) throw r.error; return r.data; };
+const bloqueia = () => { if (st.ver) throw new Aviso('Você está só vendo a tela do mentorado. Nada foi enviado.'); };
+async function rpc(nome, args, avisar) { bloqueia(); const r = ok(await sb.rpc('pp_' + nome, args)); if (avisar) empurra(); return r; }
+const tab = n => { bloqueia(); return sb.from('pp_' + n); };
+async function servico(acao, dados = {}) {
+  const { data, error } = await sb.functions.invoke('pp-servico', { body: { acao, ...dados } });
+  if (error) throw error; if (data?.erro) throw new Aviso(data.erro); return data;
+}
+const empurra = () => { servico('avisar').catch(() => {}); };
+async function todas(t) {
+  const col = (U.papel === 'mentor' ? TAB_M : TAB)[t]; let out = [];
+  for (let i = 0; ; i += 1000) {
+    let q = sb.from('pp_' + t).select(t === 'convites' ? 'id,mentorado_id,tipo,expira_em,usado_em,criado_em' : '*').order(col);
+    if (col !== (PKS[t] || 'id')) q = q.order(PKS[t] || 'id');
+    const r = ok(await q.range(i, i + 999)); out = out.concat(r); if (r.length < 1000) return out;
+  }
+}
+async function carrega(...ts) {
+  if (!ts.length) ts = Object.keys(U.papel === 'mentor' ? TAB_M : TAB);
+  const r = await Promise.all(ts.map(todas)); ts.forEach((t, i) => D[t] = r[i]);
+  if (U.papel === 'mentor') U.mentor = D.mentores.find(m => m.id === U.id) || U.mentor;
+  else { U.eu = D.mentorados[0] || U.eu; U.mentor = D.mentores[0] || U.mentor; }
+  st.offline = false; guarda('foto:' + U.id, { U: { ...U }, D }); await perfil();
+}
+const T = (t, m = M) => (D[t] || []).filter(x => x.mentorado_id === m);
+const pega = (t, id) => (D[t] || []).find(x => x.id === id);
+const mt = (m = M) => pega('mentorados', m);
+const nomeDe = m => m ? (m.apelido || pn(m.nome)) : '';
+const MN = () => pn(U?.mentor?.nome) || 'seu mentor';
+
+/* ---------- arquivos ---------- */
+const urls = {};
+async function link(bucket, path) {
+  const k = bucket + path, c = urls[k]; if (c && c.ate > Date.now()) return c.u;
+  const u = ok(await sb.storage.from(bucket).createSignedUrl(path, 3600)).signedUrl; urls[k] = { u, ate: Date.now() + 3e6 }; return u;
+}
+async function perfil() {
+  for (const k of ['foto', 'video']) { try { U[k + 'Url'] = U.mentor?.[k] ? await link('pp-perfil', U.mentor[k]) : null; } catch (_) { U[k + 'Url'] = null; } }
+}
+const EXT = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'audio/webm': 'webm', 'audio/mp4': 'm4a', 'audio/ogg': 'ogg', 'audio/mpeg': 'mp3', 'audio/aac': 'aac', 'application/pdf': 'pdf', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document': 'docx', 'application/vnd.openxmlformats-officedocument.presentationml.presentation': 'pptx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': 'xlsx', 'text/plain': 'txt', 'video/mp4': 'mp4', 'video/webm': 'webm', 'video/quicktime': 'mov' };
+const novoNome = (pasta, tipo) => `${pasta}/${Date.now()}-${crypto.randomUUID().slice(0, 8)}.${EXT[tipo] || 'bin'}`;
+async function sobe(bucket, path, blob, tipo) {
+  bloqueia(); const { error } = await sb.storage.from(bucket).upload(path, new Blob([blob], { type: tipo }), { contentType: tipo, cacheControl: '3600' });
+  if (error && !/exist|duplicate/i.test(error.message)) throw error; return path;
+}
+async function reduz(f, lado = 1600) {
+  if (!/^image\//.test(f.type)) return f;
+  try {
+    const b = await createImageBitmap(f), e = Math.min(1, lado / Math.max(b.width, b.height)), c = document.createElement('canvas');
+    c.width = Math.round(b.width * e); c.height = Math.round(b.height * e); c.getContext('2d').drawImage(b, 0, 0, c.width, c.height);
+    return await new Promise((k, n) => c.toBlob(x => x ? k(x) : n(), 'image/jpeg', .84));
+  } catch (_) { if (EXT[f.type] && f.size < 1e7) return f; throw new Aviso('Não consegui abrir esta foto. Tente outra.'); }
+}
+function escolhe(aceita, camera) { return new Promise(r => { const i = document.createElement('input'); i.type = 'file'; i.accept = aceita; if (camera) i.capture = camera; i.onchange = () => r(i.files[0] || null); i.oncancel = () => r(null); i.click(); }); }
+const DOCS = '.pdf,.docx,.pptx,.xlsx,.txt,.jpg,.jpeg,.png,.webp,.mp3,.m4a';
+async function anexa(pasta, soFoto) {
+  bloqueia(); const f = await escolhe(soFoto ? 'image/*' : DOCS); if (!f) return null;
+  const b = await reduz(f), tipo = b.type || f.type;
+  if (!EXT[tipo] || /^video/.test(tipo)) throw new Aviso('Este tipo de arquivo não é aceito. Use foto, PDF, Word, Excel, PowerPoint ou áudio.');
+  if (b.size > 10485760) throw new Aviso('O arquivo passa de 10 MB. Envie um menor ou cole um link.');
+  toast('Enviando arquivo…'); const path = await sobe('pp-arquivos', novoNome(pasta, tipo), b, tipo); toast('Arquivo anexado');
+  return { n: f.name.slice(0, 120) || 'Foto', path, tipo };
+}
+const urlOk = u => { try { const x = new URL(u); return x.protocol === 'https:' ? x.href : null; } catch (_) { return null; } };
+const anexo = (a, tirar) => `<span class="item-x">${a.path ? `<button type="button" class="anx" data-act="abrir-arq" data-p="${esc(a.path)}">` : `<a class="anx" href="${esc(urlOk(a.u) || '#')}" target="_blank" rel="noopener noreferrer">`}${I(a.path ? (/^image/.test(a.tipo || '') ? 'img' : 'file') : 'link', 's')}<span>${esc(a.n || a.u)}</span>${a.path ? '</button>' : '</a>'}${tirar ? `<button type="button" class="ib cl" data-act="${tirar[0]}" data-i="${tirar[1]}" aria-label="Tirar ${esc(a.n)}">${I('x', 's')}</button>` : ''}</span>`;
+
+/* ---------- áudio ---------- */
+const player = (path, dur, extra = '') => path ? `<div class="aud"><button type="button" class="play" data-act="tocar" data-p="${esc(path)}" aria-label="Ouvir áudio de ${seg(dur)}">${PLAY}</button><div class="wave"><i></i></div><span class="sm">${seg(dur)}</span>${extra}</div>` : '';
+let AU = null;
+async function tocar(el) {
+  if (AU && AU.el === el) { AU.a.paused ? await AU.a.play() : AU.a.pause(); return; }
+  if (AU) { AU.a.pause(); AU.el.innerHTML = PLAY; }
+  const a = new Audio(), barra = $('.wave i', el.parentElement); AU = { a, el };
+  const local = await idb('readonly', s => s.get(el.dataset.p)).catch(() => null);
+  a.src = local ? URL.createObjectURL(local) : await link('pp-arquivos', el.dataset.p);
+  const dur = Number(($('span', el.parentElement)?.textContent || '0:0').split(':').reduce((m, s) => m * 60 + +s, 0));
+  a.onplay = () => el.innerHTML = PAUSE; a.onpause = () => el.innerHTML = PLAY;
+  a.ontimeupdate = () => { const t = isFinite(a.duration) ? a.duration : dur; if (barra && t) barra.style.transform = `scaleX(${Math.min(1, a.currentTime / t)})`; };
+  a.onended = () => { if (barra) barra.style.transform = 'scaleX(0)'; AU = null; el.innerHTML = PLAY; };
+  await a.play().catch(() => { AU = null; el.innerHTML = PLAY; throw new Aviso('Este aparelho não conseguiu tocar o áudio.'); });
+}
+const UA = navigator.userAgent, IOS = /iPhone|iPad|iPod/.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1), MOVEL = IOS || /Android/i.test(UA);
+const APP = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const DITA = !!SR && !(IOS && APP), GRAVA = !!(navigator.mediaDevices?.getUserMedia && window.MediaRecorder);
+let REC = null;
+function dita(ao) {
+  const r = new SR(); r.lang = 'pt-BR'; r.continuous = !/Android/i.test(UA); r.interimResults = false; let vivo = true, n = 0;
+  r.onresult = e => { for (let i = Math.max(e.resultIndex, n); i < e.results.length; i++) if (e.results[i].isFinal) { n = r.continuous ? i + 1 : 0; ao(e.results[i][0].transcript.trim()); } };
+  r.onerror = e => { if (['not-allowed', 'service-not-allowed', 'audio-capture'].includes(e.error)) { vivo = false; toast('Libere o microfone para este app nas permissões do navegador.'); } };
+  r.onend = () => { if (vivo) { n = 0; try { r.start(); } catch (_) {} } }; r.start();
+  return () => { vivo = false; try { r.stop(); } catch (_) {} };
+}
+/* começa a gravar; devolve ao tocar de novo. modo: 'audio' | 'texto' */
+async function gravar(k, modo, { pinta, texto, fim }) {
+  if (REC) { const r = REC; await r.para(); if (r.k === k) return; }
+  if (AU) AU.a.pause();
+  if (modo === 'texto') {
+    const solta = dita(texto); REC = { k, para: async () => { REC = null; solta(); pinta(null); } }; pinta('Ouvindo… toque para parar'); return;
+  }
+  let fluxo; try { fluxo = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); } catch (_) { throw new Aviso('Libere o microfone para este app nas permissões do navegador.'); }
+  const tipo = ['audio/mp4;codecs=mp4a.40.2', 'audio/mp4', 'audio/webm;codecs=opus', 'audio/webm'].find(t => MediaRecorder.isTypeSupported(t)) || '';
+  const mr = new MediaRecorder(fluxo, { ...(tipo && { mimeType: tipo }), audioBitsPerSecond: 32000 }), p = [], t0 = Date.now(); let solta = null;
+  mr.ondataavailable = e => e.data.size && p.push(e.data); mr.start(1000);
+  if (DITA && !MOVEL) { try { solta = dita(texto); } catch (_) {} }
+  const rel = setInterval(() => { const s = (Date.now() - t0) / 1000; pinta(`${seg(Math.floor(s))} gravando… toque para parar`); if (s >= 180) REC?.para(); }, 500);
+  pinta('0:00 gravando… toque para parar');
+  const acabou = new Promise(r => mr.onstop = r);
+  REC = { k, para: async () => {
+    REC = null; clearInterval(rel); solta?.(); if (mr.state !== 'inactive') mr.stop(); await acabou; fluxo.getTracks().forEach(t => t.stop()); pinta(null);
+    const s = Math.round((Date.now() - t0) / 1000), base = (mr.mimeType || tipo || 'audio/webm').split(';')[0];
+    if (s < 1 || !p.length) { toast('Áudio muito curto. Grave de novo.'); return; }
+    await fim(new Blob(p, { type: base }), Math.min(s, 600), base);
+  } };
+}
+/* guarda no aparelho antes de enviar: internet ruim não perde áudio */
+async function mandaAudio(blob, tipo, m) {
+  const path = novoNome(m, tipo);
+  await idb('readwrite', s => s.put(blob, path)).catch(() => {});
+  try { await sobe('pp-arquivos', path, blob, tipo); await idb('readwrite', s => s.delete(path)).catch(() => {}); } catch (e) { if (!semRede(e)) throw e; }
+  return path;
+}
+async function audiosPendentes() {
+  const ks = await idb('readonly', s => s.getAllKeys()).catch(() => []); let falta = 0;
+  for (const k of ks) { if (U?.papel !== 'mentorado' || !String(k).startsWith(U.eu.id + '/')) continue;
+    try { const b = await idb('readonly', s => s.get(k)); await sobe('pp-arquivos', k, b, b.type); await idb('readwrite', s => s.delete(k)); } catch (_) { falta++; } }
+  return falta;
+}
+
+/* ---------- respostas com rascunho ---------- */
+function abreF(id, srv, sync) {
+  if (F?.id === id) return F; fechaF();
+  const l = le('rasc:' + U.id + ':' + id), usa = l && (l.sujo || !sync) ? l : JSON.parse(JSON.stringify(srv));
+  F = { r: {}, au: {}, anx: [], ...usa, id, sync, sujo: !!(l && l.sujo) }; if (F.sujo && sync) agenda(); return F;
+}
+let tf; const agenda = () => { clearTimeout(tf); tf = setTimeout(() => sincF().catch(() => {}), 1500); };
+const chaveF = f => 'rasc:' + U.id + ':' + f.id;
+function mudou() {
+  if (!F || st.ver) return; F.sujo = true; F.n = (F.n || 0) + 1; guarda(chaveF(F), { r: F.r, au: F.au, anx: F.anx, sujo: true });
+  salvo(F.sync ? 'Salvando…' : 'Rascunho salvo neste aparelho'); if (F.sync) agenda();
+}
+const salvo = t => { const e = $('.saved span'); if (e) e.textContent = t; };
+async function sincF(f = F) {
+  if (!f?.sync || !f.sujo || st.ver) return; const n = f.n;
+  try { await f.sync(f); if (f.n === n) { f.sujo = false; guarda(chaveF(f)); if (f === F) salvo('Salvo automaticamente'); } }
+  catch (e) { if (f === F) salvo(semRede(e) ? 'Salvo neste aparelho. Vai para o servidor quando a internet voltar.' : 'Não salvou no servidor. A cópia está neste aparelho.'); throw e; }
+}
+function fechaF() { if (F) { clearTimeout(tf); if (F.sync) sincF(F).catch(() => {}); F = null; } }
+const limpaF = () => { clearTimeout(tf); if (F) { guarda(chaveF(F)); F = null; } };
+const SALVO = () => `<span class="saved">${CHECKI.replace('class="i"', 'class="i s"')} <span>${F?.sujo ? 'Rascunho salvo neste aparelho' : 'Salvo automaticamente'}</span></span>`;
+const auHTML = k => F?.au[k] ? player(F.au[k].path, F.au[k].dur, `<button type="button" class="ib cl" data-act="tira-audio" data-k="${k}" aria-label="Apagar áudio">${I('x', 's')}</button>`) : '';
+const micBtn = k => st.ver ? '' : (GRAVA ? `<button type="button" class="mic" data-act="mic" data-k="${k}" data-m="audio">${I('mic', 's')} Responder falando</button>` : '') + (DITA && (MOVEL || !GRAVA) ? `<button type="button" class="mic" data-act="mic" data-k="${k}" data-m="texto">${I('pen', 's')} Ditar em texto</button>` : '');
+function q(label, key, { rows = 2, ph = 'Escreva do seu jeito, ou responda falando', nomic } = {}) {
+  return `<div class="q"><b id="l-${key}">${esc(label)}</b><textarea data-k="${key}" rows="${rows}" maxlength="4000" placeholder="${ph}" aria-labelledby="l-${key}">${esc(F?.r[key] || '')}</textarea>${nomic ? '' : `<div class="qa">${micBtn(key)}</div><div data-au="${key}">${auHTML(key)}</div>`}</div>`;
+}
+/* rascunho dos formulários do mentor */
+const FORM = f => Object.fromEntries($$('[name]', f).filter(e => e.type !== 'radio' || e.checked).map(e => [e.name, e.type === 'checkbox' ? e.checked : e.value.trim()]));
+function restaura() {
+  $$('form[data-rasc]').forEach(f => { const v = le('form:' + f.dataset.rasc); if (!v) return;
+    $$('[name]', f).forEach(e => { if (!(e.name in v)) return; if (e.type === 'checkbox') e.checked = v[e.name]; else if (e.type === 'radio') e.checked = e.value === v[e.name]; else e.value = v[e.name]; }); });
+}
+const limpaForm = k => guarda('form:' + k);
+
+/* ---------- peças ---------- */
+const avM = (c = '') => `<div class="av ${c}">${U?.fotoUrl ? `<img src="${esc(U.fotoUrl)}" alt="">` : esc(ini(U?.mentor?.nome))}</div>`;
+const COR = ['', 'r', 'c'];
+const av = (m, c = '') => `<div class="av ${COR[(D.mentorados || []).findIndex(x => x.id === m?.id) % 3] || ''} ${c}">${esc((nomeDe(m)[0] || '').toUpperCase())}</div>`;
+const back = (go, t = 'Voltar') => `<button type="button" class="back" data-go="${go}">${I('left', 's')} ${t}</button>`;
+const vazio = (t, x, b = '') => `<div class="card vazio"><h3>${t}</h3><p>${x}</p>${b ? `<div style="margin-top:14px">${b}</div>` : ''}</div>`;
+const ck = o => `<span class="ck ${o ? '' : 'w'}">${o ? CHECKI : ALERTI}</span>`;
+const btnGo = (go, t, c = 'dark sm') => `<button type="button" class="btn ${c}" data-go="${go}">${t}</button>`;
+const btnA = (act, t, c = 'dark sm', d = '') => `<button type="button" class="btn ${c}" data-act="${act}" ${d}>${t}</button>`;
+const campo = (l, n, v = '', o = {}) => `<label class="f">${l}${o.area ? `<textarea name="${n}" rows="${o.area}" maxlength="${o.max || 3000}" placeholder="${esc(o.ph || '')}">${esc(v)}</textarea>` : `<input type="${o.t || 'text'}" name="${n}" value="${esc(v)}" maxlength="${o.max || 200}" placeholder="${esc(o.ph || '')}" ${o.req ? 'required' : ''} ${o.x || ''}>`}${o.d ? `<span>${o.d}</span>` : ''}</label>`;
+const sel = (l, n, ops, v, d = '') => `<label class="f">${l}<select name="${n}">${ops.map(o => { const [a, b] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(a)}" ${String(a) === String(v) ? 'selected' : ''}>${esc(b)}</option>`; }).join('')}</select>${d ? `<span>${d}</span>` : ''}</label>`;
+const linhas = t => String(t || '').split('\n').map(x => x.trim()).filter(Boolean);
+const fala = t => `“${esc(t)}”`;
+
+/* ---------- mentoria ---------- */
+const cam = (m = M) => T('caminhos', m).at(-1);
+const comps = (m = M) => T('competencias', m).filter(c => c.ativa);
+const nota = (c, o) => D.notas_comp.filter(n => n.competencia_id === c && n.origem === o).at(-1)?.valor || 0;
+const mesDe = v => v ? MESES[dt(v).getMonth()] : '';
+function frac(m = M) {
+  const k = mt(m)?.marcos || [], p = x => { const l = k.filter(i => i.m === x); return l.length ? l.filter(i => i.ok).length / l.length : 0; };
+  return Math.max(.02, .5 * p('B') + .5 * p('C'));
+}
+function semanaDe(m = M) {
+  const i = mt(m).inicio, n = Math.max(1, Math.floor(-dias(i) / 7) + 1), f = cam(m)?.conteudo?.C?.data;
+  return [n, f ? Math.max(n, Math.ceil((dt(f) - dt(i)) / 6048e5)) : 0];
+}
+const pend = (m = M) => T('atividades', m).filter(a => ['enviada', 'refazer'].includes(a.status)).sort((a, b) => a.prazo < b.prazo ? -1 : 1);
+const entregues = (m = M) => T('atividades', m).filter(a => a.status === 'entregue');
+const avaliadas = (m = M) => T('atividades', m).filter(a => a.status === 'avaliada');
+const avalDe = id => D.avaliacoes.filter(v => v.atividade_id === id).at(-1);
+const respDe = id => D.respostas.find(r => r.atividade_id === id);
+const proximo = (m = M) => T('encontros', m).find(e => e.status === 'agendado' && dt(e.quando) > Date.now() - 36e5 * 2);
+const semLer = (m, de) => T('mensagens', m).filter(x => x.de === de && !x.lida_em).length;
+function route(f, { lt = false, draw = false, tip = 'você está aqui', labels = true, c = cam()?.conteudo } = {}) {
+  const e = c?.etapas || [], b = mesDe(c?.B?.data), z = mesDe(c?.C?.data);
+  return `<div class="rt ${lt ? 'lt' : ''}" data-frac="${f}" data-tip="${esc(tip)}"><svg viewBox="0 0 1000 150" aria-hidden="true"><path class="base" d=""/><path class="run ${draw ? 'draw' : ''}" d=""/><g class="mk"></g></svg>${labels ? `<div class="rt-l"><div><b>A · hoje</b>${esc(e[0]?.[0] || '')}</div><div><b>B${b ? ' · ' + b : ''}</b>${esc(e[1]?.[0] || '')}</div><div><b>C${z ? ' · ' + z : ''}</b>${esc(e[2]?.[0] || '')}</div></div>` : ''}</div>`;
+}
+function drawRoutes() {
+  const mob = innerWidth < 700;
+  $$('.rt').forEach(r => {
+    const svg = $('svg', r), [b, p] = $$('path', svg), g = $('.mk', svg);
+    const d = mob ? 'M12 150 C 120 50, 200 200, 300 110 S 500 30, 588 70' : 'M12 110 C 200 30, 330 140, 500 80 S 820 20, 988 60';
+    svg.setAttribute('viewBox', mob ? '0 0 600 200' : '0 0 1000 150'); b.setAttribute('d', d); p.setAttribute('d', d);
+    const L = p.getTotalLength(), f = +r.dataset.frac;
+    if (p.classList.contains('draw')) { p.style.setProperty('--L', L); p.style.strokeDasharray = L; } else p.style.strokeDasharray = `${Math.max(L * f, .1)} ${L}`;
+    if (f >= 0 && r.dataset.tip) { const t = p.getPointAtLength(L * f), W = mob ? 600 : 1000, fs = 16 * W / (svg.clientWidth || 600), fim = t.x > W * .6; let ty = t.y - 24; for (let q = 0; q <= L; q += L / 80) { const o = p.getPointAtLength(q), dx = (o.x - t.x) * (fim ? -1 : 1); if (dx > 0 && dx < 40 + fs * 7.5) ty = Math.min(ty, o.y - fs * .7); } g.innerHTML = `<circle class="halo" cx="${t.x}" cy="${t.y}" r="16"/><circle cx="${t.x}" cy="${t.y}" r="11" fill="#C9A25B"/><circle cx="${t.x}" cy="${t.y}" r="4.5" fill="#0E1B2E"/><text class="tip" style="font-size:${fs.toFixed(1)}px" text-anchor="${fim ? 'end' : 'start'}" x="${fim ? t.x - 22 : t.x + 22}" y="${ty}">${esc(r.dataset.tip)}</text>`; }
+  });
+}
+const mapaLista = a => AREAS_M.map(x => `<div class="row"><b>${x}</b><span class="end">${a?.[x] === 'trava' ? '<span class="pill bad">trava</span>' : a?.[x] === 'força' ? '<span class="pill ok">dá força</span>' : '<span class="pill">não respondeu</span>'}</span></div>`).join('');
+const devolutiva = v => { const d = v.dados || {}; return `<div class="card" style="box-shadow:inset 0 0 0 1px var(--brass)"><div class="rowx"><p class="k">Devolutiva de ${esc(MN())} · ${br(v.criado_em)}</p><span class="sp" style="font:500 34px var(--serif)">${v.nota}<span class="mut" style="font-size:18px">/5</span></span></div>
+  <div class="g2" style="margin-top:10px">${[['crit', 'Critério observado'], ['evid', 'Evidência'], ['bem', 'O que você fez bem'], ['dev', 'O que precisa desenvolver'], ['ori', 'Orientação'], ['prox', 'Próxima ação']].filter(([k]) => d[k]).map(([k, t]) => `<div><b class="sm">${t}</b><p class="pre">${esc(d[k])}</p></div>`).join('')}</div>
+  ${d.msg ? `<p style="margin-top:14px;font:italic 500 19px var(--serif)">${fala(d.msg)}</p>` : ''}</div>`; };
+function evolucao(dele) {
+  const nA = T('atividades').filter(a => ['entregue', 'avaliada'].includes(a.status)).length + T('tarefas').filter(t => t.feita_em && t.responsavel === 'mentorado').length;
+  const nC = new Set(T('notas_comp').filter(n => n.origem === 'mentor').map(n => n.competencia_id)).size, R = T('resultados'), cs = comps(), mp = T('mapas'), H = T('historico').slice(-10).reverse(), cq = T('conquistas');
+  return `<div class="card"><p class="k">Três coisas diferentes, medidas separadas</p><div class="three" style="margin-top:12px"><div><b>${nA}</b><span>atividades realizadas</span></div><div><b>${nC}</b><span>competências avaliadas pelo mentor</span></div><div><b>${R.length}</b><span>resultados comprovados com evidência</span></div></div>${R.length ? R.slice().reverse().map(r => `<div class="row"><div class="ic">${I('check')}</div><div><b>${esc(r.titulo)}</b><small class="pre">${esc(r.evidencia)}</small></div><span class="end">${br(r.criado_em)}</span></div>`).join('') : '<p class="mut sm" style="margin-top:10px">Ainda nenhum resultado comprovado. Resultado só conta com evidência real.</p>'}</div>
+  <div class="g2"><div class="card"><div class="rowx"><h3>Competências</h3><div class="legend sp"><span><i style="background:var(--soft)"></i>autoavaliação</span><span><i style="background:var(--brass)"></i>avaliação do mentor</span></div></div><div style="margin-top:14px">${cs.map(c => { const a = nota(c.id, 'auto'), m = nota(c.id, 'mentor'); return `<div class="cbar"><div class="t"><span>${esc(c.nome)}</span><b style="white-space:nowrap">${a || m ? `${a || '–'} · ${m || '–'}` : 'sem nota'}</b></div><div class="tr2">${[1, 2, 3, 4, 5].map(n => `<i class="${n <= m ? 'm' : n <= a ? 'a' : ''}"></i>`).join('')}</div></div>`; }).join('') || '<p class="mut sm">As competências aparecem aqui quando o caminho for enviado.</p>'}</div></div>
+  <div class="card"><p class="k">O que pesa hoje${mp.length ? ' · ' + brA(mp.at(-1).criado_em) : ''}</p>${mp.length ? `<div style="margin-top:6px">${mapaLista(mp.at(-1).areas)}</div>${mp.at(-1).texto ? `<p class="mut sm pre">${esc(mp.at(-1).texto)}</p>` : ''}${mp.length > 1 ? `<details style="margin-top:10px"><summary class="sm" style="cursor:pointer;font-weight:600;min-height:40px">Comparar com o início (${brA(mp[0].criado_em)})</summary>${mapaLista(mp[0].areas)}</details>` : ''}` : '<p class="mut sm" style="margin-top:8px">Vem do Ponto de Partida.</p>'}</div></div>
+  <div class="g2"><div class="card"><h3>Mural de conquistas</h3><div class="stack" style="margin-top:12px">${cq.slice().reverse().map(c => `<div class="rowx" style="align-items:flex-start;flex-wrap:nowrap"><span style="color:var(--brass)">${I('star')}</span><div style="flex:1"><b>${esc(c.titulo)}</b><p class="mut sm">${esc(c.texto)}</p><small class="mut xs">${br(c.criado_em)}</small></div>${dele ? '' : `<button type="button" class="ib cl" data-act="apaga-conq" data-id="${c.id}" aria-label="Apagar conquista">${I('x', 's')}</button>`}</div>`).join('') || '<p class="mut sm">A primeira conquista entra aqui quando o mentor registrar.</p>'}</div></div>
+  <div class="card"><h3>Linha do tempo</h3>${H.length ? `<div class="tl" style="margin-top:14px">${H.map(h => `<div><b class="sm">${esc(h.texto)}</b><small>${br(h.criado_em)}</small></div>`).join('')}</div>` : '<p class="mut sm" style="margin-top:8px">Cada passo fica registrado aqui.</p>'}</div></div>`;
+}
+/* conversa */
+function threadHTML(me) {
+  const L = T('mensagens').slice(-300); let dia = '';
+  return L.map(m => { const d = iso(dt(m.criado_em)), sep = d !== dia ? `<small class="mut" style="align-self:center">${quando(m.criado_em)}</small>` : ''; dia = d; const h = dt(m.criado_em);
+    return `${sep}<div class="msg ${m.de === me ? 'me' : 'ot'}">${player(m.audio, m.duracao)}${m.anexo ? `<div class="anexos">${anexo(m.anexo)}</div>` : ''}${m.texto ? `<div class="pre ${m.audio ? 'tr' : ''}">${esc(m.texto)}</div>` : ''}<small>${d2(h.getHours())}:${d2(h.getMinutes())}${m.de === me && m.lida_em ? ' · lida' : ''}</small></div>`; }).join('') || '<p class="mut">Nenhuma mensagem ainda. Escreva a primeira.</p>';
+}
+const compose = () => st.ver ? '' : `<form class="compose" data-sub="msg"><button type="button" class="ib" style="background:var(--paper);color:var(--mut)" aria-label="Anexar foto ou arquivo" data-act="msg-anexo">${I('clip')}</button><input type="text" id="msg-in" maxlength="4000" placeholder="Escreva uma mensagem" aria-label="Mensagem" autocomplete="off" enterkeyhint="send" value="${esc(st.txt?.[M] || '')}">${GRAVA ? `<button type="button" class="ib" style="background:var(--paper);color:var(--night3)" aria-label="Gravar áudio" data-act="msg-audio">${I('mic')}</button>` : ''}<button class="btn dark sm" aria-label="Enviar">${I('send', 's')}</button></form>`;
+const icsTxt = s => String(s).replace(/([,;\\])/g, '\\$1').replace(/\n/g, '\\n');
+const utc = d => new Date(d).toISOString().replace(/[-:]|\.\d{3}/g, '');
+const baixa = (nome, txt, tipo) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: tipo })); a.download = nome; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
+const copia = async t => { try { await navigator.clipboard.writeText(t); return true; } catch (_) { return false; } };
+/* pergunta de confirmação na própria tela */
+function confirma(t, x, sim, { bad = true, digita } = {}) {
+  return new Promise(r => { const foco = document.activeElement, m = $('#modal');
+    m.innerHTML = `<div class="modal"><div class="in" role="dialog" aria-modal="true" aria-label="${esc(t)}"><h2>${esc(t)}</h2><p class="mut">${esc(x)}</p>${digita ? `<label class="f">Para confirmar, escreva ${esc(digita)}<input type="text" id="md-t" autocomplete="off"></label>` : ''}<div class="rowx"><button type="button" class="btn soft" id="md-n">Cancelar</button><button type="button" class="btn ${bad ? 'bad' : 'gold'} sp" id="md-s" ${digita ? 'disabled' : ''}>${esc(sim)}</button></div></div></div>`;
+    const fim = v => { m.innerHTML = ''; document.removeEventListener('keydown', tecla); foco?.focus?.(); r(v); }, tecla = e => { if (e.key === 'Escape') fim(false); };
+    document.addEventListener('keydown', tecla); $('#md-n').onclick = () => fim(false); $('#md-s').onclick = () => fim(true);
+    if (digita) $('#md-t').oninput = e => $('#md-s').disabled = e.target.value.trim().toLowerCase() !== digita.toLowerCase(); (digita ? $('#md-t') : $('#md-n')).focus(); });
+}

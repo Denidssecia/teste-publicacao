@@ -4,3 +4,6 @@
   Referrer-Policy: strict-origin-when-cross-origin
   Strict-Transport-Security: max-age=31536000
   Permissions-Policy: geolocation=(self), microphone=(self), camera=(self)
+
+/proximo-passo/*
+  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://axhkmgomqbbigzmfpzqs.supabase.co; media-src 'self' blob: https://axhkmgomqbbigzmfpzqs.supabase.co; font-src 'self'; connect-src 'self' https://axhkmgomqbbigzmfpzqs.supabase.co; manifest-src 'self'; worker-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'

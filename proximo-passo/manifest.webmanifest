@@ -1,0 +1,19 @@
+{
+  "name": "Próximo Passo · Mentoria e Performance",
+  "short_name": "Próximo Passo",
+  "description": "Clareza para decidir. Direção para avançar.",
+  "lang": "pt-BR",
+  "dir": "ltr",
+  "id": "/proximo-passo/",
+  "start_url": "/proximo-passo/",
+  "scope": "/proximo-passo/",
+  "display": "standalone",
+  "background_color": "#0E1B2E",
+  "theme_color": "#0E1B2E",
+  "categories": ["productivity", "education"],
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
