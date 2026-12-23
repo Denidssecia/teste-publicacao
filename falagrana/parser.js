@@ -1,0 +1,354 @@
+/* FalaGrana — interpretador de frases em português (voz ou texto) */
+(function (root) {
+  'use strict';
+
+  const norm = (s) => (s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+
+  // ---------- números por extenso ----------
+  const UNI = { zero: 0, um: 1, uma: 1, dois: 2, duas: 2, tres: 3, quatro: 4, cinco: 5, seis: 6, sete: 7, oito: 8, nove: 9, dez: 10, onze: 11, doze: 12, treze: 13, quatorze: 14, catorze: 14, quinze: 15, dezesseis: 16, dezessete: 17, dezoito: 18, dezenove: 19 };
+  const DEZ = { vinte: 20, trinta: 30, quarenta: 40, cinquenta: 50, sessenta: 60, setenta: 70, oitenta: 80, noventa: 90 };
+  const CEM = { cem: 100, cento: 100, duzentos: 200, duzentas: 200, trezentos: 300, trezentas: 300, quatrocentos: 400, quatrocentas: 400, quinhentos: 500, quinhentas: 500, seiscentos: 600, seiscentas: 600, setecentos: 700, setecentas: 700, oitocentos: 800, oitocentas: 800, novecentos: 900, novecentas: 900 };
+  const isNumWord = (w) => w in UNI || w in DEZ || w in CEM || w === 'mil' || w === 'milhao' || w === 'milhoes';
+
+  function wordsToNumber(words) {
+    let total = 0, cur = 0;
+    for (const w of words) {
+      if (w === 'e') continue;
+      if (w in UNI) cur += UNI[w];
+      else if (w in DEZ) cur += DEZ[w];
+      else if (w in CEM) cur += CEM[w];
+      else if (w === 'mil') { total += (cur || 1) * 1000; cur = 0; }
+      else if (w === 'milhao' || w === 'milhoes') { total += (cur || 1) * 1e6; cur = 0; }
+    }
+    return total + cur;
+  }
+
+  // Lê uma sequência de palavras de número. "quinze e quarenta" são dois números (15 e 40), não 55.
+  function lerNumeros(words) {
+    const nums = [];
+    let run = [], limite = Infinity;
+    const fecha = () => { if (run.length) nums.push(wordsToNumber(run)); run = []; limite = Infinity; };
+    for (const w of words) {
+      if (w === 'e') continue;
+      if (w === 'mil' || w === 'milhao' || w === 'milhoes') {
+        if (limite === -1) fecha();
+        run.push(w); limite = 1000; continue;
+      }
+      const v = w in UNI ? UNI[w] : w in DEZ ? DEZ[w] : CEM[w];
+      if (v >= limite) fecha();
+      run.push(w);
+      limite = w in CEM ? 100 : w in DEZ ? 10 : 1;
+      if (w in UNI) limite = 0;
+    }
+    fecha();
+    return nums;
+  }
+
+  // Troca números por extenso por dígitos ("oitenta e cinco" -> "85"), sem mexer no resto da frase
+  function extensoParaDigitos(t) {
+    const out = [];
+    let run = [];
+    const flush = () => {
+      if (!run.length) return;
+      let sobra = 0;
+      while (run.length && run[run.length - 1] === 'e') { run.pop(); sobra++; }
+      if (run[0] === 'mil' && out.length && /^\d{1,3}(?:[.,]\d+)?$/.test(out[out.length - 1])) { // "3 mil e quinhentos"
+        const x = parseFloat(out.pop().replace(',', '.')) * 1000, resto = lerNumeros(run.slice(1));
+        out.push([Math.round(x) + (resto.shift() || 0)].concat(resto).join(' e '));
+      } else if (run.length) out.push(lerNumeros(run).join(' e '));
+      if (sobra) out.push('e');
+      run = [];
+    };
+    for (const tk of t.split(/\s+/).filter(Boolean)) {
+      const w = norm(tk);
+      if (isNumWord(w) || (w === 'e' && run.length)) run.push(w);
+      else { flush(); out.push(tk); }
+    }
+    flush();
+    return out.join(' ');
+  }
+
+  // Converte "1.250,90" | "80,5" | "80.50" | "80" em número
+  function numBR(s) {
+    s = s.trim();
+    if (/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(s)) return parseFloat(s.replace(/\./g, '').replace(',', '.'));
+    if (/^\d+,\d+$/.test(s)) return parseFloat(s.replace(',', '.'));
+    if (/^\d+\.\d{1,2}$/.test(s)) return parseFloat(s);
+    if (/^\d+(\.\d{3})+$/.test(s)) return parseFloat(s.replace(/\./g, ''));
+    return parseFloat(s.replace(/\./g, '').replace(',', '.'));
+  }
+
+  function extrairValor(t) {
+    // t já normalizado e com dígitos
+    let s = t.replace(/\bdia \d{1,2}\b/g, ' ').replace(/\b\d{1,2}\/\d{1,2}(\/\d{2,4})?\b/g, ' ');
+    s = s.replace(/r\s?\$\s*/g, 'r$');
+    // "15 e 40" e "132 e 50" são reais e centavos
+    s = s.replace(/(^|[^\d.,])(\d{1,4}) e (\d{2})(?= *(?:reais|real|$|[^\d.,\s]| [^\d]))(?! *(?:centavo|x\b|vezes|parcela|mil\b))/g, '$1$2,$3');
+    s = s.replace(/(\d{1,4})\s*(?:reais|real)\s+e\s+(\d{2})\b(?!\s*(?:centavo|reais|x\b|vezes|parcela))/, '$1,$2 reais');
+    const NUM = '(\\d{1,3}(?:\\.\\d{3})+(?:,\\d{1,2})?|\\d+(?:[.,]\\d{1,2})?)';
+    const re = new RegExp('(r\\$)?' + NUM + '(\\s*mil)?(\\s*(?:reais|real|conto|contos|pila|pilas))?(?:\\s*(?:e|com)\\s*(\\d{1,2})\\s*(?:centavos?))?', 'g');
+    let m, best = null;
+    while ((m = re.exec(s))) {
+      let v = numBR(m[2]);
+      if (m[3]) v *= 1000;
+      if (m[5]) v += parseInt(m[5], 10) / 100;
+      const score = (m[1] ? 3 : 0) + (m[4] ? 3 : 0) + (m[3] ? 1 : 0) + (m[5] ? 1 : 0);
+      if (!best || score > best.score || (score === best.score && v > best.v)) best = { v, score };
+    }
+    if (!best) {
+      const c = s.match(/(\d{1,2})\s*centavos?/);
+      if (c) return parseInt(c[1], 10) / 100;
+      return null;
+    }
+    return Math.round(best.v * 100) / 100;
+  }
+
+  const MESES = ['janeiro', 'fevereiro', 'marco', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+  const iso = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+
+  const RE_FUTURO = /\b(vou|vai|vamos|amanha|vence|vencer|vencimento|a pagar|tenho que pagar|preciso pagar|pagar|agendad[oa]|agendei|proxim[ao]|que vem|futur[ao])\b/;
+  const diaValido = (y, m, dia) => new Date(y, m, Math.min(dia, new Date(y, m + 1, 0).getDate()));
+
+  function extrairData(t, hoje) {
+    const d = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate());
+    const futuro = RE_FUTURO.test(t);
+    if (/\banteontem\b/.test(t)) { d.setDate(d.getDate() - 2); return iso(d); }
+    if (/\bontem\b/.test(t)) { d.setDate(d.getDate() - 1); return iso(d); }
+    if (/\bdepois de amanha\b/.test(t)) { d.setDate(d.getDate() + 2); return iso(d); }
+    if (/\bamanha\b/.test(t)) { d.setDate(d.getDate() + 1); return iso(d); }
+    let m = t.match(/\b(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\b/);
+    if (m && +m[2] >= 1 && +m[2] <= 12 && +m[1] >= 1 && +m[1] <= 31) {
+      let y = m[3] ? (m[3].length === 2 ? 2000 + +m[3] : +m[3]) : d.getFullYear();
+      let r = diaValido(y, +m[2] - 1, +m[1]);
+      if (!m[3] && futuro && r < d) r = diaValido(y + 1, +m[2] - 1, +m[1]);
+      if (!m[3] && !futuro && r > d) r = diaValido(y - 1, +m[2] - 1, +m[1]);
+      return iso(r);
+    }
+    m = t.match(/\bdia (\d{1,2})(?: de (\w+))?/);
+    if (m && +m[1] >= 1 && +m[1] <= 31) {
+      const dia = +m[1];
+      let mes = d.getMonth(), ano = d.getFullYear();
+      if (m[2] && MESES.indexOf(m[2]) >= 0) {
+        mes = MESES.indexOf(m[2]);
+        const r = diaValido(ano, mes, dia);
+        if (futuro && r < d) ano++;
+        if (!futuro && r > d) ano--;
+      } else if (/\b(mes que vem|proximo mes)\b/.test(t)) mes++;
+      else if (futuro && dia < d.getDate()) mes++;
+      else if (!futuro && dia > d.getDate()) mes--;
+      const base = new Date(ano, mes, 1);
+      return iso(diaValido(base.getFullYear(), base.getMonth(), dia));
+    }
+    const sem = ['domingo', 'segunda', 'terca', 'quarta', 'quinta', 'sexta', 'sabado'];
+    m = t.match(/\b(domingo|segunda|terca|quarta|quinta|sexta|sabado)\b(?!\s*(?:mao|via|parcela|vez|prestacao))/);
+    if (m) {
+      const alvo = sem.indexOf(m[1]);
+      if (futuro) d.setDate(d.getDate() + (((alvo - d.getDay() + 7) % 7) || 7));
+      else {
+        let diff = (d.getDay() - alvo + 7) % 7;
+        if (diff === 0 && /\b(passad[ao]|ultim[ao])\b/.test(t)) diff = 7;
+        d.setDate(d.getDate() - diff);
+      }
+      return iso(d);
+    }
+    return iso(d);
+  }
+
+  // ---------- parcelas ----------
+  // "10 vezes de 320" -> cada parcela é 320 · "1200 em 6x" -> o total é 1200
+  const VEZES = '(?:x|vezes|parcelas|prestacoes)';
+  function extrairParcelas(t) {
+    const V = '(?:r\\s?\\$\\s*)?(\\d{1,3}(?:\\.\\d{3})+(?:,\\d{1,2})?|\\d+(?:[.,]\\d{1,2})?)';
+    let m = t.match(new RegExp('\\b(\\d{1,2})\\s*' + VEZES + '\\s*(?:sem juros\\s*)?(?:iguais\\s*)?(?:de|por)\\s*' + V + '(?:\\s*(?:reais)?\\s*e\\s*(\\d{2})\\b(?!\\s*' + VEZES + '))?'));
+    if (m && +m[1] >= 2 && +m[1] <= 72) {
+      const v = Math.round((numBR(m[2]) + (m[3] && !/[.,]\d{1,2}$/.test(m[2]) ? +m[3] / 100 : 0)) * 100) / 100;
+      const resto = t.replace(m[0], ' ');
+      // total falado junto ("3200 em 10 vezes de 320"): só confere
+      const total = /\d/.test(resto) ? extrairValor(resto) : null;
+      return { n: +m[1], parcela: v, total: Math.round(v * +m[1] * 100) / 100, texto: m[0], duvida: !!(total && total > v && Math.abs(total - v * +m[1]) > Math.max(1, total * 0.02)) };
+    }
+    m = t.match(new RegExp('\\b(?:em|parcelad[oa] em|dividid[oa] em|parcelei em|dividi em)\\s*(\\d{1,2})\\s*' + VEZES + '\\b')) || (/\b(parcel|dividi)/.test(t) && t.match(new RegExp('\\b(\\d{1,2})\\s*' + VEZES + '\\b')));
+    if (m && +m[1] >= 2 && +m[1] <= 72) {
+      const total = extrairValor(t.replace(m[0], ' '));
+      return total ? { n: +m[1], parcela: null, total, texto: m[0] } : { n: +m[1], parcela: null, total: null, texto: m[0] };
+    }
+    return null;
+  }
+
+  // dinheiro que só muda de lugar: pagar fatura, sacar, guardar na poupança
+  function ehTransferencia(t) {
+    if (/\bfatura\b/.test(t)) return true;
+    if (/\b(saquei|saque|sacar)\b/.test(t)) return true;
+    if (/\b(guardei|guardar)\b/.test(t)) return true;
+    return /\b(transferi|transferencia|transferir|mandei|passei|coloquei|depositei|apliquei)\b/.test(t) && /\b(poupanca|minha conta|outra conta|conta poupanca|reserva|cofrinho|caixinha)\b/.test(t);
+  }
+
+  const PAGAMENTOS = [
+    { id: 'pix', nome: 'Pix', re: /\bpix\b/ },
+    { id: 'credito', nome: 'Crédito', re: /\b(credito|cartao de credito|no credito|parcelad[oa])\b/ },
+    { id: 'debito', nome: 'Débito', re: /\b(debito|cartao de debito)\b/ },
+    { id: 'dinheiro', nome: 'Dinheiro', re: /\b(dinheiro|especie|em maos|cash|vivo)\b/ },
+    { id: 'boleto', nome: 'Boleto', re: /\bboleto\b/ },
+    { id: 'transferencia', nome: 'Transferência', re: /\b(transferencia|ted|doc)\b/ },
+    { id: 'credito', nome: 'Crédito', re: /\bcartao\b/ },
+  ];
+
+  function extrairPagamento(t) {
+    for (const p of PAGAMENTOS) if (p.re.test(t)) return p.id;
+    return null;
+  }
+
+  const RE_RECEITA = /\b(recebi|receb[ei]mos|ganhei|entrou|entrada|recebimento|salario|comissao|vendi|faturei|caiu|me pagou|me pagaram|deposit(aram|ou))\b/;
+
+  function acharCategoria(t, categorias, tipo) {
+    let best = null;
+    for (const c of categorias) {
+      if (tipo && c.tipo !== tipo) continue;
+      const termos = [c.nome].concat(c.palavras || []);
+      for (const termo of termos) {
+        const k = norm(termo).trim();
+        if (!k) continue;
+        const re = new RegExp('\\b' + k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b');
+        let m = re.exec(t);
+        if (m && /^\d+$/.test(k) && !/\b(de|do|da|no|na|com|pelo|pela|app|corrida)\s$/.test(t.slice(0, m.index))) m = null; // "99" só é o aplicativo depois de "de", "no"…
+        if (m && (!best || m.index < best.idx || (m.index === best.idx && k.length > best.len))) best = { c, idx: m.index, len: k.length };
+      }
+    }
+    return best ? best.c : null;
+  }
+
+  const DROP = new Set(['r$', 'rs', 'reais', 'real', 'conto', 'contos', 'pila', 'pilas', 'centavo', 'centavos', 'hoje', 'ontem', 'anteontem', 'pix', 'debito', 'credito', 'cartao', 'dinheiro', 'especie', 'boleto', 'transferencia', 'eu', 'gastei', 'paguei', 'comprei', 'recebi', 'ganhei', 'anota', 'anote', 'lanca', 'lancar', 'coloca', 'bota', 'passei', 'esse', 'mes', 'semana', 'passada', 'parcelado', 'parcelada', 'parcelei', 'dividi', 'vista', 'amanha', 'vou', 'pagar', 'tenho', 'que', 'preciso', 'mais', 'depois']);
+  const PREP = new Set(['de', 'do', 'da', 'dos', 'das', 'com', 'no', 'na', 'nos', 'nas', 'em', 'por', 'pra', 'para', 'e', 'o', 'a', 'um', 'uma', 'à', 'a', 'pelo', 'pela', 'dia', 'agora']);
+  function limparDescricao(original) {
+    let raw = (original || '').replace(/\b(?:em\s+)?\d{1,2}\s*(?:x|vezes|parcelas|presta[cç][oõ]es)(?:\s+(?:sem juros|iguais))*\b/gi, ' ').replace(/\b(?:n[ao]\s+)?(?:domingo|segunda|ter[cç]a|quarta|quinta|sexta|s[aá]bado)(?:-feira| feira)?(?!\s*(?:m[aã]o|via))(?=\s|$)(?:\s+(?:passad[ao]|que vem))?/gi, ' ').replace(/R\s?\$\s*/gi, ' ').replace(/[!?;]/g, ' ');
+    raw = raw.replace(/\bdia\s+\d{1,2}(\s+de\s+[a-zç]+)?/gi, ' ').replace(/\b\d{1,2}\/\d{1,2}(\/\d{2,4})?\b/g, ' ');
+    raw = raw.replace(/\b(no|na|em|com|pelo|pela)\s+(cart[aã]o\s+de\s+)?(pix|d[eé]bito|cr[eé]dito|cart[aã]o|dinheiro|boleto|esp[eé]cie|transfer[eê]ncia)\b/gi, ' ');
+    const toks = raw.split(/\s+/).filter(Boolean);
+    const kept = toks.filter((w) => {
+      const n = norm(w).replace(/[.,:]+$/, '');
+      if (/^[\d.,]+$/.test(n)) return false;
+      if (isNumWord(n)) return false;
+      if (DROP.has(n)) return false;
+      return true;
+    });
+    // remove conectores soltos nas pontas e repetidos
+    const isP = (w) => PREP.has(norm(w).replace(/[.,:]+$/, ''));
+    while (kept.length && isP(kept[0])) kept.shift();
+    while (kept.length && isP(kept[kept.length - 1])) kept.pop();
+    const res = [];
+    kept.forEach((w) => { if (!(isP(w) && res.length && isP(res[res.length - 1]))) res.push(w); });
+    const s = res.join(' ').replace(/[.,:]+$/, '').trim();
+    return s ? s.charAt(0).toUpperCase() + s.slice(1) : '';
+  }
+
+  // ---------- consultas ----------
+  function detectarConsulta(t) {
+    if (/\bquanto\b.*\b(falta pagar|tenho (?:que|para|pra|a) pagar|a pagar|devo|vou pagar|vence)\b/.test(t)) return { periodo: 'futuro', alvo: 'apagar' };
+    if (/\b(quanto|qual|quais|resumo|saldo|total)\b/.test(t) && /\b(gastei|gasto|gastos|recebi|ganhei|entrou|saldo|sobrou|resumo|total|despesas?|receitas?|maior)\b/.test(t) && !/\b(gastei|recebi|paguei)\s+r?\$?\s*\d/.test(t)) {
+      let periodo = 'mes';
+      if (/\bhoje\b/.test(t)) periodo = 'hoje';
+      else if (/\bontem\b/.test(t)) periodo = 'ontem';
+      else if (/\bsemana\b/.test(t)) periodo = 'semana';
+      else if (/\bmes passado\b|\bultimo mes\b/.test(t)) periodo = 'mespassado';
+      else if (/\bano\b/.test(t)) periodo = 'ano';
+      let alvo = 'despesa';
+      if (/\b(recebi|ganhei|entrou|receitas?|entradas?)\b/.test(t)) alvo = 'receita';
+      if (/\b(saldo|sobrou|resumo)\b/.test(t)) alvo = 'saldo';
+      if (/\bmaior\b/.test(t)) alvo = 'maior';
+      return { periodo, alvo };
+    }
+    return null;
+  }
+
+  function detectarCorrecao(t) {
+    const m = t.match(/^(?:nao,?\s*)?(?:na verdade\s*)?(?:era|muda(?:r)? (?:para|pra)|troca(?:r)? (?:para|pra)|corrige (?:para|pra))\s+(?:de\s+|com\s+|em\s+)?(.+)$/);
+    if (m && m[1].split(' ').length <= 5) return m[1];
+    return null;
+  }
+
+  const RE_GASTO = /\b(gastei|paguei|comprei|pagar|gasto|despesa)\b/;
+
+  // separa "50 no mercado e 30 na farmácia" em dois lançamentos
+  function separar(frase, categorias) {
+    const partes = frase.split(/\s*(?:,(?!\d)|;|\s(?:e|mais|e mais|e depois|depois)\s)\s*/i).filter(Boolean);
+    if (partes.length < 2) return [frase];
+    const completa = (p) => {
+      const n = norm(p);
+      if (/^\s*\d{1,2}\s*centavos?/.test(n)) return false;
+      const semParc = n.replace(/\b\d{1,2}\s*(?:x|vezes|parcelas|prestacoes)\b/g, ' ').replace(/\bdia \d{1,2}\b/g, ' ');
+      return extrairValor(semParc) != null && (limparDescricao(p) !== '' || !!acharCategoria(n, categorias));
+    };
+    const juntas = [];
+    let temp = '';
+    partes.forEach((p) => {
+      temp = temp ? temp + ' e ' + p : p;
+      if (completa(temp)) { juntas.push(temp); temp = ''; }
+    });
+    if (temp) { if (juntas.length) juntas[juntas.length - 1] += ' e ' + temp; else return [frase]; }
+    return juntas.length > 1 ? juntas : [frase];
+  }
+
+  function montar(frase, categorias, hoje, geral) {
+    const t = norm(frase).replace(/\s+/g, ' ').trim();
+    const parc = extrairParcelas(t);
+    let tipo = RE_RECEITA.test(t) ? 'receita' : RE_GASTO.test(t) ? 'despesa' : geral.tipo;
+    if (ehTransferencia(t)) tipo = 'transferencia';
+    const semParc = parc ? t.replace(parc.texto, ' ') : t;
+    const categoria = tipo === 'transferencia' ? { id: 'outros-t' } : acharCategoria(semParc, categorias, tipo) || categorias.find((c) => c.tipo === tipo && c.id.startsWith('outros'));
+    const temData = /\b(ontem|anteontem|amanha|dia \d|domingo|segunda|terca|quarta|quinta|sexta|sabado)\b|\d\/\d/.test(t);
+    let pagamento = extrairPagamento(t) || geral.pagamento;
+    if (/\bfatura\b/.test(t) && /\bcartao\b/.test(t) && pagamento === 'credito') pagamento = null; // "fatura do cartão" não é a forma de pagar
+    if (parc && !pagamento) pagamento = 'credito';
+    return {
+      tipo, valor: parc ? parc.total : extrairValor(t), categoria: categoria ? categoria.id : null, pagamento,
+      data: temData ? extrairData(t, hoje) : geral.data,
+      descricao: limparDescricao(parc && parc.parcela ? frase.replace(/\b(?:em\s+)?\d{1,2}\s*(?:x|vezes|parcelas|presta[cç][oõ]es).*?\d+(?:[.,]\d+)*(?:\s*reais)?/i, ' ') : frase),
+      parcelas: parc ? parc.n : 1, valorParcela: parc ? parc.parcela : null, duvida: !!(parc && parc.duvida) || (!parc && /\d\s*(?:reais|real)\s+e\s+\d{2}\s+(?!centavo|reais|n[oa]\s+(?:pix|debito|credito|cartao|dinheiro))\D/.test(t)), // "30 reais e 50 na farmácia"
+    };
+  }
+
+  function interpretar(original, categorias, hoje) {
+    hoje = hoje || new Date();
+    // mesma frase, com números em dígitos e acentos preservados
+    let frase = String(original || '').replace(/[!?]/g, ' ').replace(/\s+/g, ' ').trim();
+    frase = extensoParaDigitos(frase)
+      .replace(/(\d+(?:[.,]\d+)?)\s*mil\b(?:\s*e\s*(\d{1,3})\b(?!\s*(?:x\b|vezes|parcelas|centavos)))?/gi, (m, x, y) => String(Math.round(parseFloat(x.replace(',', '.')) * 1000) + (y ? +y : 0)));
+    if (/\bmil e \d{3}\b/i.test(original)) frase = frase.replace(/\b(\d{1,3})000 e (\d{3})\b/, (m, x, y) => String(+x * 1000 + +y));
+    const t = norm(frase).replace(/;/g, ' ').replace(/,(?!\d)/g, ' ').replace(/\s+/g, ' ').trim();
+    const consulta = detectarConsulta(t);
+    if (consulta) {
+      consulta.categoria = acharCategoria(t, categorias, consulta.alvo === 'receita' ? 'receita' : 'despesa');
+      consulta.pagamento = extrairPagamento(t);
+      return { tipo: 'consulta', consulta };
+    }
+    const corr = detectarCorrecao(t);
+    if (corr) {
+      const cat = acharCategoria(corr, categorias);
+      const pg = extrairPagamento(corr);
+      const v = extrairValor(corr);
+      if (cat || pg || v != null) return { tipo: 'correcao', categoria: cat, pagamento: pg, valor: v };
+    }
+    const geral = { tipo: RE_RECEITA.test(t) && !RE_GASTO.test(t) ? 'receita' : 'despesa', pagamento: null, data: extrairData(t, hoje) };
+    const partes = separar(frase, categorias);
+    if (partes.length > 1) {
+      const pgs = [...new Set(partes.map((p) => extrairPagamento(norm(p))).filter(Boolean))];
+      if (pgs.length === 1) geral.pagamento = pgs[0];
+      return { tipo: 'varios', lancamentos: partes.map((p) => montar(p, categorias, hoje, geral)) };
+    }
+    return { tipo: 'lancamento', lancamento: montar(frase, categorias, hoje, geral) };
+  }
+
+  // divide o total em parcelas mensais; os centavos que sobram vão na primeira
+  function dividirParcelas(total, n, dataIso, valorParcela) {
+    const cent = Math.round(total * 100), base = valorParcela ? Math.round(valorParcela * 100) : Math.floor(cent / n);
+    const [y, m, d] = dataIso.split('-').map(Number);
+    return Array.from({ length: n }, (_, i) => {
+      const b = new Date(y, m - 1 + i, 1);
+      return { n: i + 1, valor: (i === 0 && !valorParcela ? cent - base * (n - 1) : base) / 100, data: iso(diaValido(b.getFullYear(), b.getMonth(), d)) };
+    });
+  }
+
+  const api = { interpretar, dividirParcelas, extrairValor, extensoParaDigitos, norm, extrairData, iso, PAGAMENTOS };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.FGParser = api;
+})(this);
