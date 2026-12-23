@@ -7,7 +7,7 @@ const dmy=s=>s?String(s).slice(0,10).split("-").reverse().join("/"):"";
 const dirty=()=>LS.get("ap_dirty")||[];
 
 // ---------- rede ----------
-const hdr=t=>({apikey:CFG.key,"Content-Type":"application/json",Authorization:"Bearer "+(t||CFG.key)});
+const hdr=t=>({apikey:CFG.key,"Content-Type":"application/json",...(t?{Authorization:"Bearer "+t}:{})});
 async function http(url,o){let r;
  try{r=await fetch(url,o)}catch(e){const x=new Error("Sem internet");x.net=true;throw x}
  const t=await r.text();let j=null;try{j=t?JSON.parse(t):null}catch(e){}
