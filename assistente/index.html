@@ -113,8 +113,8 @@ button{font:inherit;cursor:pointer}
 .sheet .in{background:var(--card);width:100%;max-width:760px;border-radius:18px 18px 0 0;padding:16px 14px calc(16px + env(safe-area-inset-bottom,0px));max-height:92vh;overflow:auto;animation:sobe 240ms var(--ed)}
 .sheet{animation:fd 200ms ease}
 .mic{border:0;width:60px;height:60px;border-radius:50%;background:var(--az);color:#fff;font-size:26px;flex:none;display:grid;place-items:center}.mic .ico{width:28px;height:28px}.ck{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.mic.rec{background:var(--rd);animation:pl 1s infinite}
-@keyframes pl{50%{transform:scale(1.08)}}
+.mic{transition:transform 160ms var(--eo)}.mic:active{transform:scale(.97)}.mic:disabled{opacity:.55}:root[data-tema=escuro] .mic{color:#0b1a28}@media (prefers-color-scheme:dark){:root:not([data-tema=claro]) .mic{color:#0b1a28}}#nMic.rec{background:#c0281b;color:#fff}
+.vzT{flex:1;min-width:0}.vzT p{margin:0}.vzT.er p{color:var(--rd)}#nMicTm{font-variant-numeric:tabular-nums}.vzB{height:8px;margin-top:6px;border-radius:4px;background:var(--cl);overflow:hidden}.vzB i{display:block;height:100%;background:var(--ok);transform:scaleX(0);transform-origin:0 50%}.vzT [hidden],#vzE[hidden]{display:none}
 .auth{min-height:100vh;display:grid;place-items:center;padding:20px;background:var(--hd)}
 .auth .box{background:var(--card);border-radius:16px;padding:20px;width:100%;max-width:400px}
 .auth .lg{text-align:center;margin-bottom:10px}.auth .lg img{width:72px;height:72px;border-radius:14px}
@@ -660,12 +660,12 @@ button.apsel{cursor:pointer;font:inherit;border:1px solid var(--bd)}button.apsel
 <script>
 (function(){
 "use strict";
-const VERSAO="Fase 9 · v22.15 · Cotações em aberto na ficha";
+const VERSAO="Fase 9 · v22.16 · Visita por voz com transcrição";
 const CFG={url:"https://iexsmqkxozajtpqtgxsv.supabase.co",key:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlleHNtcWt4b3phanRwcXRneHN2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ1NzIxNDQsImV4cCI6MjExMDE0ODE0NH0.OMFYzxrXqKEFBDFCAu6K38c5rFlPtzVPjls1NYCj3Lc"};
 const $=id=>document.getElementById(id);
 const temaAtual=()=>{try{return localStorage.getItem("ac_tema")||"auto"}catch(e){return "auto"}};const temaAplica=t=>{t=t||temaAtual();if(t==="auto")document.documentElement.removeAttribute("data-tema");else document.documentElement.setAttribute("data-tema",t)};temaAplica();
 const ICO={"hoje": "<path d=\"M3 10.5 12 3l9 7.5\"/><path d=\"M5 9.5V20h14V9.5\"/><path d=\"M10 20v-6h4v6\"/>", "cot": "<path d=\"M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z\"/><path d=\"M14 3v5h5\"/><path d=\"M12 11v7M9.5 16.2c.4.8 1.3 1.3 2.5 1.3 1.5 0 2.5-.7 2.5-1.8 0-2.4-5-1.2-5-3.6 0-1 1-1.7 2.4-1.7 1.1 0 2 .5 2.4 1.2\"/>", "cli": "<circle cx=\"9\" cy=\"8\" r=\"3.5\"/><path d=\"M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5\"/><path d=\"M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.8c1.8.7 3 2.4 3.5 5.2\"/>", "cat": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><circle cx=\"12\" cy=\"12\" r=\"3.5\"/><path d=\"M12 3v5.5M12 15.5V21M3 12h5.5M15.5 12H21\"/>", "mais": "<circle cx=\"5\" cy=\"12\" r=\"1.4\"/><circle cx=\"12\" cy=\"12\" r=\"1.4\"/><circle cx=\"19\" cy=\"12\" r=\"1.4\"/>", "vis": "<path d=\"M9 3h6v4H9z\"/><path d=\"M7 5H5v16h14V5h-2\"/><path d=\"m9 14 2 2 4-4\"/>", "col": "<path d=\"M2 6h11v10H2zM13 10h4l4 4v2h-8z\"/><circle cx=\"6.5\" cy=\"18\" r=\"2\"/><circle cx=\"17\" cy=\"18\" r=\"2\"/>", "age": "<rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M3 10h18M8 3v4M16 3v4\"/>", "mais2": "<path d=\"M12 5v14M5 12h14\"/>"};
-Object.assign(ICO,{busca:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',troca:'<path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/>',cadeado:'<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>'});
+Object.assign(ICO,{parar:'<rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/>',busca:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',troca:'<path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/>',cadeado:'<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>'});
 Object.assign(ICO,{fone:'<path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2z"/>',nota:'<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13 7 4 4"/>',mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',bandeira:'<path d="M5 21V4h11l-2 4 2 4H5"/>',engr:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>',relogio:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',ok:'<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',volta:'<path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>',pin:'<path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/>',foto:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',galeria:'<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-8 9"/>',mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',estrela:'<path d="m12 3 2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z"/>',calc:'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 11h2M12 11h2M16 11v6M8 15h2M12 15h2M8 18.5h2M12 18.5h2"/>',carrinho:'<circle cx="9" cy="20" r="1.5"/><circle cx="17" cy="20" r="1.5"/><path d="M3 4h2l2.4 11h11L21 8H6.2"/>',pessoa:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',olho:'<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',env:'<path d="M12 3v12"/><path d="m7 8 5-5 5 5"/><path d="M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/>',wa:'<path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.6L3 21l1.9-5.4A8.5 8.5 0 1 1 21 11.5z"/>',lixo:'<path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 13h10l1-13"/><path d="M9 7V4h6v3"/>',tab:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1"/><path d="M9 10h6M9 14h6M9 18h3"/>',copia:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',promo:'<path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z"/><circle cx="8" cy="8" r="1.5"/>',xis:'<path d="M6 6l12 12M18 6 6 18"/>',menos:'<path d="M5 12h14"/>',mais3:'<path d="M12 5v14M5 12h14"/>',pneu:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 3v5M12 16v5M3 12h5M16 12h5"/>',recap:'<path d="M20 12a8 8 0 0 1-14.3 4.9"/><path d="M4 12A8 8 0 0 1 18.3 7.1"/><path d="M18 3v4.5h-4.5M6 21v-4.5h4.5"/>',chave:'<path d="M14.7 6.3a4 4 0 0 0 5 5L22 14l-8 8-2.3-2.3 6-6-2-2-6 6L7.4 15.4l6-6a4 4 0 0 0 1.3-3.1z"/>',bat:'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M7 7V5h3v2M14 7V5h3v2M7 13h4M15 11v4M13 13h4"/>',alerta:'<path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17v.5"/>',salva:'<path d="M5 3h11l3 3v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1z"/><path d="M8 3v5h7V3M8 21v-7h8v7"/>'});
 (function(){const vv=window.visualViewport;if(!vv)return;const f=()=>{const a=document.activeElement,campo=a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&!/^(button|checkbox|radio|date)$/.test(a.type||"");document.body.classList.toggle("tecl",!!campo&&vv.height<window.innerHeight*.8)};vv.addEventListener("resize",f);document.addEventListener("focusout",()=>setTimeout(f,120))})();
 const ico=k=>`<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICO[k]}</svg>`;
@@ -1879,8 +1879,74 @@ function shCheia(t,k){if(!document.body.classList.contains("pcapp"))return;if(!S
  const hd=document.querySelector("#app .hd"),db=$("demoBar");const b=Math.max(hd?hd.getBoundingClientRect().bottom:64,db&&!db.hidden?db.getBoundingClientRect().bottom:0);$("sheet").style.setProperty("--shT",Math.max(0,b)+"px");pcSide()}
 function fecharSheet(){if(SHV||SHT0){SHV=null;if(SHT0){$("hTit").textContent=SHT0.t;$("hSub").textContent=SHT0.s||"";$("hBack").hidden=SHT0.b;SHT0=null}if(document.body.classList.contains("pcapp"))pcSide()}paraMic();janFecha();$("sheet").hidden=true;$("sheet").classList.remove("cheia");$("sheetIn").innerHTML=""}
 $("sheet").onclick=e=>{if(e.target===$("sheet")&&!document.body.classList.contains("pcapp"))history.back()};$("shBk").onclick=()=>history.back();
-let REC=null;
-function paraMic(){if(REC){try{REC.stop()}catch(e){}REC=null}}
+// ---------- v22.16: visita por voz ----------
+// Grava (getUserMedia + MediaRecorder), manda para a função transcrever-visita e devolve o texto na caixa.
+// O áudio fica só na memória desta tela; nada é salvo sozinho.
+const VZ_LIM=120,VZ_DICA="Toque e conte a visita, em até 2 minutos. Sua voz é enviada só para virar texto e não fica guardada.";
+const VZ_ERRO={rede:"Sem internet para transcrever.",login:"Seu acesso venceu. Saia e entre de novo no app.",acesso:"Seu cadastro não está liberado para a voz.",cota:"A cota de voz de hoje acabou.",muitas:"Muitas gravações seguidas. Aguarde um minuto.",ocupado:"A transcrição está ocupada agora.",grande:"A gravação ficou grande demais. Grave em partes menores.",vazio:"Não entendi nenhuma fala.",mudo:"Não entrou som no microfone.",formato:"Este aparelho gravou num formato que não consigo ler.",
+ NotAllowedError:"O microfone não foi liberado neste aparelho.",NotFoundError:"Não achei microfone neste aparelho.",NotReadableError:"O microfone está em uso por outro app.",semsuporte:"Este aparelho não grava áudio pelo app."};
+let VZ=null;
+function paraMic(){if(VZ){const v=VZ;VZ=null;v.fecha()}} // descarta tudo: fechou a tela ou trocou de cliente
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&VZ&&VZ.g)VZ.para()}); // ligação chegando: para e aproveita o que gravou
+async function vozPodeSalvar(){const v=VZ;if(!v)return true;
+ if(v.g||v.ocup){if(v.g)v.para();toast("Espere o texto aparecer, confira e toque em Salvar.");return false}
+ if(v.audio&&$("nTx").value===v.txF)return perg("A sua gravação ainda não virou texto. Salvar sem ela?","Salvar sem a gravação");
+ return true}
+async function vozEnvia(audio,sinal){
+ if(DEMO){await new Promise(r=>setTimeout(r,1100));return "Falei com o Rogério sobre 15 pneus 295/80R22.5 para recapagem, com banda BDV2. Ele achou o preço alto, porque a concorrência, que é a Rodacerta, faz por 480 reais. Vou mandar a cotação e voltar em 15 dias."}
+ const manda=t=>fetch(CFG.url+"/functions/v1/transcrever-visita",{method:"POST",headers:{apikey:CFG.key,Authorization:"Bearer "+t,"Content-Type":audio.type.split(";")[0]},body:audio,signal:sinal});
+ if(!navigator.onLine)throw new Error("rede");
+ let r;try{r=await manda(await token());if(r.status===401){await refresh();r=await manda(SESS.access_token)}}catch(e){throw new Error(e.net||(!e.status&&!navigator.onLine)?"rede":e.status===401||e.status===400?"login":"falha")}
+ const j=await r.json().catch(()=>null);if(r.ok&&j&&j.texto)return j.texto;
+ throw new Error((j&&j.erro)||(r.status===401?"login":"falha"))}
+function vozLiga(auto){
+ paraMic();const bt=$("nMic"),tx=$("nMicTx"),tm=$("nMicTm"),cx=$("vzT"),bar=$("vzB"),er=$("vzE"),caixa=$("nTx"),niv=bar.firstElementChild;
+ const v=VZ={g:null,audio:null,ocup:false,txF:null,ac:null},viva=()=>VZ===v;
+ const diz=(t,erro)=>{tx.textContent=t;cx.classList.toggle("er",!!erro)};
+ const bot=on=>{bt.classList.toggle("rec",on);bt.innerHTML=ico(on?"parar":"mic");bt.setAttribute("aria-label",on?"Parar de gravar":"Gravar");tm.hidden=bar.hidden=!on};
+ const falhou=c=>{if(!viva())return;v.txF=caixa.value;diz((VZ_ERRO[c]||"Não consegui transcrever agora.")+(v.audio?" A gravação continua nesta tela.":" Use o microfone do teclado."),true);$("vzDe").hidden=!v.audio;er.hidden=false};
+ const solta=g=>{clearInterval(g.tq);cancelAnimationFrame(g.raf);if(g.st)g.st.getTracks().forEach(t=>{t.onended=null;t.stop()});if(g.cx)g.cx.close().catch(()=>{});if(g.wl)g.wl.release().catch(()=>{});g.wl=null};
+ const mmss=s=>Math.floor(s/60)+":"+String(Math.floor(s%60)).padStart(2,"0");
+ async function comeca(){
+  v.ocup=true;v.audio=null;er.hidden=true;bt.disabled=true;diz("Abrindo o microfone…");const g={pt:[],pico:0};
+  try{
+   if(!DEMO){
+    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.MediaRecorder)throw{name:"semsuporte"};
+    try{g.cx=new (window.AudioContext||window.webkitAudioContext)();g.cx.resume().catch(()=>{})}catch(e){} // no iPhone precisa nascer dentro do toque
+    g.st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+    if(!viva()){solta(g);return}
+    const tp=["audio/webm;codecs=opus","audio/mp4","audio/ogg;codecs=opus"].find(x=>MediaRecorder.isTypeSupported(x));
+    g.mr=new MediaRecorder(g.st,{...(tp?{mimeType:tp}:{}),audioBitsPerSecond:48000});
+    g.mr.ondataavailable=e=>{if(e.data&&e.data.size)g.pt.push(e.data)};g.mr.onstop=()=>acabou(g);g.mr.onerror=()=>v.para();
+    g.st.getAudioTracks()[0].onended=()=>v.para();
+    if(g.cx){const an=g.cx.createAnalyser(),bf=new Uint8Array(an.fftSize);g.cx.createMediaStreamSource(g.st).connect(an);
+     g.mede=()=>{an.getByteTimeDomainData(bf);let m=0;for(const x of bf)m=Math.max(m,Math.abs(x-128)/128);if(g.cx.state==="running")g.ouviu=true;return m}}
+    g.mr.start(1000)}
+   else g.mede=()=>.15+Math.random()*.25;
+   g.t0=Date.now();v.g=g;
+   const des=()=>{const m=g.mede?g.mede():0;g.pico=Math.max(g.pico,m);niv.style.transform="scaleX("+Math.min(1,m*2)+")";g.raf=requestAnimationFrame(des)};des();
+   const rel=()=>{const s=(Date.now()-g.t0)/1e3;tm.textContent=mmss(Math.min(s,VZ_LIM))+" de "+mmss(VZ_LIM);if(s>=VZ_LIM)v.para()};g.tq=setInterval(rel,250);rel();
+   try{if(navigator.wakeLock)navigator.wakeLock.request("screen").then(w=>{if(v.g===g)g.wl=w;else w.release()}).catch(()=>{})}catch(e){}
+   bot(true);diz("Gravando. Toque para parar.")
+  }catch(e){solta(g);falhou(e&&e.name)}finally{v.ocup=false;bt.disabled=false}}
+ function acabou(g){if(g.fim)return;g.fim=true;if(v.g===g)v.g=null;solta(g);if(!viva())return;bot(false);const dur=(g.t1||Date.now())-g.t0;
+  if(dur<1000)return diz("Ficou muito curto. Toque, fale e toque de novo para parar.");
+  if(g.ouviu&&g.pico<.02)return falhou("mudo");
+  v.audio=DEMO?new Blob(["demo"],{type:"audio/webm"}):new Blob(g.pt,{type:g.mr.mimeType||"audio/mp4"});envia()}
+ async function envia(){
+  if(!v.audio||v.ocup)return;v.ocup=true;bt.disabled=true;er.hidden=true;diz("Transcrevendo…");v.ac=new AbortController();const t=setTimeout(()=>v.ac.abort(),75e3);
+  try{const s=await vozEnvia(v.audio,v.ac.signal);if(!viva())return;v.audio=null;
+   const a=caixa.value.trimEnd();caixa.value=a?a+" "+s:s;const n=auto();
+   caixa.style.height="auto";caixa.style.height=Math.min(caixa.scrollHeight+4,innerHeight*.45)+"px"; // mostra o texto todo para conferir
+   if($("nConc").value||$("nPc").value||$("nObj").querySelector(".on"))$("nMais").open=true;
+   diz(n?"Pronto. Preenchi "+n+(n===1?" campo.":" campos.")+" Confira e toque em Salvar.":"Pronto. Confira o texto e toque em Salvar.")}
+  catch(e){if(["vazio","grande","formato"].includes(e.message))v.audio=null;falhou(e.message)}
+  finally{clearTimeout(t);v.ocup=false;bt.disabled=false}}
+ v.para=()=>{const g=v.g;if(!g)return;v.g=null;g.t1=Date.now();if(g.mr&&g.mr.state!=="inactive")g.mr.stop();else acabou(g)};
+ v.fecha=()=>{const g=v.g;v.g=null;v.audio=null;if(v.ac)v.ac.abort();if(g){g.fim=true;if(g.mr&&g.mr.state!=="inactive")try{g.mr.stop()}catch(e){}solta(g)}};
+ bt.onclick=()=>{if(v.g)v.para();else if(!v.ocup)comeca()};
+ $("vzDe").onclick=envia;
+ $("vzTe").onclick=()=>{er.hidden=true;diz("Toque no microfone do teclado e fale. Ao sair da caixa, o app preenche os campos.");if(caixa.value&&!/\s$/.test(caixa.value))caixa.value+=" ";caixa.focus();caixa.setSelectionRange(caixa.value.length,caixa.value.length)}}
 // ---------- Fase 2: registro de visita completo ----------
 const RESULT=["Vendeu","Cotou","Tirou dúvida / pediu informação","Retornar","Sem interesse","Não encontrou o responsável"];
 const OBJ=["Preço","Prazo de entrega","Já tem fornecedor","Recapagem não compensa","Qualidade","Pagamento / crédito","Outra"];
@@ -1901,11 +1967,12 @@ function extrair(t){t=String(t||"");const s=sem(t),x={objecoes:[]};if(!s.trim())
  else if(x.dias!=null||/voltar|retornar/.test(s))x.resultado="Retornar";
  [["Preço",/\bcaro\b|\bcara\b|preco alto|achou alto|mais barato|muito alto/],["Prazo de entrega",/prazo de entrega|demora|demorad|atras/],["Já tem fornecedor",/ja tem fornecedor|ja compra|fornecedor fixo|ja trabalha com|satisfeito com/],["Recapagem não compensa",/recapagem nao compensa|nao compensa recapar|nao vale a pena recapar|nao recapa|parou de recapar/],["Qualidade",/qualidade|reprova|estourou|durou pouco/],["Pagamento / crédito",/boleto|credito|forma de pagamento|prazo de pagamento|parcel/]].forEach(([k,re])=>{if(re.test(s))x.objecoes.push(k)});
  m=t.match(/concorrente\s+(?:d[aoe]\s+)?([A-ZÀ-Ú0-9][\wÀ-ú&-]*(?:\s+[A-ZÀ-Ú0-9][\wÀ-ú&-]*){0,2})/)||t.match(/(?:compra|comprando|usa|usando|recapa|recapando|trabalha|fecha|fechando)\s+(?:[a-zà-ú]+\s+){0,2}?(?:com|n[ao]|d[ao])\s+(?:a\s+|o\s+)?([A-ZÀ-Ú][\wÀ-ú&-]*(?:\s+[A-ZÀ-Ú][\wÀ-ú&-]*){0,2})/);
+ if(!m)m=t.match(/[Cc]oncorr(?:ência|ente)\s*,?\s*(?:que\s+)?(?:é|se chama)\s+(?:a\s+|o\s+)?([A-ZÀ-Ú0-9][\wÀ-ú&-]*(?:\s+[A-ZÀ-Ú0-9][\wÀ-ú&-]*){0,2})/);
  if(m&&!/^alta/i.test(m[1]))x.concorrente=m[1].trim();
  m=t.match(/R\$\s?\d[\d.,]*|\d[\d.,]*\s?(?:reais|conto)/i);
  if(m&&(x.concorrente||/concorrente|deles|dele|paga|pagando|outro/.test(s)))x.preco="R$ "+m[0].replace(/R\$\s?/i,"").replace(/\s?(reais|conto)/i,"").trim();
  const k=s.search(/\b(vou (mandar|enviar|levar|voltar|ligar|passar|fazer|preparar)|voltar|retornar|mandar|enviar|levar|ligar de novo|ficou de|combinamos|agendar|marcar)\b/);
- if(k>=0){let p=t.slice(k).split(/[.;!?\n]/)[0].trim();if(p.length>100)p=p.slice(0,100).replace(/\s+\S*$/,"")+"…";x.proximo=cap1(p)}
+ if(k>=0){let p=t.slice(k).split(/[;!?\n]|\.(?!\d)/)[0].trim();if(p.length>100)p=p.slice(0,100).replace(/\s+\S*$/,"")+"…";x.proximo=cap1(p)}
  return x}
 function resumoReg(tipo,d){return [TIPO[tipo],d.contato&&"com "+d.contato,d.resultado,d.objecoes&&"objeção: "+d.objecoes.join(", "),d.proximo].filter(Boolean).join(" · ")}
 function detalhe(d){if(!d||typeof d!=="object")return "";const p=[];
@@ -1943,9 +2010,9 @@ function registrar(empId,tipo,mesma){
  ${f&&f.locais&&f.locais.length>1?`<label for="nUn">Unidade</label><select id="nUn"><option value="">Unidade a definir</option>${f.locais.map(l=>`<option value="${esc(l.id)}">${esc(l.nome+(l.cidade?" · "+l.cidade:""))}</option>`).join("")}</select>`:""}
  <label for="nProx">Próximo passo</label><input id="nProx" placeholder="Ex.: levar cotação de 8 pneus 295">
  <label for="nCont">Com quem falou</label><input id="nCont" list="nContL" placeholder="Nome e função" autocomplete="off"><datalist id="nContL">${(f?f.contatos:[]).map(p=>`<option value="${esc(p.nome+(p.cargo?" ("+p.cargo+")":""))}">`).join("")}</datalist></section>
- <section class="rgS full"><h3>Conte como foi</h3><div class="row" style="align-items:center;margin-top:4px"><button class="mic" id="nMic" aria-label="Falar">${ico("mic")}</button><p class="hint" id="nMicTx" style="margin:0">Toque no microfone e conte a visita. O app preenche os campos.</p></div>
- <textarea id="nTx" placeholder="O que aconteceu (pode falar pelo microfone do teclado)" style="margin-top:10px;min-height:84px"></textarea>
- <button class="b w" id="nAuto" style="margin-top:8px">Preencher os campos pelo texto</button></section>
+ <section class="rgS full"><h3>Conte como foi</h3><div class="row" style="align-items:center;margin-top:4px"><button class="mic" id="nMic" type="button" aria-label="Gravar">${ico("mic")}</button><div class="vzT" id="vzT"><p class="hint" id="nMicTx" role="status">${VZ_DICA}</p><p id="nMicTm" hidden></p><div class="vzB" id="vzB" hidden><i></i></div></div></div>
+ <div class="row" id="vzE" style="margin-top:10px" hidden><button class="b p" id="vzDe" type="button">Tentar de novo</button><button class="b" id="vzTe" type="button">Usar o teclado</button></div>
+ <textarea id="nTx" placeholder="O que você falar aparece aqui. Também pode digitar." style="margin-top:10px;min-height:84px"></textarea></section>
  <details class="cqd rgS full" id="nMais"><summary>Mais detalhes<small>objeção, concorrente, preço do concorrente, fotos</small></summary>
  <label>Objeções (pode marcar mais de uma)</label><div class="chips" id="nObj">${OBJ.map(r=>`<button data-o="${esc(r)}">${esc(r)}</button>`).join("")}</div>
  <div class="g2"><div><label for="nConc">Concorrente citado</label><input id="nConc" placeholder="Nome ou marca"></div><div><label for="nPc">Preço do concorrente</label><input id="nPc" placeholder="R$"></div></div>
@@ -1972,7 +2039,7 @@ function registrar(empId,tipo,mesma){
  $("nObj").onclick=e=>{const b=e.target.closest("button");if(b){const o=b.dataset.o;R.objecoes=R.objecoes.includes(o)?R.objecoes.filter(x=>x!==o):R.objecoes.concat(o);pr()}};
  $("nRet").onclick=e=>{const b=e.target.closest("button");if(!b)return;R._rd=b.dataset.d;const n=+b.dataset.d,x=n?somaDias(n):"";$("nRetD").value=x&&!util(x)?proxUtil(x):x;pRet()};
  $("nRetD").onchange=()=>{R._rd=null;pRet()};
- const auto=avisa=>{const x=extrair($("nTx").value);let n=0;
+ const auto=()=>{const x=extrair($("nTx").value);let n=0;
   if(x.contato&&!$("nCont").value){$("nCont").value=x.contato;n++}
   if(x.resultado&&!R.resultado){R.resultado=x.resultado;n++}
   x.objecoes.forEach(o=>{if(!R.objecoes.includes(o)){R.objecoes.push(o);n++}});
@@ -1980,21 +2047,14 @@ function registrar(empId,tipo,mesma){
   if(x.preco&&!$("nPc").value){$("nPc").value=x.preco;n++}
   if(x.proximo&&!$("nProx").value){$("nProx").value=x.proximo;n++}
   if(x.dias!=null&&!$("nRetD").value){$("nRetD").value=somaDias(x.dias);R._rd=[1,7,15,30].includes(x.dias)?String(x.dias):null;n++}
-  pr();pRet();if(avisa)toast(n?n+" campo(s) preenchido(s). Confira antes de salvar.":"Não achei nada novo no texto. Marque os campos tocando.");return n};
- $("nAuto").onclick=()=>auto(true);
+  pr();pRet();return n};
  const pf=()=>{$("nFotos").innerHTML=R.fotos.map((u,i)=>`<span class="thw"><img class="th" src="${u}" alt=""><button data-x="${i}" aria-label="Remover foto">✕</button></span>`).join("");$("nFotos").querySelectorAll("[data-x]").forEach(b=>b.onclick=()=>{R.fotos.splice(+b.dataset.x,1);pf()})};
  const addF=async ev=>{for(const fl of Array.from(ev.target.files||[])){if(R.fotos.length>=4){toast("Máximo de 4 fotos por registro.");break}try{R.fotos.push(await reduzFoto(fl))}catch(e){toast("Não consegui ler a foto.")}}ev.target.value="";pf()};
  $("nFotoC").onchange=addF;$("nFotoG").onchange=addF;
  $("nCanc").onclick=()=>history.back();
- const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
- if(!SR){$("nMic").hidden=true;$("nMicTx").textContent="Use o microfone do teclado para ditar e depois toque em Preencher os campos."}
- $("nMic").onclick=()=>{if(REC){paraMic();return}
-  const r=new SR();r.lang="pt-BR";r.continuous=true;r.interimResults=true;const base=$("nTx").value?$("nTx").value.trim()+" ":"";
-  r.onresult=ev=>{let t="";for(let i=0;i<ev.results.length;i++)t+=ev.results[i][0].transcript;$("nTx").value=base+t};
-  r.onend=()=>{REC=null;const m=$("nMic");if(!m)return;m.classList.remove("rec");const n=auto(false);$("nMicTx").textContent=n?"Preenchi "+n+" campo(s) pelo que você falou. Confira e toque em Salvar.":"Confira o texto, marque os campos e toque em Salvar."};
-  r.onerror=e=>{if(e.error==="not-allowed")toast("Permita o uso do microfone para ditar.")};
-  try{r.start();REC=r;$("nMic").classList.add("rec");$("nMicTx").textContent="Ouvindo… toque de novo para parar."}catch(e){}};
- $("nOk").onclick=async()=>{paraMic();if($("nTx").value.trim())auto(false);const tx=$("nTx").value.trim(),d={};
+ vozLiga(auto);
+ {let antes="";const x=$("nTx");x.onfocus=()=>{antes=x.value.trim()};x.onblur=()=>{const v=x.value.trim();if(v&&v!==antes)auto()}}
+ $("nOk").onclick=async()=>{if(!await vozPodeSalvar())return;if($("nTx").value.trim())auto();const tx=$("nTx").value.trim(),d={};
   const ct=$("nCont").value.trim(),cc=$("nConc").value.trim(),pc=$("nPc").value.trim(),px=$("nProx").value.trim(),rd=$("nRetD").value;
   if(ct)d.contato=ct;if(R.resultado)d.resultado=R.resultado;if(R.objecoes.length)d.objecoes=R.objecoes.slice();if(cc)d.concorrente=cc;if(pc)d.preco_concorrente=pc;if(px)d.proximo=px;if(rd)d.retorno=rd;if(R.tipo==="visita"&&R.checkin)d.checkin=R.checkin;if(R.imp)d.importante=true;
   if($("nUn")){const un=f.locais.find(l=>l.id===$("nUn").value);if(un)d.unidade={id:un.id,nome:un.nome,cidade:un.cidade||null};else if(rd)d.unidade_definir=true}
@@ -4292,8 +4352,8 @@ const GUIAS=[
  {k:"visita",tl:"ficha",t:"Registrar uma visita ou ligação",p:[...PASSO_CLIENTE,
   {sel:"#fAnotar",tap:1,txt:"Toque em Registrar contato."},
   {sel:"#nTipo",txt:"Escolha se foi visita, ligação, WhatsApp ou só uma anotação."},
-  {sel:"#nMic",se:()=>!$("nMic")||$("nMic").hidden,txt:"Toque no microfone e conte como foi: com quem falou, o que ele disse, concorrente, preço e quando voltar. Toque de novo para parar."},
-  {sel:"#nTx",txt:"O que você falou aparece aqui. O app já preenche os campos de baixo sozinho."},
+  {sel:"#nMic",se:()=>!$("nMic")||$("nMic").hidden,txt:"Toque no microfone e conte como foi, em até 2 minutos: com quem falou, o que ele disse, concorrente, preço e quando voltar. Toque de novo para parar."},
+  {sel:"#nTx",txt:"Em alguns segundos, o que você falou aparece aqui e o app preenche os campos. Confira e corrija o que precisar. Sem internet, toque nesta caixa e use o microfone do teclado."},
   {sel:"#nRes",txt:"Confira o resultado da conversa."},
   {sel:"#nRet",txt:"Diga quando voltar. O retorno vira lembrete na tela Hoje."},
   {sel:"#nOk",alvo:"#nOk,#nCanc",tap:1,txt:"Toque em Salvar para gravar na ficha. Se foi só treino, toque em Cancelar.",fim:1}]},
@@ -4440,5 +4500,6 @@ else if(SESS){depoisDoLogin().catch(()=>authView("auLogin"))}
 else authView("auLogin");
 })();
 </script>
+<!-- v22.16: gravação de voz dentro da página; não precisa mais de /assistente/mic.js -->
 </body>
 </html>
