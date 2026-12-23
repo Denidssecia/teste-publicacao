@@ -608,7 +608,13 @@
     abrirCamada(fecharVozUI);
     if (capDict || SR) ouvir(); else { estadoVoz('Digite abaixo'); falaVoz('Este navegador não tem reconhecimento de voz. Use o microfone do teclado ou digite.', true); }
   }
+  function ajudaMic() {
+    estadoVoz('Microfone bloqueado'); falaVoz('', true);
+    $('#voz-exemplos').classList.add('hidden');
+    window.FGMic.mostrar({ el: $('#voz-resposta'), ios: ehIOS, dentroDeApp: ehWebViewApp, ok: () => { if (!vozAberta) return; $('#voz-resposta').innerHTML = ''; falaVoz('Pode falar…', true); ouvir(); } });
+  }
   function fecharVozUI() {
+    window.FGMic.esquecer();
     vozAberta = false;
     pararOuvir();
     elVoz.classList.remove('on', 'ouvindo');
@@ -661,7 +667,7 @@
       $('#voz-exemplos').classList.add('hidden');
     };
     rec.onerror = (ev) => {
-      if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') { estadoVoz('Microfone bloqueado'); falaVoz('Libere o microfone para o FalaGrana nas permissões do celular, ou digite abaixo.', true); }
+      if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') ajudaMic();
       else if (ev.error === 'no-speech') { estadoVoz('Não ouvi nada'); falaVoz('Toque no microfone e fale de novo', true); }
       else if (ev.error === 'network') { estadoVoz('Sem internet'); falaVoz('O reconhecimento de voz precisa de internet. Digite abaixo que eu anoto.', true); }
       else if (ev.error !== 'aborted') { estadoVoz('Tente de novo'); }

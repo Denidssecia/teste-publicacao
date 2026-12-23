@@ -550,3 +550,18 @@ details.diag summary { cursor: pointer; color: var(--brand); font-weight: 600; }
 .com-som #voz .top { position: relative; }
 .com-som #voz .estado { margin-right: 36px; }
 .com-som .scrim.on ~ .toast { top: calc(var(--safe-t) + 64px); }
+
+/* liberar o microfone */
+#voz .digitar button { flex: none; }
+#voz .digitar input { min-width: 0; }
+.mic-ajuda { background: #fff; color: #0F172A; border-radius: 22px; padding: 20px; width: 100%; max-width: 420px; text-align: left; user-select: text; -webkit-user-select: text; }
+.mic-ajuda > b { font-size: 19px; }
+.mic-ajuda p { margin: 6px 0 14px; color: #475569; }
+.mic-ajuda .btn { text-decoration: none; }
+.mic-ajuda microphone { display: block; background-color: #047857; color: #ffffff; font-size: 17px; font-weight: 700; padding: 14px 18px; border-radius: 16px; margin: 0 auto; }
+.mic-ajuda details { margin-top: 14px; font-size: 14px; }
+.mic-ajuda summary { color: #047857; font-weight: 700; min-height: 44px; display: flex; align-items: center; cursor: pointer; }
+.mic-ajuda ol { margin: 4px 0 10px; padding-left: 20px; line-height: 1.6; }
+.mic-ajuda .peq { font-size: 13px; margin: 12px 0 0; }
+#voz-resposta { width: 100%; display: flex; justify-content: center; }
+#voz .centro:has(.mic-ajuda) .fala { display: none; }
