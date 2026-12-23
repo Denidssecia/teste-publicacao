@@ -6,77 +6,104 @@
 <style>
 *{box-sizing:border-box}body{margin:0;background:#eef3f7;color:#12293a;font:17px/1.5 system-ui,sans-serif}
 header{background:#0f3d5e;color:#fff;padding:calc(20px + env(safe-area-inset-top)) 20px 20px}
-h1{margin:0;font-size:22px}header p{margin:4px 0 0;opacity:.85;font-size:15px}
-main{max-width:560px;margin:0 auto;padding:16px 16px 40px;display:grid;gap:16px}
-section{background:#fff;border-radius:14px;padding:18px}h2{margin:0 0 4px;font-size:18px}
+h1{margin:0;font-size:22px;line-height:1.25}header p{margin:4px 0 0;opacity:.85;font-size:15px}
+main{max-width:560px;margin:0 auto;padding:16px 16px calc(40px + env(safe-area-inset-bottom));display:grid;gap:16px}
+section{background:#fff;border-radius:14px;padding:18px;min-width:0}h2{margin:0 0 4px;font-size:18px}
 p{margin:0}.s{color:#4b6374;font-size:15px}
-button{width:100%;min-height:56px;margin-top:14px;border:0;border-radius:12px;font:600 17px system-ui,sans-serif;background:#0f3d5e;color:#fff}
-button.o{background:#fff;color:#0f3d5e;border:2px solid #0f3d5e}button:disabled{opacity:.55}
-button:focus-visible{outline:3px solid #e08a00;outline-offset:2px}
-.bar{height:14px;background:#dfe8ee;border-radius:7px;overflow:hidden;margin-top:14px}.bar i{display:block;height:100%;width:0;background:#1b8a5a}
-.r{margin-top:14px;padding:12px 14px;border-radius:10px;background:#eef3f7}.ok{background:#dff3e8;color:#0c5535}.er{background:#fde6e3;color:#8a1f12}
-audio{width:100%;margin-top:12px}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.5 ui-monospace,monospace;background:#eef3f7;border-radius:10px;padding:12px;margin:12px 0 0}
+label{display:block;margin-top:14px;font-weight:600;font-size:15px}
+input,textarea{width:100%;margin-top:4px;padding:13px 14px;border:1px solid #9fb3c1;border-radius:10px;font:17px/1.5 system-ui,sans-serif;color:inherit;background:#fff}
+textarea{min-height:160px;resize:vertical}
+button{font:600 17px system-ui,sans-serif;border:0;border-radius:12px;min-height:52px;padding:0 18px;background:#0f3d5e;color:#fff;transition:transform .16s cubic-bezier(.23,1,.32,1)}
+button:active{transform:scale(.97)}button:disabled{opacity:.55}
+button.w{width:100%;margin-top:16px}button.o{background:#fff;color:#0f3d5e;border:2px solid #0f3d5e}
+button.t{background:none;color:#0f3d5e;text-decoration:underline;padding:0 4px;min-height:44px}
+:focus-visible{outline:3px solid #e08a00;outline-offset:2px}
+.g{display:flex;align-items:center;gap:16px;margin-top:16px}.g>div{min-width:0;flex:1}
+#mic{flex:none;width:72px;height:72px;min-height:72px;border-radius:50%;padding:0;display:grid;place-items:center}
+#mic svg{width:32px;height:32px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#mic.rec{background:#c0281b}#mic .q{display:none}#mic.rec .q{display:block;fill:currentColor}#mic.rec .m{display:none}
+#est{font-weight:600}#est.er{color:#8a1f12}#tempo{font-variant-numeric:tabular-nums}
+.bar{height:10px;background:#dfe8ee;border-radius:5px;overflow:hidden;margin-top:8px}.bar i{display:block;height:100%;background:#1b8a5a;transform:scaleX(0);transform-origin:0 50%}
+.r{margin-top:14px;padding:12px 14px;border-radius:10px;background:#fde6e3;color:#8a1f12}
+.l{display:flex;gap:12px;flex-wrap:wrap;margin-top:12px}.l button{flex:1 1 150px}
 [hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){button{transition:none}}
 </style></head><body>
-<header><h1>Teste do microfone</h1><p id="modo"></p></header>
+<header><h1>Teste da visita por voz</h1><p id="quem">Entre para testar</p></header>
 <main>
-<section><h2>1. Gravação</h2><p class="s">Toque, permita o microfone e fale por 10 segundos. O áudio fica só neste aparelho.</p>
-<button id="g">Gravar 10 segundos</button><div class="bar" id="b" hidden><i id="n"></i></div>
-<div class="r" id="rg" role="status" hidden></div><audio id="a" controls hidden></audio></section>
-<section><h2>2. Ditado do Chrome</h2><p class="s">É o recurso que falhou no Assistente. Aqui aparece o motivo do erro. A fala pode ser processada pelo Google.</p>
-<button class="o" id="d">Testar o ditado</button><div class="r" id="rd" role="status" hidden></div></section>
-<section><h2>3. Resultado</h2><p class="s">Depois dos dois testes, copie e cole na conversa com o Claude.</p>
-<pre id="t"></pre><button id="c">Copiar resultado</button></section>
+<section id="login"><h2>Entrar</h2><p class="s">Use o mesmo e-mail e senha do Assistente.</p>
+<form id="f"><label for="em">E-mail</label><input id="em" type="email" autocomplete="username" autocapitalize="none" required>
+<label for="pw">Senha</label><input id="pw" type="password" autocomplete="current-password" required>
+<div class="r" id="erL" role="alert" hidden></div><button class="w" id="ent">Entrar</button></form></section>
+<section id="grav" hidden><h2>Conte uma visita</h2><p class="s">Fale o cliente, a medida, a marca e quando voltar.</p>
+<div class="g"><button id="mic" aria-label="Gravar"><svg class="m" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><svg class="q" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg></button>
+<div><p id="est" role="status">Toque para gravar</p><p class="s" id="sub">Até 2 minutos.</p><p id="tempo" hidden></p><div class="bar" id="bar" hidden><i id="niv"></i></div></div></div>
+<div class="l" id="acE" hidden><button id="den">Tentar de novo</button><button class="o" id="tec">Usar o teclado</button></div>
+<label for="tx">Texto</label><textarea id="tx" placeholder="O texto aparece aqui"></textarea>
+<div class="l"><button id="cop">Copiar texto</button><button class="o" id="lim">Limpar</button></div>
+<p class="s" style="margin-top:14px">Sua voz é enviada só para virar texto e não fica guardada.</p></section>
+<button class="t" id="sair" hidden>Sair</button>
 </main>
 <script>
-const $=i=>document.getElementById(i),inst=matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
-const L={modo:inst?"instalado na tela inicial":"aberto no navegador",aparelho:navigator.userAgent,gravacao:"não testada",ditado:"não testado"};
-$("modo").textContent="Modo: "+L.modo;
-const pinta=()=>{$("t").textContent=Object.entries(L).map(([k,v])=>k+": "+v).join("\n")};pinta();
-const diz=(id,t,c)=>{const e=$(id);e.hidden=false;e.className="r "+(c||"");e.textContent=t};
-const perm=async()=>{try{return(await navigator.permissions.query({name:"microphone"})).state}catch(e){return"não informado"}};
-const trava=v=>{$("g").disabled=$("d").disabled=v};
-const MOT={NotAllowedError:"O acesso ao microfone foi negado, pelo Chrome ou pelo Android.",NotFoundError:"O aparelho não informou nenhum microfone.",NotReadableError:"O microfone está ocupado ou bloqueado. Feche outros apps de voz e tente de novo.",SecurityError:"O navegador bloqueou o microfone nesta página."};
-let url;
-$("g").onclick=async()=>{
- trava(true);$("a").hidden=true;const p0=await perm();let st,cx,raf;
+"use strict";
+const URLB="https://iexsmqkxozajtpqtgxsv.supabase.co",PUB="sb_publishable_lIoIaY1dZAtVWh08TBVbBw_fAwgYCKE",LIM=120;
+const $=i=>document.getElementById(i);
+// login próprio desta página: não encosta na sessão do Assistente
+let S=null;try{S=JSON.parse(sessionStorage.getItem("tm_s"))}catch(e){}
+const grava=j=>{S={a:j.access_token,r:j.refresh_token,f:Date.now()+(j.expires_in||3600)*1e3,e:(j.user&&j.user.email)||(S&&S.e)||""};try{sessionStorage.setItem("tm_s",JSON.stringify(S))}catch(e){}};
+async function auth(tipo,corpo){let r;try{r=await fetch(URLB+"/auth/v1/token?grant_type="+tipo,{method:"POST",headers:{apikey:PUB,"Content-Type":"application/json"},body:JSON.stringify(corpo)})}catch(e){throw new Error("rede")}
+ if(!r.ok)throw new Error(r.status===429?"muitas":r.status>=500?"falha":"login");grava(await r.json())}
+async function token(){if(!S)throw new Error("login");if(S.f-60e3<Date.now())await auth("refresh_token",{refresh_token:S.r});return S.a}
+function tela(){const d=!!S;$("login").hidden=d;$("grav").hidden=$("sair").hidden=!d;$("quem").textContent=d?S.e:"Entre para testar"}
+$("f").onsubmit=async ev=>{ev.preventDefault();$("ent").disabled=true;$("erL").hidden=true;
+ try{await auth("password",{email:$("em").value.trim(),password:$("pw").value});$("pw").value="";tela()}
+ catch(e){$("erL").textContent={rede:"Sem internet. Tente de novo.",login:"E-mail ou senha incorretos.",muitas:"Muitas tentativas. Aguarde um pouco."}[e.message]||"Não consegui entrar agora.";$("erL").hidden=false}
+ finally{$("ent").disabled=false}};
+const sai=()=>{para(true);S=null;audio=null;try{sessionStorage.removeItem("tm_s")}catch(e){}tela()};$("sair").onclick=sai;
+
+// ---- gravação ----
+let G=null,audio=null,ocupado=false;
+const MSG={rede:"Sem internet.",login:"Seu login venceu. Saia e entre de novo.",acesso:"Seu cadastro não está liberado.",cota:"A cota gratuita de hoje acabou.",muitas:"Muitas gravações seguidas. Aguarde um minuto.",ocupado:"O serviço está ocupado agora.",configuracao:"Falta a chave da transcrição.",grande:"O áudio ficou grande demais.",vazio:"Não entendi nenhuma fala.",mudo:"Não entrou som no microfone.",formato:"Este aparelho gravou num formato não aceito.",
+ NotAllowedError:"O microfone não foi liberado.",NotFoundError:"Não achei microfone neste aparelho.",NotReadableError:"O microfone está em uso por outro app.",semsuporte:"Este navegador não grava áudio."};
+const est=(t,s,er)=>{$("est").textContent=t;$("est").className=er?"er":"";$("sub").textContent=s||"";$("sub").hidden=!s};
+function falhou(cod){const reenvia=!!audio;est(MSG[cod]||"Não consegui transcrever agora.",reenvia?"O áudio está só na memória desta tela.":"Você pode gravar de novo ou usar o microfone do teclado.",true);$("acE").hidden=false;$("den").hidden=!reenvia}
+const mmss=s=>Math.floor(s/60)+":"+String(Math.floor(s%60)).padStart(2,"0");
+async function comeca(){
+ ocupado=true;audio=null;$("acE").hidden=true;est("Abrindo o microfone…");const g={pt:[],pico:0};
  try{
-  if(!navigator.mediaDevices||!window.MediaRecorder)throw Object.assign(new Error("sem suporte"),{name:"SemSuporte"});
-  diz("rg","Pedindo o microfone…");
-  st=await navigator.mediaDevices.getUserMedia({audio:true});
-  cx=new (window.AudioContext||window.webkitAudioContext)();await cx.resume();
-  const an=cx.createAnalyser(),bf=new Uint8Array(an.fftSize);cx.createMediaStreamSource(st).connect(an);let pico=0;
-  const tipo=["audio/webm;codecs=opus","audio/mp4","audio/ogg"].find(x=>MediaRecorder.isTypeSupported(x));
-  const mr=new MediaRecorder(st,tipo?{mimeType:tipo}:{}),pt=[];
-  mr.ondataavailable=e=>{if(e.data.size)pt.push(e.data)};
-  const fim=new Promise((ok,no)=>{mr.onstop=ok;mr.onerror=e=>no(e.error||new Error("falha ao gravar"))});
-  mr.start(1000);const t0=Date.now();$("b").hidden=false;
-  const mede=()=>{an.getByteTimeDomainData(bf);let m=0;for(const v of bf)m=Math.max(m,Math.abs(v-128)/128);pico=Math.max(pico,m);$("n").style.width=Math.min(100,m*200)+"%";raf=requestAnimationFrame(mede)};mede();
-  const q=setInterval(()=>{const f=Math.max(0,10-Math.floor((Date.now()-t0)/1000));diz("rg","Gravando, pode falar. Faltam "+f+" s.")},250);
-  setTimeout(()=>{if(mr.state!=="inactive")mr.stop()},10000);
-  try{await fim}finally{clearInterval(q)}
-  const bl=new Blob(pt,{type:mr.mimeType}),mudo=pico<.02;
-  if(!bl.size)throw new Error("arquivo vazio");
-  if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(bl);$("a").src=url;$("a").hidden=false;
-  L.gravacao=(mudo?"gravou, mas sem som":"funcionou")+" | "+Math.round(bl.size/1024)+" KB | "+bl.type+" | volume "+Math.round(pico*100)+"% | permissão "+p0+" → "+await perm();
-  diz("rg",mudo?"Gravou, mas não entrou som. Toque em ouvir para conferir.":"Funcionou. Toque em ouvir para conferir a sua voz.",mudo?"er":"ok");
- }catch(e){L.gravacao="falhou | "+e.name+" | "+e.message+" | permissão "+p0+" → "+await perm();diz("rg",(MOT[e.name]||"Não consegui gravar.")+" Código: "+e.name,"er")}
- finally{cancelAnimationFrame(raf);$("b").hidden=true;if(st)st.getTracks().forEach(t=>t.stop());if(cx)cx.close();trava(false);pinta()}
-};
-$("d").onclick=()=>{
- const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
- if(!SR){L.ditado="o navegador não tem";diz("rd","Este navegador não tem ditado.","er");pinta();return}
- trava(true);const r=new SR();r.lang="pt-BR";r.interimResults=true;let tx="",er="",ev="",acabou=false;
- const fecha=async()=>{if(acabou)return;acabou=true;clearTimeout(tm);const p=await perm();
-  if(tx&&!er){L.ditado="funcionou | permissão "+p;diz("rd","Entendi: "+tx,"ok")}
-  else{L.ditado="falhou | "+(er||"terminou sem texto")+" | chegou até: "+(ev||"nada")+" | permissão "+p;diz("rd","Não funcionou. Motivo: "+(er||"terminou sem texto"),"er")}
-  trava(false);pinta()};
- r.onstart=()=>{ev="início";diz("rd","Ouvindo, fale uma frase.")};r.onaudiostart=()=>ev="áudio";r.onspeechstart=()=>ev="fala";
- r.onresult=e=>{tx=[...e.results].map(x=>x[0].transcript).join("");diz("rd",tx)};
- r.onerror=e=>{er=e.error+(e.message?" ("+e.message+")":"")};r.onend=fecha;
- const tm=setTimeout(()=>{try{r.stop()}catch(e){}setTimeout(fecha,2500)},12000);
- try{r.start()}catch(e){er=e.name;fecha()}
-};
-$("c").onclick=async()=>{let ok=true;try{await navigator.clipboard.writeText($("t").textContent)}catch(e){ok=false;getSelection().selectAllChildren($("t"))}
- $("c").textContent=ok?"Copiado":"Texto selecionado, copie";setTimeout(()=>$("c").textContent="Copiar resultado",2500)};
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.MediaRecorder)throw{name:"semsuporte"};
+  try{const AC=window.AudioContext||window.webkitAudioContext;g.cx=new AC();g.cx.resume().catch(()=>{})}catch(e){}
+  g.st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+  const tipo=["audio/webm;codecs=opus","audio/mp4","audio/ogg;codecs=opus"].find(x=>MediaRecorder.isTypeSupported(x));
+  g.mr=new MediaRecorder(g.st,{...(tipo?{mimeType:tipo}:{}),audioBitsPerSecond:48000});
+  g.mr.ondataavailable=e=>{if(e.data&&e.data.size)g.pt.push(e.data)};g.mr.onstop=()=>acabou(g);g.mr.onerror=()=>para();
+  g.st.getAudioTracks()[0].onended=()=>para();
+  if(g.cx){const an=g.cx.createAnalyser(),bf=new Uint8Array(an.fftSize);g.cx.createMediaStreamSource(g.st).connect(an);
+   const mede=()=>{an.getByteTimeDomainData(bf);let m=0;for(const v of bf)m=Math.max(m,Math.abs(v-128)/128);if(g.cx.state==="running")g.ouviu=true;g.pico=Math.max(g.pico,m);$("niv").style.transform="scaleX("+Math.min(1,m*2)+")";g.raf=requestAnimationFrame(mede)};mede()}
+  g.mr.start(1000);g.t0=Date.now();G=g;
+  try{if(navigator.wakeLock)navigator.wakeLock.request("screen").then(w=>{if(G===g)g.wl=w;else w.release()}).catch(()=>{})}catch(e){}
+  const rel=()=>{const s=(Date.now()-g.t0)/1e3;$("tempo").textContent=mmss(Math.min(s,LIM))+" de "+mmss(LIM);if(s>=LIM)para()};
+  g.tq=setInterval(rel,250);rel();est("Gravando. Toque para parar.");$("tempo").hidden=$("bar").hidden=false;$("mic").classList.add("rec");$("mic").setAttribute("aria-label","Parar");
+ }catch(e){solta(g);falhou(e&&e.name)}finally{ocupado=false}}
+function solta(g){clearInterval(g.tq);cancelAnimationFrame(g.raf);if(g.st)g.st.getTracks().forEach(t=>{t.onended=null;t.stop()});if(g.cx)g.cx.close().catch(()=>{});if(g.wl)g.wl.release().catch(()=>{});
+ $("tempo").hidden=$("bar").hidden=true;$("mic").classList.remove("rec");$("mic").setAttribute("aria-label","Gravar")}
+function para(descarta){const g=G;if(!g)return;G=null;g.fora=descarta;g.dur=(Date.now()-g.t0)/1e3;if(g.mr.state!=="inactive")g.mr.stop();else acabou(g)}
+function acabou(g){if(g.fim)return;g.fim=true;if(G===g){G=null;g.dur=(Date.now()-g.t0)/1e3}solta(g);if(g.fora)return;
+ if(g.dur<1){est("Gravação muito curta","Toque, fale e toque de novo.");return}
+ if(g.ouviu&&g.pico<.02){falhou("mudo");return}
+ audio=new Blob(g.pt,{type:g.mr.mimeType||"audio/mp4"});envia()}
+async function envia(){
+ if(!audio||ocupado)return;ocupado=true;$("mic").disabled=true;$("acE").hidden=true;est("Transcrevendo…");const t0=Date.now();
+ try{const tk=await token(),c=new AbortController(),tm=setTimeout(()=>c.abort(),75e3);let r;
+  try{r=await fetch(URLB+"/functions/v1/transcrever-visita",{method:"POST",headers:{apikey:PUB,Authorization:"Bearer "+tk,"Content-Type":audio.type.split(";")[0]},body:audio,signal:c.signal})}catch(e){throw new Error(navigator.onLine?"falha":"rede")}finally{clearTimeout(tm)}
+  const j=await r.json().catch(()=>null);if(!r.ok||!j||!j.texto)throw new Error((j&&j.erro)||(r.status===401?"login":"falha"));
+  const x=$("tx"),a=x.value.trimEnd();x.value=a?a+" "+j.texto:j.texto;audio=null;est("Pronto. Confira o texto.","Transcrito em "+((Date.now()-t0)/1e3).toFixed(1).replace(".",",")+" segundos.")}
+ catch(e){if(["vazio","grande","formato"].includes(e.message))audio=null;falhou(e.message)}
+ finally{ocupado=false;$("mic").disabled=false}}
+$("mic").onclick=()=>{if(G)para();else if(!ocupado)comeca()};
+$("den").onclick=envia;$("tec").onclick=()=>{$("tx").focus()};
+document.addEventListener("visibilitychange",()=>{if(document.hidden)para()});
+$("lim").onclick=()=>{$("tx").value="";audio=null;$("acE").hidden=true;est("Toque para gravar","Até 2 minutos.")};
+$("cop").onclick=async()=>{let ok=true;try{await navigator.clipboard.writeText($("tx").value)}catch(e){ok=false;$("tx").select()}$("cop").textContent=ok?"Copiado":"Selecionado, copie";setTimeout(()=>$("cop").textContent="Copiar texto",2000)};
+tela();
 </script></body></html>
