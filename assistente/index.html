@@ -332,7 +332,7 @@ main.pc{max-width:1500px;padding:0}
 .rvl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:start;padding:3px 0;font-size:15px}.rvl small{display:block;color:var(--mu);font-size:13.5px;overflow-wrap:anywhere}.rvl>span{min-width:44px;display:inline-flex;justify-content:center}
 .rvl em{font:700 16px var(--fn);font-style:normal;color:var(--tx)}.rvl em.rvat{color:var(--rd)}.rvi{color:var(--az)}.rvi .ico{width:20px;height:20px}.rvs{color:#c98a00;font-size:20px;line-height:1}.rvl .sit{font-size:12.5px;padding:1px 8px}
 .retB{display:grid;grid-template-columns:auto minmax(0,220px);justify-content:start;gap:10px;align-items:center;margin-top:8px}.retB label{color:var(--mu);font-size:15px}
-.retTx{margin:8px 0 0;padding:8px 10px;border-radius:10px;background:var(--cl2);color:var(--mu);font-size:15px;display:flex;gap:6px;align-items:center}.retTx.ok{color:var(--az);background:#fff4d6}.retTx b{color:var(--tx)}.retTx .ico{width:20px;height:20px}
+.retTx{margin:8px 0 0;padding:8px 10px;border-radius:10px;background:var(--cl2);color:var(--mu);font-size:15px;display:flex;gap:6px;align-items:center}.retTx.ok{color:var(--az);background:#fff4d6}.retTx b{color:var(--tx)}.retTx .ico{width:20px;height:20px;flex:none}.retTx.ok{font-size:17px}.retTx.ok b{font:700 22px/1.2 var(--fn)}.retTx.ok b,.retTx.ok small{display:block}.retTx.ok small{font-size:15px}.retTx.nao,.retTx.nao b{background:#fde6e3;color:#8a1f12}
 .shAc{position:sticky;bottom:-16px;z-index:3;background:var(--card);margin:14px -14px -16px;padding:10px 14px calc(12px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--bd)}
 body.pcapp .shAc{position:sticky;bottom:0;margin:16px -26px -22px;padding:12px 26px;border-radius:0 0 14px 14px;justify-content:flex-end}body.pcapp .shAc .b{flex:0 0 180px}
 .rvImp{width:100%;margin-top:6px;min-height:44px;font-size:17px}.rvImp.on{background:#fff4d6;border-color:#c98a00;color:#7a5200}.pill.rvstar{background:#fff4d6;color:#7a5200}
@@ -660,7 +660,7 @@ button.apsel{cursor:pointer;font:inherit;border:1px solid var(--bd)}button.apsel
 <script>
 (function(){
 "use strict";
-const VERSAO="Fase 9 · v22.16 · Visita por voz com transcrição";
+const VERSAO="Fase 9 · v22.17 · Dia da semana no retorno e próximo passo por voz";
 const CFG={url:"https://iexsmqkxozajtpqtgxsv.supabase.co",key:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlleHNtcWt4b3phanRwcXRneHN2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ1NzIxNDQsImV4cCI6MjExMDE0ODE0NH0.OMFYzxrXqKEFBDFCAu6K38c5rFlPtzVPjls1NYCj3Lc"};
 const $=id=>document.getElementById(id);
 const temaAtual=()=>{try{return localStorage.getItem("ac_tema")||"auto"}catch(e){return "auto"}};const temaAplica=t=>{t=t||temaAtual();if(t==="auto")document.documentElement.removeAttribute("data-tema");else document.documentElement.setAttribute("data-tema",t)};temaAplica();
@@ -1029,6 +1029,7 @@ function proxUtil(iso){let d=maisDias(iso,1);while(!util(d))d=maisDias(d,1);retu
 const agUtil=iso=>util(iso)?iso:proxUtil(iso);
 const NAO_UTIL="A agenda é só de segunda a sexta, sem feriados. Escolha outro dia.";
 const dSem=iso=>DSEM[new Date(iso+"T12:00:00").getDay()];
+const DSEMX=["domingo","segunda","terça","quarta","quinta","sexta","sábado"];
 const dCurta=iso=>iso.slice(8,10)+"/"+iso.slice(5,7);
 const agVend=()=>AG.vend||EU.id;
 const endCli=c=>[c.endereco,c.bairro,c.cidade].filter(Boolean).join(", ");
@@ -1893,7 +1894,6 @@ async function vozPodeSalvar(){const v=VZ;if(!v)return true;
  if(v.audio&&$("nTx").value===v.txF)return perg("A sua gravação ainda não virou texto. Salvar sem ela?","Salvar sem a gravação");
  return true}
 async function vozEnvia(audio,sinal){
- if(DEMO){await new Promise(r=>setTimeout(r,1100));return "Falei com o Rogério sobre 15 pneus 295/80R22.5 para recapagem, com banda BDV2. Ele achou o preço alto, porque a concorrência, que é a Rodacerta, faz por 480 reais. Vou mandar a cotação e voltar em 15 dias."}
  const manda=t=>fetch(CFG.url+"/functions/v1/transcrever-visita",{method:"POST",headers:{apikey:CFG.key,Authorization:"Bearer "+t,"Content-Type":audio.type.split(";")[0]},body:audio,signal:sinal});
  if(!navigator.onLine)throw new Error("rede");
  let r;try{r=await manda(await token());if(r.status===401){await refresh();r=await manda(SESS.access_token)}}catch(e){throw new Error(e.net||(!e.status&&!navigator.onLine)?"rede":e.status===401||e.status===400?"login":"falha")}
@@ -1944,7 +1944,7 @@ function vozLiga(auto){
   finally{clearTimeout(t);v.ocup=false;bt.disabled=false}}
  v.para=()=>{const g=v.g;if(!g)return;v.g=null;g.t1=Date.now();if(g.mr&&g.mr.state!=="inactive")g.mr.stop();else acabou(g)};
  v.fecha=()=>{const g=v.g;v.g=null;v.audio=null;if(v.ac)v.ac.abort();if(g){g.fim=true;if(g.mr&&g.mr.state!=="inactive")try{g.mr.stop()}catch(e){}solta(g)}};
- bt.onclick=()=>{if(v.g)v.para();else if(!v.ocup)comeca()};
+ bt.onclick=()=>{if(DEMO)return diz("Esta é a cópia de demonstração: aqui o microfone não funciona. Para falar, abra o Assistente instalado no celular.",true);if(v.g)v.para();else if(!v.ocup)comeca()};
  $("vzDe").onclick=envia;
  $("vzTe").onclick=()=>{er.hidden=true;diz("Toque no microfone do teclado e fale. Ao sair da caixa, o app preenche os campos.");if(caixa.value&&!/\s$/.test(caixa.value))caixa.value+=" ";caixa.focus();caixa.setSelectionRange(caixa.value.length,caixa.value.length)}}
 // ---------- Fase 2: registro de visita completo ----------
@@ -1973,6 +1973,8 @@ function extrair(t){t=String(t||"");const s=sem(t),x={objecoes:[]};if(!s.trim())
  if(m&&(x.concorrente||/concorrente|deles|dele|paga|pagando|outro/.test(s)))x.preco="R$ "+m[0].replace(/R\$\s?/i,"").replace(/\s?(reais|conto)/i,"").trim();
  const k=s.search(/\b(vou (mandar|enviar|levar|voltar|ligar|passar|fazer|preparar)|voltar|retornar|mandar|enviar|levar|ligar de novo|ficou de|combinamos|agendar|marcar)\b/);
  if(k>=0){let p=t.slice(k).split(/[;!?\n]|\.(?!\d)/)[0].trim();if(p.length>100)p=p.slice(0,100).replace(/\s+\S*$/,"")+"…";x.proximo=cap1(p)}
+ for(const f of t.split(/[;!?\n]|\.(?!\d)/)){const q=f.match(/.*(?:pr[óo]ximo passo|pr[óo]xima visita)[\s,:]*(?:(?:é|ser[áa]|vai ser|vou|vamos|para|pra)[\s,:]+)*([a-zà-ú]+(?:ar|er|ir|or)(?![a-zà-ú]).*)$/i);
+  if(q){let p=q[1].trim();if(p.length>100)p=p.slice(0,100).replace(/\s+\S*$/,"")+"…";x.proximo=cap1(p)}}
  return x}
 function resumoReg(tipo,d){return [TIPO[tipo],d.contato&&"com "+d.contato,d.resultado,d.objecoes&&"objeção: "+d.objecoes.join(", "),d.proximo].filter(Boolean).join(" · ")}
 function detalhe(d){if(!d||typeof d!=="object")return "";const p=[];
@@ -2031,7 +2033,8 @@ function registrar(empId,tipo,mesma){
  const pt=()=>{$("nTipo").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.t===R.tipo));if(R.tipo==="visita"&&!R.checkin&&!R._ck)checkin();pintaCk()};
  const pr=()=>{$("nRes").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.r===R.resultado));$("nObj").querySelectorAll("button").forEach(b=>b.classList.toggle("on",R.objecoes.includes(b.dataset.o)))};
  const pRet=()=>{$("nRet").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.d===R._rd));const v=$("nRetD").value,t=$("nRetTx");
-  t.innerHTML=v?`${ico("age")} Retorno: <b>${esc(cap1(dSem(v)))}, ${esc(dCurta(v))}</b>`:R._rd==="0"?"Sem retorno combinado.":"Sem data de retorno. Toque num atalho ou escolha a data.";t.classList.toggle("ok",!!v)};
+  const nu=v&&!util(v);t.classList.toggle("nao",!!nu);
+  t.innerHTML=v?`${ico(nu?"alerta":"age")}<span><b>${esc(dmy(v))} (${DSEMX[new Date(v+"T12:00:00").getDay()]})</b>${nu?`<small>${FER.has(v)?"É feriado":"É fim de semana"}</small>`:""}</span>`:R._rd==="0"?"Sem retorno combinado.":"Sem data de retorno. Toque num atalho ou escolha a data.";t.classList.toggle("ok",!!v)};
  $("nRetD").onchange=()=>{const v=$("nRetD").value;R._rd=v?([1,7,15,30].map(String).find(k=>somaDias(+k)===v)||null):null;pRet()};
  $("nImp").onclick=()=>{R.imp=!R.imp;$("nImp").classList.toggle("on",R.imp);$("nImp").setAttribute("aria-pressed",R.imp);$("nImp").textContent=R.imp?"★ Importante":"☆ Marcar como importante"};
  $("nTipo").onclick=e=>{const b=e.target.closest("button");if(b){R.tipo=b.dataset.t;pt()}};
@@ -2053,6 +2056,7 @@ function registrar(empId,tipo,mesma){
  $("nFotoC").onchange=addF;$("nFotoG").onchange=addF;
  $("nCanc").onclick=()=>history.back();
  vozLiga(auto);
+ if(!FER.size)agFeriados().then(()=>{if($("nRetTx"))pRet()}); // para avisar feriado mesmo sem ter aberto a agenda
  {let antes="";const x=$("nTx");x.onfocus=()=>{antes=x.value.trim()};x.onblur=()=>{const v=x.value.trim();if(v&&v!==antes)auto()}}
  $("nOk").onclick=async()=>{if(!await vozPodeSalvar())return;if($("nTx").value.trim())auto();const tx=$("nTx").value.trim(),d={};
   const ct=$("nCont").value.trim(),cc=$("nConc").value.trim(),pc=$("nPc").value.trim(),px=$("nProx").value.trim(),rd=$("nRetD").value;
