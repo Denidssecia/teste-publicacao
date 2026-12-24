@@ -555,6 +555,7 @@ body.pcapp #sheet.cheia .shAc{margin:16px -28px 0}
 .acb{display:grid;gap:8px;margin:0 0 14px}.acb button{display:flex;gap:12px;align-items:center;width:100%;min-height:60px;padding:10px 14px;border:0;border-radius:14px;background:var(--or);color:#111;text-align:left;font:inherit;cursor:pointer;transition:transform 140ms var(--eo)}.acb button:active{transform:scale(.98)}
 .acb button:focus-visible{outline:3px solid var(--az);outline-offset:2px}.acb .ico{width:26px;height:26px;flex:none}.acb span{flex:1;min-width:0}.acb b{display:block;font:700 19px/1.15 var(--fn)}.acb small{display:block;font-size:15px;overflow-wrap:anywhere}.acb em{font:700 17px var(--fn);white-space:nowrap}
 .acbt{display:flex;gap:12px;padding:0 12px 12px;background:var(--card)}.acbt .b{flex:1}.ls .li:has(+.acbt){border-bottom:0}
+.pside button.on:hover:not(:disabled){background:#fff}.bdch{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 0}.bdch button{min-height:48px;padding:6px 14px;border:1px solid var(--bd);border-radius:12px;background:var(--card);color:var(--tx);font:600 17px var(--fn);cursor:pointer;transition:transform 120ms var(--eo)}.bdch button:active{transform:scale(.97)}.bdch button[aria-pressed=true]{background:var(--az);border-color:var(--az);color:var(--card)}
 .acn{display:inline-block;min-width:24px;height:24px;margin-inline-start:6px;padding:0 6px;border-radius:12px;background:var(--or);color:#111;font:700 15px/24px var(--fn);text-align:center}
 @media (prefers-reduced-motion:reduce){.acb button{transition:none}}
 .avH i{flex:none;width:40px;height:40px;border-radius:50%;background:#f5a300;color:#111;display:grid;place-items:center}.avH i .ico{width:22px;height:22px}
@@ -731,7 +732,7 @@ button.apsel{cursor:pointer;font:inherit;border:1px solid var(--bd)}button.apsel
 <script>
 (function(){
 "use strict";
-const VERSAO="Fase 9 · v22.21 · Pedidos de acesso e excluir conta";
+const VERSAO="Fase 9 · v22.23 · Bandas por aplicação e uso";
 const CFG={url:"https://iexsmqkxozajtpqtgxsv.supabase.co",key:"sb_publishable_lIoIaY1dZAtVWh08TBVbBw_fAwgYCKE"};
 const $=id=>document.getElementById(id);
 const temaAtual=()=>{try{return localStorage.getItem("ac_tema")||"auto"}catch(e){return "auto"}};const temaAplica=t=>{t=t||temaAtual();if(t==="auto")document.documentElement.removeAttribute("data-tema");else document.documentElement.setAttribute("data-tema",t)};temaAplica();
@@ -906,9 +907,9 @@ function ir(v,a,voltando){
  if(raiz)ST.base=v;ST.v=v;ST.a=a;if(v==="ficha"&&a)cbRecAdd(a);const pcOn=pcAplica();
  const nvOn=(raiz?v:ST.base)==="agenda"?"hoje":(raiz?v:ST.base);document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===nvOn));
  $("hAj").hidden=OPPAP()||OPER();$("nav").hidden=OPER()||OPPAP()||["cotar","catitem","cpk","editar","importar","importarv","central","promoed","avisoed"].includes(v);document.body.style.paddingBottom=$("nav").hidden?"24px":"";$("hBack").hidden=raiz;$("hLogo").hidden=!raiz;$("v").classList.toggle("lg",v==="appcli"||v==="central"||v==="importar"||v==="importarv");$("v").classList.remove("pc");$("v").classList.toggle("hj",v==="hoje");$("v").classList.toggle("nar",v==="mais"||v==="editar");
- $("hTit").textContent=raiz?(OPPAP()?"Coleta · "+OPNOME[EU.papel]:OPER()?"Central de dados":({hoje:"Assistente Comercial",agenda:"Agenda",clientes:"Clientes",catalogo:"Catálogo",mais:"Mais"}[v]||"Assistente Comercial")):({appcli:"App do cliente",ficha:"Ficha do cliente",editar:a?"Editar cliente":"Novo cliente",equipe:"Equipe",importar:"Importar carteira",importarv:"Importar vendas",vendas:"Vendas e ciclo de compra",central:"Central de dados",painel:"Painel do gestor",cotar:"Cotação completa",uso:"Uso do app",catalogo:"Catálogo",catitem:"Produto",cpk:"Custo por km (CPK)",operacao:"Coletas da equipe",promos:"Promoções",promoed:a?"Editar promoção":"Nova promoção",tabelas:"Tabelas de preço",avisos:"Avisos para a equipe",avisoed:a?"Editar aviso":"Novo aviso"}[v]||"");
+ $("hTit").textContent=raiz?(OPPAP()?"Coleta · "+OPNOME[EU.papel]:OPER()?"Central de dados":({hoje:"Assistente Comercial",agenda:"Agenda",clientes:"Clientes",catalogo:"Catálogo",mais:"Mais"}[v]||"Assistente Comercial")):({appcli:"App do cliente",ficha:"Ficha do cliente",editar:a?"Editar cliente":"Novo cliente",equipe:"Equipe",importar:"Importar carteira",importarv:"Importar vendas",vendas:"Vendas e ciclo de compra",central:"Central de dados",painel:"Painel do gestor",cotar:"Cotação completa",uso:"Uso do app",catalogo:"Catálogo",catitem:"Produto",cpk:"Custo por km (CPK)",operacao:"Coletas da equipe",promos:"Promoções",promoed:a?"Editar promoção":"Nova promoção",tabelas:"Tabelas de preço",bandas:"Bandas e medidas",avisos:"Avisos para a equipe",avisoed:a?"Editar aviso":"Novo aviso"}[v]||"");
  $("hSub").textContent=raiz?"ALTA PERFORMANCE":"";
- if(pcOn){pcSide();if(["painel","hoje","clientes","agenda","catalogo","cpk","operacao","vendas","uso","equipe","central","mais","promos","avisos","tabelas"].includes(v)||(v==="appcli"&&!a))$("hBack").hidden=true}scrollTo(0,0);({appcli:vAppCli,hoje:vHoje,agenda:vAgenda,clientes:vClientes,mais:vMais,ficha:vFicha,editar:vEditar,equipe:vEquipe,importar:vImportar,importarv:vImportarV,vendas:vVendas,central:vCentral,painel:vPainel,cotar:vCotar,uso:vUso,catalogo:vCatalogo,catitem:vCatItem,cpk:vCpk,operacao:vOperacao,promos:vPromos,promoed:vPromoEd,avisos:vAvisos,avisoed:vAvisoEd,tabelas:vTabelas}[v])(a);if(troca){const el=$("v");el.classList.remove("ent");void el.offsetWidth;el.classList.add("ent")}uso("tela",null)}
+ if(pcOn){pcSide();if(["painel","hoje","clientes","agenda","catalogo","cpk","operacao","vendas","uso","equipe","central","mais","promos","avisos","tabelas","bandas"].includes(v)||(v==="appcli"&&!a))$("hBack").hidden=true}scrollTo(0,0);({appcli:vAppCli,hoje:vHoje,agenda:vAgenda,clientes:vClientes,mais:vMais,ficha:vFicha,editar:vEditar,equipe:vEquipe,importar:vImportar,importarv:vImportarV,vendas:vVendas,central:vCentral,painel:vPainel,cotar:vCotar,uso:vUso,catalogo:vCatalogo,catitem:vCatItem,cpk:vCpk,operacao:vOperacao,promos:vPromos,promoed:vPromoEd,avisos:vAvisos,avisoed:vAvisoEd,tabelas:vTabelas,bandas:vBandas}[v])(a);if(troca){const el=$("v");el.classList.remove("ent");void el.offsetWidth;el.classList.add("ent")}uso("tela",null)}
 function fechaAbre(){const a=$("abre");if(!a)return;a.classList.add("sai");setTimeout(()=>a.remove(),240)}
 function abrirApp(){fechaAbre();$("auth").hidden=true;$("app").hidden=false;$("net").hidden=DEMO||navigator.onLine;netTxt();$("demoBar").hidden=!DEMO;
  vcMostrar();if(vcColeta()){vcTelaColeta();return}
@@ -938,7 +939,7 @@ function pcSide(){let s=$("pcSide");
  const G=[[null,(VE()?[["painel","Painel da gestão",pnIco("geral")]]:[]).concat([["hoje","Início",ico("hoje")],["clientes","Clientes",ico("cli")],["agenda","Agenda",ico("age")]])],
   ["Vender",[["cotacao","Nova cotação",ico("cot")],["visita","Registrar visita",ico("vis")],["catalogo","Catálogo",ico("cat")],["promos","Promoções",ico("promo")],["avisos","Avisos",ico("sino")],["cpk","Calcular CPK",ico("calc")]]],
   ["Plataforma",[["appcli","App do cliente",ico("pneu")]]],
-  ].concat(VE()?[["Gestão",[["operacao","Coletas da equipe",ico("col")]].concat(PMADM()?[["tabelas","Tabelas de preço",ico("tab")]]:[]).concat([["vendas","Vendas e ciclo",pnIco("vend")],["uso","Uso do app",pnIco("uso")]]).concat(EU.gestor?[["equipe","Equipe e acessos",pnIco("eq")],["central","Central de dados",pnIco("dados")]]:[])]]:[]);
+  ].concat(VE()?[["Gestão",[["operacao","Coletas da equipe",ico("col")]].concat(PMADM()?[["tabelas","Tabelas de preço",ico("tab")]]:[]).concat([["vendas","Vendas e ciclo",pnIco("vend")],["uso","Uso do app",pnIco("uso")]]).concat(EU.gestor?[["bandas","Bandas e medidas",ico("pneu")],["equipe","Equipe e acessos",pnIco("eq")],["central","Central de dados",pnIco("dados")]]:[])]]:[]);
  s.innerHTML=`<div class="psb"><img src="icon.svg" alt=""><b>Assistente Comercial</b><span>${esc(EU.nome||"")} · ${esc(PCCARGO())}</span></div>
  ${G.map(([t,L])=>(t?`<div class="pgr">${t}</div>`:"")+L.map(([k,n,i])=>`<button data-p="${k}"${k===cur?' class="on" aria-current="page"':""}>${i}<span>${n}</span></button>`).join("")).join("")}
  <div class="psf"><button data-p="mais"${cur==="mais"?' class="on"':""}>${ico("mais")}<span>Mais</span></button><button data-p="cel">${pnIco("cel")}<span>Ver versão celular</span></button></div>`}
@@ -993,6 +994,7 @@ const MOD=[
  {k:"painel",ic:"📈",t:"Painel do gestor",ok:1,g:1},
  {k:"vendas",ic:"💰",t:"Vendas e ciclo",ok:1,g:1},
  {k:"operacao",ic:"🚚",t:"Coletas da equipe",ok:1,g:1},
+ {k:"bandas",ic:"⚙️",t:"Bandas e medidas",ok:1,g:2},
  {k:"equipe",ic:"🔑",t:"Equipe e acessos",ok:1,g:2},
  {k:"central",ic:"🗂️",t:"Central de dados",ok:1,g:2},
  {k:"uso",ic:"📊",t:"Uso do app",ok:1,g:1},
@@ -1048,7 +1050,7 @@ function abrirModulo(m){
  if(m.k==="visita"){registrar(null);return}
  if(m.k==="promos"){ir("promos");return}
  if(m.k==="tabelas"){ir("tabelas");return}
- if(m.k==="operacao"||m.k==="equipe"||m.k==="importar"||m.k==="central"||m.k==="painel"||m.k==="vendas"||m.k==="uso"||m.k==="catalogo"){ir(m.k);return}
+ if(m.k==="operacao"||m.k==="equipe"||m.k==="importar"||m.k==="central"||m.k==="painel"||m.k==="vendas"||m.k==="uso"||m.k==="bandas"||m.k==="catalogo"){ir(m.k);return}
  if(m.k==="cotacao"){cqEscolha(null);return}
  if(m.k==="coleta"){escolherCliente(id=>novaColeta(id),"Coleta");return}
  if(m.k==="cpk"){ir("cpk");return}
@@ -2286,7 +2288,7 @@ async function opApi(fn,a){
    rest(`tarefas?select=*&or=${encodeURIComponent(`(status.eq.Pendente,data.gte.${d30})`)}&order=data,num&limit=500`).catch(()=>[]),
    rest("feriados?select=data&order=data").catch(()=>[])]);
   return {ped:ped||[],tar:tar||[],fer:(fer||[]).map(x=>x.data)}}
- if(fn==="cat"){const [m,b,mb]=await Promise.all([rest("medidas?select=codigo,cliente,ordem&ativo=eq.true&order=ordem"),rest("bandas?select=codigo,tipo,ordem&ativo=eq.true&order=tipo,ordem"),rest("medida_bandas?select=medida,banda&limit=2000")]);return {m,b,mb}}
+ if(fn==="cat"){const [m,b,mb]=await Promise.all([rest("medidas?select=codigo,cliente,ordem&ativo=eq.true&order=ordem"),rest("bandas?select=codigo,tipo,uso,ordem&ativo=eq.true&order=tipo,ordem"),rest("medida_bandas?select=medida,banda&limit=2000")]);return {m,b,mb}}
  if(fn==="emps")return rest("empresas?select=id,nome,locais(id,nome,endereco,bairro,cidade)&order=nome&limit=1000");
  if(fn==="avancar"){const body={status:a.status};if(a.reprovados!=null)body.reprovados=a.reprovados;
   const r=await rest("pedidos?id=eq."+a.id,{method:"PATCH",body,prefer:"return=representation"});if(!r||!r.length)throw new Error("Sem permissão para alterar este pedido");return r}
@@ -2474,21 +2476,26 @@ function opReceber(p){const ref=opRef(p);
  $("oOk").onclick=async()=>{const q=parseInt($("oQ").value||"-1"),o=$("oOb").value.trim();if(!(q>=0&&q<=999))return toast("Informe de 0 a 999 pneus");if(q!==ref&&!o)return toast(`É diferente do que o motorista trouxe (${ref}): escreva o motivo`);
   fgTam(L,Math.min(q,300));if(!await fgValida(L))return;
   $("oOk").disabled=true;try{await opApi("fogos",{id:p.id,pneus:fgEnvia(L)});await opApi("receber",{id:p.id,qtd:q,obs:o});history.back();opDepois(q===ref?`Pedido nº ${p.num} conferido`:`Pedido nº ${p.num} conferido com diferença. A logística vê no pedido.`)}catch(e){$("oOk").disabled=false;toast(errTxt(e),5000)}}}
-async function opDefinir(p,coletarDepois){let C;try{C=await opCat()}catch(e){return toast(errTxt(e))}
+async function opBdAntes(p){try{const L=DEMO?D.op.ped.filter(x=>x.empresa_id===p.empresa_id).sort((a,b)=>b.num-a.num):await rest(`pedidos?select=num,itens(medida_exata,banda_exata)&empresa_id=eq.${encodeURIComponent(p.empresa_id)}&order=num.desc&limit=30`);
+ return(L||[]).filter(x=>x.num!==p.num).flatMap(x=>(x.itens||[]).filter(i=>i.banda_exata).map(i=>({me:i.medida_exata,be:i.banda_exata,num:x.num})))}catch(e){return[]}}
+async function opDefinir(p,coletarDepois){let C,H;try{[C,H]=await Promise.all([opCat(),opBdAntes(p)])}catch(e){return toast(errTxt(e))}
  const its=(p.itens||[]).map(i=>({qtd:i.qtd,cli:i.medida,banda:i.banda,me:i.medida_exata||"",be:i.banda_exata||""}));
  const medDe=cli=>{const l=C.m.filter(m=>m.cliente===cli);return l.length?l:C.m},bdDe=me=>C.mb.filter(x=>x.medida===me).map(x=>C.b.find(b=>b.codigo===x.banda)).filter(Boolean);
+ const ult=i=>{if(!i.me||i.be)return null;const ok=H.filter(h=>bdDe(i.me).some(b=>b.codigo===h.be&&(b.tipo===i.banda||!BD_TP.includes(i.banda))));return ok.find(h=>h.me===i.me)||ok[0]||null};
  const des=()=>{its.forEach(i=>{const ms=medDe(i.cli);if(!i.me&&ms.length===1)i.me=ms[0].codigo;if(i.be&&!bdDe(i.me).some(b=>b.codigo===i.be))i.be=""});
   $("oIt").innerHTML=its.map((i,k)=>`<div class="card" style="padding:8px;margin:0 0 8px"><div class="hint" style="margin:0 0 4px">Pedido do cliente: ${esc(i.cli)} · ${esc(i.banda==="Definir pela Alta Performance"?"banda a definir pela AP":i.banda)}</div>
   <div class="row" style="gap:6px"><input type="number" inputmode="numeric" min="1" max="999" data-k="qtd" data-i="${k}" value="${esc(i.qtd)}" style="flex:0 0 72px" aria-label="Quantidade"><select data-k="me" data-i="${k}" aria-label="Medida exata"><option value="">Medida exata…</option>${medDe(i.cli).map(m=>`<option${m.codigo===i.me?" selected":""}>${esc(m.codigo)}</option>`).join("")}</select></div>
-  <div class="row" style="gap:6px;margin-top:6px"><select data-k="be" data-i="${k}" aria-label="Banda exata"${i.me?"":" disabled"}><option value="">${i.me?"Banda exata…":"Escolha a medida antes"}</option>${["Tração","Direcional","Mista","Arrasto"].map(tp=>{const bs=bdDe(i.me).filter(b=>b.tipo===tp);return bs.length?`<optgroup label="${tp}${tp===i.banda?" (pedida)":""}">${bs.map(b=>`<option${b.codigo===i.be?" selected":""}>${esc(b.codigo)}</option>`).join("")}</optgroup>`:""}).join("")}</select>
-  <button class="b" data-dv="${k}" style="flex:0 0 auto" aria-label="Dividir linha">½</button>${its.length>1?`<button class="b" data-x="${k}" style="flex:0 0 auto" aria-label="Tirar linha">✕</button>`:""}</div></div>`).join("");
-  $("oIt").querySelectorAll("[data-k]").forEach(e=>e.onchange=e.oninput=()=>{const i=its[+e.dataset.i];i[e.dataset.k]=e.value;if(e.dataset.k==="me"){i.be="";des()}else tot()});
+  <div class="row" style="gap:6px;margin-top:6px"><select data-k="be" data-i="${k}" aria-label="Banda exata"${i.me?"":" disabled"}><option value="">${i.me?"Banda exata…":"Escolha a medida antes"}</option>${["Tração","Direcional","Mista","Arrasto"].sort((a,b)=>(b===i.banda)-(a===i.banda)).map(tp=>{const bs=bdDe(i.me).filter(b=>b.tipo===tp);return bs.length?`<optgroup label="${tp}${tp===i.banda?" (pedida)":""}">${bs.map(b=>`<option value="${esc(b.codigo)}"${b.codigo===i.be?" selected":""}>${esc(b.codigo+(b.uso?" · "+b.uso.toLowerCase():""))}</option>`).join("")}</optgroup>`:""}).join("")}</select>
+  <button class="b" data-dv="${k}" style="flex:0 0 auto" aria-label="Dividir linha">½</button>${its.length>1?`<button class="b" data-x="${k}" style="flex:0 0 auto" aria-label="Tirar linha">✕</button>`:""}</div>${(u=>u?`<button class="b w" data-ul="${k}" data-b="${esc(u.be)}" style="margin-top:6px">Usar ${esc(u.be)}, a última deste cliente (nº ${esc(u.num)})</button>`:"")(ult(i))}</div>`).join("");
+  $("oIt").querySelectorAll("[data-ul]").forEach(b=>b.onclick=()=>{its[+b.dataset.ul].be=b.dataset.b;des()});
+  $("oIt").querySelectorAll("[data-k]").forEach(e=>e.onchange=e.oninput=()=>{const i=its[+e.dataset.i];i[e.dataset.k]=e.value;if(e.dataset.k==="me"){i.be="";des()}else{if(e.dataset.k==="be"){const u=$("oIt").querySelector(`[data-ul="${e.dataset.i}"]`);if(u)u.hidden=!!i.be}tot()}});
   $("oIt").querySelectorAll("[data-dv]").forEach(b=>b.onclick=()=>{const k=+b.dataset.dv,i=its[k],q=parseInt(i.qtd)||0,m=Math.floor(q/2)||1;i.qtd=Math.max(q-m,1);its.splice(k+1,0,{...i,qtd:m,be:""});des()});
   $("oIt").querySelectorAll("[data-x]").forEach(b=>b.onclick=()=>{its.splice(+b.dataset.x,1);des()});tot()};
  const tot=()=>{const t=its.reduce((s,i)=>s+(parseInt(i.qtd)||0),0);$("oTot").textContent=t+" pneus"+(t!==opTot(p)?` (o pedido tinha ${opTot(p)})`:"")};
  sheetTroca(`<h2>Medida e banda exatas · nº ${esc(p.num)}</h2><p class="hint" style="margin-top:-6px">${esc((p.empresas||{}).nome||"")}. Escolha a medida e a banda de cada linha. Use ½ para dividir (ex.: 2 B736 + 2 BDL2).</p>
- <div id="oIt"></div><p class="hint" id="oTot" style="text-align:center"></p>
+ <div id="oIt"></div><p class="hint" id="oTot" style="text-align:center"></p>${EU.gestor?`<button class="lk" id="oBd" style="min-height:48px">A banda não está na lista? Cadastrar</button>`:""}
  <button class="b p w" id="oOk">${coletarDepois?"Salvar e registrar coleta":"Salvar bandas"}</button><button class="b w" id="oVo" style="margin-top:8px">Voltar</button>`);
+ if($("oBd"))$("oBd").onclick=()=>{history.back();setTimeout(()=>ir("bandas"),150)};
  $("oVo").onclick=()=>history.back();des();
  $("oOk").onclick=async()=>{const li=its.map(i=>({qtd:parseInt(i.qtd),medida_exata:i.me,banda_exata:i.be}));
   if(li.some(i=>!(i.qtd>=1)))return toast("Informe a quantidade de cada linha");if(li.some(i=>!i.medida_exata||!i.banda_exata))return toast("Escolha a medida e a banda exata de todas as linhas");
@@ -2564,7 +2571,7 @@ function opDemo(fn,a){
    P(380,3,"Devolvido",ant(8),ant(5),[it(10,"295/80R22.5","Tração","295/80R22.5","B736")],{coletado_em:ant(8),devolvido_em:ant(5),qtd_coletada:10,qtd_recebida:10,recebido_em:ant(7)+"T09:00:00",reprovados:1})],
    tar:[{id:"ot1",num:12,tipo:"Entregar",descricao:"4 pneus novos 295/80R22.5 R268",cliente:emp(4).nome,endereco:L[4].endereco,bairro:L[4].bairro,cidade:L[4].cidade,contato:"Paulo (21) 99999-0000",data:h,status:"Pendente"}],
    cat:{m:[["275/80R22.5","275/80R22.5"],["295/80R22.5","295/80R22.5"],["215/75R17.5","215/75R17.5"],["235/75R17.5","235/75R17.5"],["750X16","750-16"],["900R20","900-20"],["900X20","900-20"],["1000R20","1000-20"],["1000X20","1000-20"],["1100R22","1100-22"],["1100X22","1100-22"]].map(([c,cl])=>({codigo:c,cliente:cl})),
-    b:[["BTL3","Arrasto"],["BTL-9","Direcional"],["BDV2","Direcional"],["B440","Direcional"],["BRLT2","Direcional"],["LIGHT S","Direcional"],["BRMS","Mista"],["BRMS2","Mista"],["BZY","Mista"],["LIGHT D","Tração"],["BDL2","Tração"],["B736","Tração"],["CNT-MB","Tração"],["CB","Tração"]].map(([c,t])=>({codigo:c,tipo:t}))}};
+    b:[["BTL3","Arrasto"],["BTL-9","Direcional"],["BDV2","Direcional"],["B440","Direcional"],["BRLT2","Direcional"],["LIGHT S","Direcional"],["BRMS","Mista"],["BRMS2","Mista"],["BZY","Mista"],["LIGHT D","Tração"],["BDL2","Tração"],["B736","Tração"],["CNT-MB","Tração"],["CB","Tração"],["B163","Direcional"]].map(([c,t])=>({codigo:c,tipo:t,uso:({BDV2:"Urbana",B163:"Urbana",BRLT2:"Leve","LIGHT S":"Leve","LIGHT D":"Leve",CB:"Leve",BRMS:"Mista",BRMS2:"Mista",BZY:"Mista","CNT-MB":"Mista"})[c]||"Rodoviária"}))}};
   [[386,"CG",12,0],[384,"AT",8,0],[380,"NI",10,1],[388,"BR",10,0]].forEach(([n,pf,q,rp])=>{const p=D.op.ped.find(x=>x.num===n);if(!p)return;const it=p.itens[0];
    p.pedido_pneus=Array.from({length:q},(_,i)=>({n:i+1,medida:it.medida_exata||it.medida,banda:it.banda_exata||it.banda,sem_marcacao:n===388&&i===5,reprovado:i<rp,marca:n===380&&i<3?"Aplus":n===380&&i<5?"Bridgestone":undefined,modelo:n===380&&i<3?"D688":n===380&&i<5?"R299 Plus":undefined,pneus:n===388&&i===5?null:{fogo:pf+"-"+String(1040+i*7)}}))});
   const C=D.op.cat;C.mb=[];C.m.forEach(m=>{const x=/X/.test(m.codigo),l=/R17|750|900/.test(m.codigo);C.b.forEach(b=>{if(x?["LIGHT S","LIGHT D","CB","CNT-MB"].includes(b.codigo):l?["BRLT2","LIGHT D","CNT-MB","BZY","B440","BRMS"].includes(b.codigo):!["LIGHT S","CB","BRLT2","BRMS"].includes(b.codigo))C.mb.push({medida:m.codigo,banda:b.codigo})})})}
@@ -2572,7 +2579,7 @@ function opDemo(fn,a){
  const papelOk=l=>{const pp=EU.papel==="adm"||EU.gestor?"gestor":EU.papel;if(!l.includes(pp))throw new Error("Sem permissão")};
  return new Promise(r=>setTimeout(r,150)).then(()=>{switch(fn){
   case "carrega":return{ped:cp(O.ped),tar:cp(O.tar),fer:["2026-12-25","2027-01-01"]};
-  case "cat":return O.cat;
+  case "cat":return{m:O.cat.m.filter(x=>x.ativo!==false),b:O.cat.b.filter(x=>x.ativo!==false),mb:O.cat.mb,todos:O.cat};
   case "emps":return(D.emp||[]).slice(0,12).map((e,k)=>({id:e.id,nome:e.nome,locais:[{id:"ol"+k,nome:"Garagem",endereco:e.endereco||"Rua Principal, 100",bairro:e.bairro||"",cidade:e.cidade||"Nova Iguaçu"}]}));
   case "avancar":{papelOk(["logistica","gestor","motorista"]);const p=g(a.id),nx=opNx(p.status);if(a.status!==nx)throw new Error("Mudança de status não permitida");if(EU.papel==="motorista"&&nx!=="Devolvido")throw new Error("O motorista só registra coleta (Coletei) e entrega (Entreguei)");
    p.status=nx;if(nx==="Confirmado")p.pendente=false;if(nx==="Devolvido"){p.devolvido_em=h;p.reprovados=a.reprovados||0}return[p]}
@@ -4219,6 +4226,57 @@ function eqAbre(p){const pd=p.papel==="cliente",nome=p.nome||p.email;
 // só o administrador; o servidor recusa conta com histórico (ac_excluir_conta)
 async function acExclui(id,nome,email,fim){if(!await perg(`Excluir a conta de ${nome}${email&&email!==nome?" ("+email+")":""}? Não dá para desfazer.`,"Excluir conta"))return;
  try{await rpc("ac_excluir_conta",{p_usuario:id});fim("Conta excluída")}catch(e){toast(errTxt(e),7000)}}
+
+// ---------- v22.22: Bandas e medidas (gerente e administrador): o que aparece em "Medida e banda exatas" e nos pedidos ----------
+const BD={aba:"b",d:null},BD_TP=["Direcional","Tração","Mista","Arrasto"],BD_US=["Rodoviária","Urbana","Mista","Leve"];
+async function bdLe(){if(DEMO){const c=(await opApi("cat")).todos;return{m:c.m.map(x=>({ativo:true,...x})),b:c.b.map(x=>({ativo:true,...x})),mb:c.mb.slice()}}
+ const [m,b,mb]=await Promise.all([rest("medidas?select=*&order=ordem,codigo"),rest("bandas?select=*&order=ordem,codigo"),rest("medida_bandas?select=medida,banda&limit=5000")]);return{m:m||[],b:b||[],mb:mb||[]}}
+async function vBandas(){if(!EU.gestor)return V(`<div class="empty">Só o gerente cadastra bandas e medidas.</div>`);
+ if(BD.d)bdPinta();else V(`<div class="sk" role="status" aria-label="Carregando"><i></i><i></i><i></i></div>`);
+ try{BD.d=await bdLe();if(ST.v==="bandas")bdPinta()}catch(e){if(ST.v==="bandas"&&!BD.d)V(`<div class="empty">${esc(errTxt(e))}</div>`);else toast(errTxt(e))}}
+function bdPinta(){const d=BD.d,ehB=BD.aba==="b",n=(k,v)=>d.mb.filter(x=>x[k]===v).length;
+ const li=x=>`<div class="li" role="button" tabindex="0" data-bd="${esc(x.codigo)}"><div class="m"><b>${esc(x.codigo)}</b><small>${esc(ehB?[x.uso,x.descricao,opPl(n("banda",x.codigo),"medida","medidas")].filter(Boolean).join(" · "):[x.cliente!==x.codigo?"cliente vê "+x.cliente:"",opPl(n("medida",x.codigo),"banda","bandas")].filter(Boolean).join(" · "))}</small></div>${x.ativo?`<div class="r">›</div>`:`<span class="apst cz">Fora de uso ›</span>`}</div>`;
+ const ord=L=>L.slice().sort((a,b)=>b.ativo-a.ativo),bl=(t,L)=>L.length?`<h3>${t} (${L.length})</h3><div class="ls">${ord(L).map(li).join("")}</div>`:"";
+ V(`<div class="chips" style="margin-top:0">${[["b","Bandas"],["m","Medidas"]].map(([k,t])=>`<button data-ba="${k}" class="${BD.aba===k?"on":""}">${t}</button>`).join("")}</div>
+ <button class="b p w" id="bdN">${ico("mais3")} ${ehB?"Nova banda":"Nova medida"}</button>
+ ${ehB?BD_TP.map(t=>bl(t,d.b.filter(x=>x.tipo===t))).join(""):bl("Medidas",d.m)}`);
+ $("v").querySelectorAll("[data-ba]").forEach(b=>b.onclick=()=>{BD.aba=b.dataset.ba;bdPinta()});$("bdN").onclick=()=>bdAbre(null);
+ $("v").querySelectorAll("[data-bd]").forEach(e=>{e.onclick=()=>bdAbre((ehB?d.b:d.m).find(x=>x.codigo===e.dataset.bd));e.onkeydown=v=>{if(v.key==="Enter")e.click()}})}
+function bdAbre(x){const d=BD.d,ehB=BD.aba==="b",meu=ehB?"banda":"medida",outro=ehB?"medida":"banda",novo=!x;
+ const antes=new Set(novo?[]:d.mb.filter(y=>y[meu]===x.codigo).map(y=>y[outro])),sel=new Set(antes);
+ const bt=o=>`<button type="button" data-l="${esc(o.codigo)}" aria-pressed="${sel.has(o.codigo)}">${esc(o.codigo)}</button>`,vis=o=>o.ativo||sel.has(o.codigo);
+ abrirSheet(`<h2>${novo?(ehB?"Nova banda":"Nova medida"):esc(x.codigo)}</h2>
+ <label for="bdC">${ehB?"Nome da banda":"Medida"}</label><input id="bdC" maxlength="20" autocapitalize="characters" autocomplete="off" value="${esc(novo?"":x.codigo)}" placeholder="${ehB?"Ex.: WHL":"Ex.: 315/80R22.5"}">
+ ${ehB?`<label for="bdT">Aplicação (o que o cliente escolhe)</label><select id="bdT">${novo?`<option value="">Escolha…</option>`:""}${BD_TP.map(t=>`<option${!novo&&x.tipo===t?" selected":""}>${t}</option>`).join("")}</select>
+ <label for="bdU">Uso</label><select id="bdU"><option value="">Escolha…</option>${BD_US.map(u=>`<option${!novo&&x.uso===u?" selected":""}>${u}</option>`).join("")}</select>
+ <label for="bdO">Observação (opcional)</label><input id="bdO" maxlength="60" value="${esc(novo?"":x.descricao||"")}" placeholder="Ex.: com aba">`
+ :`<label for="bdV">Como o cliente vê</label><input id="bdV" maxlength="20" autocapitalize="characters" autocomplete="off" value="${esc(novo?"":x.cliente)}" placeholder="Em branco = igual à medida">`}
+ <label style="margin-top:14px">${ehB?"Existe em quais medidas?":"Quais bandas existem nesta medida?"}</label>
+ ${ehB?`<div class="bdch">${d.m.filter(vis).map(bt).join("")}</div>`:BD_TP.map(t=>{const L=d.b.filter(b=>b.tipo===t&&vis(b));return L.length?`<p class="hint" style="margin:10px 0 0">${t}</p><div class="bdch">${L.map(bt).join("")}</div>`:""}).join("")}
+ ${novo?"":`<label class="sw" style="margin-top:12px"><input type="checkbox" id="bdA"${x.ativo?" checked":""}> Em uso (aparece para escolher)</label>`}
+ <button class="b p w" id="bdS" style="margin-top:14px">Salvar</button><button class="b w" id="bdF" style="margin-top:8px">Voltar</button>`);
+ $("sheetIn").querySelectorAll("[data-l]").forEach(b=>b.onclick=()=>{const k=b.dataset.l,on=!sel.has(k);on?sel.add(k):sel.delete(k);b.setAttribute("aria-pressed",on)});
+ $("bdF").onclick=()=>history.back();
+ $("bdS").onclick=async()=>{const lim=s=>s.trim().toUpperCase().replace(/,/g,"."),c=ehB?lim($("bdC").value).replace(/\s+/g," "):lim($("bdC").value).replace(/\s+/g,""),T=ehB?d.b:d.m,ativo=novo||$("bdA").checked;
+  if(!c)return toast(ehB?"Escreva o nome da banda":"Escreva a medida");
+  if(!(ehB?/^[0-9A-Z.\/ -]{1,20}$/:/^[0-9A-Z.\/-]{3,20}$/).test(c))return toast("Use só letras sem acento, números, ponto, barra e traço");
+  if((novo||c!==x.codigo)&&T.some(y=>y.codigo===c))return toast(c+" já está cadastrada");
+  const o=ehB?{codigo:c,tipo:$("bdT").value,uso:$("bdU").value||null,descricao:$("bdO").value.trim()||null,ativo}:{codigo:c,cliente:lim($("bdV").value).replace(/\s+/g,"")||c,ativo};
+  if(ehB&&!o.tipo)return toast("Escolha a aplicação da banda");
+  if(ehB&&!o.uso)return toast("Escolha o uso da banda");
+  if(!ehB&&!/^[0-9A-Z.\/-]{3,20}$/.test(o.cliente))return toast("Confira o nome que o cliente vê");
+  if(ativo&&!sel.size)return toast(ehB?"Toque nas medidas em que a banda existe":"Toque nas bandas desta medida");
+  if(novo)o.ordem=Math.max(0,...T.filter(y=>!ehB||y.tipo===o.tipo).map(y=>+y.ordem||0))+1;
+  $("bdS").disabled=true;try{await bdGrava(ehB,novo?null:x.codigo,o,[...sel].filter(k=>!antes.has(k)),[...antes].filter(k=>!sel.has(k)));
+   OP.cat=null;BD.d=await bdLe();history.back();toast(c+" salva",3000);if(ST.v==="bandas")bdPinta()}
+  catch(e){if($("bdS"))$("bdS").disabled=false;toast(errTxt(e),5000);bdLe().then(n=>{BD.d=n}).catch(()=>{})}}}
+async function bdGrava(ehB,cod,o,mais,menos){const tb=ehB?"bandas":"medidas",par=k=>ehB?{medida:k,banda:o.codigo}:{medida:o.codigo,banda:k};
+ if(DEMO){const O=D.op.cat,L=ehB?O.b:O.m,i=L.findIndex(y=>y.codigo===cod),k=ehB?"banda":"medida";if(i>=0){L[i]=o;O.mb.forEach(y=>{if(y[k]===cod)y[k]=o.codigo})}else L.push(o);
+  O.mb=O.mb.filter(y=>!(y[k]===o.codigo&&menos.includes(y[ehB?"medida":"banda"]))).concat(mais.map(par));return}
+ const q=encodeURIComponent,s=cod?await rest(`${tb}?codigo=eq.${q(cod)}`,{method:"PATCH",body:o,prefer:"return=representation"}):await rest(tb,{method:"POST",body:o,prefer:"return=representation"});
+ if(!s||!s.length)throw new Error("Seu cargo não altera bandas e medidas");
+ if(mais.length)await rest("medida_bandas",{method:"POST",body:mais.map(par),prefer:"return=minimal"});
+ for(const k of menos){const p=par(k);await rest(`medida_bandas?medida=eq.${q(p.medida)}&banda=eq.${q(p.banda)}`,{method:"DELETE",prefer:"return=minimal"})}}
 
 // ---------- Importar carteira (gerente e operador de dados) ----------
 const COLS=[["cnpj",/cnpj|cpf|^codigo$|^cod cliente$|^codigo cliente$|^documento$/],["razao_social",/razao/],["nome",/fantasia|^nome$|^cliente|^empresa|^nome cliente/],["vendedor",/vendedor|representante|consultor/],["cidade",/cidade|municipio/],["bairro",/bairro/],["endereco",/endereco|logradouro|^rua/],["telefone",/tel|fone|celular/],["email",/mail/],["segmento",/segmento|ramo|atividade/]];
