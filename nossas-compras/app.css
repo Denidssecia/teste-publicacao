@@ -76,3 +76,4 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--card);padding:1
 .cartao{border:2px solid var(--ink);border-radius:10px;padding:16px;margin:0 0 16px}.inst{margin-top:34px}
 .porta{padding:14px 0 6px}.porta h2{font-size:38px}.dgn{list-style:none;padding:0;margin:0}.dgn li{padding:8px 0;border-bottom:1px solid var(--line)}
 body{padding-bottom:calc(92px + env(safe-area-inset-bottom))}nav{padding-bottom:env(safe-area-inset-bottom)}
+.junto{background:var(--card);border-radius:10px;padding:12px 14px;margin-bottom:14px;font-size:15px;display:flex;flex-direction:column;gap:8px;align-items:flex-start}.junto button{background:var(--bg);min-height:44px;padding:8px 14px}

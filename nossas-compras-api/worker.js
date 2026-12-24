@@ -57,6 +57,10 @@ async function quem(req, env) {
   const h = await hash(t), u = await env.DB.prepare('SELECT u.id,u.nome FROM sessoes s JOIN usuarios u ON u.id=s.u WHERE s.hash=?').bind(h).first();
   return u && { ...u, h };
 }
+// Login opcional. A senha nunca chega aqui: o celular a transforma numa chave (PBKDF2, 600 mil voltas) e o banco guarda só o hash dela com sal.
+const correio = x => { const e = texto(x, 120).toLowerCase(); return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e) ? e : falha(400, 'Confira o e-mail.'); };
+const chaveSenha = x => typeof x === 'string' && /^[0-9a-f]{64}$/.test(x) ? x : falha(400, 'Senha inválida.');
+const mesmo = (a, b) => { let d = a.length ^ b.length; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; };
 async function sessao(env, u) { const t = sorteio(40); return { t, sql: env.DB.prepare('INSERT INTO sessoes VALUES(?,?,?)').bind(await hash(t), u, Date.now()) }; }
 
 const membro = (env, n, u) => env.DB.prepare('SELECT papel,g FROM membros WHERE n=? AND p=? AND kid=0').bind(texto(n, 24), u.id).first();
@@ -100,6 +104,14 @@ const ROTAS = {
       env.DB.prepare("INSERT INTO membros(n,p,papel,g,criado) VALUES(?,?,'c',?,?)").bind(c.n, id, c.g, Date.now())]);
     return json({ ok: 1, n: c.n }, 200, s ? cookie(s.t, 34e6) : {});
   },
+  async entrar(b, u, env, req) {
+    if (u) falha(409, 'Você já entrou neste aparelho.');
+    const e = correio(b.email), k = chaveSenha(b.k); await porIp(req, env, 'log', 30);
+    if (!await conta(env, 'le:' + (await hash(e)).slice(0, 24), 60)) falha(429, 'Muitas tentativas hoje. Tente amanhã ou use um código de outro aparelho.');
+    const l = await env.DB.prepare('SELECT * FROM logins WHERE email=?').bind(e).first(), h = await hash((l?.sal || 'x') + k);
+    if (!l || !mesmo(h, l.hash)) falha(403, 'E-mail ou senha não conferem.');
+    const s = await sessao(env, l.u); await s.sql.run(); return json({ ok: 1 }, 200, cookie(s.t, 34e6));
+  },
   async codigo(b, u, env, req) {
     await porIp(req, env, 'cod', 40);
     const r = await env.DB.prepare('DELETE FROM codigos WHERE hash=? AND exp>? RETURNING u').bind(await hash('d' + codigo(b.c)), Date.now()).first() || falha(404, 'Código errado ou vencido. Gere outro no aparelho em que você já usa o app.');
@@ -110,10 +122,11 @@ const LOGADO = {
   async sync(b, u, env, req, ctx) {
     const meus = (await env.DB.prepare('SELECT m.n,m.papel,m.g,n.nome FROM membros m JOIN nucleos n ON n.id=m.n WHERE m.p=? AND m.kid=0 ORDER BY m.criado').bind(u.id).all()).results;
     const ids = JSON.stringify(meus.map(m => m.n)), saida = [], site = new URL(BASE, req.url).href; let cota = MAX_OPS;
-    const [gente, conv, indo] = (await env.DB.batch([
+    const [gente, conv, indo, login] = (await env.DB.batch([
       env.DB.prepare('SELECT m.n,m.p,COALESCE(u.nome,m.nome) AS nome,m.papel,m.g,m.kid FROM membros m LEFT JOIN usuarios u ON u.id=m.p WHERE m.n IN (SELECT value FROM json_each(?)) ORDER BY m.criado').bind(ids),
       env.DB.prepare('SELECT id,n,nome,por,g,exp FROM convites WHERE n IN (SELECT value FROM json_each(?))').bind(ids),
-      env.DB.prepare('SELECT DISTINCT n,u FROM mercado WHERE ate>?2 AND n IN (SELECT value FROM json_each(?1))').bind(ids, Date.now())])).map(r => r.results);
+      env.DB.prepare('SELECT DISTINCT n,u FROM mercado WHERE ate>?2 AND n IN (SELECT value FROM json_each(?1))').bind(ids, Date.now()),
+      env.DB.prepare('SELECT email FROM logins WHERE u=?').bind(u.id)])).map((r, i) => i < 3 ? r.results : r);
     for (const m of meus) {
       const pedido = b.n && Object.hasOwn(b.n, m.n) && b.n[m.n] || {}, ve = m.papel === 'r' || m.g ? 1 : 0, lote = [], ops = new Map();
       if (Array.isArray(pedido.ops)) for (const o of pedido.ops.slice(0, cota)) { if (!Array.isArray(o)) continue; const v = limpa(o[0], o[1]); if (v !== undefined && (ve || o[0][0] !== 'g')) ops.set(o[0], v); }
@@ -141,7 +154,7 @@ const LOGADO = {
         mercado: indo.filter(x => x.n === m.n).map(x => x.u),
         convites: conv.filter(x => x.n === m.n).map(x => ({ id: x.id, n: x.nome, by: x.por, g: x.g, exp: x.exp })) });
     }
-    return json({ eu: { id: u.id, nome: u.nome }, nuc: saida });
+    return json({ eu: { id: u.id, nome: u.nome, email: login.results[0]?.email || '' }, nuc: saida });
   },
   async nucleo(b, u, env) {
     const n = nome(b.nome); if ((await env.DB.prepare('SELECT COUNT(*) AS q FROM membros WHERE p=?').bind(u.id).first()).q >= 12) falha(409, 'O limite é de 12 núcleos por pessoa.');
@@ -186,12 +199,19 @@ const LOGADO = {
     return json({ nucleo: r?.nome || '', itens: r ? JSON.parse(r.pend) : [] });
   },
   async nome(b, u, env) { await env.DB.prepare('UPDATE usuarios SET nome=? WHERE id=?').bind(nome(b.nome), u.id).run(); return json({ ok: 1 }); },
+  // Quem já está dentro cria o login ou troca a senha; por isso um aparelho conectado também serve para recuperar a senha esquecida.
+  async login(b, u, env) {
+    const e = correio(b.email), k = chaveSenha(b.k), sal = sorteio(24);
+    if (!await conta(env, 'lg:' + u.id, 20)) falha(429, 'Muitas mudanças hoje. Tente amanhã.');
+    const r = await env.DB.prepare('INSERT INTO logins VALUES(?1,?2,?3,?4) ON CONFLICT(u) DO UPDATE SET email=?1,sal=?3,hash=?4 WHERE NOT EXISTS(SELECT 1 FROM logins WHERE email=?1 AND u<>?2) ON CONFLICT(email) DO NOTHING RETURNING u').bind(e, u.id, sal, await hash(sal + k)).first();
+    return r ? json({ ok: 1 }) : falha(409, 'Este e-mail já tem login no app. Use outro.');
+  },
   async aparelho(b, u, env) { const c = sorteio(10); await env.DB.batch([env.DB.prepare('DELETE FROM codigos WHERE u=?').bind(u.id), env.DB.prepare('INSERT INTO codigos VALUES(?,?,?)').bind(await hash('d' + c), u.id, Date.now() + 15 * 6e4)]); return json({ ok: 1, c }); },
   async desconectar(b, u, env) { await env.DB.prepare(b.outros ? 'DELETE FROM mercado WHERE u=? AND s<>?' : 'DELETE FROM mercado WHERE u=? AND s=?').bind(u.id, u.h).run(); await env.DB.prepare(b.outros ? 'DELETE FROM sessoes WHERE u=? AND hash<>?' : 'DELETE FROM sessoes WHERE u=? AND hash=?').bind(u.id, u.h).run(); return json({ ok: 1 }, 200, b.outros ? {} : cookie('', 0)); },
   async apagar(b, u, env) {
     const meus = (await env.DB.prepare('SELECT n FROM membros WHERE p=?').bind(u.id).all()).results, lote = [];
     for (const m of meus) lote.push(...await saida(env, m.n, u));
-    await env.DB.batch([...lote, ...['DELETE FROM sessoes WHERE u=?', 'DELETE FROM codigos WHERE u=?', 'DELETE FROM usuarios WHERE id=?'].map(q => env.DB.prepare(q).bind(u.id))]);
+    await env.DB.batch([...lote, ...['DELETE FROM sessoes WHERE u=?', 'DELETE FROM codigos WHERE u=?', 'DELETE FROM logins WHERE u=?', 'DELETE FROM usuarios WHERE id=?'].map(q => env.DB.prepare(q).bind(u.id))]);
     return json({ ok: 1 }, 200, cookie('', 0));
   },
 };
