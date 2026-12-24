@@ -239,9 +239,9 @@ hist(e){const n=e.dataset.n;open(`<div class="st"><h2>${esc(n)}</h2>${last(n).ma
 pd(e){N().prices=N().prices.filter(p=>p.id!=e.dataset.p);draw();A.hist(e)},
 cam(){$('#qrf').click()},gal(){$('#qrg').click()},ler(){review(val('ntx'))},
 cp(){copy(msg(),'Texto copiado')},rx(){receive(val('rx'))},bk(){const c=N();c.bk=day();const{lists,prices,markets,market,limit,notes,buys,alias,cnpj}=c;copy('LISTADACASA:'+JSON.stringify({lists,prices,markets,market,limit,notes,buys,alias,cnpj}),'Backup copiado');draw()},
-conv(e){at(e);if(!boss())return;const c=N();ask(`<h2>Convidar para ${esc(c.n)}</h2><label>Nome da pessoa<input id="cn" required maxlength="40" autocomplete="off"></label><label class="ch"><input type="checkbox" id="cg"><span>Pode ver os gastos<small>Sem marcar, a pessoa vê e edita só as listas</small></span></label><label class="ch"><input type="checkbox" id="ck"><span>É menor de idade<small>Entra só como um nome, para marcar o que pediu</small></span></label><p class="s">No próximo passo você manda o link pelo WhatsApp.</p>`,()=>{const n=val('cn'),kid=on('ck');vai('convidar',{n:c.id,nome:n,g:on('cg')?1:0,kid:kid?1:0},r=>{if(kid)return n+' foi incluído';guarda(r.id,r.c);depois=()=>{const v=N().inv.find(v=>v.id==r.id);if(v)showInv(v)}})},'Continuar')},
+conv(e){at(e);if(!boss())return;const c=N();ask(`<h2>Convidar para ${esc(c.n)}</h2><label>Nome da pessoa<input id="cn" required maxlength="40" autocomplete="off"></label><label class="ch"><input type="checkbox" id="cg"><span>Pode ver os gastos<small>Sem marcar, a pessoa vê e edita só as listas</small></span></label><label class="ch"><input type="checkbox" id="ck"><span>É menor de idade<small>Entra só como um nome, para marcar o que pediu</small></span></label><p class="s">No próximo passo você manda o link pelo WhatsApp.</p>`,()=>{const n=val('cn'),kid=on('ck');vai('convidar',{n:c.id,nome:n,g:on('cg')?1:0,kid:kid?1:0},r=>{if(kid)return n+' foi incluído';guarda(r.id,r.c);const v={id:r.id,n,by:me().n,g:0,exp:agora()+6048e5};c.inv.push(v);depois=()=>showInv(v)})},'Continuar')},
 rei(e){at(e);if(!boss())return;const v=invOf(e);if(v&&valid(v)&&guardado(v))return showInv(v);A.novol(e)},
-novol(e){if(!boss())return;const id=e.dataset.p;vai('reconvidar',{n:N().id,id},r=>{guarda(id,r.c);depois=()=>{const v=N().inv.find(v=>v.id==id);if(v)showInv(v)};return'Link novo criado. O anterior deixou de valer.'})},
+novol(e){if(!boss())return;const id=e.dataset.p;vai('reconvidar',{n:N().id,id},r=>{guarda(id,r.c);const v=N().inv.find(v=>v.id==id);if(v){v.exp=agora()+6048e5;depois=()=>showInv(v)}return'Link novo criado. O anterior deixou de valer.'})},
 cpi(e){copy(invMsg(invOf(e),N()),'Convite copiado')},
 uninv(e){dg.close();vai('desconvidar',{n:N().id,id:e.dataset.p},()=>'Convite cancelado')},
 mem(e){at(e);if(!boss()||e.dataset.p==S.me)return;const c=N(),m=c.members.find(m=>m.p==e.dataset.p),p=P(m.p);ask(`<h2>${esc(p.n)}</h2>${p.kid?'<p>Menor de idade: aparece só como nome nos pedidos.</p>':`<label class="ch"><input type="checkbox" id="mg" ${m.g?'checked':''}><span>Pode ver os gastos<small>Preços, notas, limite e total das compras</small></span></label><label class="ch"><input type="checkbox" id="mr" ${m.role=='r'?'checked':''}><span>É responsável<small>Vê tudo, convida e remove pessoas</small></span></label>`}<button type="button" class="full" data-a="rm" data-p="${esc(m.p)}" style="color:var(--r)">Remover deste núcleo</button>`,()=>{if(!p.kid)vai('membro',{n:c.id,p:p.id,r:on('mr')?1:0,g:on('mg')?1:0},()=>'Acesso de '+p.n+' atualizado')})},
@@ -307,8 +307,8 @@ function build(c,m){const IL=new Map(c.lists.map(l=>[l.id,l])),II=new Map(c.list
 
 let busy=0,mais=0,off=0,falta=0,ultimo=agora(),relogio;
 const cara=()=>J([S.me,S.email,S.people,S.nuc.map(c=>[c.id,c.n,c.members,c.inv,c.ind,flat(c)])]);
-async function sync(ja){if(busy){mais=1;if(ja)await busy;else return}
- if(busy)return;let fim;busy=new Promise(r=>fim=r);
+async function sync(ja){if(busy&&!ja)return void(mais=1);while(busy)await busy;
+ let fim;busy=new Promise(r=>fim=r);
  try{const env={},cop={};let cota=400;
   for(const c of S.nuc){const b=B[c.id]||={rev:0,g:-1,m:{}},F=flat(c),d=dif(b.m,F),ops=b.rev?d.slice(0,cota):[];cota-=ops.length;cop[c.id]={F,resto:d.slice(ops.length)};env[c.id]={rev:b.rev,g:b.g,ops}}
   const antes=cara(),r=await pede('sync',{n:env});off=0;const novos=[];
