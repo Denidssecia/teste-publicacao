@@ -331,22 +331,23 @@ const porta=()=>chama?'':`<div class="porta st"><h2>A lista de compras da famíl
 const cartao=()=>'';
 
 // No mercado: tela acesa, alarme com som próprio e aviso do sistema quando o app não está à vista.
-let fimM=S.fimM||0,trava=null,ac=null,grito=null,fonte=null,rep=null,novosG=[];
+let fimM=S.fimM||0,trava=null,ac=null,fonte=null,rep=null,novosG=[];
 const noMercado=()=>fimM>agora();
 const barraM=()=>{const c=N(),eu=noMercado()&&S.mn==c.id,q=(c.ind||[]).filter(p=>p!=S.me).map(p=>P(p).n);return`<div class="mercado"><button class="${eu?'':'gy'}" data-a="merc" aria-pressed="${eu}">${eu?'Saí do mercado':'Estou no mercado'}</button>${eu?'<button data-a="som">Testar o alarme</button>':''}${eu?`<p>${S.push?'O alarme toca com o app aberto. Com a tela apagada, chega um aviso do celular.':'O alarme toca com o app aberto. Deixe esta tela acesa e o volume de mídia alto.'}</p>`:''}${q.length?`<p><b>${esc(e2(q))} ${q.length>1?'estão':'está'} no mercado agora.</b> O que você incluir toca o alarme lá.</p>`:''}</div>`};
 async function telaAcesa(){try{trava=await navigator.wakeLock?.request('screen')}catch{}}
 const desligaTela=()=>{trava?.release().catch(()=>{});trava=null;cala()};
-function ligaSom(){ac||=new(self.AudioContext||self.webkitAudioContext);ac.resume();if(!grito)fetch('sons/grito.mp3').then(r=>r.ok&&/audio/.test(r.headers.get('content-type')||'')?r.arrayBuffer():null).then(b=>b&&ac.decodeAudioData(b)).then(b=>grito=b||null).catch(()=>{})}
+function ligaSom(){ac||=new(self.AudioContext||self.webkitAudioContext);ac.resume();}
 async function assina(){try{if(!('PushManager'in self)||!('Notification'in self))return'';if(await Notification.requestPermission()!='granted')return'';const r=await navigator.serviceWorker.ready,{k}=await pede('chave',{});
  const key=Uint8Array.from(atob(k.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));let s=await r.pushManager.getSubscription();if(s&&b64u(s.options.applicationServerKey)!=k){await s.unsubscribe();s=null}
  s||=await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key});return s.endpoint}catch{return''}}
 const b64u=b=>b?btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''):'';
 async function entraMercado(){const n=N().id;ligaSom();telaAcesa();S.mn=n;fimM=S.fimM=agora()+4*36e5;S.push=0;draw();toast('Alarme ligado por 4 horas');const endpoint=await assina();try{const r=await pede('mercado',{on:1,n,endpoint});S.push=endpoint?1:0;fimM=S.fimM=r.ate;draw()}catch(e){toast(e.message)}marca()}
 function saiMercado(){fimM=S.fimM=0;desligaTela();draw();pede('mercado',{on:0}).catch(()=>{});toast('Alarme desligado')}
-// Vinheta própria, três toques subindo, feita na hora pelo app. Se houver o grito gravado, ele toca junto.
-function tocaAlarme(so){ligaSom();const t=ac.currentTime+.05,c=ac.createDynamicsCompressor(),v=ac.createGain();v.gain.value=.9;v.connect(c);c.connect(ac.destination);fonte?.disconnect();fonte=c;
- [0,.62].forEach(d=>[[659,0,.13],[880,.14,.13],[1319,.28,.3]].forEach(([f,a,l])=>['square','sawtooth'].forEach((w,k)=>{const o=ac.createOscillator(),g=ac.createGain();o.type=w;o.frequency.value=f*(k?2.003:1);g.gain.setValueAtTime(0,t+d+a);g.gain.linearRampToValueAtTime(k?.25:.5,t+d+a+.01);g.gain.exponentialRampToValueAtTime(.001,t+d+a+l);o.connect(g);g.connect(v);o.start(t+d+a);o.stop(t+d+a+l+.02)})));
- if(grito){const b=ac.createBufferSource();b.buffer=grito;b.connect(c);b.start(t+1.3)}navigator.vibrate?.([400,120,400,120,700]);if(so)toast('É assim que toca quando entra um pedido novo')}
+// Som próprio, curto e forte: duas batidas de madeira e um assobio que sobe, "toc-toc-fiu!". Feito na hora, sem arquivo.
+function somNovo(x,saida,t){const nota=(w,f0,f1,a,l,v)=>{const o=x.createOscillator(),g=x.createGain();o.type=w;o.frequency.setValueAtTime(f0,t+a);o.frequency.exponentialRampToValueAtTime(f1,t+a+l*.8);g.gain.setValueAtTime(.0001,t+a);g.gain.exponentialRampToValueAtTime(v,t+a+.006);g.gain.setValueAtTime(v,t+a+l*.55);g.gain.exponentialRampToValueAtTime(.0001,t+a+l);o.connect(g);g.connect(saida);o.start(t+a);o.stop(t+a+l+.02)};
+ for(const a of[0,.15]){nota('square',1250,820,a,.07,.5);nota('triangle',2500,1500,a,.05,.6)}
+ nota('triangle',1150,3100,.32,.3,.9);nota('square',1150,3100,.32,.3,.22)}
+function tocaAlarme(so){ligaSom();const c=ac.createDynamicsCompressor(),v=ac.createGain();c.threshold.value=-18;c.ratio.value=8;v.gain.value=1.02;c.connect(v);v.connect(ac.destination);fonte?.disconnect();fonte=v;somNovo(ac,c,ac.currentTime+.05);navigator.vibrate?.([300,100,300,100,500]);if(so)toast('É assim que toca quando entra um pedido novo')}
 function grita(a){novosG.push(...a);const e=$('#grito');e.innerHTML=`<h2>Pedido novo!</h2><ul>${novosG.slice(-8).map(i=>`<li>${esc(qt(i)+' '+i.n)}${Object.keys(i.r||{}).length?', '+esc(e2(Object.keys(i.r))):''}</li>`).join('')}</ul><button data-a="visto">Vi, desligar o alarme</button>`;if(dg.open)dg.append(e);else document.body.append(e);e.hidden=false;e.querySelector('button').focus();
  clearInterval(rep);let n=0;tocaAlarme();rep=setInterval(()=>++n>9?clearInterval(rep):tocaAlarme(),5000)}
 function cala(){clearInterval(rep);fonte?.disconnect();fonte=null;novosG=[];navigator.vibrate?.(0);const e=$('#grito');document.body.append(e);e.hidden=true}

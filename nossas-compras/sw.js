@@ -1,5 +1,5 @@
 // Funciona sem internet, recebe o Compartilhar do Android e mostra o aviso de pedido novo.
-const V = 'nc-v1', RAIZ = '/nossas-compras/';
+const V = 'nc-v2', RAIZ = '/nossas-compras/';
 const ARQ = ['', 'app.css', 'app.js', 'jsQR.js', 'manifest.webmanifest', 'icones/icone-192.png', 'icones/icone-512.png', 'icones/aviso.png', ...[400, 500, 600, 700].map(w => `fontes/barlow-${w}.woff2`), 'fontes/barlow-condensed-700.woff2'].map(x => RAIZ + x);
 self.addEventListener('install', e => e.waitUntil(caches.open(V).then(c => c.addAll(ARQ.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())));
 // Só apaga cópias deste app: os outros apps do mesmo endereço têm as deles.
