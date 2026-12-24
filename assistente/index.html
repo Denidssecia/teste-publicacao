@@ -257,6 +257,71 @@ details.cqd>summary{list-style:none;cursor:pointer;min-height:48px;display:flex;
 .op-nav{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.op-nav .b{text-decoration:none;min-height:48px}
 .op-passos{display:grid;grid-template-columns:repeat(5,1fr);gap:3px;margin:0 0 12px}.op-passos div{font:600 13px var(--fn);text-align:center;padding:6px 2px;border-radius:6px;background:var(--cl2);color:var(--mu)}.op-passos .f{background:var(--cl);color:var(--az)}.op-passos .a{background:var(--az);color:#fff}
 :root[data-tema=escuro] .op-passos .a{color:#0b1a28}
+/* ---------- Lançamento do pneu (Fase 2 · v4) */
+.lz{background:var(--cl2);border-radius:12px;padding:12px;margin-top:8px}
+.lz-cont{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.lz-cont>b{font:700 44px/1 var(--fn);color:var(--az)}.lz-cont>b.ok{color:var(--ok)}.lz-cont>b.mais{color:var(--rd)}
+.lz-cont #lzTt{font:600 19px var(--fn)}
+.lz-meds{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.lz-meds span{font:600 15px var(--fn);background:var(--card);border-radius:20px;padding:2px 10px}
+.lz-form{background:var(--card);border-radius:12px;padding:12px}
+.lz-tit{font:700 21px var(--fn);color:var(--az);margin-bottom:6px}
+.lz-sel{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}.lz-sel .lz-med{grid-column:1/-1}
+.lz .cx label{display:flex;justify-content:space-between;align-items:baseline;font:600 16px var(--fn);color:var(--mu);margin:0 0 5px}
+.lz .cx label i{font:500 13px Roboto,sans-serif;font-style:normal}
+.lz select{width:100%;height:52px;border:2px solid var(--bd);border-radius:12px;background:var(--card);padding:0 8px;font:600 19px var(--fn);color:var(--tx)}
+.lz-novo{display:flex;gap:6px;margin-top:6px}.lz-novo[hidden]{display:none}
+.lz-novo input{flex:1;height:46px;border:2px solid var(--or);border-radius:10px;padding:0 10px;font:600 18px var(--fn)}
+.lz-novo button{min-width:84px;border:0;border-radius:10px;background:var(--or);color:var(--ort);font:700 18px var(--fn)}
+.lz-campos{display:grid;grid-template-columns:minmax(0,1fr) 124px;gap:10px;margin-top:14px}
+.lz-campos input{width:100%;height:60px;border:2px solid var(--bd);border-radius:12px;padding:0 12px;font:700 30px/1 var(--fn);letter-spacing:1.5px;background:var(--card);color:var(--tx)}
+.lz-campos input:focus,.lz select:focus{outline:none;border-color:var(--az);box-shadow:0 0 0 3px var(--cl)}
+.lz-campos input:disabled{background:var(--cl2);color:var(--mu)}
+#lzDot{text-align:center;letter-spacing:5px;padding:0 6px}
+.lz-campos input.erro{border-color:var(--rd)}
+.lz .dica{min-height:20px;font-size:14px;color:var(--mu);margin-top:4px}.lz .dica.erro{color:var(--rd)}.lz .dica.ok{color:var(--ok)}
+.lz-mini{background:none;border:0;padding:6px 0;min-height:48px;color:var(--az);font:600 15px var(--fn);text-decoration:underline;cursor:pointer}
+.lz-mini.on{color:var(--lzl);text-decoration:none}
+.lz-form #lzAdd{margin-top:10px;min-height:56px;font-size:22px}
+.lz-msg{min-height:22px;margin-top:8px;font-size:15px;text-align:center}.lz-msg.ok{color:var(--ok)}
+.lz-voz{margin-top:6px;border-top:1px dashed var(--bd);padding-top:6px}
+.lz-voz textarea{width:100%;min-height:70px}
+.lz-tab{width:100%;border-collapse:collapse;font-size:15px;background:var(--card);border-radius:12px;overflow:hidden}
+.lz-tab th{text-align:left;font:600 15px var(--fn);color:var(--mu);padding:7px 5px;border-bottom:2px solid var(--bd)}
+.lz-tab td{padding:9px 4px;border-bottom:1px solid var(--bd);vertical-align:middle}
+.lz-tab tbody tr:nth-child(even){background:var(--cl2)}.lz-tab tbody tr{cursor:pointer}
+.lz-tab tr.ed{outline:2px solid var(--or);outline-offset:-2px}
+.lz-tab td.n{color:var(--mu);width:24px;font:600 16px var(--fn)}
+.lz-tab td.f{font:700 19px var(--fn);letter-spacing:.5px;white-space:nowrap}.lz-tab td.f.sem{color:var(--mu);font-weight:500;font-size:17px}
+.lz-tab td.m b{display:block;font:600 17px/1.1 var(--fn)}.lz-tab td.m small{color:var(--mu);font-size:13px}
+.lz-tab td.d{font:700 19px var(--fn);white-space:nowrap;text-align:center}.lz-tab td.d small{display:block;font:400 12px Roboto,sans-serif;color:var(--mu)}
+.lz-tab td.d.falta{color:var(--lzl);font:600 15px var(--fn)}.lz-tab td.d.ruim{color:var(--rd)}
+.lz-tab td.a{text-align:right;width:40px}
+.lz-tab td.m{word-break:break-word}
+.lz-campos input::placeholder{font-size:21px;letter-spacing:.5px;color:var(--mu)}
+#lzL{margin:0 -4px}
+.lz-tab td.a button{width:44px;height:48px;border-radius:10px;border:1.5px solid var(--bd);background:var(--card);font-size:16px;cursor:pointer}
+.lz-ov{position:fixed;inset:0;z-index:200;background:rgba(8,20,32,.62);display:flex;align-items:flex-end;justify-content:center;padding:12px 12px calc(12px + env(safe-area-inset-bottom,0px))}
+.lz-ov[hidden]{display:none}
+.lz-mod{width:100%;max-width:520px;max-height:88vh;overflow:auto;background:var(--card);border-radius:20px;padding:20px 16px 16px;box-shadow:0 10px 40px rgba(0,0,0,.35);animation:lzSobe .18s ease-out}
+@keyframes lzSobe{from{transform:translateY(30px);opacity:0}}
+.lz-mod .ic{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;margin:0 auto 10px;font:700 40px/1 var(--fn);color:#fff;background:var(--rd)}
+.lz-mod.aten .ic{background:var(--or)}.lz-mod.ok .ic{background:var(--ok)}
+.lz-mod h3{margin:0 0 6px;text-align:center;font:700 28px/1.1 var(--fn);color:var(--rd)}
+.lz-mod.aten h3{color:var(--lzl)}.lz-mod.ok h3{color:var(--ok)}
+.lz-mod p{margin:0 0 14px;text-align:center;font-size:17px}
+.lz-mod .bts{display:grid;gap:8px}
+.lz-fogos{font:700 22px var(--fn)!important;margin:-4px 0 12px!important}
+.lz-treme{animation:lzTreme .35s;border-color:var(--rd)!important;background:var(--lze)!important}
+@keyframes lzTreme{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
+@media (prefers-reduced-motion:reduce){.lz-mod,.lz-treme{animation:none!important}}
+.lz,.lz-ov{--lzl:#a85a00;--lze:#fdecea}:root[data-tema=escuro] .lz,:root[data-tema=escuro] .lz-ov{--lzl:#f0b429;--lze:#4a211f}@media (prefers-color-scheme:dark){:root:not([data-tema=claro]) .lz,:root:not([data-tema=claro]) .lz-ov{--lzl:#f0b429;--lze:#4a211f}}
+.lz-tab td.m{word-break:normal;overflow-wrap:anywhere}.lz-tab td.m small{display:block;white-space:nowrap}.lz{padding:10px}.lz .cx{min-width:0}.lz .cx label{color:var(--tx)}.lz select:disabled{opacity:1;color:var(--mu)}.lz-mod h3{text-transform:none;letter-spacing:0}.lz-novo input{min-width:0}
+/* v22.19: quadros da rota do motorista que funcionam como botões */
+.op-hero .g>button{background:#fff;color:#0f3d5e;border:0;border-radius:12px;min-height:92px;min-width:0;padding:8px 10px;display:flex;flex-direction:column;justify-content:center;gap:2px;text-align:left;font-family:var(--fn);transition:transform 120ms var(--eo)}
+.op-hero .g>button:active{transform:scale(.97)}.op-hero .g>button small{font-weight:600;font-size:15px;opacity:1}.op-hero .g>button small:last-child{justify-content:space-between}
+.op-hero .g>button.on{background:var(--or);color:#111}.op-hero .g>button.zero{background:rgba(255,255,255,.1);color:#fff}
+.op-hero .g>button:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.op-hero .g>button{transition:none}}
 /* v19: painel da gestão no computador */
 main.pc{max-width:1500px;padding:0}
 .pcw{background:linear-gradient(90deg,var(--hd) 230px,transparent 0);display:grid;grid-template-columns:230px minmax(0,1fr);min-height:calc(100vh - 60px)}
@@ -660,7 +725,7 @@ button.apsel{cursor:pointer;font:inherit;border:1px solid var(--bd)}button.apsel
 <script>
 (function(){
 "use strict";
-const VERSAO="Fase 9 · v22.18 · Chave nova do Supabase";
+const VERSAO="Fase 9 · v22.19 · Coleta do motorista pneu a pneu";
 const CFG={url:"https://iexsmqkxozajtpqtgxsv.supabase.co",key:"sb_publishable_lIoIaY1dZAtVWh08TBVbBw_fAwgYCKE"};
 const $=id=>document.getElementById(id);
 const temaAtual=()=>{try{return localStorage.getItem("ac_tema")||"auto"}catch(e){return "auto"}};const temaAplica=t=>{t=t||temaAtual();if(t==="auto")document.documentElement.removeAttribute("data-tema");else document.documentElement.setAttribute("data-tema",t)};temaAplica();
@@ -2211,8 +2276,9 @@ function opPinta(){const ab=opAbas();if(!ab.some(x=>x[0]===OP.aba))OP.aba=ab[0][
   (OPPAP()?`<p class="hint" style="text-align:center;margin-top:12px">Assistente Comercial Alta Performance · ${VERSAO}</p>`:""));
  opLigaTopo();
  $("v").querySelectorAll("[data-ab]").forEach(b=>b.onclick=()=>{OP.aba=b.dataset.ab;opPinta()});
- $("v").querySelectorAll("[data-dia]").forEach(b=>b.onclick=()=>{OP.dia=b.dataset.dia;opPinta()});
+ $("v").querySelectorAll("[data-dia]").forEach(b=>b.onclick=()=>{OP.dia=b.dataset.dia;OP.so=null;opPinta()});
  $("v").querySelectorAll("[data-fi]").forEach(b=>b.onclick=()=>{OP.filtro=b.dataset.fi;opPinta()});
+ $("v").querySelectorAll("[data-so]").forEach(b=>b.onclick=()=>opQuadro(b.dataset.so));
  $("v").querySelectorAll("[data-or]").forEach(b=>b.onclick=()=>{OP.ordem=b.dataset.or;opPinta()});
  $("v").querySelectorAll("[data-op]").forEach(b=>b.onclick=ev=>{ev.stopPropagation();opAcao(b.dataset.op,b.dataset.id,b)});
  $("v").querySelectorAll("[data-pd]").forEach(e=>e.onclick=()=>opDetalhe(e.dataset.pd));
@@ -2293,7 +2359,14 @@ function opParadas(r){const m={},ch=(l,id)=>id||"e:"+sem([l.endereco,l.cidade].j
  r.dev.forEach(p=>add(ch(p.locais||{},p.local_id),p.locais||{},(p.empresas||{}).nome).dev.push(p));
  r.tar.forEach(t=>{const l={endereco:t.endereco,bairro:t.bairro,cidade:t.cidade};add(ch(l,t.local_id),l,t.cliente).tar.push(t)});
  return Object.values(m).map(x=>Object.assign(x,{pos:opPos(x.l)}))}
-function opRota(){const chips=opChips(d=>opParadas(opMot(d)).length,["parada","paradas"]);const r=opMot(OP.dia),ps=opOrdena(opParadas(r),OP.ordem);
+const OP_SO={col:["Coletar","coleta","col"],dev:["Entregar","entrega","volta"],tar:["Tarefas","tarefa","nota"]};
+// tocar no quadro: com 1 coleta ou 1 entrega abre direto; com mais, mostra só elas; tocar de novo mostra tudo
+function opQuadro(k){const r=opMot(OP.dia),l=r[k],n=OP_SO[k][1];
+ if(!l.length)return toast(`Nenhuma ${n} ${OP.dia==="atr"?"atrasada":OP.dia===hojeISO()?"para hoje":"neste dia"}`);
+ if(l.length===1&&k==="col")return opColetar(l[0]);if(l.length===1&&k==="dev")return opAvancar(l[0]);if(l.length===1)return opFeita(l[0]);
+ OP.so=OP.so===k?null:k;opPinta()}
+function opRota(){const chips=opChips(d=>opParadas(opMot(d)).length,["parada","paradas"]);const r=opMot(OP.dia);if(OP.so&&!r[OP.so].length)OP.so=null;const vis=OP.so?{col:[],dev:[],tar:[],[OP.so]:r[OP.so]}:r,ps=opOrdena(opParadas(vis),OP.ordem);
+ const qd=(k,n,un)=>`<button type="button" data-so="${k}" class="${OP.so===k?"on":""}${r[k].length?"":" zero"}" aria-pressed="${OP.so===k}"><small>${ico(OP_SO[k][2])} ${OP_SO[k][0]}</small><b>${n}</b><small>${un}${r[k].length?`<span aria-hidden="true">›</span>`:""}</small></button>`;
  const pts=ps.filter(x=>x.l.endereco).map(x=>opEnd(x.l)),links=[];for(let i=0;i<pts.length;i+=9){const pa=pts.slice(i,i+9),de=pa[pa.length-1],me=pa.slice(0,-1);links.push([`${i+1}${pa.length>1?"–"+(i+pa.length):""}`,`https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=${encodeURIComponent(de)}${me.length?"&waypoints="+encodeURIComponent(me.join("|")):""}`])}
  const lin=(p,t)=>{const f=t==="col"&&opFalta(p);return `<div class="op-lin"><div class="m"><b>${t==="col"?"Coletar":"Entregar"} · nº ${esc(p.num)} · ${opTot(p)} pneus</b><small>${esc(opItTxt(p))}</small>${p.ocorrencia&&t==="col"?`<small style="color:var(--rd)">Tentativa anterior: ${esc(p.ocorrencia)}</small>`:""}</div>${f?`<span class="op-st pend">Banda a definir</span>`:t==="col"?`<button class="b p" data-op="coletar" data-id="${esc(p.id)}">Coletei</button>`:`<button class="b ok" data-op="avancar" data-id="${esc(p.id)}">Entreguei</button>`}</div>`};
  const card=(x,i)=>{const pc=opPn(x.col),pd=opPn(x.dev),l=x.l;return `<div class="card op-par"><div class="op-pc"><span class="op-i">${i+1}</span><div style="flex:1;min-width:0"><b class="op-emp" style="margin:0">${esc(x.emp||"—")}</b><div class="hint">${l.nome?esc(l.nome)+" · ":""}${esc(l.endereco||"")}</div><div class="hint">${esc([l.bairro,l.cidade].filter(Boolean).join(" · "))}</div></div><div class="op-tt"><b>${pc+pd||x.tar.length}</b><small>${pc+pd?"pneus":x.tar.length===1?"tarefa":"tarefas"}</small></div></div>
@@ -2301,7 +2374,7 @@ function opRota(){const chips=opChips(d=>opParadas(opMot(d)).length,["parada","p
   ${l.endereco?`<div class="op-nav"><a class="b" href="https://waze.com/ul?q=${encodeURIComponent(opEnd(l))}&navigate=yes" target="_blank" rel="noopener">${ico("pin")} Waze</a><a class="b" href="https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=${encodeURIComponent(opEnd(l))}" target="_blank" rel="noopener">${ico("pin")} Google Maps</a></div>`:""}
   ${x.col.some(p=>opFalta(p))?`<p class="hint" style="margin:6px 0 0">Banda a definir: a logística completa antes de você coletar.</p>`:""}</div>`};
  const h=hojeISO(),tit=OP.dia==="atr"?"Atrasados":OP.dia===h?"Hoje":opDs(OP.dia);
- return chips+`<div class="op-hero${OP.dia==="atr"?" atr":""}"><div class="t">${esc(tit)} · ${opPl(ps.length,"parada","paradas")}</div><div class="g g3"><div><small>${ico("col")} Coletar</small><b>${opPn(r.col)}</b><small>${opPl(r.col.length,"pedido","pedidos")}</small></div><div><small>${ico("volta")} Entregar</small><b>${opPn(r.dev)}</b><small>${opPl(r.dev.length,"pedido","pedidos")}</small></div><div><small>${ico("nota")} Tarefas</small><b>${r.tar.length}</b><small>avulsas</small></div></div></div>
+ return chips+`<div class="op-hero${OP.dia==="atr"?" atr":""}"><div class="t">${esc(tit)} · ${opPl(ps.length,"parada","paradas")}</div><div class="g g3">${qd("col",opPn(r.col),opPl(r.col.length,"pedido","pedidos"))}${qd("dev",opPn(r.dev),opPl(r.dev.length,"pedido","pedidos"))}${qd("tar",r.tar.length,r.tar.length===1?"avulsa":"avulsas")}</div></div>
  ${ps.length>1?`<p class="hint" style="margin:0 0 4px">Ordem sugerida, saindo da empresa (você pode mudar):</p><div class="chips" style="margin-top:0"><button data-or="perto" class="${OP.ordem==="perto"?"on":""}">Perto primeiro</button><button data-or="longe" class="${OP.ordem==="longe"?"on":""}">Longe primeiro</button></div>`:""}
  ${links.map(([r,u])=>`<a class="b p w" style="margin-bottom:8px;text-decoration:none" href="${u}" target="_blank" rel="noopener">${ico("pin")} Abrir rota no Google Maps${links.length>1?" (paradas "+r+")":""}</a>`).join("")}
  ${ps.length?ps.map(card).join(""):`<div class="empty">${OP.dia==="atr"?"Nada atrasado.":"Nenhuma parada neste dia."}</div>`}`}
@@ -2333,9 +2406,10 @@ function opColetar(p){if(opFalta(p)){if(OPMEX())return opDefinir(p,true);return 
   ${L.length&&fgDe(p).length?`<p class="hint">Já vieram ${opPl(fgDe(p).length,"pneu lançado","pneus lançados")} pelo cliente ou pelo vendedor: confira e complete.</p>`:""}
   <div id="oVz"></div>
   <button class="b p w" id="oCf" style="margin-top:12px">${ico("ok")} Conferir e finalizar</button><button class="b w" id="oNao" style="margin-top:8px;color:var(--rd)">Não consegui coletar</button><button class="b w" id="oVo" style="margin-top:8px">Voltar</button>`);
-  fgVoz($("oVz"),L,{alvo:()=>t,meds,itens:()=>p.itens});
+  const soma=(k,f)=>{const m={};(p.itens||[]).filter(f).forEach(i=>{const x=k(i);if(x)m[x]=(m[x]||0)+(+i.qtd||0)});return Object.entries(m)},md=i=>i.medida_exata||i.medida;
+  Lanca.caixa($("oVz"),L,{ped:()=>soma(md,()=>true).map(([medida,qtd])=>({medida,qtd})),meds:()=>meds,bandas:me=>soma(i=>i.banda_exata||i.banda,i=>md(i)===me).map(([banda,qtd])=>({banda,qtd}))});
   $("oVo").onclick=()=>history.back();$("oNao").onclick=()=>opNaoColetou(p,lista);
-  $("oCf").onclick=async()=>{if(!L.length)return toast("Lance os pneus coletados: fale ou digite os números de fogo, ou toque em + Sem número",4500);if(!await fgValida(L,true))return;
+  $("oCf").onclick=async()=>{if(!L.length)return toast("Lance os pneus coletados: escolha marca, modelo e medida, digite o nº de fogo e toque em Adicionar pneu",4500);if(!await fgValida(L,true))return;
    fgConfere(L,{titulo:`Conferência · nº ${p.num}`,sub:(p.empresas||{}).nome||"",alvo:t,voltar:lista,
     ok:async oc=>{await opApi("fogos",{id:p.id,pneus:fgEnvia(L)});await opApi("coletar",{id:p.id,qtd:L.length,oc});history.back();opDepois(`Pedido nº ${p.num}: coletado (${L.length} pneus)`)}})}};
  lista()}
@@ -2641,6 +2715,261 @@ function fgVoz(el,L,o){o=o||{};const ul=L[L.length-1];let ult=ul?{marca:ul.marca
  $("fvAdd").onclick=add;$("fvT").onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();add()}};
  $("fvSem").onclick=()=>{if(L.length>=300)return;L.push({fogo:"",marca:ult.marca||"",modelo:ult.modelo||"",medida:ult.medida||"",banda:fgBandaDe(itens(),ult.medida),reprovado:false});ed=-1;msg("✓ Pneu sem número lançado");pinta()};
  pinta();return pinta}
+// ---- v22.19: mesmo lançador do App do cliente (pneus/lanca.js), com a banda do pedido ----
+// Lançamento do pneu na coleta (Fase 2 · v4): marca, modelo e medida em listas, nº de fogo (5 a 9 dígitos) e DOT (4 números)
+// em campos separados, tabela dos lançados, voz em segundo plano, janelas de erro com bip e vibração, conferência pneu a pneu.
+(function () {
+  "use strict";
+  const V = { marcas: FG_MARCAS.map((m) => m[0]), num: fgPalavrasNum };
+  const BASE = {
+    Bridgestone: ["R167E", "R168", "R163", "R268", "R268 Trailer", "R269", "R289", "R155", "M729", "M736", "M765", "M814", "M842", "L325"],
+    Firestone: ["FS440", "FS557", "FS558", "FS403 Classic", "FS538 Classic", "FD663 II"],
+    Michelin: ["X InCity", "X Multi Z", "X Multi D", "X Line Energy Z", "XZE", "XDE"],
+    Pirelli: ["FR01", "TR01", "FG01", "FR85"],
+    Goodyear: ["KMax S", "KMax D"],
+    Continental: ["HSR2", "HDR2"],
+    Dayton: ["D300", "D660D"]
+  };
+  const MEDS0 = ["295/80R22.5", "275/80R22.5", "215/75R17.5", "235/75R17.5", "225/75R17.5", "275/70R22.5", "295/60R22.5", "315/80R22.5", "385/65R22.5", "1000-20", "1100-22", "900-20"];
+  const NV = "+ Incluir nova…";
+  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const sem = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const chave = (s) => sem(s).replace(/[^a-z0-9]/g, "");
+  let EX = { mar: {}, med: [] };
+  try { EX = Object.assign(EX, JSON.parse(localStorage.getItem("apNovos")) || {}); } catch (e) {}
+  const salvaEX = () => { try { localStorage.setItem("apNovos", JSON.stringify(EX)); } catch (e) {} };
+  const marcas = () => [...new Set([...Object.keys(BASE), ...V.marcas, ...Object.keys(EX.mar)])];
+  const modelos = (m) => [...new Set([...(BASE[m] || []), ...((EX.mar || {})[m] || [])])];
+  const ANO = new Date().getFullYear() % 100;
+
+  // DOT: sempre 4 números (semana 01–53 + ano). "ILEGIVEL" = não dá para ler.
+  function dotLe(d) {
+    if (d === "ILEGIVEL") return { ok: true, txt: "ilegível" };
+    if (!d) return { ok: true, txt: "" };
+    if (!/^\d{4}$/.test(d)) return { ok: false, txt: "são 4 números: semana e ano" };
+    const s = +d.slice(0, 2), a = +d.slice(2);
+    if (s < 1 || s > 53) return { ok: false, txt: "a semana vai de 01 a 53" };
+    if (a > ANO) return { ok: false, txt: `o ano 20${d.slice(2)} ainda não chegou` };
+    const id = Math.max(0, new Date().getFullYear() - (2000 + a));
+    return { ok: true, id, txt: `sem. ${s} de 20${d.slice(2)} · ${id ? id + (id > 1 ? " anos" : " ano") : "menos de 1 ano"}` };
+  }
+  const dotOk = (d) => dotLe(d).ok;
+  const fogoOk = (f) => !f || /^\d{5,9}$/.test(f);
+
+  // ---------- som do app + vibração
+  let AC = null;
+  function som(tipo) {
+    try {
+      AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+      const seq = tipo === "erro" ? [[880, 0, 0.14], [660, 0.18, 0.22]] : tipo === "aten" ? [[740, 0, 0.16], [740, 0.22, 0.16]] : [[1046, 0, 0.09]];
+      seq.forEach(([f, t0, d]) => {
+        const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime;
+        o.type = "square"; o.frequency.value = f;
+        g.gain.setValueAtTime(0.0001, t + t0); g.gain.exponentialRampToValueAtTime(0.25, t + t0 + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + t0 + d);
+        o.connect(g).connect(AC.destination); o.start(t + t0); o.stop(t + t0 + d + 0.02);
+      });
+    } catch (e) {}
+    try { navigator.vibrate && navigator.vibrate(tipo === "erro" ? [200, 80, 200] : tipo === "aten" ? [150, 80, 150] : 40); } catch (e) {}
+  }
+
+  // ---------- janela grande (vermelha = erro, laranja = atenção, verde = ok)
+  function janela(tipo, tit, txt, botoes, extra) {
+    som(tipo);
+    let ov = document.getElementById("lzOv");
+    if (!ov) { ov = document.createElement("div"); ov.id = "lzOv"; ov.className = "lz-ov"; document.body.appendChild(ov); }
+    ov.innerHTML = `<div class="lz-mod ${tipo}" role="alertdialog" aria-modal="true" aria-labelledby="lzT"><div class="ic">${tipo === "ok" ? "✓" : "!"}</div>
+      <h3 id="lzT">${esc(tit)}</h3><p id="lzP">${esc(txt)}</p><div id="lzX">${extra || ""}</div>
+      <div class="bts">${botoes.map((b, i) => `<button type="button" class="b${b.sec ? "" : " p"} w" data-b="${i}">${esc(b.t)}</button>`).join("")}</div></div>`;
+    ov.hidden = false;
+    ov.querySelectorAll("[data-b]").forEach((x) => (x.onclick = () => { const b = botoes[+x.dataset.b]; if (b.manter && b.f) return b.f(x); ov.hidden = true; b.f && b.f(); }));
+    const b1 = ov.querySelector("[data-b]"); if (b1) b1.focus();
+    return ov;
+  }
+  const fechaJanela = () => { const ov = document.getElementById("lzOv"); if (ov) ov.hidden = true; };
+  function treme(el) { if (!el) return; el.classList.remove("lz-treme"); void el.offsetWidth; el.classList.add("lz-treme"); setTimeout(() => el.classList.remove("lz-treme"), 2500); }
+  function erro(tit, txt, el) { treme(el); janela("erro", tit, txt, [{ t: "Corrigir", f: () => { if (el) { el.focus(); el.select && el.select(); } } }]); }
+
+  // ---------- leitura da voz: "Bridgestone R268 295, DOT 2524, fogo 17 21 45 92, fogo 17 21 45 93"
+  function lerVoz(raw, stt, meds) {
+    const t = sem(raw).replace(/(\d)\.(\d)/g, "$1$2");
+    const r = { marca: stt.marca, modelo: stt.modelo, medida: stt.medida, dot: "", fogos: [], curtos: [] };
+    const t2 = V.num(t);
+    const m = marcas().slice().sort((a, b) => b.length - a.length).find((x) => chave(t2).includes(chave(x)));
+    if (m) { r.marca = m; const mo = modelos(m).slice().sort((a, b) => b.length - a.length).find((x) => chave(t2).includes(chave(x))); r.modelo = mo || (m === stt.marca ? stt.modelo : ""); }
+    const partes = t2.split(/\bfogos?\b|\bproximo\b|\boutro\b|[;\n]/);
+    let cab = partes.shift() || "";
+    const so = (x) => x.match(/\d+/g) || [];
+    const dm = t2.match(/\b(?:dot|dote|doti)\b[\s,:-]*((?:\d+[\s,]*){1,3})/);
+    if (dm) r.dot = so(dm[1]).join("").slice(0, 4);
+    if (/\b(?:dot )?ilegivel\b|\bsem dot\b/.test(t2)) r.dot = "ILEGIVEL";
+    cab = cab.replace(/\b(?:dot|dote|doti)\b[\s,:-]*(?:\d+[\s,]*){0,3}/, " ").replace(/\b[a-z]+\d+[a-z]*\b/g, " ");
+    if (r.modelo) cab = cab.replace(new RegExp(sem(r.modelo).replace(/[^a-z0-9]+/g, "\\W*"), "g"), " ");
+    const nc = so(cab).join(" ");
+    const md = meds.find((x) => { const d = x.replace(/\D/g, ""); return nc.replace(/\s/g, "").includes(d) || nc.split(" ").some((p) => p.length >= 3 && d.startsWith(p)); });
+    if (md) r.medida = md;
+    if (!r.dot) { const q = so(cab).find((x) => x.length === 4 && !(md && md.replace(/\D/g, "").includes(x))); if (q) r.dot = q; }
+    partes.forEach((seg) => {
+      seg = seg.replace(/\b(?:dot|dote|doti)\b[\s,:-]*(?:\d+[\s,]*){0,3}/, " ");
+      const n = so(seg); if (!n.length) return;
+      const runs = []; let cur = "";
+      n.forEach((x) => { if (x.length >= 5) { if (cur) { runs.push(cur); cur = ""; } runs.push(x); } else cur += x; });
+      if (cur) runs.push(cur);
+      runs.forEach((j) => { if (j.length === 4 && !r.dot) { r.dot = j; return; } if (j.length < 5 || j.length > 9) { r.curtos.push(j); return; } r.fogos.push(j); });
+    });
+    return r;
+  }
+
+  // ---------- a caixa de lançamento. L = lista de pneus (alterada aqui). o = { ped(): [{medida,qtd}], meds(): [...], banda(medida) }
+  function caixa(el, L, o) {
+    const ped = () => (o.ped ? o.ped() : []).filter((p) => p.medida);
+    const alvo = () => ped().reduce((a, b) => a + (+b.qtd || 0), 0);
+    const u = L[L.length - 1];
+    const stt = { marca: u ? u.marca : "", modelo: u ? u.modelo : "", medida: u ? u.medida : (ped()[0] || {}).medida || "", banda: u ? u.banda : "", semN: false, ileg: false };
+    let ed = -1;
+    el.innerHTML = `<div class="lz">
+      <div class="lz-cont"><b id="lzN">0</b><div><div id="lzTt"></div><div class="lz-meds" id="lzMd"></div></div></div>
+      <div class="lz-form" id="lzF">
+        <div class="lz-tit" id="lzFt">Lançar pneu</div>
+        <div class="lz-sel">
+          <div class="cx"><label for="lzMar">Marca</label><select id="lzMar"></select><div class="lz-novo" id="lzNMar" hidden><input id="lzIMar" placeholder="Nome da marca" autocapitalize="words"><button type="button" data-nv="Mar">Incluir</button></div></div>
+          <div class="cx"><label for="lzMod">Modelo</label><select id="lzMod"></select><div class="lz-novo" id="lzNMod" hidden><input id="lzIMod" placeholder="Ex.: R167E" autocapitalize="characters"><button type="button" data-nv="Mod">Incluir</button></div></div>
+          <div class="cx lz-med"><label for="lzMed">Medida</label><select id="lzMed"></select><div class="lz-novo" id="lzNMed" hidden><input id="lzIMed" placeholder="Ex.: 315/80R22.5" autocapitalize="characters"><button type="button" data-nv="Med">Incluir</button></div><div class="dica" id="lzDMed"></div></div>
+          <div class="cx lz-med" id="lzCBd"><label for="lzBd">Banda</label><select id="lzBd"></select></div>
+        </div>
+        <div class="lz-campos">
+          <div class="cx"><label for="lzFogo">Nº de fogo <i id="lzFc"></i></label>
+            <input id="lzFogo" inputmode="numeric" autocomplete="off" maxlength="9" placeholder="ex. 293245" enterkeyhint="next">
+            <div class="dica" id="lzDF">5 a 9 dígitos</div><button type="button" class="lz-mini" id="lzSemN">Pneu sem número</button></div>
+          <div class="cx"><label for="lzDot">DOT</label>
+            <input id="lzDot" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="SSAA" enterkeyhint="done">
+            <div class="dica" id="lzDD">semana + ano</div><button type="button" class="lz-mini" id="lzIleg">Ilegível</button></div>
+        </div>
+        <button type="button" class="b p w" id="lzAdd">+ Adicionar pneu</button>
+        <button type="button" class="b w" id="lzCanc" hidden style="margin-top:8px">Cancelar alteração</button>
+        <div class="lz-msg" id="lzM" aria-live="polite"></div>
+        <div class="lz-voz"><button type="button" class="lz-mini" id="lzVz">Prefere falar? Lançar vários pneus por voz</button>
+          <div id="lzVb" hidden><textarea id="lzVt" rows="3" placeholder="Toque aqui, use o 🎤 do teclado e fale. Ex.: Bridgestone R268 295, DOT 2524, fogo 17 21 45 92, fogo 17 21 45 93. Fale &quot;fogo&quot; antes de cada número."></textarea>
+          <button type="button" class="b w" id="lzVok" style="margin-top:8px">Lançar o que falei</button></div></div>
+      </div>
+      <div class="lz-tit" style="margin-top:14px">Pneus lançados</div><div class="hint" style="margin:-2px 0 6px">Toque na linha para alterar.</div>
+      <div id="lzL"></div></div>`;
+    const $ = (i) => el.querySelector("#" + i);
+    const msg = (t, c) => { $("lzM").textContent = t || ""; $("lzM").className = "lz-msg" + (c ? " " + c : ""); };
+    const opts = (lista, sel, vazio) => (vazio ? `<option value="">${vazio}</option>` : "") + lista.map((v) => `<option${v === sel ? " selected" : ""}>${esc(v)}</option>`).join("") + `<option value="__novo">${NV}</option>`;
+    const bds = () => (o.bandas ? o.bandas(stt.medida) : []);
+    const falta = (x) => x.qtd - L.filter((p, i) => i !== ed && p.medida === stt.medida && p.banda === x.banda).length;
+    function acertaBanda() { const bs = bds(); if (!bs.some((x) => x.banda === stt.banda) || (ed < 0 && falta(bs.find((x) => x.banda === stt.banda)) <= 0)) stt.banda = ((bs.find((x) => falta(x) > 0) || bs[0]) || {}).banda || ""; }
+    function listas() {
+      acertaBanda(); const bs = bds();
+      $("lzBd").innerHTML = bs.length ? bs.map((x) => `<option value="${esc(x.banda)}"${x.banda === stt.banda ? " selected" : ""}>${esc(x.banda)} · ${x.qtd - falta(x)}/${x.qtd}</option>`).join("") : `<option value="">A definir pela logística</option>`;
+      $("lzBd").disabled = bs.length < 2;
+      if (stt.marca && !marcas().includes(stt.marca)) { (EX.mar[stt.marca] = EX.mar[stt.marca] || []); }
+      $("lzMar").innerHTML = opts(marcas(), stt.marca, stt.marca ? "" : "Escolha");
+      const ms = modelos(stt.marca); if (stt.modelo && !ms.includes(stt.modelo)) ms.push(stt.modelo);
+      $("lzMod").innerHTML = stt.marca ? opts(ms, stt.modelo, "Escolha") : `<option value="">Escolha a marca</option>`; $("lzMod").disabled = !stt.marca;
+      const P = ped(), pm = P.map((p) => p.medida);
+      const out = [...new Set([...(o.meds ? o.meds() : []), ...MEDS0, ...EX.med, ...(stt.medida ? [stt.medida] : [])])].filter((m) => m && !pm.includes(m));
+      $("lzMed").innerHTML = `${stt.medida ? "" : `<option value="">Escolha</option>`}${P.length ? `<optgroup label="Do pedido">${P.map((p) => `<option value="${esc(p.medida)}"${p.medida === stt.medida ? " selected" : ""}>${esc(p.medida)} · ${L.filter((x) => x.medida === p.medida).length}/${+p.qtd || 0}</option>`).join("")}</optgroup>` : ""}<optgroup label="Outras medidas">${out.map((m) => `<option${m === stt.medida ? " selected" : ""}>${esc(m)}</option>`).join("")}</optgroup><option value="__novo">${NV}</option>`;
+      const fora = stt.medida && P.length && !pm.includes(stt.medida);
+      $("lzDMed").textContent = fora ? "Essa medida não está no pedido" : ""; $("lzDMed").className = "dica" + (fora ? " erro" : "");
+      $("lzSemN").classList.toggle("on", stt.semN); $("lzSemN").textContent = stt.semN ? "Sem número ✓ (toque para digitar)" : "Pneu sem número";
+      $("lzIleg").classList.toggle("on", stt.ileg); $("lzIleg").textContent = stt.ileg ? "Ilegível ✓" : "Ilegível";
+      $("lzFogo").disabled = stt.semN; $("lzDot").disabled = stt.ileg;
+    }
+    function dicas() {
+      const f = $("lzFogo").value, d = $("lzDot").value;
+      $("lzFc").textContent = f ? f.length + " dígitos" : "";
+      const r = stt.ileg ? { ok: true, txt: "DOT ilegível" } : dotLe(d);
+      $("lzDD").textContent = d || stt.ileg ? r.txt : "semana + ano";
+      $("lzDD").className = "dica" + (d && !r.ok ? " erro" : d && r.ok ? " ok" : "");
+      $("lzDot").classList.toggle("erro", !!d && !r.ok);
+      const rep = f && L.some((x, i) => i !== ed && x.fogo === f);
+      $("lzDF").textContent = rep ? "esse número já está na lista" : stt.semN ? "" : "5 a 9 dígitos";
+      $("lzDF").className = "dica" + (rep ? " erro" : ""); $("lzFogo").classList.toggle("erro", !!rep);
+    }
+    function limpa() { $("lzFogo").value = ""; $("lzDot").value = ""; stt.semN = false; stt.ileg = false; ed = -1; $("lzFt").textContent = "Lançar pneu"; $("lzAdd").textContent = "+ Adicionar pneu"; $("lzCanc").hidden = true; listas(); dicas(); }
+    function add() {
+      const f = $("lzFogo").value.trim(), d = stt.ileg ? "ILEGIVEL" : $("lzDot").value.trim();
+      if (!stt.semN && !f) return erro("Falta o número de fogo", "Digite o número de fogo ou toque em \"Pneu sem número\".", $("lzFogo"));
+      if (!stt.semN && !fogoOk(f)) return erro("Número de fogo curto", `O número ${f} tem só ${f.length} dígitos. O fogo tem de 5 a 9. Confira.`, $("lzFogo"));
+      if (f && L.some((x, i) => i !== ed && x.fogo === f)) return erro("Número repetido", `O fogo ${f} já foi lançado neste pedido.`, $("lzFogo"));
+      const r = dotLe(d); if (!r.ok) return erro("DOT errado", `DOT ${d}: ${r.txt}. O DOT é semana (01 a 53) + ano. Ex.: 2524 = semana 25 de 2024.`, $("lzDot"));
+      if (!stt.marca || !stt.modelo || !stt.medida) return erro("Falta marca, modelo ou medida", "Escolha a marca, o modelo e a medida do pneu.", !stt.marca ? $("lzMar") : !stt.modelo ? $("lzMod") : $("lzMed"));
+      if (ed < 0 && L.length >= 300) return erro("Limite do pedido", "Máximo de 300 pneus por pedido.", null);
+      const p = { fogo: stt.semN ? "" : f, marca: stt.marca, modelo: stt.modelo, medida: stt.medida, dot: d, banda: stt.banda, reprovado: false };
+      if (ed >= 0) { Object.assign(L[ed], p); msg("✓ Pneu alterado", "ok"); }
+      else { L.push(p); som("ok"); msg(`✓ Pneu ${L.length} lançado${p.fogo ? ": fogo " + p.fogo : " sem número"}${d ? "" : " · sem DOT"}`, "ok"); }
+      limpa(); pinta(); if (!stt.semN) $("lzFogo").focus();
+    }
+    function pinta() {
+      const n = L.length, a = alvo();
+      $("lzN").textContent = n; $("lzN").className = a && n === a ? "ok" : a && n > a ? "mais" : "";
+      $("lzTt").textContent = !a ? (n === 1 ? "pneu lançado" : "pneus lançados") : n > a ? `de ${a} pneus · ${n - a} a mais que o pedido` : `de ${a} pneus do pedido`;
+      $("lzMd").innerHTML = ped().map((p) => `<span>${esc(p.medida)}: ${L.filter((x) => x.medida === p.medida).length}/${+p.qtd || 0}</span>`).join("");
+      listas();
+      $("lzL").innerHTML = n ? `<table class="lz-tab"><thead><tr><th>#</th><th>Nº de fogo</th><th>Pneu</th><th style="text-align:center">DOT</th><th></th></tr></thead><tbody>${L.map((r, i) => {
+        const dl = dotLe(r.dot);
+        return `<tr class="${i === ed ? "ed" : ""}" data-e="${i}"><td class="n">${i + 1}</td><td class="f${r.fogo ? "" : " sem"}">${r.fogo ? esc(r.fogo) : "sem nº"}</td>
+          <td class="m"><b>${esc([r.marca, r.modelo].filter(Boolean).join(" ") || "Sem marca")}</b><small>${esc(r.medida || "sem medida")}</small>${r.banda ? `<small>${esc(r.banda)}</small>` : ""}</td>
+          ${r.dot ? `<td class="d${dl.ok ? "" : " ruim"}">${r.dot === "ILEGIVEL" ? "—" : esc(r.dot.length === 4 ? r.dot.slice(0, 2) + "/" + r.dot.slice(2) : r.dot)}<small>${r.dot === "ILEGIVEL" ? "ilegível" : !dl.ok ? "corrigir" : dl.id ? dl.id + (dl.id > 1 ? " anos" : " ano") : "novo"}</small></td>` : `<td class="d falta">sem DOT</td>`}
+          <td class="a"><button type="button" data-x="${i}" aria-label="Tirar pneu ${i + 1}">✕</button></td></tr>`;
+      }).reverse().join("")}</tbody></table>` : `<p class="hint" style="text-align:center;margin:8px 0">Nenhum pneu lançado ainda.</p>`;
+      $("lzL").querySelectorAll("[data-x]").forEach((b) => (b.onclick = (ev) => { ev.stopPropagation(); const r = L.splice(+b.dataset.x, 1)[0]; if (ed >= 0) limpa(); pinta(); msg(`Tirado: ${r.fogo || "pneu sem número"}`); }));
+      $("lzL").querySelectorAll("[data-e]").forEach((b) => (b.onclick = () => {
+        ed = +b.dataset.e; const r = L[ed];
+        stt.marca = r.marca || ""; stt.modelo = r.modelo || ""; stt.medida = r.medida || ""; stt.banda = r.banda || ""; stt.semN = !r.fogo; stt.ileg = r.dot === "ILEGIVEL";
+        $("lzFogo").value = r.fogo || ""; $("lzDot").value = stt.ileg ? "" : r.dot || "";
+        $("lzFt").textContent = `Alterar pneu ${ed + 1}`; $("lzAdd").textContent = "Salvar alteração"; $("lzCanc").hidden = false;
+        pinta(); dicas(); $("lzF").scrollIntoView({ behavior: "smooth", block: "start" });
+      }));
+    }
+    function voz() {
+      const raw = $("lzVt").value;
+      if (!raw.trim()) return erro("Nada para lançar", "Toque na caixa, use o microfone do teclado e fale.", $("lzVt"));
+      const meds = [...new Set([...ped().map((p) => p.medida), ...(o.meds ? o.meds() : []), ...MEDS0, ...EX.med])];
+      const r = lerVoz(raw, stt, meds);
+      if (!r.fogos.length) return erro("Não entendi os números de fogo", "Fale \"fogo\" antes de cada número. Ex.: \"Bridgestone R268 295, DOT 2524, fogo 17 21 45 92, fogo 17 21 45 93\".", $("lzVt"));
+      if (r.dot && !dotOk(r.dot)) return erro("DOT errado", `Entendi DOT ${r.dot}: ${dotLe(r.dot).txt}. Fale de novo ou corrija depois na lista.`, $("lzVt"));
+      if (!r.marca || !r.modelo || !r.medida) return erro("Falta marca, modelo ou medida", `Não entendi ${[!r.marca && "a marca", !r.modelo && "o modelo", !r.medida && "a medida"].filter(Boolean).join(", ")}. Escolha nas listas e fale de novo, ou fale tudo junto.`, !r.marca ? $("lzMar") : !r.modelo ? $("lzMod") : $("lzMed"));
+      stt.marca = r.marca; stt.modelo = r.modelo; stt.medida = r.medida;
+      const rep = []; let k = 0;
+      r.fogos.forEach((f) => { if (L.some((x) => x.fogo === f)) rep.push(f); else if (L.length < 300) { acertaBanda(); L.push({ fogo: f, marca: r.marca, modelo: r.modelo, medida: r.medida, dot: r.dot, banda: stt.banda, reprovado: false }); k++; } });
+      $("lzVt").value = ""; pinta();
+      const det = `${r.marca} ${r.modelo} · ${r.medida} · ${r.dot === "ILEGIVEL" ? "DOT ilegível" : r.dot ? "DOT " + r.dot.slice(0, 2) + "/" + r.dot.slice(2) : "sem DOT"}`;
+      if (rep.length || r.curtos.length || !r.dot) janela("aten", `${k} pneu${k === 1 ? "" : "s"} lançado${k === 1 ? "" : "s"}, confira`,
+        det + (rep.length ? ` · já estava na lista: ${rep.join(", ")}` : "") + (r.curtos.length ? ` · não lancei (fogo tem de 5 a 9 dígitos): ${r.curtos.join(", ")}` : "") + (!r.dot ? " · fale \"DOT\" e os 4 números" : ""),
+        [{ t: "Entendi" }], `<p class="lz-fogos">${r.fogos.map(esc).join(" · ")}</p>`);
+      else { som("ok"); msg(`✓ ${k} pneu${k === 1 ? "" : "s"} lançado${k === 1 ? "" : "s"}: ${r.fogos.join(", ")} · ${det}`, "ok"); }
+    }
+    $("lzFogo").addEventListener("input", (e) => { const v = e.target.value.replace(/\D/g, "").slice(0, 9); if (v !== e.target.value) e.target.value = v; dicas(); });
+    $("lzDot").addEventListener("input", (e) => { const v = e.target.value.replace(/\D/g, "").slice(0, 4); if (v !== e.target.value) e.target.value = v; dicas(); if (v.length === 4 && dotOk(v)) $("lzAdd").focus(); });
+    $("lzFogo").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); stt.ileg ? add() : $("lzDot").focus(); } });
+    $("lzDot").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); add(); } });
+    $("lzSemN").onclick = () => { stt.semN = !stt.semN; if (stt.semN) $("lzFogo").value = ""; listas(); dicas(); };
+    $("lzIleg").onclick = () => { stt.ileg = !stt.ileg; if (stt.ileg) $("lzDot").value = ""; listas(); dicas(); };
+    const novoAbre = (k, on) => { $("lzN" + k).hidden = !on; if (on) $("lzI" + k).focus(); };
+    $("lzMar").onchange = (e) => { if (e.target.value === "__novo") return novoAbre("Mar", 1); novoAbre("Mar", 0); stt.marca = e.target.value; stt.modelo = modelos(stt.marca)[0] || ""; listas(); };
+    $("lzMod").onchange = (e) => { if (e.target.value === "__novo") return novoAbre("Mod", 1); novoAbre("Mod", 0); stt.modelo = e.target.value; };
+    $("lzBd").onchange = (e) => { stt.banda = e.target.value; };
+    $("lzMed").onchange = (e) => { stt.banda = ""; if (e.target.value === "__novo") return novoAbre("Med", 1); novoAbre("Med", 0); stt.medida = e.target.value; listas(); };
+    el.querySelectorAll("[data-nv]").forEach((b) => (b.onclick = () => {
+      const k = b.dataset.nv, inp = $("lzI" + k), v = inp.value.trim().replace(/\s+/g, " ");
+      if (!v) return inp.focus();
+      if (k === "Mar") { const ex = marcas().find((x) => chave(x) === chave(v)); const n = ex || v.charAt(0).toUpperCase() + v.slice(1); if (!ex) EX.mar[n] = []; stt.marca = n; stt.modelo = ""; msg(ex ? `${n} já estava na lista` : `✓ Marca ${n} incluída`, "ok"); }
+      if (k === "Mod") { const ex = modelos(stt.marca).find((x) => chave(x) === chave(v)); if (!ex) (EX.mar[stt.marca] = EX.mar[stt.marca] || []).push(v); stt.modelo = ex || v; msg(ex ? `${stt.modelo} já estava na lista` : `✓ Modelo ${v} incluído em ${stt.marca}`, "ok"); }
+      if (k === "Med") { const n = v.toUpperCase().replace(/\s+/g, "").replace(",", "."); const ex = [...MEDS0, ...EX.med, ...(o.meds ? o.meds() : [])].find((x) => chave(x) === chave(n)); if (!ex) EX.med.push(n); stt.medida = ex || n; msg(ex ? `${stt.medida} já estava na lista` : `✓ Medida ${n} incluída`, "ok"); }
+      salvaEX(); inp.value = ""; novoAbre(k, 0); listas();
+    }));
+    $("lzAdd").onclick = add; $("lzCanc").onclick = () => { limpa(); pinta(); msg(""); };
+    $("lzVz").onclick = () => { $("lzVb").hidden = !$("lzVb").hidden; if (!$("lzVb").hidden) $("lzVt").focus(); };
+    $("lzVok").onclick = voz;
+    listas(); dicas(); pinta();
+    return pinta;
+  }
+
+  window.Lanca = { caixa, dotOk, fogoOk, dotLe, janela, som, lerVoz, marcas, modelos, MEDS0 };
+})();
+
 // Conferência final: marcar pneu a pneu e dar o OK. o:{titulo, sub, alvo, voltar(), ok:async(ocorrencia)}
 function fgConfere(L,o){const ck=L.map(()=>false),a=o.alvo||0;
  const pinta=()=>{const n=L.length,c=ck.filter(Boolean).length,dif=a&&n!==a;
@@ -2649,7 +2978,7 @@ function fgConfere(L,o){const ck=L.map(()=>false),a=o.alvo||0;
   ${dif?`<div class="op-av">${ico("alerta")} ${n<a?`Faltam ${a-n} pneus em relação ao pedido.`:`${n-a} pneus a mais que o pedido.`} Informe a ocorrência.</div>
    <label for="fcOc">Ocorrência</label><select id="fcOc"><option value="">Escolha…</option>${OP_OC.map(x=>`<option>${esc(x)}</option>`).join("")}</select><label for="fcOb">Observação</label><input id="fcOb" maxlength="120" placeholder="Ex.: 1 pneu ficou no cliente">`:""}
   <div class="fv-top"><b>Conferidos ${c} de ${n}</b><button class="b" id="fcTd">${c===n?"Desmarcar todos":"Marcar todos"}</button></div>
-  <div>${L.map((r,i)=>`<label class="fv-c${ck[i]?" ok":""}"><input type="checkbox" data-ck="${i}"${ck[i]?" checked":""}><div><b>${r.fogo?esc(r.fogo):"Sem número"}</b><small>${esc(fgDesc(r)||"Sem marca e medida")}</small></div></label>`).join("")}</div>
+  <div>${L.map((r,i)=>`<label class="fv-c${ck[i]?" ok":""}"><input type="checkbox" data-ck="${i}"${ck[i]?" checked":""}><div><b>${r.fogo?esc(r.fogo):"Sem número"}</b><small>${esc([fgDesc(r)||"Sem marca e medida",r.banda&&"banda "+r.banda].filter(Boolean).join(" · "))}</small></div></label>`).join("")}</div>
   <button class="b p w" id="fcOk" style="margin-top:12px"${c===n?"":" disabled"}>${ico("ok")} Pneus coletados (${n})</button>${c<n?`<p class="hint" style="text-align:center;margin-top:4px">Marque cada pneu para liberar o OK.</p>`:""}
   <button class="b w" id="fcVo" style="margin-top:8px">Voltar à lista</button>`);
   const oc=()=>[($("fcOc")||{}).value,(($("fcOb")||{}).value||"").trim()].filter(Boolean).join(" · ").slice(0,300);
