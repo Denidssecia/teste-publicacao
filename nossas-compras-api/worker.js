@@ -15,6 +15,13 @@ const LETRAS = 'abcdefghjkmnpqrstuvwxyz23456789';
 const sorteio = n => { let s = ''; while (s.length < n) for (const b of crypto.getRandomValues(new Uint8Array(n))) if (b < 248 && s.length < n) s += LETRAS[b % 31]; return s; };
 const hash = async t => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map(b => b.toString(16).padStart(2, '0')).join('');
 const texto = (x, z = 80) => typeof x === 'string' ? x.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, z) : '';
+// Lê o corpo até o limite e para: não confia no tamanho declarado.
+async function corpo(req, max, msg) {
+  if (+req.headers.get('content-length') > max) falha(413, msg);
+  if (!req.body) return '';
+  const l = req.body.getReader(), d = new TextDecoder(); let s = '', q = 0;
+  for (;;) { const { done, value } = await l.read(); if (done) return s + d.decode(); q += value.length; if (q > max) { l.cancel().catch(() => {}); falha(413, msg); } s += d.decode(value, { stream: true }); }
+}
 const nome = x => texto(x, 40) || falha(400, 'Escreva um nome.');
 const codigo = x => texto(x, 60).toLowerCase().replace(/[^a-z0-9]/g, '');
 const numero = x => Number.isFinite(+x) && +x > 0 ? Math.min(+x, 1e6) : 0;
@@ -45,16 +52,18 @@ function limpa(k, v) {
 async function conta(env, k, max, soma = 1) { // limite por dia; devolve se ainda cabe
   const dia = new Date().toISOString().slice(0, 10);
   const r = await env.DB.prepare('INSERT INTO limites(k,dia,q) VALUES(?1,?2,?3) ON CONFLICT(k) DO UPDATE SET q=CASE WHEN dia=?2 THEN q+?3 ELSE ?3 END, dia=?2 RETURNING q').bind(k, dia, soma).first();
-  if (Math.random() < .02) await env.DB.batch([env.DB.prepare('DELETE FROM limites WHERE dia<?').bind(dia), env.DB.prepare('DELETE FROM codigos WHERE exp<?').bind(Date.now()), env.DB.prepare('DELETE FROM convites WHERE exp<?').bind(Date.now() - 30 * DIA)]);
+  if (Math.random() < .02) await env.DB.batch([env.DB.prepare('DELETE FROM limites WHERE dia<?').bind(dia), env.DB.prepare('DELETE FROM codigos WHERE exp<?').bind(Date.now()), env.DB.prepare('DELETE FROM sessoes WHERE criado<?').bind(Date.now() - 400 * DIA), env.DB.prepare('DELETE FROM convites WHERE exp<?').bind(Date.now() - 30 * DIA)]);
   return r.q <= max;
 }
-const porIp = async (req, env, tipo, max) => await conta(env, tipo + ':' + (await hash((req.headers.get('cf-connecting-ip') || '') + new Date().toISOString().slice(0, 10))).slice(0, 24), max) || falha(429, 'Muitas tentativas hoje. Tente amanhã.');
+// Em IPv6 cada casa tem milhões de endereços: o limite vale para o bloco (/64), não para um endereço só.
+export const rede = ip => { if (!ip.includes(':')) return ip; const [a, b] = ip.toLowerCase().split('::'), x = a ? a.split(':') : [], y = b ? b.split(':') : []; if (b !== undefined) while (x.length + y.length < 8) x.push('0'); return [...x, ...y].slice(0, 4).map(h => h.replace(/^0+(?=.)/, '')).join(':'); };
+const porIp = async (req, env, tipo, max) => await conta(env, tipo + ':' + (await hash(rede(req.headers.get('cf-connecting-ip') || '') + new Date().toISOString().slice(0, 10))).slice(0, 24), max) || falha(429, 'Muitas tentativas hoje. Tente amanhã.');
 
-const COOKIE = 'nc_sessao';
+const COOKIE = 'nc_sessao', VIDA = 400 * DIA; // depois disso a sessão morre também no servidor
 const cookie = (v, idade) => ({ 'set-cookie': `${COOKIE}=${v}; Path=/nossas-compras; Max-Age=${idade}; HttpOnly; Secure; SameSite=Lax` });
 async function quem(req, env) {
   const t = (req.headers.get('cookie') || '').match(/(?:^|;\s*)nc_sessao=([a-z0-9]{40})(?:;|$)/)?.[1]; if (!t) return null;
-  const h = await hash(t), u = await env.DB.prepare('SELECT u.id,u.nome FROM sessoes s JOIN usuarios u ON u.id=s.u WHERE s.hash=?').bind(h).first();
+  const h = await hash(t), u = await env.DB.prepare('SELECT u.id,u.nome FROM sessoes s JOIN usuarios u ON u.id=s.u WHERE s.hash=? AND s.criado>?').bind(h, Date.now() - VIDA).first();
   return u && { ...u, h };
 }
 // Login opcional. A senha nunca chega aqui: o celular a transforma numa chave (PBKDF2, 600 mil voltas) e o banco guarda só o hash dela com sal.
@@ -131,6 +140,7 @@ const LOGADO = {
       const pedido = b.n && Object.hasOwn(b.n, m.n) && b.n[m.n] || {}, ve = m.papel === 'r' || m.g ? 1 : 0, lote = [], ops = new Map();
       if (Array.isArray(pedido.ops)) for (const o of pedido.ops.slice(0, cota)) { if (!Array.isArray(o)) continue; const v = limpa(o[0], o[1]); if (v !== undefined && (ve || o[0][0] !== 'g')) ops.set(o[0], v); }
       cota -= ops.size; let ok = ops.size > 0;
+      if (ok && !await conta(env, 'sy:' + u.id, 20000, ops.size)) falha(429, 'Mudanças demais hoje. Elas ficam guardadas no aparelho e seguem amanhã.');
       if (ok && [...ops.values()].some(Boolean)) ok = (await env.DB.prepare('SELECT COUNT(*) AS q FROM rec WHERE n=?').bind(m.n).first()).q + ops.size <= MAX_REC;
       let novos = [];
       if (ok) {
@@ -217,8 +227,7 @@ const LOGADO = {
 };
 // Transcrição: o áudio chega já em base64, vai para o modelo e não é guardado. Os tetos mantêm o uso dentro da cota grátis.
 async function audio(req, u, env) {
-  if (+req.headers.get('content-length') > MAX_AUDIO) falha(413, 'Áudio longo demais. Mande um de até dez minutos.');
-  const a = await req.text(); if (a.length > MAX_AUDIO) falha(413, 'Áudio longo demais. Mande um de até dez minutos.');
+  const a = await corpo(req, MAX_AUDIO, 'Áudio longo demais. Mande um de até dez minutos.');
   if (a.length < 400 || !/^[A-Za-z0-9+/]+$/.test(a.slice(0, 400))) falha(400, 'Não consegui ler este áudio.');
   const kb = Math.ceil(a.length / 1366);
   if (!await conta(env, 'au:' + u.id, 6000, kb) || !await conta(env, 'audio', 18000, kb)) falha(429, 'O limite de áudio de hoje acabou. Escreva o pedido ou tente amanhã.');
@@ -235,15 +244,16 @@ export default {
     if (!url.pathname.startsWith(API)) return env.ASSETS.fetch(req);
     try {
       if (req.method !== 'POST') falha(405, 'Método não aceito.');
+      if (url.protocol !== 'https:' && url.hostname !== 'localhost') falha(403, 'Use o endereço seguro, com https.');
       if (req.headers.get('origin') !== url.origin || req.headers.get('x-app') !== '1') falha(403, 'Origem não aceita.');
       const rota = url.pathname.slice(API.length), aberta = Object.hasOwn(ROTAS, rota), fechada = Object.hasOwn(LOGADO, rota);
       if (!aberta && !fechada && rota !== 'audio') falha(404, 'Endereço não existe.');
       const u = await quem(req, env); if (!aberta && !u) falha(401, 'Entre de novo.');
       if (rota === 'audio') return await audio(req, u, env);
-      const t = await req.text(); if (t.length > MAX_CORPO) falha(413, 'Dados demais de uma vez.');
+      const t = await corpo(req, MAX_CORPO, 'Dados demais de uma vez.');
       let b; try { b = JSON.parse(t || '{}'); } catch { falha(400, 'Pedido inválido.'); }
       if (!b || typeof b !== 'object') falha(400, 'Pedido inválido.');
-      if (b.n && typeof b.n !== 'string' && rota !== 'sync') falha(400, 'Pedido inválido.');
+      if (rota !== 'sync') for (const k of ['n', 'p']) if (b[k] !== undefined) { if (typeof b[k] !== 'string') falha(400, 'Pedido inválido.'); b[k] = texto(b[k], 24); }
       return await (aberta ? ROTAS : LOGADO)[rota](b, u, env, req, ctx);
     } catch (e) {
       if (e instanceof Erro) return json({ erro: e.message }, e.status);
