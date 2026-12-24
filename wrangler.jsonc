@@ -5,7 +5,5 @@
   "compatibility_date": "2026-12-01",
   "workers_dev": true,
   "keep_vars": true,
-  "assets": { "directory": ".", "binding": "ASSETS" },
-  "d1_databases": [{ "binding": "DB", "database_name": "nossas-compras", "database_id": "484dadf2-6efc-45fc-b39a-6cfbb516fe5f" }],
-  "ai": { "binding": "AI" }
+  "assets": { "directory": ".", "binding": "ASSETS" }
 }
