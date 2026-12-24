@@ -552,6 +552,11 @@ body.pcapp #sheet.cheia .shAc{margin:16px -28px 0}
 #hSinoN{position:absolute;top:-4px;right:-4px;min-width:22px;height:22px;padding:0 5px;border-radius:11px;background:var(--or);color:#111;font:700 14px/22px var(--fn);text-align:center;box-shadow:0 0 0 2px var(--hd)}
 .avH{display:flex;gap:12px;align-items:flex-start;background:#fff4dc;border:2px solid #f5a300;border-radius:14px;padding:12px 14px;margin:4px 0 14px;color:#1b2430;width:100%;text-align:left;font:inherit;cursor:pointer;transition:transform 140ms cubic-bezier(.23,1,.32,1)}
 .avH:active{transform:scale(.98)}
+.acb{display:grid;gap:8px;margin:0 0 14px}.acb button{display:flex;gap:12px;align-items:center;width:100%;min-height:60px;padding:10px 14px;border:0;border-radius:14px;background:var(--or);color:#111;text-align:left;font:inherit;cursor:pointer;transition:transform 140ms var(--eo)}.acb button:active{transform:scale(.98)}
+.acb button:focus-visible{outline:3px solid var(--az);outline-offset:2px}.acb .ico{width:26px;height:26px;flex:none}.acb span{flex:1;min-width:0}.acb b{display:block;font:700 19px/1.15 var(--fn)}.acb small{display:block;font-size:15px;overflow-wrap:anywhere}.acb em{font:700 17px var(--fn);white-space:nowrap}
+.acbt{display:flex;gap:12px;padding:0 12px 12px;background:var(--card)}.acbt .b{flex:1}.ls .li:has(+.acbt){border-bottom:0}
+.acn{display:inline-block;min-width:24px;height:24px;margin-inline-start:6px;padding:0 6px;border-radius:12px;background:var(--or);color:#111;font:700 15px/24px var(--fn);text-align:center}
+@media (prefers-reduced-motion:reduce){.acb button{transition:none}}
 .avH i{flex:none;width:40px;height:40px;border-radius:50%;background:#f5a300;color:#111;display:grid;place-items:center}.avH i .ico{width:22px;height:22px}
 .avH div{flex:1;min-width:0}.avH small{display:block;font:700 13px var(--fn);letter-spacing:.5px;text-transform:uppercase;color:#7a5200}
 .avH p{margin:2px 0 0;font-size:17px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-line}
@@ -726,7 +731,7 @@ button.apsel{cursor:pointer;font:inherit;border:1px solid var(--bd)}button.apsel
 <script>
 (function(){
 "use strict";
-const VERSAO="Fase 9 · v22.20 · Acertos da vistoria dos perfis";
+const VERSAO="Fase 9 · v22.21 · Pedidos de acesso e excluir conta";
 const CFG={url:"https://iexsmqkxozajtpqtgxsv.supabase.co",key:"sb_publishable_lIoIaY1dZAtVWh08TBVbBw_fAwgYCKE"};
 const $=id=>document.getElementById(id);
 const temaAtual=()=>{try{return localStorage.getItem("ac_tema")||"auto"}catch(e){return "auto"}};const temaAplica=t=>{t=t||temaAtual();if(t==="auto")document.documentElement.removeAttribute("data-tema");else document.documentElement.setAttribute("data-tema",t)};temaAplica();
@@ -915,7 +920,7 @@ function abrirApp(){fechaAbre();$("auth").hidden=true;$("app").hidden=false;$("n
 // v14: baixa por trás (uma de cada vez) a foto principal de cada modelo, para a vitrine do catálogo abrir sem internet
 async function catGuardaFotos(){if(LS.get("ac_fotos_ok")===VERSAO||(navigator.connection&&navigator.connection.saveData))return;try{await catCarrega();const fs=[...new Set((CATF||[]).map(f=>f.fo[0]&&f.fo[0][1]).filter(Boolean))];
  for(const k of fs){if(!navigator.onLine)return;try{await fetch(catImg(k))}catch(e){}await new Promise(r=>setTimeout(r,150))}LS.set("ac_fotos_ok",VERSAO)}catch(e){}}
-const V=html=>{if(ST.v==="ficha"&&document.body.classList.contains("pcapp")){$("v").innerHTML=`<div class="pcsplit"><aside id="pcLista" aria-label="Clientes"><div class="pcLh"><input id="pcQ" type="search" placeholder="Buscar cliente" value="${esc(PCQ)}" autocomplete="off"><small id="pcN"></small></div><div id="pcLR"></div></aside><section style="min-width:0">${html}</section></div>`;pcLista()}else $("v").innerHTML=html};
+const V=html=>{if(ST.v==="ficha"&&document.body.classList.contains("pcapp")){$("v").innerHTML=`<div class="pcsplit"><aside id="pcLista" aria-label="Clientes"><div class="pcLh"><input id="pcQ" type="search" placeholder="Buscar cliente" value="${esc(PCQ)}" autocomplete="off"><small id="pcN"></small></div><div id="pcLR"></div></aside><section style="min-width:0">${html}</section></div>`;pcLista()}else $("v").innerHTML=html;acPinta()};
 // v20: versão computador (gestor, supervisor e administrador): menu lateral fixo e telas largas
 let PCQ="";
 const PCAPP=()=>!!(EU&&!OPER()&&!OPPAP()&&!(typeof vcColeta==="function"&&vcColeta())&&pcTela());
@@ -990,8 +995,9 @@ const MOD=[
  {k:"operacao",ic:"🚚",t:"Coletas da equipe",ok:1,g:1},
  {k:"equipe",ic:"🔑",t:"Equipe e acessos",ok:1,g:2},
  {k:"central",ic:"🗂️",t:"Central de dados",ok:1,g:2},
- {k:"promos",ic:"🏷️",t:"Promoções",ok:1,g:2},
- {k:"tabelas",ic:"📄",t:"Tabelas de preço",ok:1,g:2}];
+ {k:"uso",ic:"📊",t:"Uso do app",ok:1,g:1},
+ {k:"promos",ic:"🏷️",t:"Promoções",ok:1,g:1},
+ {k:"tabelas",ic:"📄",t:"Tabelas de preço",ok:1,g:1}];
 function vHoje(){
  const minha=CLI.filter(meu),base=minha.length?minha:CLI;
  const cont={compras:{vd:0,am:0,vm:0,cz:0},recap:{vd:0,am:0,vm:0,cz:0}};base.forEach(c=>{cont.compras[semaforo(c).c]++;cont.recap[semRecap(c).c]++});
@@ -1042,7 +1048,7 @@ function abrirModulo(m){
  if(m.k==="visita"){registrar(null);return}
  if(m.k==="promos"){ir("promos");return}
  if(m.k==="tabelas"){ir("tabelas");return}
- if(m.k==="operacao"||m.k==="equipe"||m.k==="importar"||m.k==="central"||m.k==="painel"||m.k==="vendas"||m.k==="catalogo"){ir(m.k);return}
+ if(m.k==="operacao"||m.k==="equipe"||m.k==="importar"||m.k==="central"||m.k==="painel"||m.k==="vendas"||m.k==="uso"||m.k==="catalogo"){ir(m.k);return}
  if(m.k==="cotacao"){cqEscolha(null);return}
  if(m.k==="coleta"){escolherCliente(id=>novaColeta(id),"Coleta");return}
  if(m.k==="cpk"){ir("cpk");return}
@@ -1258,7 +1264,7 @@ function lista(){
  r=ST.filtro==="cot"?r.slice().sort((a,b)=>String(COTAB[a.id].desde).localeCompare(String(COTAB[b.id].desde))):cliOrd()==="rel"?r.slice().sort(cliRel):r.slice().sort((a,b)=>String(a.nome||"").localeCompare(String(b.nome||""),"pt-BR"));
  const semV=cliOrd()==="rel"&&!CLI.some(c=>+c.valor_12m||+c.ult_compra_valor||c.ult_compra);
  $("res").innerHTML=r.length?`<p class="hint" style="margin:0 0 6px">${r.length} cliente(s)${semV?" · as compras ainda não foram importadas, por isso a lista está em ordem alfabética":""}</p><div class="ls">${r.slice(0,300).map(liCli).join("")}</div>`:
-  `<div class="empty">${CLI.length?"Nenhum cliente encontrado.":"Nenhum cliente ainda. O gestor importa a carteira em Mais › Importar carteira, ou toque em + Novo cliente."}</div>`;
+  `<div class="empty">${CLI.length?"Nenhum cliente encontrado.":"Nenhum cliente ainda. O gerente importa a carteira em Início › Central de dados, ou toque em + Novo cliente."}</div>`;
  ligarLista()}
 
 // ---------- Ficha ----------
@@ -1745,10 +1751,25 @@ function vAppCli(id){if(id)return vAppCliUm(id);
  apPendentes();AP_BUSCA=busca;$("apQ").oninput=busca;busca();if(!CLI.length)carregarClientes().then(busca).catch(()=>{});apLista()}
 let AP_NO=new Set(),AP_BUSCA=null;
 // v22.20: cadastros feitos no App do cliente que esperam liberação (só gerente e administrador; a regra está no servidor: aprovar)
-const apPendLe=async()=>EU.gestor?((await rest("perfis?select=id,email,cadastro&ativo=eq.false&papel=eq.cliente&empresa_id=is.null&order=email"))||[]).filter(p=>(p.cadastro||{}).tipo!=="equipe"&&!/@altaperformancerj\.com\.br$/i.test(p.email||"")):[];
+// v22.21: PEND guarda quem espera liberação: eq = equipe (conta criada no Assistente), cl = cliente (conta criada no App do cliente)
+let PEND={eq:[],cl:[]};
+async function acCarrega(){if(!EU||!EU.gestor){PEND={eq:[],cl:[]};return}
+ const L=(await rest("perfis?select=id,email,cadastro&ativo=eq.false&papel=eq.cliente&empresa_id=is.null&order=email"))||[],eq=p=>(p.cadastro||{}).tipo==="equipe"||/@altaperformancerj\.com\.br$/i.test(p.email||"");
+ PEND={eq:L.filter(eq),cl:L.filter(p=>!eq(p))};acPinta();avSino()}
+const acN=()=>EU&&EU.gestor?PEND.eq.length+PEND.cl.length:0;
+function acPinta(){const v=$("v");if(!v)return;const a=$("acB");if(a)a.remove();
+ const sel=document.querySelector('#v .mod[data-m="equipe"] b,#mEq');if(sel&&EU&&EU.gestor){const x=sel.querySelector(".acn");if(x)x.remove();if(PEND.eq.length)sel.insertAdjacentHTML("beforeend",`<span class="acn">${PEND.eq.length}</span>`)}
+ const pe=document.querySelector('[data-p="equipe"]');if(pe){const x=pe.querySelector("em");if(x)x.remove();if(acN()&&PEND.eq.length)pe.insertAdjacentHTML("beforeend",`<em>${PEND.eq.length}</em>`)}
+ if(!acN()||!["hoje","painel","avisos","mais"].includes(ST.v))return;
+ const nm=p=>(p.cadastro||{}).empresa||(p.cadastro||{}).nome||p.email,li=(k,L,um,va)=>L.length?`<button type="button" data-ac="${k}">${ico(k==="eq"?"pessoa":"pneu")}<span><b>${L.length===1?um:L.length+" "+va}</b><small>${esc(L.slice(0,2).map(nm).join(", "))}${L.length>2?" e mais "+(L.length-2):""}</small></span><em>Ver ›</em></button>`:"";
+ const d=document.createElement("div");d.id="acB";d.className="acb";d.innerHTML=li("eq",PEND.eq,"1 pedido de acesso da equipe","pedidos de acesso da equipe")+li("cl",PEND.cl,"1 cliente pediu acesso","clientes pediram acesso");
+ const pai=v.querySelector(".pcm")||v;pai.insertBefore(d,pai.firstChild);
+ d.querySelectorAll("[data-ac]").forEach(b=>b.onclick=()=>ir(b.dataset.ac==="eq"?"equipe":"appcli"))}
+const apPendLe=async()=>{await acCarrega();return PEND.cl};
 async function apPendentes(){if(!EU.gestor)return;let L;try{L=await apPendLe()}catch(e){if($("apPend"))$("apPend").innerHTML=`<p class="hint">Não consegui ver os cadastros novos: ${esc(errTxt(e))}</p>`;return}
  const el=$("apPend");if(!el)return;
- el.innerHTML=L.length?`<h3 style="margin-top:0">Para liberar (${L.length})</h3><div class="ls" style="margin-bottom:14px">${L.map((p,i)=>{const c=p.cadastro||{};return `<div class="li" data-ap="${i}" role="button" tabindex="0"><div class="m"><b>${esc(c.empresa||p.email)}</b><small>${esc([c.nome,c.funcao].filter(Boolean).join(" · ")||p.email)}</small></div><span class="apst am">Liberar ›</span></div>`}).join("")}</div>`:"";
+ el.innerHTML=L.length?`<h3 style="margin-top:0">Para liberar (${L.length})</h3><div class="ls" style="margin-bottom:14px">${L.map((p,i)=>{const c=p.cadastro||{};return `<div class="li" data-ap="${i}" role="button" tabindex="0"><div class="m"><b>${esc(c.empresa||p.email)}</b><small>${esc([c.nome,c.funcao].filter(Boolean).join(" · ")||p.email)}</small></div></div>${acBts("data-apx","data-apl",i)}`}).join("")}</div>`:"";
+ el.querySelectorAll("[data-apl]").forEach(b=>b.onclick=()=>apLibera(L[+b.dataset.apl]));el.querySelectorAll("[data-apx]").forEach(b=>b.onclick=()=>{const p=L[+b.dataset.apx],c=p.cadastro||{};acExclui(p.id,c.empresa||c.nome||p.email,p.email,m=>{toast(m,3500);apPendentes()})});
  el.querySelectorAll("[data-ap]").forEach(e=>{e.onclick=()=>apLibera(L[+e.dataset.ap]);e.onkeydown=v=>{if(v.key==="Enter")e.click()}})}
 async function apLibera(p){const c=p.cadastro||{},au=c.autorizacao||{},cn=dig(c.cnpj);
  if(!CLI.length)try{await carregarClientes()}catch(e){}
@@ -1760,7 +1781,8 @@ async function apLibera(p){const c=p.cadastro||{},au=c.autorizacao||{},cn=dig(c.
  <label for="alE">Cliente na carteira</label><select id="alE"><option value="">Criar cliente novo</option>${ls.map(x=>`<option value="${esc(x.id)}"${ac&&ac.id===x.id?" selected":""}>${esc(x.nome)}${x.cidade?" · "+esc(x.cidade):""}</option>`).join("")}</select>
  <p class="hint" id="alH" style="margin:4px 0 0"></p>
  <div id="alVB"><label for="alV">Vendedor responsável</label><select id="alV"><option value="">Escolha…</option>${eq.map(x=>`<option value="${esc(x.id)}">${esc(x.nome||x.email)}</option>`).join("")}</select></div>
- <button class="b p w" id="alOk" style="margin-top:14px">${ico("ok")} Liberar acesso</button><button class="b w" id="alVo" style="margin-top:8px">Voltar</button>`);
+ <button class="b p w" id="alOk" style="margin-top:14px">${ico("ok")} Liberar acesso</button>${EU.papel==="adm"?`<button class="b w rd" id="alEx" style="margin-top:8px">${ico("lixo")} Excluir cadastro</button>`:""}<button class="b w" id="alVo" style="margin-top:8px">Voltar</button>`);
+ if($("alEx"))$("alEx").onclick=()=>acExclui(p.id,c.empresa||c.nome||p.email,p.email,m=>{history.back();toast(m,3500);apPendentes()});
  const at=()=>{const x=CLI.find(y=>String(y.id)===$("alE").value);$("alVB").hidden=!!x;$("alH").textContent=x?"Carteira de "+(x.vendedor||"ninguém ainda")+(ac&&ac.id===x.id?" · encontrado pelo "+(cn.length===14&&dig(x.cnpj)===cn?"CNPJ":"nome")+", confira":""):"Confira na lista antes, para não duplicar o cliente."};
  at();$("alE").onchange=at;$("alVo").onclick=()=>history.back();
  $("alOk").onclick=async()=>{const e=$("alE").value,v=$("alV").value;if(!e&&!v)return toast("Escolha o vendedor responsável");
@@ -3038,8 +3060,6 @@ function vMais(){
  V(`<div class="card"><b style="font:700 22px var(--fn);color:var(--az)">${esc(EU.nome||"")}</b><div class="hint">${esc(EU.email||"")}</div>
  <div style="margin-top:6px"><span class="pill">${esc(EU.papel==="adm"?"Administrador":EU.papel==="supervisor"?"Supervisor":EU.papel==="gestor"?"Gerente":EU.papel==="vendedor"?(EU.interno?"Vendedor interno":"Vendedor externo"):EU.papel)}</span>${EU.gestor&&EU.papel!=="gestor"?` <span class="pill">Gestor</span>`:""}</div></div>
  <button class="b w" id="mAtual">🔄 Atualizar dados</button><p class="hint" style="margin-top:4px">${em?"Última atualização: "+esc(dthm(em)):""}${fila().length?" · "+fila().length+" registro(s) aguardando sinal":""}</p>
- ${VE()?`<h3>${EU.gestor?"Gestor":"Supervisor"}</h3><button class="b w" id="mPn" style="margin-bottom:8px">📈 Painel do gestor</button><button class="b w" id="mVd" style="margin-bottom:8px">💰 Vendas e ciclo de compra</button>${PMADM()?`<button class="b w" id="mTb" style="margin-bottom:8px">📄 Tabelas de preço (subir PDF)</button>`:""}${EU.gestor?`<button class="b w" id="mEq" style="margin-bottom:8px">👥 Equipe e acessos</button><button class="b w" id="mImp" style="margin-bottom:8px">🗂️ Central de dados (planilhas e relatórios)</button>`:""}<button class="b w" id="mUso">📊 Uso do app pela equipe</button>`:""}
- <h3>Atalhos</h3><button class="b w" id="mAg">📅 Agenda de visitas</button><button class="b w" id="mCpk" style="margin-top:8px">${ico("calc")}Calcular CPK</button>
  <h3>Aparência</h3><div class="tema" id="mTema">${[["auto","Automático"],["claro","Claro"],["escuro","Escuro"]].map(([k,t])=>`<button class="b${temaAtual()===k?" p":""}" data-t="${k}">${t}</button>`).join("")}</div><p class="hint" style="margin-top:4px">Escuro ajuda à noite no carro. Automático segue o celular.</p>
  <h3>Meu telefone</h3><div class="card" id="mTelC"><div style="display:flex;align-items:center;gap:10px"><div style="flex:1;min-width:0"><b id="mTelV" style="font:700 20px var(--fn)">…</b><div class="hint" style="margin:2px 0 0">Sai na sua assinatura das cotações, fichas técnicas, CPK e resumos.</div></div><button class="b" id="mTelE" style="min-width:96px">Corrigir</button></div></div>
  ${innerWidth>=700?`<h3>Tela no computador</h3><div class="tema" id="mTela">${[["auto","Automático"],["pc","Computador"],["cel","Celular"]].map(([k,t])=>`<button class="b${PN.modo===k?" p":""}" data-t="${k}">${t}</button>`).join("")}</div><p class="hint" style="margin-top:4px">Automático: tela grande abre a versão computador, com o menu ao lado; tela pequena abre a de celular.</p>`:""}
@@ -3048,12 +3068,10 @@ function vMais(){
  ${instalado()?"":`<h3>Instalar no celular</h3><p class="hint">No Chrome do Android: menu ⋮ › "Adicionar à tela inicial". O app abre em tela cheia, com o ícone da Alta Performance.</p>`}
  <button class="b w rd" id="mSair" style="margin-top:16px">Sair</button>
  <p class="hint" style="text-align:center;margin-top:16px">Assistente Comercial Alta Performance · ${VERSAO}</p>`);
- if($("mCpk"))$("mCpk").onclick=()=>ir("cpk");
  $("mAtual").onclick=async()=>{$("mAtual").disabled=true;EQUIPE=null;await enviarFila();await carregarClientes();try{EU=await rpc("ac_eu");LS.set("ac_eu",EU)}catch(e){}toast(CLI.length+" clientes atualizados");vMais()};
 
  if($("mVc"))$("mVc").onclick=vcEscolher;
- if(VE()){$("mPn").onclick=()=>ir("painel");$("mVd").onclick=()=>ir("vendas");$("mUso").onclick=()=>ir("uso");if($("mTb"))$("mTb").onclick=()=>ir("tabelas")}if(EU.gestor){$("mEq").onclick=()=>ir("equipe");$("mImp").onclick=()=>ir("central")}
- $("mAj").onclick=ajuda;$("mAg").onclick=()=>ir("agenda");
+ $("mAj").onclick=ajuda;
  telMais();
  if($("mTela"))$("mTela").onclick=e=>{const b=e.target.closest("[data-t]");if(!b)return;PN.modo=b.dataset.t;LS.set("ac_pmodo",PN.modo);pcAplica();ir("mais",null,true)};
  $("mTema").onclick=e=>{const b=e.target.closest("[data-t]");if(!b)return;try{localStorage.setItem("ac_tema",b.dataset.t)}catch(x){}temaAplica(b.dataset.t);vMais()};
@@ -3087,7 +3105,7 @@ async function vCatalogo(){
  V(`<div class="sk" role="status" aria-label="Carregando"><i></i><i></i><i></i></div>`);
  try{await Promise.all([cqTabelas(),catCarrega()])}catch(e){V(`<div class="empty">${esc(e.net?"Sem internet e as tabelas de preço ainda não foram baixadas neste aparelho.":errTxt(e))}</div>`);return}
  if(ST.v!=="catalogo")return;
- if(!CQCAT||!CQCAT.length){V(`<div class="empty">Sua conta não tem acesso às tabelas de preço.<br>Peça para liberar seu acesso no app de Cotação (o mesmo e-mail do Assistente).</div>`);return}
+ if(!CQCAT||!CQCAT.length){V(`<div class="empty">Sua conta não tem acesso às tabelas de preço.<br>Peça ao gerente para conferir o seu acesso em Equipe e acessos.</div>`);return}
  V(`<input id="ctQ" type="search" autocomplete="off" placeholder="Medida, modelo, marca ou código (ex.: 275 R167E)" value="${esc(CATS.q)}">
  <div class="chips grd" id="ctG">${["Tudo",...CQ_GR.filter(g=>g[0]!=="Livre").map(g=>g[0])].map(k=>`<button data-g="${esc(k)}"${CATS.g===k?' class="on"':""} aria-label="${esc(k==="Tudo"?"Tudo":(CQ_GR.find(g=>g[0]===k)||[k,k])[1])}">${esc(k)}</button>`).join("")}</div>
  <div id="ctR"></div><p class="hint">Preços das tabelas ${esc(CQREF||"vigentes")}, as mesmas da cotação. Fotos e fichas técnicas do site comercial da Bridgestone.</p>`);
@@ -3388,7 +3406,7 @@ async function vCotar(empId){
  V(`<div class="sk" role="status" aria-label="Carregando"><i></i><i></i><i></i></div>`);
  try{await cqTabelas()}catch(e){V(`<div class="empty">${esc(e.net?"Sem internet e as tabelas de preço ainda não foram baixadas neste aparelho.":errTxt(e))}</div>`);return}
  if(ST.v!=="cotar")return;
- if(!CQCAT||!CQCAT.length){V(`<div class="empty">Sua conta não tem acesso às tabelas de preço.<br>Peça para liberar seu acesso no app de Cotação (o mesmo e-mail do Assistente).</div>`);return}
+ if(!CQCAT||!CQCAT.length){V(`<div class="empty">Sua conta não tem acesso às tabelas de preço.<br>Peça ao gerente para conferir o seu acesso em Equipe e acessos.</div>`);return}
  CQ.itens.forEach(o=>{if(o.ik||o.c==="Livre")return;const p=CQCAT.find(x=>x.c===o.c&&cqLimpa(x)===o.name);if(p)o.ik=p.ik});
  if(CAT_ADD){const a=CAT_ADD,p=CQMAP[a.ik];CAT_ADD=null;if(p){const o={id:CQN++,ik:p.ik,c:p.c,name:cqLimpa(p),qty:a.q};if(p.c==="Serviços"){o.tier=a.t;o.price=p.p[a.t]||0;o.ptab=o.price}else cqPreco(o,p,a.t==null?cqPick(p,CQ.par??0):a.t);CQ.itens.push(o);cqSalva();setTimeout(()=>toast("Adicionado: "+a.q+" × "+o.name),400)}}
  cqPinta()}
@@ -3469,8 +3487,8 @@ const avOk=(a,d)=>pmD(a.inicio)<=d&&(!pmD(a.fim)||pmD(a.fim)>=d);
 const avAtivos=()=>{const d=hojeISO();return AVS.filter(a=>avOk(a,d))};
 const avNovos=()=>avAtivos().filter(a=>!AVL.includes(a.id)&&!(SESS&&a.criado_por&&a.criado_por===SESS.uid));
 const avPer=a=>pmD(a.fim)?(pmD(a.inicio)===pmD(a.fim)?"Só em "+dmy(pmD(a.fim)):"Até "+dmy(pmD(a.fim))):"Sem data final";
-async function avCarrega(){try{const r=await rest("avisos?select=id,texto,inicio,fim,criado_em,criado_por&order=criado_em.desc&limit=100");if(Array.isArray(r)){AVS=r;LS.set("ac_av",r)}}catch(e){}avSino();if(ST.v==="hoje")pintaAvisosHoje(true)}
-function avSino(){const b=$("hSino");if(!b)return;b.hidden=!EU||OPER()||OPPAP();const n=avNovos().length,c=$("hSinoN");c.textContent=n>9?"9+":String(n);c.hidden=!n;
+async function avCarrega(){acCarrega().catch(()=>{});try{const r=await rest("avisos?select=id,texto,inicio,fim,criado_em,criado_por&order=criado_em.desc&limit=100");if(Array.isArray(r)){AVS=r;LS.set("ac_av",r)}}catch(e){}avSino();if(ST.v==="hoje")pintaAvisosHoje(true)}
+function avSino(){const b=$("hSino");if(!b)return;b.hidden=!EU||OPER()||OPPAP();const n=avNovos().length+acN(),c=$("hSinoN");c.textContent=n>9?"9+":String(n);c.hidden=!n;
  b.setAttribute("aria-label",n?`Avisos: ${n} novo${n>1?"s":""}`:"Avisos");const t=b.classList.contains("tem");b.classList.toggle("tem",!!n);if(n&&!t){const i=b.querySelector(".ico");i.style.animation="none";void i.offsetWidth;i.style.animation=""}
  b.onclick=()=>{if(!$("sheet").hidden)history.back();setTimeout(()=>ir("avisos"),$("sheet").hidden?0:120)}}
 function avLidos(){const ids=avAtivos().map(a=>a.id);AVL=[...new Set(AVL.concat(ids))].slice(-300);LS.set("ac_avl",AVL);avSino()}
@@ -4178,18 +4196,29 @@ function pintaPainelPC(){pnTip();PN.rk=PN.rk||"gv";PN.why=PN.why||"mot";
  v.querySelectorAll("[data-id]").forEach(e=>e.onclick=()=>ir("ficha",e.dataset.id))}
 
 // ---------- Equipe (gestor) ----------
-async function vEquipe(){V(`<div class="sk" role="status" aria-label="Carregando"><i></i><i></i><i></i></div>`);EQUIPE=null;const eq=await equipeLista();
- const PAP={vendedor:"Vendedor",gestor:"Gestor",supervisor:"Supervisor",logistica:"Logística",recebimento:"Recebimento",motorista:"Motorista",cliente:"Aguardando liberação",adm:"Administrador",operador:"Operador de dados"};
- V(`<p class="hint">Quem cria conta pelo Assistente aparece aqui para você liberar. Clientes do app de Coleta não aparecem.</p>`+
- (eq.length?eq.map(p=>`<div class="card" data-u="${esc(p.id)}"><b>${esc(p.nome||p.email)}</b><div class="hint">${esc(p.email)}${p.tel?" · "+esc(p.tel):""}</div>
- ${p.papel==="adm"||p.id===EU.id?`<p class="hint">${esc(PAP[p.papel]||p.papel)}${p.id===EU.id?" (você)":""}</p>`:
- `<label>Cargo</label><select class="uPap">${["vendedor","supervisor","gestor","operador","logistica","recebimento","motorista"].map(o=>`<option value="${o}"${p.papel===o?" selected":""}>${PAP[o]}</option>`).join("")}</select>
- <label class="sw"><input type="checkbox" class="uInt"${p.interno?" checked":""}> Vendedor interno (home office)</label>
- <label class="sw"><input type="checkbox" class="uAt"${p.ativo?" checked":""}> Acesso liberado</label>
- <button class="b p w uOk">Salvar</button>`}</div>`).join(""):`<div class="empty">Ninguém na equipe ainda.</div>`));
- $("v").querySelectorAll(".uOk").forEach(b=>b.onclick=async()=>{const k=b.closest("[data-u]");b.disabled=true;
-  try{await rpc("ac_definir_equipe",{p_usuario:k.dataset.u,p_papel:k.querySelector(".uPap").value,p_interno:k.querySelector(".uInt").checked,p_ativo:k.querySelector(".uAt").checked});toast("Salvo");EQUIPE=null}
-  catch(e){toast(errTxt(e))}b.disabled=false})}
+const EQ_PAP={vendedor:"Vendedor",supervisor:"Supervisor",gestor:"Gerente",operador:"Operador de dados",logistica:"Logística",recebimento:"Recebimento",motorista:"Motorista"};
+async function vEquipe(){V(`<div class="sk" role="status" aria-label="Carregando"><i></i><i></i><i></i></div>`);EQUIPE=null;const eq=await equipeLista();if(ST.v!=="equipe")return;
+ const nome=p=>p.nome||p.email,ord=(a,b)=>String(nome(a)).localeCompare(String(nome(b)),"pt-BR"),pe=eq.filter(p=>p.papel==="cliente").sort(ord),ok=eq.filter(p=>p.papel!=="cliente").sort((a,b)=>(b.ativo-a.ativo)||ord(a,b));
+ const li=p=>{const eu=p.id===EU.id,fixo=eu||p.papel==="adm",pd=p.papel==="cliente";return `<div class="li" ${fixo?'style="cursor:default"':`role="button" tabindex="0" data-u="${esc(p.id)}"`}><div class="m"><b>${esc(nome(p))}</b><small>${pd?esc(p.email):esc(p.papel==="adm"?"Administrador":EQ_PAP[p.papel]||p.papel)+(p.interno?" interno":"")+(eu?" · você":"")}</small></div>${pd?"":p.ativo?(fixo?"":`<div class="r">›</div>`):`<span class="apst cz">Sem acesso ›</span>`}</div>${pd?acBts("data-ux","data-ul",p.id):""}`};
+ V(`${pe.length?`<h3 style="margin-top:0">Pedidos de acesso (${pe.length})</h3><div class="ls" style="margin-bottom:14px">${pe.map(li).join("")}</div>`:""}<h3${pe.length?"":' style="margin-top:0"'}>Equipe (${ok.length})</h3>${ok.length?`<div class="ls">${ok.map(li).join("")}</div>`:`<div class="empty">Ninguém na equipe ainda.</div>`}
+ <p class="hint" style="margin-top:10px">Quem cria conta no Assistente aparece aqui. Cadastro de cliente fica em App do cliente.</p>`);
+ $("v").querySelectorAll("[data-ul]").forEach(b=>b.onclick=()=>eqAbre(eq.find(p=>p.id===b.dataset.ul)));$("v").querySelectorAll("[data-ux]").forEach(b=>b.onclick=()=>{const p=eq.find(x=>x.id===b.dataset.ux);acExclui(p.id,nome(p),p.email,m=>{EQUIPE=null;toast(m,3500);acCarrega().catch(()=>{});vEquipe()})});
+ $("v").querySelectorAll("[data-u]").forEach(e=>{e.onclick=()=>eqAbre(eq.find(p=>p.id===e.dataset.u));e.onkeydown=v=>{if(v.key==="Enter")e.click()}})}
+const acBts=(x,l,id)=>`<div class="acbt">${EU.papel==="adm"?`<button class="b rd" ${x}="${esc(id)}">${ico("lixo")} Excluir</button>`:""}<button class="b p" ${l}="${esc(id)}">${ico("ok")} Liberar</button></div>`;
+function eqAbre(p){const pd=p.papel==="cliente",nome=p.nome||p.email;
+ abrirSheet(`<h2>${esc(nome)}</h2><p class="hint" style="margin-top:-6px;overflow-wrap:anywhere">${esc(p.email)}${p.tel?" · "+esc(p.tel):""}</p>
+ <label for="uPap">Cargo</label><select id="uPap">${pd?`<option value="">Escolha…</option>`:""}${Object.entries(EQ_PAP).map(([k,n])=>`<option value="${k}"${p.papel===k?" selected":""}>${n}</option>`).join("")}</select>
+ <label class="sw" id="uIntL"><input type="checkbox" id="uInt"${p.interno?" checked":""}> Vendedor interno (home office)</label>
+ ${pd?"":`<label class="sw"><input type="checkbox" id="uAt"${p.ativo?" checked":""}> Acesso liberado</label>`}
+ <button class="b p w" id="uOk" style="margin-top:14px">${pd?ico("ok")+" Liberar acesso":"Salvar"}</button>${EU.papel==="adm"?`<button class="b w rd" id="uEx" style="margin-top:8px">${ico("lixo")} Excluir conta</button>`:""}<button class="b w" id="uVo" style="margin-top:8px">Voltar</button>`);
+ const at=()=>{$("uIntL").hidden=$("uPap").value!=="vendedor"};at();$("uPap").onchange=at;$("uVo").onclick=()=>history.back();
+ const fim=m=>{EQUIPE=null;history.back();toast(m,3500);acCarrega().catch(()=>{});if(ST.v==="equipe")vEquipe()};
+ $("uOk").onclick=async()=>{const c=$("uPap").value,ativo=pd||$("uAt").checked;if(!c)return toast("Escolha o cargo");$("uOk").disabled=true;
+  try{await rpc("ac_definir_equipe",{p_usuario:p.id,p_papel:c,p_interno:c==="vendedor"&&$("uInt").checked,p_ativo:ativo});fim(pd?nome+" já pode entrar no app":ativo?"Salvo":nome+" ficou sem acesso")}catch(e){$("uOk").disabled=false;toast(errTxt(e),5000)}};
+ if($("uEx"))$("uEx").onclick=()=>acExclui(p.id,nome,p.email,fim)}
+// só o administrador; o servidor recusa conta com histórico (ac_excluir_conta)
+async function acExclui(id,nome,email,fim){if(!await perg(`Excluir a conta de ${nome}${email&&email!==nome?" ("+email+")":""}? Não dá para desfazer.`,"Excluir conta"))return;
+ try{await rpc("ac_excluir_conta",{p_usuario:id});fim("Conta excluída")}catch(e){toast(errTxt(e),7000)}}
 
 // ---------- Importar carteira (gerente e operador de dados) ----------
 const COLS=[["cnpj",/cnpj|cpf|^codigo$|^cod cliente$|^codigo cliente$|^documento$/],["razao_social",/razao/],["nome",/fantasia|^nome$|^cliente|^empresa|^nome cliente/],["vendedor",/vendedor|representante|consultor/],["cidade",/cidade|municipio/],["bairro",/bairro/],["endereco",/endereco|logradouro|^rua/],["telefone",/tel|fone|celular/],["email",/mail/],["segmento",/segmento|ramo|atividade/]];
@@ -4413,7 +4442,7 @@ async function demo(path,o){
  if(/^pneus\?/.test(path))return fgDemoPneus(decodeURIComponent((path.match(/empresa_id=eq\.([^&]+)/)||[])[1]||""));
  if(/^pedido_pneus\?/.test(path)){const pid=decodeURIComponent((path.match(/pedido_id=eq\.([^&]+)/)||[])[1]||"");const p=(D.pd||[]).find(x=>String(x.id)===pid)||((D.op&&D.op.ped)||[]).find(x=>String(x.id)===pid);return p?(p.pedido_pneus||[]):[]}
  D.pend=D.pend||[{id:"pp1",email:"marcos@exemplo.com.br",cadastro:{tipo:"cliente",empresa:"Viação Exemplo",razao_social:"Viação Exemplo Ltda",cnpj:"11222333000181",nome:"Marcos Silva",funcao:"Controlador de pneus",telefone:"21999990001",local:"Garagem principal",local_endereco:"Rua das Oficinas, 50",local_bairro:"Centro",local_cidade:"Nova Iguaçu",autorizacao:{nome:"Carlos Mendes",cargo:"Diretor"}}}];
- if(/^perfis\?/.test(path))return D.pend;
+ if(/^perfis\?/.test(path))return D.pend.concat(D.eq.filter(x=>x.papel==="cliente"&&!x.ativo).map(x=>({id:x.id,email:x.email,cadastro:{tipo:"equipe",nome:x.nome}})));
  const m=path.match(/^rpc\/(\w+)/),a=o.body||{},id=(path.match(/id=eq\.([\w-]+)/)||[])[1];
  if(m)switch(m[1]){
   case "ac_eu":return EU;
@@ -4463,6 +4492,7 @@ async function demo(path,o){
   case "ac_agenda_add":{const v=a.p_vendedor||EU.id;let n=0;(a.p_itens||[]).forEach(i=>{if(D.ag.some(x=>x.vendedor_id===v&&x.empresa_id===i.empresa_id&&x.dia===i.dia))return;D.ag.push({id:"ag"+(D.n++),vendedor_id:v,empresa_id:i.empresa_id,dia:i.dia,status:"planejada",origem:i.origem||"manual"});n++});return n}
   case "ac_agenda_mover":{const i=D.ag.findIndex(x=>x.id===a.p_id);if(i<0)throw new Error("Visita não encontrada");const it=D.ag[i];
    if(!a.p_dia||D.ag.some(x=>x!==it&&x.vendedor_id===it.vendedor_id&&x.empresa_id===it.empresa_id&&x.dia===a.p_dia))D.ag.splice(i,1);else Object.assign(it,{dia:a.p_dia,status:"planejada"});return null}
+  case "ac_excluir_conta":{const u=D.eq.find(x=>x.id===a.p_usuario);if(u&&u.papel!=="cliente"&&u.id!=="u5")throw new Error("Esta conta já tem clientes na carteira no app. Para não perder o histórico, tire o acesso em vez de excluir.");D.eq=D.eq.filter(x=>x.id!==a.p_usuario);D.pend=D.pend.filter(x=>x.id!==a.p_usuario);return null}
   case "ac_definir_equipe":{const u=D.eq.find(x=>x.id===a.p_usuario);u.papel=a.p_papel;u.interno=a.p_interno&&a.p_papel==="vendedor";u.ativo=a.p_ativo;return null}
   case "ac_importar":{let novos=0,atual=0,ign=0;for(const l of a.p_linhas){if(!l.nome){ign++;continue}const dg=String(l.cnpj||"").replace(/\D/g,"");
     let e=D.emp.find(x=>(dg&&String(x.cnpj||"").replace(/\D/g,"")===dg)||x.nome.toLowerCase()===l.nome.toLowerCase());
@@ -4710,7 +4740,7 @@ const GUIAS=[
   {sel:"#hAg",se:()=>!$("hAg")||!$("hAg").innerHTML.trim(),txt:"As visitas de hoje. Toque numa visita para registrar o contato, abrir o Waze ou o Maps."},
   {sel:"#hRet",se:()=>!$("hRet")||!$("hRet").innerHTML.trim(),txt:"Retornos que você combinou com o cliente. Eles somem quando você registra o contato."},
   {sel:"#hQa",txt:"Atalhos do dia a dia: nova cotação, registrar visita, pedido de coleta e agenda."},
-  {sel:"#nav",txt:"Aqui embaixo, ao alcance do polegar: Início, Cotação, Clientes, Catálogo e Mais. A Agenda fica na tela Início e em Mais."},
+  {sel:"#nav",txt:"Aqui embaixo, ao alcance do polegar: Início, Cotação, Clientes, Catálogo e Mais. A Agenda fica na tela Início."},
   {sel:"#hAj",txt:"Sempre que tiver dúvida, toque neste ❓. Eu mostro o caminho na própria tela.",fim:1}]},
  {k:"visita",tl:"ficha",t:"Registrar uma visita ou ligação",p:[...PASSO_CLIENTE,
   {sel:"#fAnotar",tap:1,txt:"Toque em Registrar contato."},
