@@ -139,6 +139,9 @@ input::placeholder{color:#6b5c8f}
 .rel.menor{font-size:min(30vw,20vh)}.rel.menor.fim{font-size:min(17vw,14vh)}
 dialog h3{font-size:1.35rem}
 
+.par{display:flex;align-items:center;gap:.2rem}.par .mv{flex:1}.time h3{font-size:1.25rem;overflow-wrap:anywhere}.lk.baixo{flex-basis:100%;padding-block:0}.aviso:empty{display:none}.aviso{font-weight:600}
+dialog .time .x{color:#fff;flex:none}dialog .time{padding:.7rem}
+
 /* Painel do líder */
 dialog{border:0;border-radius:1.5rem;padding:1.3rem;width:min(94vw,34rem);max-height:92dvh;overflow:auto;background:#fff;color:var(--tinta)}
 dialog::backdrop{background:#12062bcc}
@@ -176,6 +179,7 @@ dialog table{border-collapse:collapse;width:100%}dialog td{padding:.4rem 0;borde
   .rel.menor{font-size:min(20vw,34vh)}.rel.fim{font-size:3rem}.ficha{padding:.6rem 1rem;gap:.25rem}.ficha .texto{font-size:1.9rem}
   .prova{padding-block:.7rem}.prova svg{max-height:18vh}
   .pts{font-size:min(30vw,26vh)}.duo,.duo>div{gap:.4rem}.ic{width:12vh}.acao .b.largo{flex-basis:auto}
+  .lk.baixo{flex-basis:auto}
   .inicio h1{font-size:4.4rem;margin-bottom:.6rem}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -717,6 +721,12 @@ function sorteiaEquipes() {
     }
   S.eq[0].ids = t[0]; S.eq[1].ids = t[1];
 }
+function tiraPessoa(id) {
+  S.pessoas = S.pessoas.filter(p => p.id !== id); if (S.lider === id) S.lider = null;
+  S.eq.forEach(e => e.ids = e.ids.filter(i => i !== id));
+}
+const incluiPessoa = nome => S.pessoas.push({id:S.prox++, nome, fase:'adulto'});
+const mudaEquipe = id => { const de = S.eq[0].ids.includes(id) ? 0 : 1; S.eq[de].ids = S.eq[de].ids.filter(i => i !== id); S.eq[1 - de].ids.push(id); };
 function acertaEquipes() {
   const ok = jogadores().map(p => p.id);
   S.eq.forEach(e => e.ids = e.ids.filter(i => ok.includes(i)));
@@ -916,20 +926,21 @@ const miolo = () => {
   return t;
 };
 const cartaCoringa = () => J.coringa[J.eq] ? `<button class="cor2" data-a="dobro" aria-pressed="${J.dobro}">${DESENHO.coringa}<span>${J.dobro ? 'Coringa na mesa!' : 'Usar o coringa'}<small>${J.dobro ? 'Esta vez vale o dobro' : 'Esta vez passa a valer o dobro'}</small></span></button>` : '';
+const ALGUEM = '<button class="lk baixo" data-a="gente">Alguém saiu ou chegou?</button>';
 const vira2 = n => vira(n, 'palavra', 'palavras');
 const FASES = {
 pabre() {
   const [n, regra] = FASESP[J.etapa], fim = J.ultima < 3;
   return [`<div class="duo"><div><div class="ic">${J.etapa === 2 ? DESENHO.mimica : DESENHO.palavras}</div><p class="sub">${fim ? 'Desempate' : `Fase ${J.etapa + 1} de 4`}</p><h2 class="nomao">${n}</h2></div>
     <div><p class="sub">${regra}</p><p class="sub">${fim ? `${vira2(J.palavras.length)} novas.` : J.etapa ? `São as mesmas ${J.palavras.length} palavras. Quem prestou atenção leva vantagem!` : `São ${J.palavras.length} palavras. Guardem na memória: elas voltam nas próximas fases.`}</p><p class="quem">Quem começa<b>${h(nomeEq(J.eq))}</b></p></div></div>`,
-    bt('pvez', 'Vamos lá', 'am g')];
+    bt('pvez', 'Vamos lá', 'am g') + ALGUEM];
 },
 pvez() {
   const q = daVez();
   return [`<div class="duo"><div><p class="sub">${FASESP[J.etapa][0]}, vez de</p><h2 class="nomao">${h(nomeEq(J.eq))}</h2><p class="sub">Faltam ${vira2(J.pilha.length)} nesta fase</p></div>
     <div>${q ? `<p class="quem">Quem fica com as palavras<b>${h(q)}</b>${S.eq[J.eq].ids.length > 1 ? '<button class="lk" data-a="outro">Trocar pessoa</button>' : ''}</p>` : ''}
     <p class="sub">Só ${h(q || 'quem dá a dica')} e o líder olham a tela. Se estiver na TV, pare de espelhar.</p>${cartaCoringa()}</div></div>`,
-    bt('pgo', `Iniciar ${S.op.calma ? 60 : 45} segundos<small>${palavraVale()} pontos por palavra</small>`, 'am g')];
+    bt('pgo', `Iniciar ${S.op.calma ? 60 : 45} segundos<small>${palavraVale()} pontos por palavra</small>`, 'am g') + ALGUEM];
 },
 pvale() {
   const w = J.pilha[0], [, , rot] = FASESP[J.etapa], dica = J.etapa === 0 ? w[1].split(';').map(x => x.trim()) : J.etapa === 1 ? [w[2]] : J.etapa === 3 ? [w[3]] : [];
@@ -948,7 +959,7 @@ pfim() {
 },
 sorteio() {
   return [`<h2 class="nomao">Qual vai ser a prova?</h2><div class="provas">${S.op.provas.map(k => `<div class="prova">${DESENHO[k]}${PROVAS[k].nome}</div>`).join('')}</div><p class="sub">As duas equipes fazem a mesma prova nesta rodada. Quem começa: ${h(nomeEq(J.eq))}.</p>`,
-    bt('gira', 'Sortear prova', 'am g')];
+    bt('gira', 'Sortear prova', 'am g') + ALGUEM];
 },
 intro() {
   const p = PROVAS[J.tipo], q = daVez();
@@ -1012,10 +1023,37 @@ function painel() {
   pausa(); if (J.fase === 'valendo' || J.fase === 'pvale') pinta();
   dlg.innerHTML = `<div><h2>Painel do líder</h2>${[0,1].map(i => `<div class="aj" style="${vars(i)}"><button class="b br" data-p="${i},-5" aria-label="Tirar 5 pontos de ${h(nomeEq(i))}">−</button><span>${h(nomeEq(i))}<i>${J.pontos[i]}</i></span><button class="b br" data-p="${i},5" aria-label="Dar 5 pontos a ${h(nomeEq(i))}">+</button></div>`).join('')}
     <p>Cada toque muda 5 pontos.${(J.fase === 'valendo' || J.fase === 'pvale') && !J.acabou ? ' O tempo está pausado.' : ''}</p>
-    <div class="esc"><button class="op" data-d="som" aria-pressed="${S.op.som}">Som ${S.op.som ? 'ligado' : 'desligado'}</button><button class="op" data-d="regras">Como se joga</button><button class="op" data-d="sair">Sair e continuar depois</button>
+    <div class="esc"><button class="op" data-d="som" aria-pressed="${S.op.som}">Som ${S.op.som ? 'ligado' : 'desligado'}</button><button class="op" data-d="regras">Como se joga</button>${J.fase !== 'final' ? '<button class="op" data-d="gente">Alguém saiu ou chegou</button>' : ''}<button class="op" data-d="sair">Sair e continuar depois</button>
     ${J.fase !== 'final' ? `<button class="op" data-d="encerra">${certeza ? 'Toque de novo para encerrar' : 'Encerrar a partida agora'}</button>` : ''}</div>${bt('', 'Voltar ao jogo', '', 'data-d="fecha"')}</div>`;
   if (!dlg.open) dlg.showModal();
 }
+/* Quem saiu, quem chegou e novo sorteio no meio da partida: o placar não muda */
+let trocaLider = false, avisoGente = '';
+function gente() {
+  pausa(); pinta();
+  const l = pessoa(S.lider), falta = S.eq.some(e => !e.ids.length);
+  dlg.innerHTML = `<div><h2>Quem está jogando</h2><p>O placar e a partida continuam de onde estão. Toque no nome para mudar de equipe, ou no × se a pessoa saiu.</p>
+    <p role="status" class="aviso">${avisoGente}${falta ? ' Tem equipe sem ninguém: sorteie de novo ou mude alguém de lado.' : ''}</p>
+    <div class="times">${S.eq.map((e, i) => `<section class="time" style="${vars(i)}"><h3>${h(nomeEq(i))}</h3><ul>${e.ids.map(id => `<li class="par"><button class="mv" data-g="muda" data-v="${id}">${h(pessoa(id).nome)}</button><button class="x" data-g="tira" data-v="${id}" aria-label="${h(pessoa(id).nome)} saiu">×</button></li>`).join('')}</ul></section>`).join('')}</div>
+    <button class="b" data-g="sorteia" ${jogadores().length < 2 ? 'disabled' : ''}>Sortear equipes de novo</button>
+    <form class="novo" id="fchegou"><input type="text" id="chegou" maxlength="18" autocomplete="off" autocapitalize="words" enterkeyhint="done" placeholder="Quem chegou?" aria-label="Nome de quem chegou"><button class="b">Incluir</button></form>
+    <div>${l && !trocaLider ? `<div class="par"><p style="flex:1">Líder: <b>${h(l.nome)}</b></p><button class="op" data-g="troca">Trocar líder</button></div>` : `<p style="margin-bottom:.5rem">${l ? 'Quem vai ser o novo líder?' : 'O jogo está sem líder. Quem assume?'}</p><div class="esc">${S.pessoas.map(p => `<button class="op" data-g="lider" data-v="${p.id}" aria-pressed="${p.id === S.lider}">${h(p.nome)}</button>`).join('')}</div>`}</div>
+    ${bt('', 'Voltar ao jogo', 'am', 'data-d="fecha"')}</div>`;
+  if (!dlg.open) dlg.showModal();
+}
+function mexeGente(a, id) {
+  const p = pessoa(id); avisoGente = '';
+  if (a === 'tira') { tiraPessoa(id); avisoGente = `${h(p.nome)} saiu.`; }
+  if (a === 'muda') mudaEquipe(id);
+  if (a === 'sorteia') { sorteiaEquipes(); som.sorteou(); avisoGente = 'Equipes sorteadas.'; }
+  if (a === 'troca') trocaLider = true;
+  if (a === 'lider') { S.lider = id; trocaLider = false; acertaEquipes(); avisoGente = `${h(p.nome)} é o novo líder.`; }
+  gente();
+}
+dlg.addEventListener('submit', e => {
+  e.preventDefault(); const n = document.getElementById('chegou').value.trim().replace(/\s+/g, ' '); if (!n) return;
+  incluiPessoa(n); acertaEquipes(); avisoGente = `${h(n)} entrou.`; som.toque(); gente(); document.getElementById('chegou').focus();
+});
 function regras() {
   dlg.innerHTML = `<div><h2>Como se joga</h2><ol><li>O líder segura o aparelho, controla o tempo e marca os pontos. Ele não joga.</li><li>São duas brincadeiras: a Gincana, com provas sorteadas, e as Palavras aleatórias.</li><li>Cada equipe tem um coringa, que dobra os pontos de uma vez. Ele é usado antes de ver a prova.</li><li>Ganha quem tiver mais pontos no fim.</li></ol><h3>Gincana</h3>
     <table><tr><td>Pergunta fácil, média ou difícil</td><td>10, 20 ou 30</td></tr><tr><td>Mímica</td><td>20</td></tr><tr><td>Desafio relâmpago</td><td>20</td></tr><tr><td>Passou uma pergunta ou desafio: a outra equipe pode tentar</td><td>metade</td></tr><tr><td>Passou uma mímica: troca por outra, uma vez só</td><td>metade</td></tr></table>
@@ -1026,26 +1064,28 @@ function regras() {
 dlg.addEventListener('click', e => {
   if (e.target === dlg) return dlg.close();
   const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.g) return mexeGente(b.dataset.g, +b.dataset.v);
   if (b.dataset.p) { const [i, n] = b.dataset.p.split(',').map(Number); J.pontos[i] = Math.max(0, J.pontos[i] + n); if (volta) { const v = JSON.parse(volta); v.pontos[i] = Math.max(0, v.pontos[i] + n); volta = JSON.stringify(v); } som.toque(); pinta(); return painel(); }
   const d = b.dataset.d; if (d !== 'encerra') certeza = false;
   if (d === 'fecha') dlg.close();
   if (d === 'som') { S.op.som = !S.op.som; som.toque(); salva(); painel(); }
   if (d === 'regras') regras();
+  if (d === 'gente') { trocaLider = false; gente(); }
   if (d === 'sair') { dlg.close(); S.tela = 'inicio'; pinta(); }
   if (d === 'encerra') { if (!certeza) { certeza = true; return painel(); } certeza = false; dlg.close(); J.fase = 'final'; som.final(); pinta(); if (J.pontos[0] !== J.pontos[1]) festa(160); }
 });
-dlg.addEventListener('close', () => certeza = false);
+dlg.addEventListener('close', () => { certeza = false; avisoGente = ''; });
 
 /* ---------- Toques ---------- */
 const ACOES = {
   vai:v => { S.tela = v; pinta(); }, continua:() => { S.tela = 'jogo'; pinta(); }, regras,
   fase:v => { const p = pessoa(+v); p.fase = p.fase === 'jovem' ? 'adulto' : 'jovem'; pinta(); },
-  tira:v => { S.pessoas = S.pessoas.filter(p => p.id !== +v); if (S.lider === +v) S.lider = null; S.eq.forEach(e => e.ids = e.ids.filter(i => i !== +v)); J = null; pinta(); },
+  tira:v => { tiraPessoa(+v); pinta(); }, gente:() => { if (!girando) { trocaLider = false; gente(); } },
   lider:v => { S.lider = +v; pinta(); },
-  praTimes:() => { acertaEquipes(); J = null; S.tela = 'times'; pinta(); },
+  praTimes:() => { acertaEquipes(); S.tela = 'times'; pinta(); },
   sorteia:() => { sorteiaEquipes(); som.sorteou(); pinta(); },
   cor:v => { const [i, k] = v.split(',').map(Number); S.eq[i].cor = k; pinta(); },
-  muda:v => { const de = S.eq[0].ids.includes(+v) ? 0 : 1; S.eq[de].ids = S.eq[de].ids.filter(i => i !== +v); S.eq[1 - de].ids.push(+v); pinta(); },
+  muda:v => { mudaEquipe(+v); pinta(); },
   rodadas:v => { S.op.rodadas = +v; pinta(); }, calma:v => { S.op.calma = v === '1'; pinta(); }, coringa:v => { S.op.coringa = v === '1'; pinta(); },
   prova:v => { const p = S.op.provas; if (p.includes(v)) { if (p.length > 1) S.op.provas = p.filter(x => x !== v); } else S.op.provas = Object.keys(PROVAS).filter(k => p.includes(k) || k === v); pinta(); },
   comeca:() => { S.op.modo === 'palavras' ? comecaPalavras() : comecaPartida(); som.sorteou(); pinta(); },
@@ -1074,7 +1114,7 @@ app.addEventListener('click', e => {
 });
 app.addEventListener('submit', e => {
   e.preventDefault(); const c = document.getElementById('nome'), n = c.value.trim().replace(/\s+/g, ' ');
-  if (n) { S.pessoas.push({id:S.prox++, nome:n, fase:'adulto'}); J = null; som.toque(); pinta(); }
+  if (n) { incluiPessoa(n); som.toque(); pinta(); }
   document.getElementById('nome').focus();
 });
 app.addEventListener('input', e => { if (e.target.dataset.eq) { S.eq[+e.target.dataset.eq].nome = e.target.value; salva(); } });
@@ -1088,6 +1128,8 @@ for (const n of ['pointerup','pointercancel','blur']) addEventListener(n, escond
 app.addEventListener('contextmenu', e => { if (e.target.closest('button')) e.preventDefault(); });
 app.addEventListener('keydown', e => { const b = e.target.closest('[data-segura]'); if (b && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); if (!aberto) mostra(b); } });
 addEventListener('keyup', esconde);
+addEventListener('pagehide', () => { pausa(); salva(); });
+try { navigator.storage && navigator.storage.persist && navigator.storage.persist().catch(() => {}); } catch {}
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { if (J && J.rodando) { pausa(); pinta(); } else salva(); } else acesa();
 });
