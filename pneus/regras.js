@@ -34,9 +34,10 @@
   // Primeira data de coleta possível a partir de agora
   function primeiraColeta(cfg, feriados, agora) {
     const a = agora || agoraSP();
-    if (!ehUtil(a.data, feriados)) return maisUteis(a.data, 1, feriados);
+    const ant = Math.max(1, +cfg.antecedencia || 1); // dias úteis entre o pedido e a coleta (regra da Alta)
+    if (!ehUtil(a.data, feriados)) return maisUteis(a.data, ant, feriados);
     const base = a.hora >= cfg.corte ? maisUteis(a.data, 1, feriados) : a.data;
-    return maisUteis(base, 1, feriados);
+    return maisUteis(base, ant, feriados);
   }
 
   // Próximas N datas úteis a partir da primeira possível

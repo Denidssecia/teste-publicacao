@@ -554,6 +554,10 @@ body.pcapp #sheet.cheia .shAc{margin:16px -28px 0}
 .avH:active{transform:scale(.98)}
 .acb{display:grid;gap:8px;margin:0 0 14px}.acb button{display:flex;gap:12px;align-items:center;width:100%;min-height:60px;padding:10px 14px;border:0;border-radius:14px;background:var(--or);color:#111;text-align:left;font:inherit;cursor:pointer;transition:transform 140ms var(--eo)}.acb button:active{transform:scale(.98)}
 .acb button:focus-visible{outline:3px solid var(--az);outline-offset:2px}.acb .ico{width:26px;height:26px;flex:none}.acb span{flex:1;min-width:0}.acb b{display:block;font:700 19px/1.15 var(--fn)}.acb small{display:block;font-size:15px;overflow-wrap:anywhere}.acb em{font:700 17px var(--fn);white-space:nowrap}
+.nvb{background:#b3261e;color:#fff;border-radius:14px;padding:12px 14px;margin:0 0 12px}.nvb h3{margin:0 0 6px;color:#fff;font:700 21px/1.15 var(--fn);display:flex;gap:8px;align-items:center}.nvb h3 .ico{width:24px;height:24px;flex:none}.nvb button{font:inherit;cursor:pointer}.nvb .nvl{display:block;width:100%;text-align:left;border:0;border-top:1px solid rgba(255,255,255,.35);background:transparent;color:#fff;padding:9px 0;min-height:48px}.nvb .nvl b{display:block;font:700 18px/1.2 var(--fn)}.nvb .nvl small{font-size:15px;overflow-wrap:anywhere}.nvb .nvk{width:100%;min-height:48px;margin-top:8px;border:0;border-radius:10px;background:#fff;color:#8a1c16;font:700 18px var(--fn)}.nvb button:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.rgp{background:var(--cl2);border-radius:12px;padding:12px 14px;margin:0 0 14px}.rgp b{font:700 21px/1.25 var(--fn);color:var(--az);display:block}.rgp small{color:var(--mu);font-size:15px}
+.rpn{display:flex;flex-wrap:wrap;gap:0 10px;align-items:flex-start;border-top:1px solid var(--bd);padding:8px 0}.rpn input[type=checkbox]{width:26px;height:26px;flex:none;margin:9px 0 0}.rpn label{flex:1;min-width:0;margin:0;padding:6px 0;min-height:48px;cursor:pointer}.rpn b{font:700 20px var(--fn)}.rpn small{display:block;color:var(--mu);font-size:14px;overflow-wrap:anywhere}.rpn select{flex:1 1 100%;margin:0 0 8px}.rpn.on b{color:var(--rd)}.fg-m select{margin-top:6px}
+@media (max-width:340px){.op-hero .g.g3{gap:6px}.op-hero .g.g3>button{padding:8px 6px}.op-hero .g.g3>button small{font-size:13px}.op-hero .g.g3 .ico{display:none}.fg-m input{letter-spacing:0;font-size:18px;padding:8px 6px}}
 .acbt{display:flex;gap:12px;padding:0 12px 12px;background:var(--card)}.acbt .b{flex:1}.ls .li:has(+.acbt){border-bottom:0}
 .pside button.on:hover:not(:disabled){background:#fff}.bdch{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 0}.bdch button{min-height:48px;padding:6px 14px;border:1px solid var(--bd);border-radius:12px;background:var(--card);color:var(--tx);font:600 17px var(--fn);cursor:pointer;transition:transform 120ms var(--eo)}.bdch button:active{transform:scale(.97)}.bdch button[aria-pressed=true]{background:var(--az);border-color:var(--az);color:var(--card)}
 .acn{display:inline-block;min-width:24px;height:24px;margin-inline-start:6px;padding:0 6px;border-radius:12px;background:var(--or);color:#111;font:700 15px/24px var(--fn);text-align:center}
@@ -732,7 +736,7 @@ button.apsel{cursor:pointer;font:inherit;border:1px solid var(--bd)}button.apsel
 <script>
 (function(){
 "use strict";
-const VERSAO="Fase 9 · v22.23 · Bandas por aplicação e uso";
+const VERSAO="Fase 9 · v22.24 · Regras da coleta, avisos com som e coleta sem perder nada";
 const CFG={url:"https://iexsmqkxozajtpqtgxsv.supabase.co",key:"sb_publishable_lIoIaY1dZAtVWh08TBVbBw_fAwgYCKE"};
 const $=id=>document.getElementById(id);
 const temaAtual=()=>{try{return localStorage.getItem("ac_tema")||"auto"}catch(e){return "auto"}};const temaAplica=t=>{t=t||temaAtual();if(t==="auto")document.documentElement.removeAttribute("data-tema");else document.documentElement.setAttribute("data-tema",t)};temaAplica();
@@ -746,6 +750,9 @@ const LS={get(k){if(DEMO)return MEM[k]===undefined?null:JSON.parse(MEM[k]);try{r
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const sem=s=>String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase();
 const dig=s=>String(s||"").replace(/\D/g,"");
+// telefone para o WhatsApp: aceita "021 …", "+55 …" e dois números no mesmo campo (usa o 1º). Sem DDD devolve "" e o WhatsApp abre para escolher o contato.
+const foneWa=t=>{for(const p of String(t||"").split(/[\/;,|]|\s(?:e|ou)\s/i)){let d=p.replace(/\D/g,"");const z=d[0]==="0";d=d.replace(/^0+/,"");if(z&&d.length>11)d=d.slice(2);if(d.length>=12&&d.startsWith("55"))d=d.slice(2).replace(/^0+/,"");
+ if(d.length>11)d=d.slice(0,d[2]==="9"?11:10);if(d.length===10||d.length===11)return "55"+d}return ""};
 const dmy=s=>s?String(s).slice(0,10).split("-").reverse().join("/"):"";
 const dthm=s=>{if(!s)return"";const d=new Date(s);return d.toLocaleDateString("pt-BR")+" "+d.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})};
 const brl=v=>v==null||v===""?"":Number(v).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
@@ -878,7 +885,7 @@ function semChips(id){const s=semAtual();return `<div class="chips" id="${id}" s
 function ligaSem(id,f){const el=$(id);if(el)el.onclick=e=>{const b=e.target.closest("button");if(!b)return;ST.sem=b.dataset.s;LS.set("ac_sem",ST.sem);f()}}
 function dots(c){const a=semaforo(c),b=semRecap(c);return `<span class="dots" title="${esc("🛒 "+a.t+" · ♻️ "+b.t)}"><span class="dot ${a.c}"></span><span class="dot sm ${b.c}"></span></span>`}
 const meu=c=>c.vendedor_id===EU.id;
-async function equipeLista(){if(EQUIPE)return EQUIPE;try{EQUIPE=await rpc("ac_equipe_lista")}catch(e){EQUIPE=[]}return EQUIPE}
+async function equipeLista(avisa){if(EQUIPE)return EQUIPE;try{EQUIPE=await rpc("ac_equipe_lista")}catch(e){EQUIPE=null;if(avisa)throw e;return[]}return EQUIPE}
 
 // fila para registros feitos sem sinal
 function fila(){return LS.get("ac_fila")||[]}
@@ -900,16 +907,16 @@ async function subirFoto(emp,u){if(DEMO)return u;
 const ST={v:"hoje",filtro:"todos",dono:"meus",q:"",ficha:null,fTab:"resumo",pilha:[]};
 document.querySelectorAll("#nav button").forEach(b=>b.onclick=()=>{if(b.dataset.v==="cotacao"){abrirModulo(MOD.find(m=>m.k==="cotacao"));return}ST.pilha=[];ir(b.dataset.v)});
 $("hBack").onclick=()=>history.back();
-addEventListener("popstate",()=>{if($("cotV")&&!$("cotV").hidden){fecharCotacao();return}if(!$("sheet").hidden){fecharSheet();return}const p=ST.pilha.pop();if(p)ir(p.v,p.a,true);else ir(ST.base||"hoje",null,true)});
+addEventListener("popstate",()=>{if($("cotV")&&!$("cotV").hidden){fecharCotacao();return}if(!$("sheet").hidden){fecharSheet();if(ST.v==="operacao")setTimeout(()=>{if(ST.v==="operacao"&&$("sheet").hidden)opPinta()},60);return}const p=ST.pilha.pop();if(p)ir(p.v,p.a,true);else ir(ST.base||"hoje",null,true)});
 function ir(v,a,voltando){
  const raiz=["hoje","agenda","clientes","catalogo","mais"].includes(v)||(v==="central"&&OPER())||(v==="operacao"&&OPPAP());const troca=v!==ST.v;{const go=$("gOferta");if(go&&v!=="hoje")go.remove()}
  if(!raiz&&!voltando){ST.pilha.push({v:ST.v,a:ST.a});history.pushState({},"")}
  if(raiz)ST.base=v;ST.v=v;ST.a=a;if(v==="ficha"&&a)cbRecAdd(a);const pcOn=pcAplica();
  const nvOn=(raiz?v:ST.base)==="agenda"?"hoje":(raiz?v:ST.base);document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===nvOn));
  $("hAj").hidden=OPPAP()||OPER();$("nav").hidden=OPER()||OPPAP()||["cotar","catitem","cpk","editar","importar","importarv","central","promoed","avisoed"].includes(v);document.body.style.paddingBottom=$("nav").hidden?"24px":"";$("hBack").hidden=raiz;$("hLogo").hidden=!raiz;$("v").classList.toggle("lg",v==="appcli"||v==="central"||v==="importar"||v==="importarv");$("v").classList.remove("pc");$("v").classList.toggle("hj",v==="hoje");$("v").classList.toggle("nar",v==="mais"||v==="editar");
- $("hTit").textContent=raiz?(OPPAP()?"Coleta · "+OPNOME[EU.papel]:OPER()?"Central de dados":({hoje:"Assistente Comercial",agenda:"Agenda",clientes:"Clientes",catalogo:"Catálogo",mais:"Mais"}[v]||"Assistente Comercial")):({appcli:"App do cliente",ficha:"Ficha do cliente",editar:a?"Editar cliente":"Novo cliente",equipe:"Equipe",importar:"Importar carteira",importarv:"Importar vendas",vendas:"Vendas e ciclo de compra",central:"Central de dados",painel:"Painel do gestor",cotar:"Cotação completa",uso:"Uso do app",catalogo:"Catálogo",catitem:"Produto",cpk:"Custo por km (CPK)",operacao:"Coletas da equipe",promos:"Promoções",promoed:a?"Editar promoção":"Nova promoção",tabelas:"Tabelas de preço",bandas:"Bandas e medidas",avisos:"Avisos para a equipe",avisoed:a?"Editar aviso":"Novo aviso"}[v]||"");
+ $("hTit").textContent=raiz?(OPPAP()?"Coleta · "+OPNOME[EU.papel]:OPER()?"Central de dados":({hoje:"Assistente Comercial",agenda:"Agenda",clientes:"Clientes",catalogo:"Catálogo",mais:"Mais"}[v]||"Assistente Comercial")):({appcli:"App do cliente",ficha:"Ficha do cliente",editar:a?"Editar cliente":"Novo cliente",equipe:"Equipe",importar:"Importar carteira",importarv:"Importar vendas",vendas:"Vendas e ciclo de compra",central:"Central de dados",painel:"Painel do gestor",cotar:"Cotação completa",uso:"Uso do app",catalogo:"Catálogo",catitem:"Produto",cpk:"Custo por km (CPK)",operacao:"Coletas da equipe",promos:"Promoções",promoed:a?"Editar promoção":"Nova promoção",tabelas:"Tabelas de preço",bandas:"Bandas e medidas",regras:"Regras da coleta",avisos:"Avisos para a equipe",avisoed:a?"Editar aviso":"Novo aviso"}[v]||"");
  $("hSub").textContent=raiz?"ALTA PERFORMANCE":"";
- if(pcOn){pcSide();if(["painel","hoje","clientes","agenda","catalogo","cpk","operacao","vendas","uso","equipe","central","mais","promos","avisos","tabelas","bandas"].includes(v)||(v==="appcli"&&!a))$("hBack").hidden=true}scrollTo(0,0);({appcli:vAppCli,hoje:vHoje,agenda:vAgenda,clientes:vClientes,mais:vMais,ficha:vFicha,editar:vEditar,equipe:vEquipe,importar:vImportar,importarv:vImportarV,vendas:vVendas,central:vCentral,painel:vPainel,cotar:vCotar,uso:vUso,catalogo:vCatalogo,catitem:vCatItem,cpk:vCpk,operacao:vOperacao,promos:vPromos,promoed:vPromoEd,avisos:vAvisos,avisoed:vAvisoEd,tabelas:vTabelas,bandas:vBandas}[v])(a);if(troca){const el=$("v");el.classList.remove("ent");void el.offsetWidth;el.classList.add("ent")}uso("tela",null)}
+ if(pcOn){pcSide();if(["painel","hoje","clientes","agenda","catalogo","cpk","operacao","vendas","uso","equipe","central","mais","promos","avisos","tabelas","bandas","regras"].includes(v)||(v==="appcli"&&!a))$("hBack").hidden=true}scrollTo(0,0);({appcli:vAppCli,hoje:vHoje,agenda:vAgenda,clientes:vClientes,mais:vMais,ficha:vFicha,editar:vEditar,equipe:vEquipe,importar:vImportar,importarv:vImportarV,vendas:vVendas,central:vCentral,painel:vPainel,cotar:vCotar,uso:vUso,catalogo:vCatalogo,catitem:vCatItem,cpk:vCpk,operacao:vOperacao,promos:vPromos,promoed:vPromoEd,avisos:vAvisos,avisoed:vAvisoEd,tabelas:vTabelas,bandas:vBandas,regras:vRegras}[v])(a);if(troca){const el=$("v");el.classList.remove("ent");void el.offsetWidth;el.classList.add("ent")}uso("tela",null)}
 function fechaAbre(){const a=$("abre");if(!a)return;a.classList.add("sai");setTimeout(()=>a.remove(),240)}
 function abrirApp(){fechaAbre();$("auth").hidden=true;$("app").hidden=false;$("net").hidden=DEMO||navigator.onLine;netTxt();$("demoBar").hidden=!DEMO;
  vcMostrar();if(vcColeta()){vcTelaColeta();return}
@@ -939,7 +946,7 @@ function pcSide(){let s=$("pcSide");
  const G=[[null,(VE()?[["painel","Painel da gestão",pnIco("geral")]]:[]).concat([["hoje","Início",ico("hoje")],["clientes","Clientes",ico("cli")],["agenda","Agenda",ico("age")]])],
   ["Vender",[["cotacao","Nova cotação",ico("cot")],["visita","Registrar visita",ico("vis")],["catalogo","Catálogo",ico("cat")],["promos","Promoções",ico("promo")],["avisos","Avisos",ico("sino")],["cpk","Calcular CPK",ico("calc")]]],
   ["Plataforma",[["appcli","App do cliente",ico("pneu")]]],
-  ].concat(VE()?[["Gestão",[["operacao","Coletas da equipe",ico("col")]].concat(PMADM()?[["tabelas","Tabelas de preço",ico("tab")]]:[]).concat([["vendas","Vendas e ciclo",pnIco("vend")],["uso","Uso do app",pnIco("uso")]]).concat(EU.gestor?[["bandas","Bandas e medidas",ico("pneu")],["equipe","Equipe e acessos",pnIco("eq")],["central","Central de dados",pnIco("dados")]]:[])]]:[]);
+  ].concat(VE()?[["Gestão",[["operacao","Coletas da equipe",ico("col")]].concat(PMADM()?[["tabelas","Tabelas de preço",ico("tab")]]:[]).concat([["vendas","Vendas e ciclo",pnIco("vend")],["uso","Uso do app",pnIco("uso")]]).concat(EU.gestor?[["regras","Regras da coleta",ico("relogio")],["bandas","Bandas e medidas",ico("pneu")],["equipe","Equipe e acessos",pnIco("eq")],["central","Central de dados",pnIco("dados")]]:[])]]:[]);
  s.innerHTML=`<div class="psb"><img src="icon.svg" alt=""><b>Assistente Comercial</b><span>${esc(EU.nome||"")} · ${esc(PCCARGO())}</span></div>
  ${G.map(([t,L])=>(t?`<div class="pgr">${t}</div>`:"")+L.map(([k,n,i])=>`<button data-p="${k}"${k===cur?' class="on" aria-current="page"':""}>${i}<span>${n}</span></button>`).join("")).join("")}
  <div class="psf"><button data-p="mais"${cur==="mais"?' class="on"':""}>${ico("mais")}<span>Mais</span></button><button data-p="cel">${pnIco("cel")}<span>Ver versão celular</span></button></div>`}
@@ -994,6 +1001,7 @@ const MOD=[
  {k:"painel",ic:"📈",t:"Painel do gestor",ok:1,g:1},
  {k:"vendas",ic:"💰",t:"Vendas e ciclo",ok:1,g:1},
  {k:"operacao",ic:"🚚",t:"Coletas da equipe",ok:1,g:1},
+ {k:"regras",ic:"⏱️",t:"Regras da coleta",ok:1,g:2},
  {k:"bandas",ic:"⚙️",t:"Bandas e medidas",ok:1,g:2},
  {k:"equipe",ic:"🔑",t:"Equipe e acessos",ok:1,g:2},
  {k:"central",ic:"🗂️",t:"Central de dados",ok:1,g:2},
@@ -1008,7 +1016,7 @@ function vHoje(){
  const h=new Date().getHours(),sd=h<12?"Bom dia":h<18?"Boa tarde":"Boa noite";
  const mods=MOD.filter(m=>(!m.g||(m.g===2?EU.gestor:VE()))&&m.ok&&!["clientes","visita","cotacao","coleta","agenda","catalogo","cpk","appcli"].includes(m.k));
  V(`<h2>${sd}, ${esc((EU.nome||"").split(" ")[0])}!</h2>
-  <div id="hAv"></div><div id="hPm"></div>
+  <div id="hNa"></div><div id="hAv"></div><div id="hPm"></div>
  <div class="qa" id="hQa"><button class="pri" data-m="cotacao">${ico("mais2")}Nova cotação</button><button data-m="visita">${ico("vis")}Registrar visita</button><button data-m="coleta">${ico("col")}Pedido de coleta</button><button data-m="agenda">${ico("age")}Agenda</button><button data-m="cpk">${ico("calc")}Calcular CPK</button></div>
  <button class="aph" id="hApp"><span class="ic">${ico("pneu")}</span><span class="tx"><b>App do cliente</b><small id="hAppS">Convidar clientes, liberar a plataforma e acompanhar</small></span><span class="go">Abrir</span></button>
  <div class="card" style="padding:10px"><div class="hint" style="margin:0 0 6px">${minha.length?"Minha carteira":"Carteira da empresa"} · ${base.length} clientes</div>
@@ -1018,7 +1026,11 @@ function vHoje(){
  $("v").querySelectorAll(".kp button").forEach(b=>b.onclick=()=>{ST.sem=b.closest(".kp").dataset.s;LS.set("ac_sem",ST.sem);ST.filtro=b.dataset.f;ST.dono=minha.length?"meus":"todos";ir("clientes")});
  
  $("v").querySelectorAll(".mod,#hQa button").forEach(b=>b.onclick=()=>abrirModulo(MOD.find(m=>m.k===b.dataset.m)));$("hApp").onclick=()=>ir("appcli");apHojeResumo();
- ligarLista();pintaAvisosHoje();pintaPromosHoje();pintaAgendaHoje();pintaCotAb();pintaRetornos();pintaCiclo();pintaColetas()}
+ ligarLista();naPinta();pintaAvisosHoje();pintaPromosHoje();pintaAgendaHoje();pintaCotAb();pintaRetornos();pintaCiclo();pintaColetas()}
+async function naPinta(){if(!EU||EU.papel!=="vendedor")return;let L;try{L=await rpc("ac_app_novidades")}catch(e){return}
+ const el=$("hNa"),vis=LS.get("ac_navis")||[],k=x=>x.tipo+":"+x.id;if(!el)return;L=(Array.isArray(L)?L:[]).filter(x=>!vis.includes(k(x))).slice(0,3);
+ el.innerHTML=L.length?`<div class="acb">${L.map((x,i)=>`<button type="button" data-na="${i}">${ico(x.tipo==="liberado"?"ok":"pneu")}<span><b>${esc(x.empresa)} ${x.tipo==="liberado"?"já pode usar o app":"pediu acesso ao app"}</b><small>${esc(x.pessoa)}${x.tipo==="liberado"?" foi liberado":" · o gerente libera"}</small></span><em>Ver ›</em></button>`).join("")}</div>`:"";
+ el.querySelectorAll("[data-na]").forEach(b=>b.onclick=()=>{const x=L[+b.dataset.na];LS.set("ac_navis",vis.concat(k(x)).slice(-100));ir("appcli",x.empresa_id)})}
 let RET=LS.get("ac_ret")||[],RET_TODOS=false;
 // v22.1: cotações em aberto por cliente (destaque na lista, filtro e quadro no Início)
 let COTAB=LS.get("ac_cotab")||{};
@@ -1050,7 +1062,7 @@ function abrirModulo(m){
  if(m.k==="visita"){registrar(null);return}
  if(m.k==="promos"){ir("promos");return}
  if(m.k==="tabelas"){ir("tabelas");return}
- if(m.k==="operacao"||m.k==="equipe"||m.k==="importar"||m.k==="central"||m.k==="painel"||m.k==="vendas"||m.k==="uso"||m.k==="bandas"||m.k==="catalogo"){ir(m.k);return}
+ if(m.k==="operacao"||m.k==="equipe"||m.k==="importar"||m.k==="central"||m.k==="painel"||m.k==="vendas"||m.k==="uso"||m.k==="bandas"||m.k==="regras"||m.k==="catalogo"){ir(m.k);return}
  if(m.k==="cotacao"){cqEscolha(null);return}
  if(m.k==="coleta"){escolherCliente(id=>novaColeta(id),"Coleta");return}
  if(m.k==="cpk"){ir("cpk");return}
@@ -1282,7 +1294,7 @@ function pintaFicha(f){
  const s=semaforo({...li,ult_compra:c.ult_compra||li.ult_compra}),sr=semRecap(li);
  const tel=dig(c.whatsapp||c.telefone),fone=dig(c.telefone||c.whatsapp);
  const end=[c.endereco,c.bairro,c.cidade].filter(Boolean).join(", ")||(f.locais[0]&&[f.locais[0].endereco,f.locais[0].bairro,f.locais[0].cidade].filter(Boolean).join(", "));
- const wa=tel?("https://wa.me/"+(tel.length<=11?"55":"")+tel):"";
+ const wn=foneWa(c.whatsapp)||foneWa(c.telefone),wa=wn?"https://wa.me/"+wn:"";
  V(`<div class="card fh"><div class="nm">${esc(c.nome)}</div>
  <div class="sub">${esc(c.razao_social||"")}${c.cnpj?" · "+esc(c.cnpj):""}</div>
  <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap"><span class="pill" title="Compras"><span class="dot ${s.c}"></span>${ico("carrinho")}${esc(s.t)}</span><span class="pill" title="Recapagem"><span class="dot ${sr.c}"></span>${ico("recap")}${esc(sr.t)}</span>${c.faturamento?`<span class="pill">${ico("age")}Fatura: ${esc(c.faturamento.length>40?c.faturamento.slice(0,38)+"…":c.faturamento)}</span>`:""}${f.vendedor?`<span class="pill">${ico("pessoa")}${esc(f.vendedor)}</span>`:`<span class="pill">Sem vendedor</span>`}<button class="pill apsel" id="fApp" title="App do cliente">${ico("pneu")}<span class="apst cz">App do cliente…</span></button>${pend?`<span class="pill" style="${dias(pend.dados.retorno)>0?"color:var(--rd)":""}">${ico("relogio")}Retorno ${esc(dmy(pend.dados.retorno))}${pend.dados.unidade?" · "+esc(pend.dados.unidade.nome):""}</span>`:""}</div>
@@ -1408,7 +1420,7 @@ async function rvPrevia(f,modo){const cli=modo==="cli";
 function recap(peds){let col=0,rep=0;peds.filter(p=>p.status==="Devolvido").forEach(p=>{col+=(p.qtd_coletada||p.qtd||0);rep+=(p.reprovados||0)});
  if(!col)return null;const i=Math.round((col-rep)/col*100);return{i,txt:i+"% ("+(col-rep)+" de "+col+" pneus voltaram recapados)"}}
 function abaPessoas(f){
- $("fCorpo").innerHTML=(f.contatos.length?`<div class="ls">${f.contatos.map(p=>{const w=dig(p.whatsapp||p.telefone);return `<div class="li" data-p="${esc(p.id)}"><div class="m"><b>${esc(p.nome)}</b><small>${esc([p.cargo,p.horario?"melhor horário: "+p.horario:""].filter(Boolean).join(" · "))}</small><small>${esc([p.telefone,p.email].filter(Boolean).join(" · "))}</small></div>${w?`<a class="b" style="min-height:40px;padding:6px 10px" href="https://wa.me/${w.length<=11?"55":""}${w}" target="_blank" rel="noopener" onclick="event.stopPropagation()">💬</a>`:""}</div>`}).join("")}</div>`:`<div class="empty">Nenhuma pessoa cadastrada. Quem é o comprador? E o chefe de manutenção?</div>`)+
+ $("fCorpo").innerHTML=(f.contatos.length?`<div class="ls">${f.contatos.map(p=>{const w=foneWa(p.whatsapp)||foneWa(p.telefone);return `<div class="li" data-p="${esc(p.id)}"><div class="m"><b>${esc(p.nome)}</b><small>${esc([p.cargo,p.horario?"melhor horário: "+p.horario:""].filter(Boolean).join(" · "))}</small><small>${esc([p.telefone,p.email].filter(Boolean).join(" · "))}</small></div>${w?`<a class="b" style="min-height:40px;padding:6px 10px" href="https://wa.me/${w}" target="_blank" rel="noopener" onclick="event.stopPropagation()">💬</a>`:""}</div>`}).join("")}</div>`:`<div class="empty">Nenhuma pessoa cadastrada. Quem é o comprador? E o chefe de manutenção?</div>`)+
  `<button class="b p w" id="pNovo" style="margin-top:12px">+ Adicionar pessoa</button>`;
  $("pNovo").onclick=()=>pessoa(f.cliente.id,null);
  $("fCorpo").querySelectorAll("[data-p]").forEach(e=>e.onclick=()=>pessoa(f.cliente.id,f.contatos.find(x=>x.id===e.dataset.p)))}
@@ -1607,7 +1619,7 @@ function abaColetas(f){const rec=recap(f.pedidos),pode=f.pode_coleta!==false;
 // ---------- Plataforma de controle de pneus: app do cliente na ficha ----------
 const APP_PN={urbano:["Ônibus urbano",6],rodoviario:["Ônibus rodoviário",8],micro:["Micro / VUC",6],toco:["Toco",6],truck:["Truck",10],bitruck:["Bitruck",12],cavalo:["Cavalo mecânico",10],carreta:["Carreta",12]};
 const appUrl=()=>{try{return new URL("../pneus/",location.href).href}catch(e){return "https://publicacao.denilson-prosseguir.workers.dev/pneus/"}};
-const appWa=(n,t)=>{const d=String(n||"").replace(/\D/g,"");return "https://wa.me/"+(d?(d.length<=11?"55":"")+d:"")+"?text="+encodeURIComponent(t)};
+const appWa=(n,t)=>"https://wa.me/"+foneWa(n)+"?text="+encodeURIComponent(t);
 async function appCliPinta(f,eid){eid=eid||"kApp";const el=$(eid);if(!el)return;const c=f.cliente;let A;
  try{A=await rpc("ac_app_cliente",{p_empresa:c.id})}catch(e){el.innerHTML=`<h3 style="margin-top:0">Situação no app</h3><p class="hint">${esc(errTxt(e))}</p>`;return}
  if(!$(eid)||!A)return;
@@ -1623,9 +1635,13 @@ async function appCliPinta(f,eid){eid=eid||"kApp";const el=$(eid);if(!el)return;
  <p class="hint" style="margin:0 0 8px">${A.modo==="completo"?"Coleta, frota, instalação, inspeção e relatórios.":"Pedir coleta e acompanhar a recapagem."}${pode?"":" Só o vendedor da carteira ou a gestão muda o modo."}</p>
  ${au.nome?`<div class="un" style="align-items:center"><div style="flex:1;min-width:0"><b>${au.autorizado_em?"✅ Autorizado por "+esc(au.nome):"⏳ Aguardando autorização de "+esc(au.nome)}</b><br><span class="hint">${esc(au.cargo||"Direção")}${au.autorizado_em?" · em "+esc(dmy(String(au.autorizado_em).slice(0,10))):""}</span></div>${!au.autorizado_em&&autLink?`<a class="b" style="min-height:44px;flex:none" target="_blank" rel="noopener" href="${esc(appWa(au.whatsapp,autTxt))}">${ico("wa")}Pedir</a>`:""}</div>`:ac.length?`<p class="hint">Autorização da direção não registrada.</p>`:""}
  ${ls.length&&(T.v||ac.length)?`<div class="kv" style="margin-top:8px"><dt>Frota informada</dt><dd>${T.v?T.v+" veículos · "+T.p+" pneus rodando":"Ainda não desenhada"}</dd></div>`:""}
- ${ls.length?`<div class="ls" style="margin-top:8px">${ls.map(l=>{const r=l.responsavel||{},t=tot(l.frota);return `<div class="li" style="cursor:default;align-items:flex-start"><span style="color:var(--az);display:inline-flex">${ico("pin")}</span><div class="m"><b>${esc(l.nome)}</b><small>${r.nome?esc(r.nome)+(r.funcao?" · "+esc(r.funcao):""):"Sem responsável cadastrado"}</small><small>${t.v?t.v+" veículos · "+t.p+" pneus":"Frota não informada"} · ${l.andamento?l.andamento+" coleta(s) em andamento":"nenhuma coleta em andamento"} · acessos ${nAc(l.id)} de 3</small></div>${r.whatsapp?`<a class="b" style="min-height:40px;padding:6px 10px;flex:none" href="https://wa.me/${String(r.whatsapp).length<=11?"55":""}${esc(r.whatsapp)}" target="_blank" rel="noopener">💬</a>`:""}</div>`}).join("")}</div>`:""}
- ${ac.length?`<details style="margin-top:8px"><summary class="hint" style="cursor:pointer">Quem tem acesso (${ac.length})</summary><div class="ls" style="margin-top:6px">${ac.map(x=>`<div class="li" style="cursor:default"><div class="m"><b>${esc(x.nome)}</b><small>${esc([x.funcao,x.local_id?(ls.find(l=>l.id===x.local_id)||{}).nome:"Direção · todos os locais",x.email].filter(Boolean).join(" · "))}</small></div></div>`).join("")}</div></details>`
-  :`<p class="hint" style="margin-top:8px">Este cliente ainda não usa o app. Mande o convite: ele cadastra a empresa, a direção autoriza e você libera.</p><a class="b p w" target="_blank" rel="noopener" href="${esc(appWa(c.whatsapp||c.telefone,convite))}">${ico("wa")}Convidar pelo WhatsApp</a>`}`;
+ ${ls.length?`<div class="ls" style="margin-top:8px">${ls.map(l=>{const r=l.responsavel||{},t=tot(l.frota);return `<div class="li" style="cursor:default;align-items:flex-start"><span style="color:var(--az);display:inline-flex">${ico("pin")}</span><div class="m"><b>${esc(l.nome)}</b><small>${r.nome?esc(r.nome)+(r.funcao?" · "+esc(r.funcao):""):"Sem responsável cadastrado"}</small><small>${t.v?t.v+" veículos · "+t.p+" pneus":"Frota não informada"} · ${l.andamento?l.andamento+" coleta(s) em andamento":"nenhuma coleta em andamento"} · acessos ${nAc(l.id)} de 3</small></div>${foneWa(r.whatsapp)?`<a class="b" style="min-height:40px;padding:6px 10px;flex:none" href="https://wa.me/${foneWa(r.whatsapp)}" target="_blank" rel="noopener">💬</a>`:""}</div>`}).join("")}</div>`:""}
+ ${ac.length?`<details style="margin-top:8px"><summary class="hint" style="cursor:pointer">Quem tem acesso (${ac.length})</summary><div class="ls" style="margin-top:6px">${ac.map(x=>`<div class="li" style="cursor:default"><div class="m"><b>${esc(x.nome)}</b><small>${esc([x.funcao,x.local_id?(ls.find(l=>l.id===x.local_id)||{}).nome:"Direção · todos os locais",x.email].filter(Boolean).join(" · "))}</small></div>${EU.gestor&&x.id?`<button class="b rd" data-tira="${esc(x.id)}" style="flex:none;min-height:48px">Tirar acesso</button>`:""}</div>`).join("")}</div></details>`
+  :`<p class="hint" style="margin-top:8px">Este cliente ainda não usa o app. Mande o convite: ele cadastra a empresa, a direção autoriza e você libera.</p><a class="b p w" target="_blank" rel="noopener" href="${esc(appWa(c.whatsapp||c.telefone,convite))}">${ico("wa")}Convidar pelo WhatsApp</a>`}${(A.sem_acesso||[]).length?`<h3 style="margin:14px 0 6px">Sem acesso (${A.sem_acesso.length})</h3><div class="ls">${A.sem_acesso.map(x=>`<div class="li" style="cursor:default"><div class="m"><b>${esc(x.nome)}</b><small>${esc([x.funcao,x.email].filter(Boolean).join(" · "))}</small></div><button class="b" data-devolve="${esc(x.id)}" style="flex:none;min-height:48px">Devolver</button></div>`).join("")}</div>`:""}`;
+ const mexe=async(b,liga)=>{const x=(liga?A.sem_acesso:ac).find(y=>y.id===(liga?b.dataset.devolve:b.dataset.tira));if(!x)return;
+  if(!liga&&!await perg(`Tirar o acesso de ${x.nome}? A pessoa não entra mais no app. Os pedidos e os pneus continuam guardados, e você pode devolver o acesso depois.`,"Tirar acesso"))return;b.disabled=true;
+  try{await rpc("acesso_cliente",{p_usuario:x.id,p_ativo:liga});toast(liga?x.nome+" voltou a ter acesso":x.nome+" ficou sem acesso");appCliPinta(f,eid);apSelo(c.id)}catch(e){b.disabled=false;toast(errTxt(e),5000)}};
+ el.querySelectorAll("[data-tira]").forEach(b=>b.onclick=()=>mexe(b,false));el.querySelectorAll("[data-devolve]").forEach(b=>b.onclick=()=>mexe(b,true));
  el.querySelectorAll("#kModo [data-m]").forEach(b=>b.onclick=async()=>{if(!pode||b.classList.contains("on"))return;const m=b.dataset.m;
   if(!await perg(m==="completo"?"Ligar a Plataforma de controle de pneus para "+c.nome+"? O cliente passa a ver frota, instalação, inspeção e relatórios conforme as fases forem saindo.":"Voltar "+c.nome+" para o App de coleta?",m==="completo"?"Ligar":"Voltar"))return;
   try{await rpc("definir_modo",{p_empresa:c.id,p_modo:m});toast("Modo de uso alterado");appCliPinta(f,eid);apSelo(c.id)}catch(e){toast(errTxt(e))}})}
@@ -1757,7 +1773,7 @@ let AP_NO=new Set(),AP_BUSCA=null;
 let PEND={eq:[],cl:[]};
 async function acCarrega(){if(!EU||!EU.gestor){PEND={eq:[],cl:[]};return}
  const L=(await rest("perfis?select=id,email,cadastro&ativo=eq.false&papel=eq.cliente&empresa_id=is.null&order=email"))||[],eq=p=>(p.cadastro||{}).tipo==="equipe"||/@altaperformancerj\.com\.br$/i.test(p.email||"");
- PEND={eq:L.filter(eq),cl:L.filter(p=>!eq(p))};acPinta();avSino()}
+ PEND={eq:L.filter(eq),cl:L.filter(p=>!eq(p))};acPinta();avSino();nvAcesso()}
 const acN=()=>EU&&EU.gestor?PEND.eq.length+PEND.cl.length:0;
 function acPinta(){const v=$("v");if(!v)return;const a=$("acB");if(a)a.remove();
  const sel=document.querySelector('#v .mod[data-m="equipe"] b,#mEq');if(sel&&EU&&EU.gestor){const x=sel.querySelector(".acn");if(x)x.remove();if(PEND.eq.length)sel.insertAdjacentHTML("beforeend",`<span class="acn">${PEND.eq.length}</span>`)}
@@ -1774,8 +1790,8 @@ async function apPendentes(){if(!EU.gestor)return;let L;try{L=await apPendLe()}c
  el.querySelectorAll("[data-apl]").forEach(b=>b.onclick=()=>apLibera(L[+b.dataset.apl]));el.querySelectorAll("[data-apx]").forEach(b=>b.onclick=()=>{const p=L[+b.dataset.apx],c=p.cadastro||{};acExclui(p.id,c.empresa||c.nome||p.email,p.email,m=>{toast(m,3500);apPendentes()})});
  el.querySelectorAll("[data-ap]").forEach(e=>{e.onclick=()=>apLibera(L[+e.dataset.ap]);e.onkeydown=v=>{if(v.key==="Enter")e.click()}})}
 async function apLibera(p){const c=p.cadastro||{},au=c.autorizacao||{},cn=dig(c.cnpj);
- if(!CLI.length)try{await carregarClientes()}catch(e){}
- const eq=(await equipeLista()).filter(x=>x.papel==="vendedor"&&x.ativo),nm=s=>sem(s).trim();
+ if(!CLI.length)await carregarClientes();if(!CLI.length)return toast("Não consegui carregar a carteira. Confira a internet e toque de novo em Liberar: sem ela o cliente pode sair repetido.",6000);
+ let eq;try{eq=(await equipeLista(true)).filter(x=>x.papel==="vendedor"&&x.ativo)}catch(e){return toast("Não consegui carregar os vendedores. "+errTxt(e)+" Toque de novo em Liberar.",6000)}const nm=s=>sem(s).trim();
  const ac=(cn.length===14&&CLI.find(x=>dig(x.cnpj)===cn))||(c.empresa&&CLI.find(x=>nm(x.nome)===nm(c.empresa)||(c.razao_social&&nm(x.razao_social)===nm(c.razao_social))))||null;
  const ls=CLI.slice().sort((a,b)=>String(a.nome||"").localeCompare(String(b.nome||""),"pt-BR"));
  sheetTroca(`<h2>Liberar ${esc(c.empresa||"cadastro")}</h2>
@@ -1788,7 +1804,11 @@ async function apLibera(p){const c=p.cadastro||{},au=c.autorizacao||{},cn=dig(c.
  const at=()=>{const x=CLI.find(y=>String(y.id)===$("alE").value);$("alVB").hidden=!!x;$("alH").textContent=x?"Carteira de "+(x.vendedor||"ninguém ainda")+(ac&&ac.id===x.id?" · encontrado pelo "+(cn.length===14&&dig(x.cnpj)===cn?"CNPJ":"nome")+", confira":""):"Confira na lista antes, para não duplicar o cliente."};
  at();$("alE").onchange=at;$("alVo").onclick=()=>history.back();
  $("alOk").onclick=async()=>{const e=$("alE").value,v=$("alV").value;if(!e&&!v)return toast("Escolha o vendedor responsável");
-  $("alOk").disabled=true;try{await rpc("aprovar",{p:p.id,p_vendedor:e?null:v,p_empresa:e||null});history.back();toast("Acesso liberado. O cliente já pode pedir coleta.",4000);apPendentes();apLista();carregarClientes().catch(()=>{})}
+  if(!au.autorizado_em&&!await perg(`${au.nome?au.nome+", da direção,":"A direção da empresa"} ainda não autorizou o uso do app. Liberar mesmo assim?`,"Liberar assim mesmo"))return;
+  $("alOk").disabled=true;try{await rpc("aprovar",{p:p.id,p_vendedor:e?null:v,p_empresa:e||null});apPendentes();apLista();carregarClientes().catch(()=>{});
+   const emp=c.empresa||"sua empresa",tx=`Olá, ${(c.nome||"").split(" ")[0]||"tudo bem"}! O acesso da ${emp} ao app da Alta Performance foi liberado. Já dá para pedir coleta e acompanhar os pneus: é só entrar com o e-mail ${p.email} e a senha que você criou. ${appUrl()}`;
+   sheetTroca(`<h2>Acesso liberado</h2><p>${esc(c.nome||p.email)}, da ${esc(emp)}, já pode pedir coleta.</p><a class="b p w" id="alZ" target="_blank" rel="noopener" href="${esc(appWa(c.telefone,tx))}">${ico("wa")} Avisar o cliente no WhatsApp</a><button class="b w" id="alF" style="margin-top:8px">Fechar</button>`);
+   $("alF").onclick=()=>history.back()}
   catch(x){$("alOk").disabled=false;toast(errTxt(x),5000)}}}
 async function apLista(){let R;try{R=await rpc("ac_app_resumo",{})}catch(e){if($("apL"))$("apL").innerHTML=`<div class="empty">${esc(e.net?"Sem internet. A lista aparece quando o sinal voltar.":errTxt(e))}</div>`;return}
  if(!$("apL"))return;R=Array.isArray(R)?R:[];AP_NO=new Set(R.map(r=>String(r.id)));if(AP_BUSCA)AP_BUSCA();
@@ -1805,13 +1825,14 @@ function vAppCliUm(id){const cf=LS.get("ac_f_"+id),c0=(cf&&cf.cliente)||CLI.find
  <div class="apw"><div class="card full" id="apUm"><p class="hint">Carregando…</p></div><div class="card full" id="apFr" hidden></div></div>`);
  $("apCop").onclick=apLinkCopia;$("apFi").onclick=()=>ir("ficha",id);
  appCliPinta({cliente:c,pode_coleta:cf?cf.pode_coleta:undefined},"apUm");frPinta({cliente:c,pode_coleta:cf?cf.pode_coleta:undefined},"apFr",false)}
-const fgDoPedido=async id=>await rest(`pedido_pneus?pedido_id=eq.${encodeURIComponent(id)}&select=${encodeURIComponent("n,medida,banda,marca,modelo,dot,sem_marcacao,reprovado,pneus(fogo)")}&order=n`)||[];
+const fgDoPedido=async id=>await rest(`pedido_pneus?pedido_id=eq.${encodeURIComponent(id)}&select=${encodeURIComponent("n,medida,banda,marca,modelo,dot,sem_marcacao,reprovado,obs,pneus(fogo)")}&order=n`)||[];
 function colDetalhe(f,p){const H=p.hist||[],quando=s=>{const h=H.filter(x=>x.status===s).pop();return h?dthm(h.em):""};
  const passos=p.status==="Cancelado"?[["Solicitado",quando("Solicitado")||dthm(p.criado_em),1],["Cancelado",quando("Cancelado"),1]]
   :COL_ST.map((s,i)=>[s,quando(s)||(s==="Solicitado"?dthm(p.criado_em):s==="Coletado"&&p.coletado_em?dmy(p.coletado_em):s==="Devolvido"&&p.devolvido_em?dmy(p.devolvido_em):""),i<=COL_ST.indexOf(p.status)]);
  const prev={Confirmado:"",Coletado:"previsto "+dmy(p.coleta_prevista),"Em rota de devolução":"","Devolvido":p.devolucao_prevista?"previsto "+dmy(p.devolucao_prevista):""};
  sheetTroca(`<h2>Pedido de coleta nº ${esc(p.num)}</h2><p class="hint" style="margin-top:-6px">${esc(f.cliente.nome)}${p.local?" · "+esc(p.local):""}${p.lancado?" · aberto por "+esc(p.lancado):""}</p>
  <div class="card">${passos.map(x=>`<div class="ev" style="${x[2]?"":"opacity:.45"}"><div class="ic">${x[2]?(COL_IC[x[0]]||"•"):"○"}</div><div class="tx"><b>${esc(x[0])}</b><small>${esc(x[1]||(x[2]?"":prev[x[0]]||""))}</small></div></div>`).join("")}</div>
+ ${p.motivo_equipe?`<div class="card" style="border-left:4px solid var(--or)"><b>${p.status==="Cancelado"?"Cancelado pela equipe":"Remarcado pela equipe"}:</b> ${esc(p.motivo_equipe)}</div>`:""}
  ${p.ocorrencia?`<div class="card" style="border-left:4px solid var(--rd)"><b>Ocorrência:</b> ${esc(p.ocorrencia)}</div>`:""}
  ${p.alterado?`<p class="hint">Pedido alterado depois de confirmado: a logística confere de novo.</p>`:""}
  <div class="card"><h3 style="margin-top:0">Pneus · ${esc(p.qtd)}</h3>${(p.itens||[]).length?(p.itens||[]).map(i=>`<div style="padding:3px 0"><b>${esc(i.qtd)}×</b> ${esc(i.medida)} · ${esc(i.banda)}${i.banda_exata?" ("+esc(i.banda_exata)+")":""}</div>`).join(""):`<p class="hint">Sem detalhe dos pneus.</p>`}
@@ -2266,8 +2287,10 @@ const OP={ped:[],tar:[],fer:[],cat:null,emps:null,dia:null,aba:null,ordem:"perto
 const OP_OC=["Cliente ausente ou local fechado","Menos pneus que o pedido","Mais pneus que o pedido","Endereço não localizado","Pneus sem condição de recapagem","Outro motivo"];
 const opRot=s=>s==="Devolvido"?"Entregue":s==="Em rota de devolução"?"Em rota de entrega":s;
 const opNx=s=>COL_ST[COL_ST.indexOf(s)+1];
+const opVeio=p=>p.qtd_recebida!=null?p.qtd_recebida:p.qtd_coletada!=null?p.qtd_coletada:opTot(p);
 const opTot=p=>(p.itens||[]).reduce((s,i)=>s+(+i.qtd||0),0);
 const opPn=ps=>ps.reduce((s,p)=>s+opTot(p),0);
+const opPv=ps=>ps.reduce((s,p)=>s+opVeio(p),0);
 const opPl=(n,a,b)=>n+" "+(n===1?a:b);
 const opFalta=p=>(p.itens||[]).filter(i=>!i.medida_exata||!i.banda_exata).reduce((s,i)=>s+(+i.qtd||0),0);
 const opRef=p=>p.qtd_coletada!=null?p.qtd_coletada:opTot(p);
@@ -2282,7 +2305,7 @@ const opItTxt=p=>(p.itens||[]).map(y=>`${y.qtd}× ${y.medida_exata||y.medida} ${
 async function opApi(fn,a){
  if(DEMO)return opDemo(fn,a||{});
  if(fn==="carrega"){const d30=opAddD(hojeISO(),-30);
-  const sel=encodeURIComponent("*,itens(id,medida,banda,qtd,medida_exata,banda_exata),locais(*),empresas(id,nome),pedido_pneus(n,medida,banda,marca,modelo,dot,sem_marcacao,reprovado,pneus(fogo))");
+  const sel=encodeURIComponent("*,itens(id,medida,banda,qtd,medida_exata,banda_exata),locais(*),empresas(id,nome),pedido_pneus(n,medida,banda,marca,modelo,dot,sem_marcacao,reprovado,obs,pneus(fogo))");
   const [ped,tar,fer]=await Promise.all([
    rest(`pedidos?select=${sel}&or=${encodeURIComponent(`(status.in.(Solicitado,Confirmado,Coletado,"Em rota de devolução"),devolvido_em.gte.${d30})`)}&order=num.desc&limit=1000`),
    rest(`tarefas?select=*&or=${encodeURIComponent(`(status.eq.Pendente,data.gte.${d30})`)}&order=data,num&limit=500`).catch(()=>[]),
@@ -2291,11 +2314,12 @@ async function opApi(fn,a){
  if(fn==="cat"){const [m,b,mb]=await Promise.all([rest("medidas?select=codigo,cliente,ordem&ativo=eq.true&order=ordem"),rest("bandas?select=codigo,tipo,uso,ordem&ativo=eq.true&order=tipo,ordem"),rest("medida_bandas?select=medida,banda&limit=2000")]);return {m,b,mb}}
  if(fn==="emps")return rest("empresas?select=id,nome,locais(id,nome,endereco,bairro,cidade)&order=nome&limit=1000");
  if(fn==="avancar"){const body={status:a.status};if(a.reprovados!=null)body.reprovados=a.reprovados;
-  const r=await rest("pedidos?id=eq."+a.id,{method:"PATCH",body,prefer:"return=representation"});if(!r||!r.length)throw new Error("Sem permissão para alterar este pedido");return r}
+  nvMeu(a.id);const r=await rest("pedidos?id=eq."+a.id,{method:"PATCH",body,prefer:"return=representation"});if(!r||!r.length)throw new Error("Sem permissão para alterar este pedido");return r}
  const map={coletar:["registrar_coleta",{p_pedido:a.id,p_qtd:a.qtd,p_ocorrencia:a.oc||null}],receber:["registrar_recebimento",{p_pedido:a.id,p_qtd:a.qtd,p_obs:a.obs||null}],
-  definir:["definir_itens",{p_pedido:a.id,p_itens:a.itens}],tarefa:["salvar_tarefa",{p_id:a.id||null,p:a.t}],
+  definir:["definir_itens",{p_pedido:a.id,p_itens:a.itens,p_vistos:a.vistos||null}],entregar:["registrar_entrega",{p_pedido:a.id,p_reprovados:a.rep||0,p_pneus:a.pneus||null,p_obs:a.obs||null}],
+  remarcar:["equipe_remarcar",{p_pedido:a.id,p_coleta:a.dia,p_motivo:a.motivo}],cancelar:["equipe_cancelar",{p_pedido:a.id,p_motivo:a.motivo}],tarefa:["salvar_tarefa",{p_id:a.id||null,p:a.t}],
   feita:["concluir_tarefa",{p_id:a.id,p_feita:!!a.feita,p_ocorrencia:a.oc||null}],cancTar:["cancelar_tarefa",{p_id:a.id}],fogos:["registrar_fogos",{p_pedido:a.id,p_pneus:a.pneus}]};
- const x=map[fn];return rpc(x[0],x[1])}
+ const x=map[fn];if(!a||!a.id)return rpc(x[0],x[1]);nvMeu(a.id);try{return await rpc(x[0],x[1])}finally{nvMeu(a.id)}}
 async function opCarrega(forca){
  if(!forca&&OP.ok&&Date.now()-OP.em<20000)return;
  const r=await opApi("carrega");OP.ped=r.ped;OP.tar=r.tar;OP.fer=r.fer;OP.em=Date.now();OP.ok=true;LS.set("ac_op",{quem:OP.quem,ped:OP.ped,tar:OP.tar,fer:OP.fer,em:OP.em})}
@@ -2306,10 +2330,10 @@ function opTopo(){const nome=(EU.nome||"").split(" ")[0];
  return `<div class="op-ola"><div><h2 style="margin:0">Olá${nome?", "+esc(nome):""}!</h2><div class="hint">${esc(opDs(hojeISO()))}/${hojeISO().slice(0,4)}${OPPAP()?" · "+esc(OPNOME[EU.papel]):""}</div></div>
  <div style="display:flex;gap:6px"><button class="b" id="opAtt" aria-label="Atualizar">${ico("volta")}</button>${OPPAP()?`<button class="b" id="opConta" aria-label="Minha conta">${ico("pessoa")}</button>`:""}</div></div>`}
 async function vOperacao(){
- const quem=EU.id+":"+EU.papel;if(OP.quem!==quem){OP.quem=quem;OP.ok=false;OP.em=0;OP.ped=[];OP.tar=[];OP.emps=null}
+ const quem=EU.id+":"+EU.papel;if(OP.quem!==quem){OP.quem=quem;OP.ok=false;OP.em=0;OP.ped=[];OP.tar=[];OP.emps=null;NV.L=[];document.title=NV.tit}
  if(!OP.ok){const c=LS.get("ac_op");if(c&&c.quem===quem){OP.ped=c.ped||[];OP.tar=c.tar||[];OP.fer=c.fer||[];OP.em=0;OP.ok=true}}
  if(!OP.ok)V(opTopo()+`<div class="sk"><i></i><i></i><i></i></div>`);else opPinta();
- try{await opCarrega();if(ST.v==="operacao")opPinta()}catch(e){if(ST.v!=="operacao")return;if(!OP.ok)V(opTopo()+`<div class="empty">${esc(errTxt(e))}</div><button class="b p w" id="opDe">Tentar de novo</button>`);else toast(e.net?"Sem internet: mostrando a última lista guardada":errTxt(e));const b=$("opDe");if(b)b.onclick=vOperacao;opLigaTopo()}}
+ nvTique();try{await opCarrega();if(ST.v==="operacao")opPinta()}catch(e){if(ST.v!=="operacao")return;if(!OP.ok)V(opTopo()+`<div class="empty">${esc(errTxt(e))}</div><button class="b p w" id="opDe">Tentar de novo</button>`);else toast(e.net?"Sem internet: mostrando a última lista guardada":errTxt(e));const b=$("opDe");if(b)b.onclick=vOperacao;opLigaTopo()}}
 function opLigaTopo(){const a=$("opAtt");if(a)a.onclick=async()=>{a.disabled=true;try{await opCarrega(true);opPinta();toast("Atualizado")}catch(e){toast(errTxt(e))}a.disabled=false};
  const c=$("opConta");if(c)c.onclick=opConta}
 function opAbas(){if(OPMOT())return[["rota","Minha rota"]];if(EU.papel==="recebimento")return[["receber","A conferir"],["conferidos","Conferidos"]];
@@ -2318,10 +2342,10 @@ function opPinta(){const ab=opAbas();if(!ab.some(x=>x[0]===OP.aba))OP.aba=ab[0][
  const nConf=OP.ped.filter(p=>p.status==="Coletado"&&p.qtd_recebida==null).length,nSol=OP.ped.filter(p=>p.status==="Solicitado").length;
  const badge=k=>k==="pedidos"&&nSol?` (${nSol})`:k==="receber"&&nConf?` (${nConf})`:"";
  const corpo=OP.aba==="rota"?opRota():OP.aba==="dia"?opDia():OP.aba==="pedidos"?opLista():opConf(OP.aba==="conferidos");
- V(opTopo()+(ab.length>1?`<div class="chips op-ab">${ab.map(([k,t])=>`<button data-ab="${k}" class="${OP.aba===k?"on":""}">${esc(t)}${badge(k)}</button>`).join("")}</div>`:"")+corpo+
+ V(opTopo()+nvHtml()+(ab.length>1?`<div class="chips op-ab">${ab.map(([k,t])=>`<button data-ab="${k}" class="${OP.aba===k?"on":""}">${esc(t)}${badge(k)}</button>`).join("")}</div>`:"")+corpo+
   (OP.em?`<p class="hint" style="text-align:center">Atualizado às ${new Date(OP.em).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})}</p>`:`<p class="hint" style="text-align:center">Lista guardada no aparelho</p>`)+
   (OPPAP()?`<p class="hint" style="text-align:center;margin-top:12px">Assistente Comercial Alta Performance · ${VERSAO}</p>`:""));
- opLigaTopo();
+ opLigaTopo();nvLiga();
  $("v").querySelectorAll("[data-ab]").forEach(b=>b.onclick=()=>{OP.aba=b.dataset.ab;opPinta()});
  $("v").querySelectorAll("[data-dia]").forEach(b=>b.onclick=()=>{OP.dia=b.dataset.dia;OP.so=null;opPinta()});
  $("v").querySelectorAll("[data-fi]").forEach(b=>b.onclick=()=>{OP.filtro=b.dataset.fi;opPinta()});
@@ -2340,17 +2364,17 @@ function opChips(fn,un){un=un||["item","itens"];const h=hojeISO(),ds=opDias();if
 function opCartao(p,tipo){const h=hojeISO(),l=p.locais||{},atr=opAtr(p,h),falta=opFalta(p),nx=opNx(p.status);
  let quando=["Solicitado","Confirmado"].includes(p.status)?"Coleta "+opDs(p.coleta_prevista):["Coletado","Em rota de devolução"].includes(p.status)?"Entrega "+opDs(p.devolucao_prevista):p.status==="Devolvido"?"Entregue "+dmy(p.devolvido_em).slice(0,5):"";
  let bt="";
- if(OPMEX()&&nx){if(nx==="Coletado"&&falta)bt=`<button class="b p" data-op="definir" data-id="${esc(p.id)}">${ico("pneu")} Definir bandas</button>`;
+ if(OPMEX()&&nx){if(nx==="Em rota de devolução"&&falta)bt=`<button class="b p" data-op="definir" data-id="${esc(p.id)}">${ico("pneu")} Definir bandas</button>`;
   else if(nx==="Coletado")bt=`<button class="b p" data-op="coletar" data-id="${esc(p.id)}">${ico("col")} Coletado</button>`;
   else bt=`<button class="b ${nx==="Devolvido"?"ok":"p"}" data-op="avancar" data-id="${esc(p.id)}">${ico(nx==="Devolvido"?"bandeira":nx==="Confirmado"?"ok":"volta")} ${esc(nx==="Em rota de devolução"?"Saiu p/ entrega":nx==="Devolvido"?"Entregue":"Confirmar")}</button>`}
  const bds=[...new Set((p.itens||[]).map(i=>i.banda_exata).filter(Boolean))],podeBd=["Solicitado","Confirmado","Coletado"].includes(p.status);
  const linhaBd=OPMEX()&&podeBd?`<button class="op-bd${falta?" falta":""}" data-op="bandas" data-id="${esc(p.id)}">${ico("pneu")}<span>${falta?`Banda a definir · ${opPl(falta,"pneu","pneus")}`:`Bandas: <b>${esc(bds.join(" · "))}</b>`}</span><em>${falta?"Escolher":"Alterar"} ›</em></button>`
   :bds.length?`<div class="hint">${ico("pneu")} Bandas: <b>${esc(bds.join(" · "))}</b></div>`:"";
  if(OPREC()&&p.status==="Coletado"&&p.qtd_recebida==null&&tipo!=="rec")bt=`<button class="b" data-op="receber" data-id="${esc(p.id)}">${ico("ok")} Conferir</button>`+bt;
- return `<div class="card op-p${atr?" atr":""}" data-pd="${esc(p.id)}"><div class="op-c1"><b class="op-n">nº ${esc(p.num)}</b><span class="op-st st-${esc((p.status||"").split(" ")[0])}">${esc(opRot(p.status))}</span>${fgAConferir(p).length?`<span class="op-st pend" title="${esc(fgAConferir(p).join(" | "))}">Conferir pneus</span>`:""}${p.pendente&&p.status==="Solicitado"?`<span class="op-st pend">Abaixo do mínimo</span>`:""}${p.lancado_por?`<span class="op-st vend">Pelo vendedor</span>`:""}</div>
+ return `<div class="card op-p${atr?" atr":""}" data-pd="${esc(p.id)}"><div class="op-c1"><b class="op-n">nº ${esc(p.num)}</b><span class="op-st st-${esc((p.status||"").split(" ")[0])}">${esc(opRot(p.status))}</span>${fgAConferir(p).length?`<span class="op-st pend" title="${esc(fgAConferir(p).join(" | "))}">Conferir pneus</span>`:""}${p.pendente&&p.status==="Solicitado"?`<span class="op-st pend">Abaixo do mínimo</span>`:""}${p.alterado?`<span class="op-st pend">Alterado</span>`:""}${p.lancado_por?`<span class="op-st vend">Pelo vendedor</span>`:""}</div>
  <b class="op-emp">${esc((p.empresas||{}).nome||"")}</b><div class="hint">${esc([l.nome,l.endereco,l.bairro,l.cidade].filter(Boolean).join(" · "))}</div>
- <div class="op-meta"><span class="pill${atr?" ruim":quando.indexOf(opDs(h))>0?" hj":""}">${ico("age")}${esc(quando)}${atr?" · atrasado":""}</span><span class="pill">${ico("pneu")}${opTot(p)} pneus</span></div>
- ${linhaBd}
+ <div class="op-meta"><span class="pill${atr?" ruim":quando.indexOf(opDs(h))>0?" hj":""}">${ico("age")}${esc(quando)}${atr?" · atrasado":""}</span><span class="pill">${ico("pneu")}${opPl(opVeio(p),"pneu","pneus")}</span></div>
+ ${linhaBd}${p.motivo_equipe&&["Solicitado","Confirmado"].includes(p.status)?`<div class="hint">Remarcado: ${esc(p.motivo_equipe)}</div>`:""}
  ${p.ocorrencia?`<div class="op-av">${ico("alerta")} Motorista: ${p.qtd_coletada!=null?`coletou ${p.qtd_coletada} de ${opTot(p)} · `:"não coletou · "}${esc(p.ocorrencia)}</div>`:""}
  ${p.qtd_recebida!=null?`<div class="${p.qtd_recebida!==opRef(p)?"op-av":"hint"}">${ico("ok")} Recebimento conferiu ${p.qtd_recebida}${p.obs_recebimento?" · "+esc(p.obs_recebimento):""}</div>`:p.status==="Coletado"?`<div class="hint">Aguardando conferência do recebimento</div>`:""}
  ${(()=>{const c=fgConta(p);return c.n?`<div class="hint">${ico("pneu")} Nº de fogo: ${c.c} de ${c.n}${c.r?` · ${c.r} sem recapagem`:""}</div>`:["Confirmado","Coletado"].includes(p.status)?`<div class="hint">Números de fogo ainda não lançados</div>`:""})()}
@@ -2363,7 +2387,7 @@ function opDoDia(dia){const h=hojeISO(),em=d=>dia==="atr"?d&&d<h:d===dia;
 const opQd=(alvo,n,ic,nm,pn,txt)=>`<button type="button" data-ro="${alvo}" class="${n?"":"zero"}"><small>${ico(ic)} ${nm}</small><b>${pn} <i>pneus</i></b><small>${txt||opPl(n,"pedido","pedidos")}${n?`<span aria-hidden="true">›</span>`:""}</small></button>`;
 function opDia(){const chips=opChips(d=>{const x=opDoDia(d);return x.col.length+x.dev.length+x.tar.filter(t=>t.status==="Pendente").length});
  const r=opDoDia(OP.dia),h=hojeISO(),tit=OP.dia==="atr"?"Atrasados":OP.dia===h?"Hoje":opDs(OP.dia),aConf=r.col.filter(p=>p.status==="Solicitado").length;
- return chips+`<div class="op-hero${OP.dia==="atr"?" atr":""}"><div class="t">${esc(tit)}</div><div class="g">${opQd("opSC",r.col.length,"col","Coletar",opPn(r.col))}${opQd("opSE",r.dev.length,"volta","Entregar",opPn(r.dev))}</div>${aConf?`<div class="hint" style="color:inherit;opacity:.9;margin-top:6px">${opPl(aConf,"pedido ainda a confirmar","pedidos ainda a confirmar")}</div>`:""}</div>
+ return chips+`<div class="op-hero${OP.dia==="atr"?" atr":""}"><div class="t">${esc(tit)}</div><div class="g">${opQd("opSC",r.col.length,"col","Coletar",opPn(r.col))}${opQd("opSE",r.dev.length,"volta","Entregar",opPv(r.dev))}</div>${aConf?`<div class="hint" style="color:inherit;opacity:.9;margin-top:6px">${opPl(aConf,"pedido ainda a confirmar","pedidos ainda a confirmar")}</div>`:""}</div>
  <h3 id="opSC">Coletas · ${opPl(r.col.length,"pedido","pedidos")}</h3>${r.col.length?r.col.map(p=>opCartao(p)).join(""):`<div class="empty">Nenhuma coleta ${OP.dia==="atr"?"atrasada":"neste dia"}.</div>`}
  <h3 id="opSE">Entregas · ${opPl(r.dev.length,"pedido","pedidos")}</h3>${r.dev.length?r.dev.map(p=>opCartao(p)).join(""):`<div class="empty">Nenhuma entrega ${OP.dia==="atr"?"atrasada":"neste dia"}.</div>`}
  <h3>Tarefas avulsas · ${opPl(r.tar.filter(t=>t.status==="Pendente").length,"pendente","pendentes")}</h3>${r.tar.length?`<div class="ls">${r.tar.map(opTarLi).join("")}</div>`:`<p class="hint">Nenhuma tarefa avulsa ${OP.dia==="atr"?"atrasada":"neste dia"}.</p>`}
@@ -2419,13 +2443,12 @@ function opQuadro(k){const r=opMot(OP.dia),l=r[k],n=OP_SO[k][1];
 function opRota(){const chips=opChips(d=>opParadas(opMot(d)).length,["parada","paradas"]);const r=opMot(OP.dia);if(OP.so&&!r[OP.so].length)OP.so=null;const vis=OP.so?{col:[],dev:[],tar:[],[OP.so]:r[OP.so]}:r,ps=opOrdena(opParadas(vis),OP.ordem);
  const qd=(k,n,un)=>`<button type="button" data-so="${k}" class="${OP.so===k?"on":""}${r[k].length?"":" zero"}" aria-pressed="${OP.so===k}"><small>${ico(OP_SO[k][2])} ${OP_SO[k][0]}</small><b>${n}</b><small>${un}${r[k].length?`<span aria-hidden="true">›</span>`:""}</small></button>`;
  const pts=ps.filter(x=>x.l.endereco).map(x=>opEnd(x.l)),links=[];for(let i=0;i<pts.length;i+=9){const pa=pts.slice(i,i+9),de=pa[pa.length-1],me=pa.slice(0,-1);links.push([`${i+1}${pa.length>1?"–"+(i+pa.length):""}`,`https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=${encodeURIComponent(de)}${me.length?"&waypoints="+encodeURIComponent(me.join("|")):""}`])}
- const lin=(p,t)=>{const f=t==="col"&&opFalta(p);return `<div class="op-lin"><div class="m"><b>${t==="col"?"Coletar":"Entregar"} · nº ${esc(p.num)} · ${opTot(p)} pneus</b><small>${esc(opItTxt(p))}</small>${p.ocorrencia&&t==="col"?`<small style="color:var(--rd)">Tentativa anterior: ${esc(p.ocorrencia)}</small>`:""}</div>${f?`<span class="op-st pend">Banda a definir</span>`:t==="col"?`<button class="b p" data-op="coletar" data-id="${esc(p.id)}">Coletei</button>`:`<button class="b ok" data-op="avancar" data-id="${esc(p.id)}">Entreguei</button>`}</div>`};
- const card=(x,i)=>{const pc=opPn(x.col),pd=opPn(x.dev),l=x.l;return `<div class="card op-par"><div class="op-pc"><span class="op-i">${i+1}</span><div style="flex:1;min-width:0"><b class="op-emp" style="margin:0">${esc(x.emp||"—")}</b><div class="hint">${l.nome?esc(l.nome)+" · ":""}${esc(l.endereco||"")}</div><div class="hint">${esc([l.bairro,l.cidade].filter(Boolean).join(" · "))}</div></div><div class="op-tt"><b>${pc+pd||x.tar.length}</b><small>${pc+pd?"pneus":x.tar.length===1?"tarefa":"tarefas"}</small></div></div>
+ const lin=(p,t)=>{const f=t==="col"&&opFalta(p);return `<div class="op-lin"><div class="m"><b>${t==="col"?"Coletar":"Entregar"} · nº ${esc(p.num)} · ${t==="col"?opTot(p):opVeio(p)} pneus</b><small>${esc(opItTxt(p))}</small>${p.ocorrencia&&t==="col"?`<small style="color:var(--rd)">Tentativa anterior: ${esc(p.ocorrencia)}</small>`:""}${f?`<small>Banda: a logística define depois</small>`:""}${t==="col"&&rsLe(p.id)?`<small style="color:var(--az);font-weight:700">${opPl(rsLe(p.id).length,"pneu já lançado","pneus já lançados")}, falta finalizar</small>`:""}</div>${t==="col"?`<button class="b p" data-op="coletar" data-id="${esc(p.id)}">Coletei</button>`:`<button class="b ok" data-op="avancar" data-id="${esc(p.id)}">Entreguei</button>`}</div>`};
+ const card=(x,i)=>{const pc=opPn(x.col),pd=opPv(x.dev),l=x.l;return `<div class="card op-par"><div class="op-pc"><span class="op-i">${i+1}</span><div style="flex:1;min-width:0"><b class="op-emp" style="margin:0">${esc(x.emp||"—")}</b><div class="hint">${l.nome?esc(l.nome)+" · ":""}${esc(l.endereco||"")}</div><div class="hint">${esc([l.bairro,l.cidade].filter(Boolean).join(" · "))}</div></div><div class="op-tt"><b>${pc+pd||x.tar.length}</b><small>${pc+pd?"pneus":x.tar.length===1?"tarefa":"tarefas"}</small></div></div>
   ${x.col.map(p=>lin(p,"col")).join("")}${x.dev.map(p=>lin(p,"dev")).join("")}${x.tar.map(t=>`<div class="op-lin"><div class="m"><b>${esc(t.tipo==="Outro"?"Tarefa":t.tipo)} · avulsa</b><small>${esc(t.descricao||"")}${t.contato?" · Contato: "+esc(t.contato):""}</small>${t.ocorrencia?`<small style="color:var(--rd)">Tentativa anterior: ${esc(t.ocorrencia)}</small>`:""}</div><button class="b ok" data-op="feita" data-id="${esc(t.id)}">Feito</button></div>`).join("")}
-  ${l.endereco?`<div class="op-nav"><a class="b" href="https://waze.com/ul?q=${encodeURIComponent(opEnd(l))}&navigate=yes" target="_blank" rel="noopener">${ico("pin")} Waze</a><a class="b" href="https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=${encodeURIComponent(opEnd(l))}" target="_blank" rel="noopener">${ico("pin")} Google Maps</a></div>`:""}
-  ${x.col.some(p=>opFalta(p))?`<p class="hint" style="margin:6px 0 0">Banda a definir: a logística completa antes de você coletar.</p>`:""}</div>`};
+  ${l.endereco?`<div class="op-nav"><a class="b" href="https://waze.com/ul?q=${encodeURIComponent(opEnd(l))}&navigate=yes" target="_blank" rel="noopener">${ico("pin")} Waze</a><a class="b" href="https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=${encodeURIComponent(opEnd(l))}" target="_blank" rel="noopener">${ico("pin")} Google Maps</a></div>`:""}</div>`};
  const h=hojeISO(),tit=OP.dia==="atr"?"Atrasados":OP.dia===h?"Hoje":opDs(OP.dia);
- return chips+`<div class="op-hero${OP.dia==="atr"?" atr":""}"><div class="t">${esc(tit)} · ${opPl(ps.length,"parada","paradas")}</div><div class="g g3">${qd("col",opPn(r.col),opPl(r.col.length,"pedido","pedidos"))}${qd("dev",opPn(r.dev),opPl(r.dev.length,"pedido","pedidos"))}${qd("tar",r.tar.length,r.tar.length===1?"avulsa":"avulsas")}</div></div>
+ return chips+`<div class="op-hero${OP.dia==="atr"?" atr":""}"><div class="t">${esc(tit)} · ${opPl(ps.length,"parada","paradas")}</div><div class="g g3">${qd("col",opPn(r.col),opPl(r.col.length,"pedido","pedidos"))}${qd("dev",opPv(r.dev),opPl(r.dev.length,"pedido","pedidos"))}${qd("tar",r.tar.length,r.tar.length===1?"avulsa":"avulsas")}</div></div>
  ${ps.length>1?`<p class="hint" style="margin:0 0 4px">Ordem sugerida, saindo da empresa (você pode mudar):</p><div class="chips" style="margin-top:0"><button data-or="perto" class="${OP.ordem==="perto"?"on":""}">Perto primeiro</button><button data-or="longe" class="${OP.ordem==="longe"?"on":""}">Longe primeiro</button></div>`:""}
  ${links.map(([r,u])=>`<a class="b p w" style="margin-bottom:8px;text-decoration:none" href="${u}" target="_blank" rel="noopener">${ico("pin")} Abrir rota no Google Maps${links.length>1?" (paradas "+r+")":""}</a>`).join("")}
  ${ps.length?ps.map(card).join(""):`<div class="empty">${OP.dia==="atr"?"Nada atrasado.":"Nenhuma parada neste dia."}</div>`}`}
@@ -2433,36 +2456,74 @@ function opRota(){const chips=opChips(d=>opParadas(opMot(d)).length,["parada","p
 const opP=id=>OP.ped.find(x=>String(x.id)===String(id));
 async function opDepois(msg){try{await opCarrega(true)}catch(e){}if(ST.v==="operacao")opPinta();if(msg)toast(msg,3500)}
 async function opAcao(a,id,b){const p=opP(id);
- if(a==="definir")return opDefinir(p,p.status==="Confirmado");if(a==="bandas")return opDefinir(p,false);if(a==="coletar")return opColetar(p);if(a==="receber")return opReceber(p);
+ if(a==="definir")return opDefinir(p,false);if(a==="bandas")return opDefinir(p,false);if(a==="coletar")return opColetar(p);if(a==="receber")return opReceber(p);
  if(a==="tarefa")return opTarefa(OP.tar.find(t=>String(t.id)===id));if(a==="feita")return opFeita(OP.tar.find(t=>String(t.id)===id));
  if(a==="cancTar"){const t=OP.tar.find(x=>String(x.id)===id);if(!await perg("Cancelar a tarefa avulsa de "+(t.cliente||"")+"? Ela sai da rota do motorista.","Cancelar tarefa"))return;
   try{await opApi("cancTar",{id});opDepois("Tarefa cancelada")}catch(e){toast(errTxt(e))}return}
  if(a==="avancar")return opAvancar(p,b)}
 async function opAvancar(p,b){const nx=opNx(p.status);if(!nx)return;
  if(nx==="Coletado")return opColetar(p);
- if(nx==="Devolvido"){const t=opTot(p),r0=p.reprovados!=null&&p.reprovados!==0?p.reprovados:fgConta(p).r;
-  abrirSheet(`<h2>Entregar pedido nº ${esc(p.num)}</h2><p class="hint" style="margin-top:-6px">${esc((p.empresas||{}).nome||"")} · ${t} pneus coletados</p>
-  <label for="oRep">Pneus devolvidos sem recapagem (sem condição de recapar)</label><input id="oRep" type="number" inputmode="numeric" min="0" max="${t}" value="${esc(r0||0)}">${fgConta(p).r?`<p class="hint" style="margin:4px 0 0">O recebimento marcou ${fgConta(p).r} sem recapagem.</p>`:""}
-  <div class="card" style="display:flex;justify-content:space-between;margin-top:10px"><span>Pneus recapados</span><b id="oRok">${t-(r0||0)}</b></div>
-  <button class="b p w" id="oOk">${ico("bandeira")} Confirmar entrega</button><button class="b w" id="oVo" style="margin-top:8px">Voltar</button>`);
-  $("oRep").oninput=()=>{const r=parseInt($("oRep").value||"0");$("oRok").textContent=r>=0&&r<=t?t-r:"—"};$("oVo").onclick=()=>history.back();
-  $("oOk").onclick=async()=>{const r=parseInt($("oRep").value||"0");if(!(r>=0&&r<=t))return toast("Informe de 0 a "+t);$("oOk").disabled=true;
-   try{await opApi("avancar",{id:p.id,status:"Devolvido",reprovados:r});history.back();opDepois(`Pedido nº ${p.num} entregue: ${t-r} recapados${r?", "+r+" sem recapagem":""}`)}catch(e){$("oOk").disabled=false;toast(errTxt(e),5000)}};return}
+ if(nx==="Devolvido")return opEntregar(p);
  const txt=nx==="Confirmado"?`Confirmar a coleta do pedido nº ${p.num} (${(p.empresas||{}).nome||""}, ${opTot(p)} pneus) para ${opDs(p.coleta_prevista)}?`:`Pedido nº ${p.num}: os pneus saíram para a entrega?`;
  if(!await perg(txt,nx==="Confirmado"?"Confirmar":"Saiu para entrega"))return;if(b)b.disabled=true;
  try{await opApi("avancar",{id:p.id,status:nx});opDepois(`Pedido nº ${p.num}: ${opRot(nx)}`)}catch(e){if(b)b.disabled=false;toast(errTxt(e),5000)}}
-function opColetar(p){if(opFalta(p)){if(OPMEX())return opDefinir(p,true);return toast("Falta a banda exata deste pedido. Avise a logística.",4500)}
- const t=opTot(p),L=fgDe(p).map(r=>({...r})),meds=fgMedsConhecidas(p.itens);
+// Entrega: conta os pneus que vieram de verdade e diz qual voltou sem recapagem e por quê (o cliente vê no app)
+const REP_MO=["Corte ou furo na lateral","Separação de lonas","Talão danificado","Excesso de consertos","Carcaça muito antiga","Outro motivo"];
+const repSel=(i,v)=>`<select data-mo="${i}" aria-label="Motivo"><option value="">Motivo…</option>${(v&&!REP_MO.includes(v)?[v]:[]).concat(REP_MO).map(m=>`<option${m===v?" selected":""}>${esc(m)}</option>`).join("")}</select>`;
+async function opEntregar(p){const t=opVeio(p),L=fgDe(p),tem=L.length>0,r0=+p.reprovados||0;
+ abrirSheet(`<h2>Entregar pedido nº ${esc(p.num)}</h2><p class="hint" style="margin-top:-6px">${esc((p.empresas||{}).nome||"")} · ${opPl(t,"pneu","pneus")}</p>
+ <div class="card" style="display:flex;justify-content:space-between;align-items:baseline"><span>Pneus recapados</span><b id="oRok" style="font:700 28px var(--fn)"></b></div>
+ <h3 style="margin:14px 0 2px">Algum voltou sem recapagem?</h3>${tem?`<p class="hint" style="margin:0 0 4px">Marque o pneu e escolha o motivo. O cliente vê no app dele.</p><div id="oRl"></div>`:`<label for="oRep">Quantos</label><input id="oRep" type="number" inputmode="numeric" min="0" max="${t}" value="${r0||""}" placeholder="0"><label for="oRm">Motivo</label>${repSel("x","").replace("<select",'<select id="oRm"')}`}
+ <button class="b p w" id="oOk" style="margin-top:12px">${ico("bandeira")} Confirmar entrega</button><button class="b w" id="oVo" style="margin-top:8px">Voltar</button>`);
+ const n=()=>tem?L.filter(r=>r.reprovado).length:parseInt($("oRep").value||"0"),ct=()=>{const x=n();$("oRok").textContent=x>=0&&x<=t?t-x:"—"};
+ const pinta=()=>{if(tem){$("oRl").innerHTML=L.map((r,i)=>`<div class="rpn${r.reprovado?" on":""}"><input type="checkbox" id="oR${i}" data-rr="${i}"${r.reprovado?" checked":""}><label for="oR${i}"><b>${r.fogo?esc(r.fogo):"Sem número"}</b><small>${esc(fgDesc(r))}</small></label>${r.reprovado?repSel(i,r.obs):""}</div>`).join("");
+  $("oRl").querySelectorAll("[data-rr]").forEach(e=>e.onchange=()=>{L[+e.dataset.rr].reprovado=e.checked;pinta()});$("oRl").querySelectorAll("[data-mo]").forEach(e=>e.onchange=()=>{L[+e.dataset.mo].obs=e.value})}ct()};pinta();
+ if(!tem)$("oRep").oninput=ct;$("oVo").onclick=()=>history.back();
+ $("oOk").onclick=async()=>{const x=n();if(!(x>=0&&x<=t))return toast("Informe de 0 a "+t);
+  const f=tem&&L.find(r=>r.reprovado&&!r.obs);if(f)return toast(`Escolha o motivo do pneu ${f.fogo||"sem número"}`,4000);if(!tem&&x&&!$("oRm").value)return toast("Escolha o motivo dos pneus sem recapagem",4000);
+  $("oOk").disabled=true;try{await opApi("entregar",{id:p.id,rep:x,pneus:tem?L.filter(r=>r.reprovado).map(r=>({n:r.n,motivo:r.obs})):null,obs:tem?null:x?$("oRm").value:null});history.back();opDepois(`Pedido nº ${p.num} entregue: ${t-x} recapados${x?", "+x+" sem recapagem":""}`)}catch(e){$("oOk").disabled=false;toast(errTxt(e),5000)}}}
+// Logística e gerente: remarcar ou cancelar antes da coleta. O motivo aparece para o cliente.
+function opRemarca(p){const ds=[];let d=hojeISO();if(opUtil(d))ds.push(d);while(ds.length<10){d=opAddD(d,1);if(opUtil(d))ds.push(d)}let dia="";
+ sheetTroca(`<h2>Remarcar pedido nº ${esc(p.num)}</h2><p class="hint" style="margin-top:-6px">${esc((p.empresas||{}).nome||"")} · hoje marcado para ${esc(opDs(p.coleta_prevista))}</p>
+ <label>Novo dia</label><div class="chips" id="rmD">${ds.filter(x=>x!==p.coleta_prevista).map(x=>`<button type="button" data-d="${x}">${esc(opDs(x))}</button>`).join("")}</div>
+ <label for="rmM">Motivo (o cliente vê no app)</label><input id="rmM" maxlength="200" placeholder="Ex.: caminhão em manutenção"><button class="b p w" id="rmOk" style="margin-top:14px">Remarcar coleta</button><button class="b w" id="rmV" style="margin-top:8px">Voltar</button>`);
+ $("rmD").onclick=e=>{const b=e.target.closest("[data-d]");if(!b)return;dia=b.dataset.d;$("rmD").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b))};$("rmV").onclick=()=>history.back();
+ $("rmOk").onclick=async()=>{const m=$("rmM").value.trim();if(!dia)return toast("Escolha o novo dia");if(!m)return toast("Escreva o motivo: o cliente vê no app");$("rmOk").disabled=true;
+  try{await opApi("remarcar",{id:p.id,dia,motivo:m});history.back();opDepois(`Pedido nº ${p.num} remarcado para ${opDs(dia)}`)}catch(e){$("rmOk").disabled=false;toast(errTxt(e),5000)}}}
+function opCancela(p){const rec=p.status==="Solicitado";
+ sheetTroca(`<h2>${rec?"Recusar":"Cancelar"} pedido nº ${esc(p.num)}</h2><p class="hint" style="margin-top:-6px">${esc((p.empresas||{}).nome||"")} · ${opPl(opTot(p),"pneu","pneus")}. Não dá para desfazer.</p>
+ <label for="rmM">Motivo (o cliente vê no app)</label><input id="rmM" maxlength="200" placeholder="Ex.: medida que não recapamos"><button class="b w rd" id="rmOk" style="margin-top:14px">${ico("xis")} ${rec?"Recusar pedido":"Cancelar pedido"}</button><button class="b w" id="rmV" style="margin-top:8px">Voltar</button>`);
+ $("rmV").onclick=()=>history.back();$("rmOk").onclick=async()=>{const m=$("rmM").value.trim();if(!m)return toast("Escreva o motivo: o cliente vê no app");$("rmOk").disabled=true;
+  try{await opApi("cancelar",{id:p.id,motivo:m});history.back();opDepois(`Pedido nº ${p.num} ${rec?"recusado":"cancelado"}`)}catch(e){$("rmOk").disabled=false;toast(errTxt(e),5000)}}}
+// lançamento guardado neste celular até a coleta ser finalizada (sair da tela ou ficar sem sinal não perde nada)
+const rsK=()=>"ac_rasc:"+(EU&&EU.id),rsTudo=()=>LS.get(rsK())||{};
+const rsLe=id=>(rsTudo()[id]||{}).L||null;
+// o que o cliente pediu e lançou: serve para perceber se o pedido mudou depois que a coleta começou
+const rsFg=L=>L.map(r=>fgUp(r.fogo)).filter(Boolean).sort().join();
+const rsSig=p=>({i:nvSig(p).i,f:rsFg(fgDe(p))});
+function rsGrava(id,L,sig){const x=rsTudo();if(L&&L.length)x[id]={em:Date.now(),L,sig};else delete x[id];const k=Object.keys(x);if(k.length>30)delete x[k.sort((a,b)=>x[a].em-x[b].em)[0]];LS.set(rsK(),x)}
+const rsMudou=(a,b,L)=>!!a&&(a.i!==b.i||(a.f!==b.f&&b.f!==rsFg(L)));
+// junta os pneus que o cliente lançou depois, sem repetir número
+function rsJunta(L,p,sig){const t=new Set(L.map(r=>fgUp(r.fogo))),ja=new Set(String((sig||{}).f||"").split(","));fgDe(p).forEach(r=>{const f=fgUp(r.fogo);if(f&&!t.has(f)&&!ja.has(f))L.push({...r})})}
+function opColetar(p,mudou){const veio=JSON.stringify(fgDe(p)),rs=rsLe(p.id),sig=rsSig(p),s0=(rsTudo()[p.id]||{}).sig;if(rs&&rsMudou(s0,sig,rs)){mudou=true;rsJunta(rs,p,s0);rsGrava(p.id,rs,sig)}
+ const t=opTot(p),L=rs?rs.map(r=>({...r})):fgDe(p).map(r=>({...r})),meds=fgMedsConhecidas(p.itens);
  const lista=()=>{sheetTroca(`<h2>Coleta · pedido nº ${esc(p.num)}</h2><p class="hint" style="margin-top:-6px">${esc((p.empresas||{}).nome||"")} · pedido de ${t} pneus</p><p class="hint">${esc(opItTxt(p))}</p>
-  ${L.length&&fgDe(p).length?`<p class="hint">Já vieram ${opPl(fgDe(p).length,"pneu lançado","pneus lançados")} pelo cliente ou pelo vendedor: confira e complete.</p>`:""}
+  ${rs?`<div class="rgp" style="margin:8px 0"><b>Continuando de onde parou</b><small>${opPl(rs.length,"pneu guardado","pneus guardados")} neste celular.</small> <button class="lk" id="oRs" style="min-height:48px">Começar de novo</button></div>`:L.length&&fgDe(p).length?`<p class="hint">Já vieram ${opPl(fgDe(p).length,"pneu lançado","pneus lançados")} pelo cliente ou pelo vendedor: confira e complete.</p>`:""}
   <div id="oVz"></div>
   <button class="b p w" id="oCf" style="margin-top:12px">${ico("ok")} Conferir e finalizar</button><button class="b w" id="oNao" style="margin-top:8px;color:var(--rd)">Não consegui coletar</button><button class="b w" id="oVo" style="margin-top:8px">Voltar</button>`);
   const soma=(k,f)=>{const m={};(p.itens||[]).filter(f).forEach(i=>{const x=k(i);if(x)m[x]=(m[x]||0)+(+i.qtd||0)});return Object.entries(m)},md=i=>i.medida_exata||i.medida;
-  Lanca.caixa($("oVz"),L,{ped:()=>soma(md,()=>true).map(([medida,qtd])=>({medida,qtd})),meds:()=>meds,bandas:me=>soma(i=>i.banda_exata||i.banda,i=>md(i)===me).map(([banda,qtd])=>({banda,qtd}))});
+  if($("oRs"))$("oRs").onclick=async()=>{if(!await perg("Apagar os pneus que você já lançou nesta coleta?","Apagar"))return;rsGrava(p.id,null);opColetar(p)};
+  Lanca.caixa($("oVz"),L,{mudou:()=>rsGrava(p.id,JSON.stringify(L)===veio?null:L,sig),ped:()=>soma(md,()=>true).map(([medida,qtd])=>({medida,qtd})),meds:()=>meds,bandas:me=>soma(i=>i.banda_exata||i.banda,i=>md(i)===me).map(([banda,qtd])=>({banda,qtd}))});
+  if(mudou){mudou=false;Lanca.janela("aten","O pedido mudou",`O cliente alterou este pedido depois que você começou. Agora são ${opPl(t,"pneu","pneus")}. Confira a lista antes de finalizar.`,[{t:"Entendi"}])}
   $("oVo").onclick=()=>history.back();$("oNao").onclick=()=>opNaoColetou(p,lista);
   $("oCf").onclick=async()=>{if(!L.length)return toast("Lance os pneus coletados: escolha marca, modelo e medida, digite o nº de fogo e toque em Adicionar pneu",4500);if(!await fgValida(L,true))return;
    fgConfere(L,{titulo:`Conferência · nº ${p.num}`,sub:(p.empresas||{}).nome||"",alvo:t,voltar:lista,
-    ok:async oc=>{await opApi("fogos",{id:p.id,pneus:fgEnvia(L)});await opApi("coletar",{id:p.id,qtd:L.length,oc});history.back();opDepois(`Pedido nº ${p.num}: coletado (${L.length} pneus)`)}})}};
+    ok:async oc=>{try{
+     // relê o pedido antes de gravar: pode ter mudado, ou a gravação anterior pode ter chegado sem a resposta
+     await opCarrega(true);const np=opP(p.id);
+     if(!np||np.status!=="Confirmado"){rsGrava(p.id,null);history.back();opDepois(np&&np.status==="Coletado"?`Pedido nº ${p.num}: a coleta já estava registrada`:`O pedido nº ${p.num} não está mais para coletar`);return}
+     if(rsMudou(sig,rsSig(np),L)){rsJunta(L,np,sig);rsGrava(p.id,L,rsSig(np));opColetar(np,true);return}
+     await opApi("fogos",{id:p.id,pneus:fgEnvia(L)});await opApi("coletar",{id:p.id,qtd:L.length,oc})}catch(e){if(e.net)throw new Error("Sem internet: os pneus ficaram guardados neste celular. Quando tiver sinal, abra o pedido e finalize.");throw e}rsGrava(p.id,null);history.back();opDepois(`Pedido nº ${p.num}: coletado (${L.length} pneus)`)}})}};
  lista()}
 function opReceber(p){const ref=opRef(p);
  sheetTroca(`<h2>Conferir · pedido nº ${esc(p.num)}</h2><p class="hint" style="margin-top:-6px">${esc((p.empresas||{}).nome||"")} · o motorista trouxe ${opPl(ref,"pneu","pneus")}</p><p class="hint">${esc(opItTxt(p))}</p>
@@ -2470,11 +2531,13 @@ function opReceber(p){const ref=opRef(p);
  <label for="oOb">Observação</label><input id="oOb" maxlength="200" value="${esc(p.obs_recebimento||"")}" placeholder="Obrigatória se a quantidade for diferente">
  <h3 style="margin:16px 0 2px">Números de fogo</h3><p class="hint" style="margin:0 0 4px">Confira com o que chegou e corrija se preciso. Marque <b>Sem recap.</b> no pneu sem condição de recapar.</p><div id="oFg"></div>
  <button class="b p w" id="oOk" style="margin-top:12px">${ico("ok")} Confirmar conferência</button><button class="b w" id="oVo" style="margin-top:8px">Voltar</button>`);
- const n0=p.qtd_recebida!=null?p.qtd_recebida:ref,L=fgBase(p,Math.max(n0,fgDe(p).length)),fg=()=>{$("oFg").innerHTML=fgHtml(L,true);fgLiga($("oFg"),L)};fg();
- $("oQ").oninput=()=>{const q=parseInt($("oQ").value||"0");if(q>=0&&q<=300&&q!==L.length){fgTam(L,q);fg()}};
+ const n0=p.qtd_recebida!=null?p.qtd_recebida:ref,L=fgBase(p,Math.max(n0,fgDe(p).length)).map((r,i)=>i<fgDe(p).length?r:{...r,novo:true}),fg=()=>{$("oFg").innerHTML=fgHtml(L,true,true);fgLiga($("oFg"),L,fg);$("oFg").querySelectorAll("[data-ti]").forEach(b=>b.onclick=async()=>{const i=+b.dataset.ti,r=L[i];if(r.fogo&&!await perg(`Tirar o pneu ${r.fogo} da lista? Use quando ele não chegou.`,"Tirar"))return;L.splice(i,1);$("oQ").value=L.length;fg()})};fg();
+ // mudar a quantidade só acrescenta linhas em branco ou tira as que esta tela criou; pneu já lançado só sai no ✕
+ $("oQ").oninput=()=>{const v=$("oQ").value,q=parseInt(v);if(v===""||!(q>=0&&q<=300)||q===L.length)return;while(L.length<q)L.push({fogo:"",medida:"",reprovado:false,novo:true});while(L.length>q&&L[L.length-1].novo&&!L[L.length-1].fogo)L.pop();fg()};
  $("oVo").onclick=()=>history.back();
  $("oOk").onclick=async()=>{const q=parseInt($("oQ").value||"-1"),o=$("oOb").value.trim();if(!(q>=0&&q<=999))return toast("Informe de 0 a 999 pneus");if(q!==ref&&!o)return toast(`É diferente do que o motorista trouxe (${ref}): escreva o motivo`);
-  fgTam(L,Math.min(q,300));if(!await fgValida(L))return;
+  if(L.length>q)return toast(`Você informou ${q}, mas a lista tem ${L.length} pneus. Toque no ✕ do pneu que não chegou.`,6000);
+  while(L.length<Math.min(q,300))L.push({fogo:"",medida:"",reprovado:false,novo:true});if(!fgMotivos(L)||!await fgValida(L))return;
   $("oOk").disabled=true;try{await opApi("fogos",{id:p.id,pneus:fgEnvia(L)});await opApi("receber",{id:p.id,qtd:q,obs:o});history.back();opDepois(q===ref?`Pedido nº ${p.num} conferido`:`Pedido nº ${p.num} conferido com diferença. A logística vê no pedido.`)}catch(e){$("oOk").disabled=false;toast(errTxt(e),5000)}}}
 async function opBdAntes(p){try{const L=DEMO?D.op.ped.filter(x=>x.empresa_id===p.empresa_id).sort((a,b)=>b.num-a.num):await rest(`pedidos?select=num,itens(medida_exata,banda_exata)&empresa_id=eq.${encodeURIComponent(p.empresa_id)}&order=num.desc&limit=30`);
  return(L||[]).filter(x=>x.num!==p.num).flatMap(x=>(x.itens||[]).filter(i=>i.banda_exata).map(i=>({me:i.medida_exata,be:i.banda_exata,num:x.num})))}catch(e){return[]}}
@@ -2499,8 +2562,9 @@ async function opDefinir(p,coletarDepois){let C,H;try{[C,H]=await Promise.all([o
  $("oVo").onclick=()=>history.back();des();
  $("oOk").onclick=async()=>{const li=its.map(i=>({qtd:parseInt(i.qtd),medida_exata:i.me,banda_exata:i.be}));
   if(li.some(i=>!(i.qtd>=1)))return toast("Informe a quantidade de cada linha");if(li.some(i=>!i.medida_exata||!i.banda_exata))return toast("Escolha a medida e a banda exata de todas as linhas");
-  $("oOk").disabled=true;try{await opApi("definir",{id:p.id,itens:li});await opCarrega(true);const np=opP(p.id);if(coletarDepois&&np&&np.status==="Confirmado"){opPinta();opColetar(np)}else{history.back();opDepois("Bandas salvas")}}
-  catch(e){$("oOk").disabled=false;toast(errTxt(e),5000)}}}
+  $("oOk").disabled=true;try{await opApi("definir",{id:p.id,itens:li,vistos:(p.itens||[]).map(i=>i.id).filter(Boolean)});await opCarrega(true);const np=opP(p.id);if(coletarDepois&&np&&np.status==="Confirmado"){opPinta();opColetar(np)}else{history.back();opDepois("Bandas salvas")}}
+  catch(e){if(/mudou enquanto/.test(e.message||"")){history.back();await opCarrega(true).catch(()=>{});if(ST.v==="operacao")opPinta();const np=opP(p.id);setTimeout(()=>{if(np&&["Solicitado","Confirmado","Coletado"].includes(np.status))opDefinir(np,false);Lanca.janela("aten","O pedido mudou",np?`O cliente alterou o pedido nº ${p.num}. Agora são ${opTot(np)} pneus. Escolha as bandas de novo.`:`O pedido nº ${p.num} não está mais aberto.`,[{t:"Entendi"}])},250);return}
+   $("oOk").disabled=false;toast(errTxt(e),5000)}}}
 async function opTarefa(t){
  if(!OP.emps){try{OP.emps=await opApi("emps")}catch(e){OP.emps=[]}}
  const ds=opDias().filter(d=>d>=hojeISO()),f={tipo:t?t.tipo:"Entregar",emp:"",loc:t?t.local_id||"":"",data:t?t.data:ds[0]};
@@ -2545,19 +2609,62 @@ function opDetalhe(id){const p=opP(id);if(!p)return;const l=p.locais||{},i=COL_S
  ${fgPodeOp(p)?`<button class="b w" id="oFgB" style="margin-bottom:8px">${ico("pneu")} ${fgDe(p).length?"Conferir":"Lançar"} números de fogo</button>`:""}
  ${OPMEX()&&opFalta(p)>=0&&["Solicitado","Confirmado","Coletado"].includes(p.status)?`<button class="b w" id="oDef" style="margin-bottom:8px">${ico("pneu")} ${opFalta(p)?"Definir":"Alterar"} medida e banda exatas</button>`:""}
  ${!OPPAP()&&p.empresa_id?`<button class="b w" id="oFi" style="margin-bottom:8px">${ico("cli")} Abrir ficha do cliente</button>`:""}
+ ${OPMEX()&&["Solicitado","Confirmado"].includes(p.status)?`<div class="row" style="margin-bottom:8px"><button class="b" id="oRem">${ico("age")} Remarcar</button><button class="b rd" id="oCan">${ico("xis")} ${p.status==="Solicitado"?"Recusar":"Cancelar"}</button></div>`:""}
  <button class="b w" id="oFe">Fechar</button>`);
+ if($("oRem"))$("oRem").onclick=()=>opRemarca(p);if($("oCan"))$("oCan").onclick=()=>opCancela(p);
  $("oFe").onclick=()=>history.back();const d=$("oDef");if(d)d.onclick=()=>opDefinir(p);const fb=$("oFgB");if(fb)fb.onclick=()=>opFogos(p);
  const fi=$("oFi");if(fi)fi.onclick=()=>{history.back();setTimeout(()=>{ST.fTab="coletas";ir("ficha",p.empresa_id)},120)}}
 function opConta(){abrirSheet(`<h2>${esc(EU.nome||"Minha conta")}</h2><p class="hint" style="margin-top:-6px;word-break:break-all">${esc(EU.email||"")} · ${esc(OPNOME[EU.papel]||EU.papel)}</p>
  <label>Aparência</label><div class="chips" id="oTema">${[["auto","Automático"],["claro","Claro"],["escuro","Escuro"]].map(([k,t])=>`<button data-t="${k}" class="${temaAtual()===k?"on":""}">${t}</button>`).join("")}</div>
+ <label>Som dos avisos</label><div class="chips" id="oSom">${[[1,"Ligado"],[0,"Desligado"]].map(([k,t])=>`<button data-s="${k}" class="${(LS.get("ac_som")!==0)===!!k?"on":""}">${t}</button>`).join("")}</div>
  ${EU.ver_como?`<button class="b w" id="oVc" style="margin-top:8px">🎭 Trocar de perfil (modo teste)</button>`:""}
  <button class="b w" id="oSair" style="margin-top:12px;color:var(--rd)">Sair da conta</button><button class="b w" id="oFe" style="margin-top:8px">Fechar</button>`);
  $("oFe").onclick=()=>history.back();$("oSair").onclick=()=>{fecharSheet();sair()};const vc=$("oVc");if(vc)vc.onclick=()=>{fecharSheet();vcEscolher()};
+ $("oSom").querySelectorAll("button").forEach(b=>b.onclick=()=>{LS.set("ac_som",+b.dataset.s);if(+b.dataset.s)Lanca.som("aviso");$("oSom").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b))});
  $("oTema").querySelectorAll("button").forEach(b=>b.onclick=()=>{try{localStorage.setItem("ac_tema",b.dataset.t)}catch(x){}temaAplica(b.dataset.t);$("oTema").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b))})}
 setInterval(()=>{if(ST.v==="operacao"&&!document.hidden&&navigator.onLine&&$("sheet").hidden)opCarrega(true).then(()=>{if(ST.v==="operacao"&&$("sheet").hidden)opPinta()}).catch(()=>{})},90000);
+// ---- v22.24: aviso de pedido novo, alterado e cancelado (com o app aberto): faixa, som e vibração, conferindo a cada 45 s e ao voltar para o app
+const NV={L:[],meu:new Set(),n:0,oc:false,em:0,tit:document.title};
+// a pessoa mexeu neste pedido: não avisa do que ela mesma fez e tira o aviso que já foi resolvido
+const nvMeu=id=>{id=String(id);NV.meu.add(id);if(NV.L.some(x=>String(x.id)===id)){NV.L=NV.L.filter(x=>String(x.id)!==id);document.title=(NV.L.length?"("+NV.L.length+") ":"")+NV.tit}};
+const nvPap=()=>!EU?"":EU.papel==="logistica"||(EU.gestor&&!SUP()&&ST.v==="operacao")?"log":OPMOT()?"mot":EU.papel==="recebimento"?"rec":"";
+const nvSig=p=>{const m={};(p.itens||[]).forEach(i=>m[i.medida]=(m[i.medida]||0)+(+i.qtd||0));return{s:p.status,c:p.coleta_prevista,i:JSON.stringify(Object.entries(m).sort()),r:p.qtd_recebida!=null,m:p.motivo_equipe||"",n:p.num,e:(p.empresas||{}).nome||""}};
+// compara com a última lista vista neste aparelho e devolve o que é novidade para o cargo
+function nvCompara(pap,ant,ped,meus,feitos){const out=[],ab=["Solicitado","Confirmado"];
+ const ev=(p,t,k)=>out.push({id:p.id,num:p.num,k,t,d:[(p.empresas||{}).nome,opPl(k==="ent"||k==="rec"?opVeio(p):opTot(p),"pneu","pneus"),k==="ent"?"entrega "+opDs(p.devolucao_prevista):k==="rec"?"":"coleta "+opDs(p.coleta_prevista)].filter(Boolean).join(" · ")});
+ ped.forEach(p=>{if(meus.has(String(p.id)))return;const a=ant[p.id],n=nvSig(p),mud=a&&(a.c!==n.c||a.i!==n.i);
+  if(pap==="log"){if(!a&&p.status==="Solicitado")ev(p,"Pedido novo","novo");else if(a&&ab.includes(p.status)&&mud&&(!n.m||n.m===a.m))ev(p,"Pedido alterado","alt");else if(a&&a.s!=="Cancelado"&&p.status==="Cancelado"&&!n.m)ev(p,"Pedido cancelado","can")}
+  if(pap==="mot"){if(a&&a.s==="Confirmado"&&p.status==="Cancelado")ev(p,"Coleta cancelada","can");else if(p.status==="Confirmado"&&(!a||a.s!=="Confirmado"))ev(p,"Coleta nova","novo");else if(p.status==="Confirmado"&&mud)ev(p,"Coleta alterada","alt");else if(p.status==="Em rota de devolução"&&(!a||a.s!==p.status))ev(p,"Entrega nova","ent")}
+  if(pap==="rec"&&p.status==="Coletado"&&p.qtd_recebida==null&&(!a||a.s!=="Coletado"))ev(p,"Pneus para conferir","rec")});
+ if(pap==="mot")Object.keys(ant).forEach(id=>{if(ant[id].s==="Confirmado"&&!meus.has(id)&&!feitos.includes(id)&&!ped.some(p=>String(p.id)===id))out.push({id,num:ant[id].n,k:"can",t:"Coleta cancelada",d:ant[id].e})});
+ return out}
+async function nvLista(){if(DEMO)return(await opApi("carrega")).ped;
+ return await restRede("pedidos?select="+encodeURIComponent("id,num,status,coleta_prevista,devolucao_prevista,motivo_equipe,qtd_coletada,qtd_recebida,empresas(nome),itens(medida,qtd)")+"&or="+encodeURIComponent(`(status.in.(Solicitado,Confirmado,Coletado,"Em rota de devolução"),and(status.eq.Cancelado,coleta_prevista.gte.${opAddD(hojeISO(),-2)}))`)+"&limit=1000")||[]}
+async function nvTique(){const pap=nvPap();if(!pap||NV.oc||!navigator.onLine||(!DEMO&&!SESS))return;NV.oc=true;const meus=new Set(NV.meu);
+ try{const ped=await nvLista(),q=EU.id+":"+pap,g=LS.get("ac_nv"),m={};ped.forEach(p=>m[p.id]=nvSig(p));NV.em=Date.now();
+  // sumiu da lista do motorista: só é cancelamento se o pedido não aparece como coletado ou entregue por outra pessoa
+  const some=g&&g.q===q&&pap==="mot"?Object.keys(g.m).filter(id=>g.m[id].s==="Confirmado"&&!m[id]):[],lim=opAddD(hojeISO(),-3);
+  let feitos=some.filter(id=>g.m[id].c<lim);if(some.length&&!DEMO)feitos=feitos.concat((await restRede("pedidos?select=id,status&id=in.("+some.join(",")+")")||[]).filter(x=>x.status!=="Cancelado").map(x=>String(x.id)));
+  const nov=g&&g.q===q?nvCompara(pap,g.m,ped,meus,feitos):[];LS.set("ac_nv",{q,m});meus.forEach(x=>NV.meu.delete(x));
+  if(nov.length){NV.L=nov.concat(NV.L.filter(x=>!nov.some(y=>String(y.id)===String(x.id)))).slice(0,30);NV.n=0;nvToca();
+   if($("sheet").hidden){if(ST.v==="operacao"){await opCarrega(true).catch(()=>{});if(ST.v==="operacao"&&$("sheet").hidden)opPinta()}}else{OP.em=0;toast(nov.length===1?`${nov[0].t}: nº ${nov[0].num} · ${nov[0].d}`:nov.length+" novidades nas coletas",5000)}}
+  else if(NV.L.length&&NV.n<5&&NV.L.some(x=>x.k!=="alt")){NV.n++;nvToca()}
+ }catch(e){}finally{NV.oc=false}}
+function nvToca(){document.title=(NV.L.length?"("+NV.L.length+") ":"")+NV.tit;if(LS.get("ac_som")!==0)Lanca.som("aviso")}
+const nvHtml=()=>!NV.L.length||!nvPap()?"":`<section class="nvb" role="alert"><h3>${ico("sino")} ${NV.L.length===1?esc(NV.L[0].t):NV.L.length+" novidades"}</h3>${NV.L.slice(0,4).map((x,i)=>`<button type="button" class="nvl" data-nv="${i}"><b>${NV.L.length>1?esc(x.t)+" · ":""}nº ${esc(x.num)}</b><small>${esc(x.d)}</small></button>`).join("")}${NV.L.length>4?`<div style="padding:6px 0">e mais ${NV.L.length-4}</div>`:""}<button type="button" class="nvk" id="nvOk">Entendi</button></section>`;
+function nvLiga(){const b=$("nvOk");if(!b)return;b.onclick=()=>{NV.L=[];document.title=NV.tit;opPinta()};
+ $("v").querySelectorAll("[data-nv]").forEach(e=>e.onclick=()=>{const x=NV.L.splice(+e.dataset.nv,1)[0];document.title=(NV.L.length?"("+NV.L.length+") ":"")+NV.tit;opPinta();if(opP(x.id))opDetalhe(x.id);else toast(`O pedido nº ${x.num} não está mais aberto`)})}
+setInterval(()=>{if(!DEMO)nvTique()},45000);
+// o navegador só deixa tocar som depois do primeiro toque na tela
+addEventListener("pointerdown",()=>{if(nvPap()||(EU&&EU.gestor))Lanca.som("mudo")},{once:true});
+document.addEventListener("visibilitychange",()=>{if(document.hidden||DEMO||!EU||!nvPap())return;if(Date.now()-NV.em>10000)nvTique();if(ST.v==="operacao"&&$("sheet").hidden&&Date.now()-OP.em>15000)opCarrega(true).then(()=>{if(ST.v==="operacao"&&$("sheet").hidden)opPinta()}).catch(()=>{})});
+// gerente e administrador com o app aberto e parado: confere pedidos de acesso novos a cada minuto
+function nvAcesso(){if(DEMO||!EU||!EU.gestor)return;const L=PEND.eq.concat(PEND.cl),k="ac_nvac:"+EU.id,vis=LS.get(k);LS.set(k,L.map(p=>p.id));if(!vis)return;const n=L.filter(p=>!vis.includes(p.id));if(!n.length)return;
+ if(LS.get("ac_som")!==0)Lanca.som("aviso");const c=n[0].cadastro||{};toast(`${c.empresa||c.nome||n[0].email} pediu acesso ao app`,6000)}
+setInterval(()=>{if(!DEMO&&EU&&EU.gestor&&navigator.onLine&&SESS)acCarrega().catch(()=>{})},60000);
 // ---- modo demonstração da operação
 function opDemo(fn,a){
- if(!D.op){const h=hojeISO(),u=n=>{let d=h,k=0;while(k<n){d=opAddD(d,1);const w=new Date(d+"T12:00:00Z").getUTCDay();if(w>0&&w<6)k++}return d},ant=n=>{let d=h,k=0;while(k<n){d=opAddD(d,-1);const w=new Date(d+"T12:00:00Z").getUTCDay();if(w>0&&w<6)k++}return d};
+ if(!D.op){const h=hojeISO(),u=n=>{let d=h,k=0;while(k<n){d=opAddD(d,1);const w=new Date(d+"T12:00:00Z").getUTCDay();if(w>0&&w<6&&!dCfg().fer.includes(d))k++}return d},ant=n=>{let d=h,k=0;while(k<n){d=opAddD(d,-1);const w=new Date(d+"T12:00:00Z").getUTCDay();if(w>0&&w<6)k++}return d};
   const E=(D.emp||[]).slice(0,8),L=[{nome:"Garagem principal",endereco:"Av. Governador Roberto Silveira, 1000",bairro:"Centro",cidade:"Nova Iguaçu"},{nome:"Garagem Areia Branca",endereco:"Estrada Manoel de Sá, 500",bairro:"Areia Branca",cidade:"Belford Roxo"},{nome:"Pátio Campo Grande",endereco:"Estrada do Mendanha, 2200",bairro:"Campo Grande",cidade:"Rio de Janeiro"},{nome:"Sede",endereco:"Rod. Washington Luiz, 3500",bairro:"Jardim Primavera",cidade:"Duque de Caxias"},{nome:"Filial Queimados",endereco:"Av. Irmãos Guinle, 80",bairro:"Centro",cidade:"Queimados"},{nome:"Garagem Seropédica",endereco:"Rod. BR-465, km 47",bairro:"Ecologia",cidade:"Seropédica"}];
   const loc=k=>({id:"ol"+k,...L[k%L.length]}),emp=k=>({id:(E[k%E.length]||{}).id||"d1",nome:(E[k%E.length]||{}).nome||"Cliente "+k});
   const it=(q,m,b,me,be)=>({id:"oi"+Math.random().toString(36).slice(2,7),qtd:q,medida:m,banda:b,medida_exata:me||null,banda_exata:be||null});
@@ -2578,13 +2685,16 @@ function opDemo(fn,a){
  const O=D.op,g=id=>{const p=O.ped.find(x=>x.id===id);if(!p)throw new Error("Pedido não encontrado");return p},h=hojeISO(),cp=x=>JSON.parse(JSON.stringify(x));
  const papelOk=l=>{const pp=EU.papel==="adm"||EU.gestor?"gestor":EU.papel;if(!l.includes(pp))throw new Error("Sem permissão")};
  return new Promise(r=>setTimeout(r,150)).then(()=>{switch(fn){
-  case "carrega":return{ped:cp(O.ped),tar:cp(O.tar),fer:["2026-12-25","2027-01-01"]};
+  case "carrega":return{ped:cp(O.ped),tar:cp(O.tar),fer:dCfg().fer.slice()};
   case "cat":return{m:O.cat.m.filter(x=>x.ativo!==false),b:O.cat.b.filter(x=>x.ativo!==false),mb:O.cat.mb,todos:O.cat};
   case "emps":return(D.emp||[]).slice(0,12).map((e,k)=>({id:e.id,nome:e.nome,locais:[{id:"ol"+k,nome:"Garagem",endereco:e.endereco||"Rua Principal, 100",bairro:e.bairro||"",cidade:e.cidade||"Nova Iguaçu"}]}));
   case "avancar":{papelOk(["logistica","gestor","motorista"]);const p=g(a.id),nx=opNx(p.status);if(a.status!==nx)throw new Error("Mudança de status não permitida");if(EU.papel==="motorista"&&nx!=="Devolvido")throw new Error("O motorista só registra coleta (Coletei) e entrega (Entreguei)");
    p.status=nx;if(nx==="Confirmado")p.pendente=false;if(nx==="Devolvido"){p.devolvido_em=h;p.reprovados=a.reprovados||0}return[p]}
   case "coletar":{papelOk(["motorista","logistica","gestor"]);const p=g(a.id);if(p.status!=="Confirmado")throw new Error("Só dá para registrar coleta de pedido confirmado");if(a.qtd===0&&!a.oc)throw new Error("Informe o motivo de não ter coletado");
-   if(a.qtd>0&&opFalta(p))throw new Error("Falta definir a banda exata deste pedido. Avise a logística.");if(a.qtd>0){p.status="Coletado";p.coletado_em=h;p.qtd_coletada=a.qtd}p.ocorrencia=a.oc||null;return null}
+   if(a.qtd>0){p.status="Coletado";p.coletado_em=h;p.qtd_coletada=a.qtd}p.ocorrencia=a.oc||null;return null}
+  case "entregar":{papelOk(["motorista","logistica","gestor"]);const p=g(a.id);if(p.status!=="Em rota de devolução")throw new Error("Só dá para entregar pedido que saiu para a entrega");(p.pedido_pneus||[]).forEach(x=>{const y=(a.pneus||[]).find(z=>z.n===x.n);x.reprovado=!!y;x.obs=y?y.motivo:""});p.status="Devolvido";p.devolvido_em=h;p.reprovados=a.rep||0;p.obs_entrega=a.obs||null;return null}
+  case "remarcar":{papelOk(["logistica","gestor"]);const p=g(a.id);p.coleta_prevista=a.dia;p.motivo_equipe=a.motivo;return null}
+  case "cancelar":{papelOk(["logistica","gestor"]);const p=g(a.id);O.ped=O.ped.filter(x=>x!==p);return null}
   case "receber":{papelOk(["recebimento","logistica","gestor"]);const p=g(a.id);if(p.status!=="Coletado")throw new Error("Só dá para conferir pedido coletado");p.qtd_recebida=a.qtd;p.obs_recebimento=a.obs||null;p.recebido_em=new Date().toISOString();return null}
   case "definir":{papelOk(["logistica","gestor"]);const p=g(a.id);p.itens=a.itens.map(i=>{const m=O.cat.m.find(x=>x.codigo===i.medida_exata),b=O.cat.b.find(x=>x.codigo===i.banda_exata);return{qtd:i.qtd,medida:m.cliente,banda:b.tipo,medida_exata:i.medida_exata,banda_exata:i.banda_exata}});return null}
   case "tarefa":{papelOk(["logistica","gestor"]);let t=a.id&&O.tar.find(x=>x.id===a.id);if(!t){t={id:"ot"+(D.n++),num:O.tar.length+13,status:"Pendente"};O.tar.push(t)}const x=a.t;
@@ -2601,16 +2711,17 @@ function opDemo(fn,a){
 // Banco: registrar_fogos(p_pedido, p_pneus) substitui a lista do pedido. Quem pode: cliente e vendedor da carteira (antes da coleta),
 // logística e gestor (até a entrega), motorista (confirmado/coletado), recebimento (coletado; marca sem recapagem).
 const fgUp=s=>String(s||"").toUpperCase().replace(/\s+/g,"").slice(0,20);
-const fgDe=p=>(p&&(p.pedido_pneus||p.fogos)||[]).slice().sort((a,b)=>(+a.n||0)-(+b.n||0)).map(x=>({fogo:(x.pneus&&x.pneus.fogo)||x.fogo||"",marca:x.marca||"",modelo:x.modelo||"",medida:x.medida||"",dot:x.dot||"",banda:x.banda||"",reprovado:!!x.reprovado}));
+const fgDe=p=>(p&&(p.pedido_pneus||p.fogos)||[]).slice().sort((a,b)=>(+a.n||0)-(+b.n||0)).map(x=>({n:x.n,obs:x.obs||"",fogo:(x.pneus&&x.pneus.fogo)||x.fogo||"",marca:x.marca||"",modelo:x.modelo||"",medida:x.medida||"",dot:x.dot||"",banda:x.banda||"",reprovado:!!x.reprovado}));
 function fgTam(L,n){n=Math.max(0,Math.min(300,n|0));while(L.length>n)L.pop();while(L.length<n){const u=L[L.length-1]||{};L.push({fogo:"",marca:u.marca||"",modelo:u.modelo||"",medida:u.medida||"",banda:u.banda||"",reprovado:false})}return L}
 function fgDosItens(its){const out=[];(its||[]).forEach(i=>{for(let k=0;k<(parseInt(i.qtd)||0)&&out.length<300;k++)out.push({fogo:"",medida:i.medida_exata||i.medida||"",banda:i.banda_exata||i.banda||"",reprovado:false})});return out}
 function fgBase(p,n){const ja=fgDe(p),L=ja.length?ja:fgDosItens(p.itens);return fgTam(L,n==null?L.length:n)}
-function fgHtml(L,rep){if(!L.length)return `<p class="hint">Informe a quantidade de pneus.</p>`;
- return `<div class="fg">${L.map((r,i)=>`<div class="fg-l${r.reprovado?" rp":""}"><span class="fg-n">${i+1}</span><div class="fg-m"><small>${esc([r.marca,r.modelo,r.medida,fgDot(r.dot),r.banda].filter(Boolean).join(" · ")||"Pneu")}</small><input data-fg="${i}" value="${esc(r.fogo)}" placeholder="Nº de fogo" maxlength="20" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="next" aria-label="Número de fogo do pneu ${i+1}"></div>${rep?`<label class="fg-r"><input type="checkbox" data-rp="${i}"${r.reprovado?" checked":""}>Sem<br>recap.</label>`:""}</div>`).join("")}</div>`}
-function fgLiga(el,L){if(!el)return;
+const fgMotivos=L=>{const x=L.find(r=>r.reprovado&&!r.obs);if(x)toast(`Escolha o motivo do pneu ${x.fogo||"sem número"} sem recapagem`,4500);return !x};
+function fgHtml(L,rep,tira){if(!L.length)return `<p class="hint">Informe a quantidade de pneus.</p>`;
+ return `<div class="fg">${L.map((r,i)=>`<div class="fg-l${r.reprovado?" rp":""}"><span class="fg-n">${i+1}</span><div class="fg-m"><small>${esc([r.marca,r.modelo,r.medida,fgDot(r.dot),r.banda].filter(Boolean).join(" · ")||"Pneu")}</small><input data-fg="${i}" value="${esc(r.fogo)}" placeholder="Nº de fogo" maxlength="20" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="next" aria-label="Número de fogo do pneu ${i+1}">${rep&&r.reprovado?repSel(i,r.obs):""}</div>${rep?`<label class="fg-r"><input type="checkbox" data-rp="${i}"${r.reprovado?" checked":""}>Sem<br>recap.</label>`:""}${tira?`<button class="b fv-x" type="button" data-ti="${i}" aria-label="Tirar pneu ${i+1}">✕</button>`:""}</div>`).join("")}</div>`}
+function fgLiga(el,L,re){if(!el)return;el.querySelectorAll("[data-mo]").forEach(e=>e.onchange=()=>{L[+e.dataset.mo].obs=e.value});
  el.querySelectorAll("[data-fg]").forEach(e=>{e.oninput=()=>{const v=fgUp(e.value);if(e.value!==v)e.value=v;L[+e.dataset.fg].fogo=v};
   e.onkeydown=ev=>{if(ev.key==="Enter"){ev.preventDefault();const n=el.querySelector(`[data-fg="${+e.dataset.fg+1}"]`);if(n)n.focus();else e.blur()}}});
- el.querySelectorAll("[data-rp]").forEach(e=>e.onchange=()=>{L[+e.dataset.rp].reprovado=e.checked;e.closest(".fg-l").classList.toggle("rp",e.checked)})}
+ el.querySelectorAll("[data-rp]").forEach(e=>e.onchange=()=>{L[+e.dataset.rp].reprovado=e.checked;if(re)return re();e.closest(".fg-l").classList.toggle("rp",e.checked)})}
 async function fgValida(L,semPergunta){const vs=L.map(r=>fgUp(r.fogo)).filter(Boolean),rep=vs.find((v,i)=>vs.indexOf(v)!==i);
  if(rep){toast("Número de fogo repetido: "+rep,4000);return false}
  const dr=L.find(r=>r.dot&&!fgDotOk(r.dot));if(dr){toast(`DOT inválido no pneu ${dr.fogo||"sem número"}: ${dr.dot}. Use semana e ano, ex.: 2524`,5000);return false}
@@ -2621,7 +2732,7 @@ const fgDotN=d=>{const v=fgSem(d).toUpperCase().replace(/[^0-9A-Z]/g,"");return 
 const fgDotOk=d=>{if(!d||d==="ILEGIVEL")return true;if(!/^\d{3,4}$/.test(d))return false;const w=+d.slice(0,2);if(w<1||w>53)return false;return d.length===3||+d.slice(2)<=new Date().getFullYear()%100};
 const fgDot=d=>!d?"":d==="ILEGIVEL"?"DOT ilegível":d.length===4?`DOT ${d.slice(0,2)}/${d.slice(2)}`:`DOT ${d}`;
 const fgIdade=d=>{if(!d||d.length!==4)return "";const a=2000+ +d.slice(2),f=Date.UTC(a,0,1+7*(+d.slice(0,2)-1)),x=Math.max(0,(Date.now()-f)/31557600000);return x<1?"menos de 1 ano":Math.floor(x)===1?"1 ano":Math.floor(x)+" anos"};
-const fgEnvia=L=>L.map(r=>({fogo:fgUp(r.fogo),marca:r.marca||"",modelo:r.modelo||"",medida:r.medida||"",dot:r.dot||"",banda:r.banda||"",sem_marcacao:!fgUp(r.fogo),reprovado:!!r.reprovado}));
+const fgEnvia=L=>L.map(r=>({fogo:fgUp(r.fogo),marca:r.marca||"",modelo:r.modelo||"",medida:r.medida||"",dot:r.dot||"",banda:r.banda||"",sem_marcacao:!fgUp(r.fogo),reprovado:!!r.reprovado,obs:r.reprovado?r.obs||"":""}));
 const fgConta=p=>{const L=fgDe(p);return{n:L.length,c:L.filter(r=>r.fogo).length,r:L.filter(r=>r.reprovado).length}};
 function fgChips(L){return L.length?`<div class="fg-ch">${L.map(r=>`<span class="pill${r.reprovado?" ruim":""}${r.fogo?"":" sm"}">${r.fogo?esc(r.fogo):"sem nº"}${r.reprovado?" · sem recap.":""}</span>`).join("")}</div>`:""}
 // Pontos a conferir nos pneus lançados pelo cliente no app /pneus: marca ou modelo fora da lista do app (incluídos pelo cliente,
@@ -2646,8 +2757,8 @@ function opFogos(p){const n=p.qtd_recebida!=null?p.qtd_recebida:p.qtd_coletada!=
  <p class="hint">Digite o número gravado em cada pneu. Sem número legível, deixe em branco.${rep?" Marque <b>Sem recap.</b> no pneu que não tem condição de recapar.":""}</p>
  <div id="oFg">${fgHtml(L,rep)}</div>
  <button class="b p w" id="oOk" style="margin-top:12px">${ico("ok")} Salvar números de fogo</button><button class="b w" id="oVo" style="margin-top:8px">Voltar</button>`);
- fgLiga($("oFg"),L);$("oVo").onclick=()=>history.back();
- $("oOk").onclick=async()=>{if(!await fgValida(L))return;$("oOk").disabled=true;
+ const fgR=()=>{$("oFg").innerHTML=fgHtml(L,rep);fgLiga($("oFg"),L,fgR)};fgLiga($("oFg"),L,fgR);$("oVo").onclick=()=>history.back();
+ $("oOk").onclick=async()=>{if((rep&&!fgMotivos(L))||!await fgValida(L))return;$("oOk").disabled=true;
   try{await opApi("fogos",{id:p.id,pneus:fgEnvia(L)});history.back();opDepois(`Pedido nº ${p.num}: números de fogo salvos`)}catch(e){$("oOk").disabled=false;toast(errTxt(e),5000)}}}
 // Ficha do cliente: lista dos pneus pelo número de fogo
 const fgSit=pp=>{const d=pp&&pp.pedidos||{},s=d.status;return s==="Solicitado"||s==="Confirmado"?"Aguardando coleta":s==="Coletado"?(d.qtd_recebida!=null?"Em recapagem":"Coletado"):s==="Em rota de devolução"?"Voltando para o cliente":s==="Devolvido"?(pp.reprovado?"Devolvido sem recapagem":"Recapado e devolvido"):s==="Cancelado"?"Pedido cancelado":s||""};
@@ -2817,7 +2928,9 @@ function fgVoz(el,L,o){o=o||{};const ul=L[L.length-1];let ult=ul?{marca:ul.marca
   function som(tipo) {
     try {
       AC = AC || new (window.AudioContext || window.webkitAudioContext)();
-      const seq = tipo === "erro" ? [[880, 0, 0.14], [660, 0.18, 0.22]] : tipo === "aten" ? [[740, 0, 0.16], [740, 0.22, 0.16]] : [[1046, 0, 0.09]];
+      if (AC.state === "suspended") AC.resume();
+      if (tipo === "mudo") return;
+      const seq = tipo === "aviso" ? [[880, 0, 0.18], [1175, 0.22, 0.18], [880, 0.5, 0.18], [1175, 0.72, 0.34]] : tipo === "erro" ? [[880, 0, 0.14], [660, 0.18, 0.22]] : tipo === "aten" ? [[740, 0, 0.16], [740, 0.22, 0.16]] : [[1046, 0, 0.09]];
       seq.forEach(([f, t0, d]) => {
         const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime;
         o.type = "square"; o.frequency.value = f;
@@ -2825,7 +2938,7 @@ function fgVoz(el,L,o){o=o||{};const ul=L[L.length-1];let ult=ul?{marca:ul.marca
         o.connect(g).connect(AC.destination); o.start(t + t0); o.stop(t + t0 + d + 0.02);
       });
     } catch (e) {}
-    try { navigator.vibrate && navigator.vibrate(tipo === "erro" ? [200, 80, 200] : tipo === "aten" ? [150, 80, 150] : 40); } catch (e) {}
+    try { navigator.vibrate && navigator.vibrate(tipo === "aviso" ? [300, 120, 300, 120, 500] : tipo === "erro" ? [200, 80, 200] : tipo === "aten" ? [150, 80, 150] : 40); } catch (e) {}
   }
 
   // ---------- janela grande (vermelha = erro, laranja = atenção, verde = ok)
@@ -2962,6 +3075,7 @@ function fgVoz(el,L,o){o=o||{};const ul=L[L.length-1];let ult=ul?{marca:ul.marca
       $("lzN").textContent = n; $("lzN").className = a && n === a ? "ok" : a && n > a ? "mais" : "";
       $("lzTt").textContent = !a ? (n === 1 ? "pneu lançado" : "pneus lançados") : n > a ? `de ${a} pneus · ${n - a} a mais que o pedido` : `de ${a} pneus do pedido`;
       $("lzMd").innerHTML = ped().map((p) => `<span>${esc(p.medida)}: ${L.filter((x) => x.medida === p.medida).length}/${+p.qtd || 0}</span>`).join("");
+      if (o.mudou) o.mudou();
       listas();
       $("lzL").innerHTML = n ? `<table class="lz-tab"><thead><tr><th>#</th><th>Nº de fogo</th><th>Pneu</th><th style="text-align:center">DOT</th><th></th></tr></thead><tbody>${L.map((r, i) => {
         const dl = dotLe(r.dot);
@@ -3051,13 +3165,13 @@ function opNaoColetou(p,voltar){sheetTroca(`<h2>Não consegui coletar · nº ${e
  <button class="b p w" id="oOk" style="margin-top:12px;background:var(--rd);border-color:var(--rd)">Registrar ocorrência</button><button class="b w" id="oVo" style="margin-top:8px">Voltar</button>`);
  $("oVo").onclick=voltar;
  $("oOk").onclick=async()=>{const oc=[$("oOc").value,$("oOb").value.trim()].filter(Boolean).join(" · ").slice(0,300);if(!oc)return toast("Escolha o motivo ou escreva a observação");$("oOk").disabled=true;
-  try{await opApi("coletar",{id:p.id,qtd:0,oc});history.back();opDepois("Ocorrência registrada. A logística vê no pedido.")}catch(e){$("oOk").disabled=false;toast(errTxt(e),5000)}}}
+  try{await opApi("coletar",{id:p.id,qtd:0,oc});rsGrava(p.id,null);history.back();opDepois("Ocorrência registrada. A logística vê no pedido.")}catch(e){$("oOk").disabled=false;toast(errTxt(e),5000)}}}
 // Demonstração: lista de pneus montada com os pedidos de exemplo
 function fgDemoPneus(emp){const m={};(D.pd||[]).concat((D.op&&D.op.ped)||[]).filter(p=>p.empresa_id===emp).forEach(p=>(p.pedido_pneus||[]).forEach(x=>{const f=x.pneus&&x.pneus.fogo;if(!f)return;
   const k=fgUp(f);m[k]=m[k]||{id:"pn-"+k,fogo:k,marca:x.marca||"",modelo:x.modelo||"",medida:x.medida,dot:x.dot||"",pedido_pneus:[]};m[k].pedido_pneus.push({reprovado:!!x.reprovado,banda:x.banda,pedidos:{num:p.num,status:p.status,coletado_em:p.coletado_em||null,devolvido_em:p.devolvido_em||null,qtd_recebida:p.qtd_recebida==null?null:p.qtd_recebida}})}));
  return Object.values(m).sort((a,b)=>a.fogo.localeCompare(b.fogo))}
 function fgDemoGrava(p,pneus){if(!p)throw new Error("Pedido não encontrado");const vs=pneus.map(x=>fgUp(x.fogo)).filter(Boolean),r=vs.find((v,i)=>vs.indexOf(v)!==i);if(r)throw new Error("Número de fogo repetido no pedido: "+r);
- p.pedido_pneus=pneus.map((x,i)=>({n:i+1,medida:x.medida,banda:x.banda,marca:x.marca||"",modelo:x.modelo||"",dot:fgDotN(x.dot||""),sem_marcacao:!fgUp(x.fogo),reprovado:!!x.reprovado,pneus:fgUp(x.fogo)?{fogo:fgUp(x.fogo)}:null}));return pneus.length}
+ p.pedido_pneus=pneus.map((x,i)=>({n:i+1,medida:x.medida,banda:x.banda,marca:x.marca||"",modelo:x.modelo||"",dot:fgDotN(x.dot||""),sem_marcacao:!fgUp(x.fogo),reprovado:!!x.reprovado,obs:x.obs||"",pneus:fgUp(x.fogo)?{fogo:fgUp(x.fogo)}:null}));return pneus.length}
 
 
 // ---------- Mais ----------
@@ -4011,12 +4125,12 @@ function cqTexto(v){const G=cqGrupos(),L=["*ALTA PERFORMANCE RECAUCHUTADORA*","C
  G.forEach(g=>{L.push("*"+g.n+"*");g.its.forEach(o=>L.push("• "+o.qty+"x "+o.name+" — "+brl(o.price)+(o.qty>1?" (= "+brl(o.qty*o.price)+")":"")));if(G.length>1)L.push("_Subtotal: "+brl(g.its.reduce((a,o)=>a+o.qty*o.price,0))+"_");L.push("")});
  L.push("*TOTAL GERAL: "+brl(cqTot())+"*","");cqCond().forEach(([a,b])=>L.push(a+" "+b));L.push("",v.nome+(v.tel?" · "+v.tel:""));return L.join("\n")}
 async function cqWhats(){if(!cqPronta())return;const v=await cqVendedor(),tx=cqTexto(v);
- const cli=CLI.find(x=>x.id===CQ.emp.id)||{};let tel=dig(cli.whatsapp||cli.telefone);
+ const cli=CLI.find(x=>x.id===CQ.emp.id)||{};let tel=foneWa(cli.whatsapp)||foneWa(cli.telefone);
  // v10.9.1: cliente sem telefone na ficha: pede o número antes de abrir o WhatsApp
- if(!tel&&!DEMO){tel=dig(prompt("Este cliente não tem WhatsApp na ficha. Digite o número com DDD:")||"");if(tel.length<10){toast("Sem número, o WhatsApp não foi aberto.",3500);return}}
+ if(!tel&&!DEMO){tel=foneWa(prompt("Este cliente não tem WhatsApp com DDD na ficha. Digite o número com DDD:"));if(!tel){toast("Sem número, o WhatsApp não foi aberto.",3500);return}}
  cqRegistra("enviada");
  if(DEMO){abrirSheet(`<h2>Texto para o WhatsApp</h2><textarea style="width:100%;min-height:300px;font-size:14px">${esc(tx)}</textarea><p class="hint">Na demonstração o WhatsApp não abre. A cotação entrou na ficha.</p><button class="b p w" id="wxF">Fechar</button>`);$("wxF").onclick=()=>history.back();return}
- window.open("https://wa.me/"+(tel?(tel.length<=11?"55":"")+tel:"")+"?text="+encodeURIComponent(tx),"_blank");toast("Cotação registrada na ficha")}
+ window.open("https://wa.me/"+tel+"?text="+encodeURIComponent(tx),"_blank");toast("Cotação registrada na ficha")}
 async function cqRegistra(acao){const G=cqGrupos(),tot=cqTot(),tit=cqTitulo();
  const dd={cotacao_id:CQ.id,acao,origem:"completa",titulo:tit,total:Math.round(tot*100)/100,itens:CQ.itens.length,situacao:"aberta",pagamento:CQ.pt,
   linhas:CQ.itens.map(o=>({g:(CQ_GR.find(g=>g[0]===cqGr(o))||[0,""])[1],n:String(o.name).slice(0,160),q:+o.qty||0,v:+o.price||0}))};
@@ -4226,6 +4340,37 @@ function eqAbre(p){const pd=p.papel==="cliente",nome=p.nome||p.email;
 // só o administrador; o servidor recusa conta com histórico (ac_excluir_conta)
 async function acExclui(id,nome,email,fim){if(!await perg(`Excluir a conta de ${nome}${email&&email!==nome?" ("+email+")":""}? Não dá para desfazer.`,"Excluir conta"))return;
  try{await rpc("ac_excluir_conta",{p_usuario:id});fim("Conta excluída")}catch(e){toast(errTxt(e),7000)}}
+
+// ---------- v22.24: Regras da coleta (gerente e administrador). Valem para o App do cliente, o vendedor e a logística; quem decide é o servidor.
+const RG={d:null};
+const rgUtil=(d,F)=>{const w=new Date(d+"T12:00:00Z").getUTCDay();return w>0&&w<6&&!F.includes(d)},rgMais=(d,n,F)=>{while(n>0){d=opAddD(d,1);if(rgUtil(d,F))n--}return d};
+const rgPrimeira=(c,F)=>{const h=hojeISO(),a=+c.antecedencia||1;return !rgUtil(h,F)?rgMais(h,a,F):rgMais(new Date().getHours()>=+c.corte?rgMais(h,1,F):h,a,F)};
+async function rgLe(){const [c,f]=await Promise.all([rest("config?select=chave,valor"),rest("feriados?select=data&order=data")]),o={corte:17,antecedencia:1,dias_devolucao:2,min_pneus:2};(c||[]).forEach(x=>{if(x.chave in o&&+x.valor)o[x.chave]=+x.valor});return{c:o,f:(f||[]).map(x=>x.data)}}
+async function vRegras(){if(!EU.gestor)return V(`<div class="empty">Só o gerente muda as regras da coleta.</div>`);
+ V(`<div class="sk" role="status" aria-label="Carregando"><i></i><i></i><i></i></div>`);
+ try{RG.d=await rgLe()}catch(e){if(ST.v==="regras")V(`<div class="empty">${esc(errTxt(e))}</div>`);return}if(ST.v==="regras")rgPinta()}
+function rgPinta(){const d=RG.d,n={...d.c},op=(k,L)=>`<div class="chips" data-k="${k}">${L.map(([v,t])=>`<button type="button" data-v="${v}" aria-pressed="${n[k]===v}" class="${n[k]===v?"on":""}">${t}</button>`).join("")}</div>`,h=hojeISO();
+ const hs=[];for(let i=8;i<=20;i++)hs.push(i);if(!hs.includes(n.corte))hs.push(n.corte);
+ V(`<div class="rgp" aria-live="polite"><small>Pedido feito agora</small><b id="rgP"></b></div>
+ <label for="rgC" style="margin-top:0">Pedido até que horas conta no mesmo dia</label><select id="rgC">${hs.map(x=>`<option value="${x}"${x===n.corte?" selected":""}>${x}h</option>`).join("")}</select>
+ <label>Antecedência para coletar (dias úteis)</label>${op("antecedencia",[[1,"24 horas"],[2,"48 horas"],[3,"72 horas"]])}
+ <label for="rgD">Dias úteis para devolver os pneus</label><input id="rgD" type="number" inputmode="numeric" min="1" max="30" value="${n.dias_devolucao}">
+ <label for="rgM">Mínimo de pneus por pedido</label><input id="rgM" type="number" inputmode="numeric" min="1" max="20" value="${n.min_pneus}"><p class="hint" style="margin:4px 0 0">Abaixo do mínimo, o pedido entra e a logística decide.</p>
+ <button class="b p w" id="rgS" style="margin-top:14px" disabled>Salvar regras</button>
+ <h3>Feriados sem coleta</h3><div class="row" style="align-items:flex-end"><div style="flex:1;min-width:0"><label for="rgF" style="margin-top:0">Incluir data</label><input id="rgF" type="date" min="${h}"></div><button class="b" id="rgA" style="flex:none">${ico("mais3")} Incluir</button></div>
+ <div class="ls" style="margin-top:10px">${d.f.filter(x=>x>=h).map(x=>`<div class="li" style="cursor:default"><div class="m"><b>${esc(dmy(x))}</b><small>${esc(new Date(x+"T12:00:00Z").toLocaleDateString("pt-BR",{weekday:"long",timeZone:"UTC"}))}</small></div><button class="b" data-fx="${x}" aria-label="Tirar ${esc(dmy(x))}" style="flex:none;min-height:48px">Tirar</button></div>`).join("")||`<div class="empty">Nenhum feriado daqui para a frente.</div>`}</div>`);
+ const val=()=>n.dias_devolucao>=1&&n.dias_devolucao<=30&&n.min_pneus>=1&&n.min_pneus<=20,mud=()=>Object.keys(n).filter(k=>n[k]!==d.c[k]);
+ const at=()=>{$("rgS").disabled=!mud().length;if(!val()){$("rgP").textContent="Confira os números";return}const c=rgPrimeira(n,d.f);$("rgP").textContent=`Coleta ${opDs(c)}, entrega até ${opDs(rgMais(c,n.dias_devolucao,d.f))}`};at();
+ $("rgC").onchange=e=>{n.corte=+e.target.value;at()};$("rgD").oninput=e=>{n.dias_devolucao=parseInt(e.target.value)||0;at()};$("rgM").oninput=e=>{n.min_pneus=parseInt(e.target.value)||0;at()};
+ $("v").querySelectorAll("[data-k] button").forEach(b=>b.onclick=()=>{n[b.parentNode.dataset.k]=+b.dataset.v;b.parentNode.querySelectorAll("button").forEach(x=>{x.classList.toggle("on",x===b);x.setAttribute("aria-pressed",x===b)});at()});
+ $("rgS").onclick=async()=>{if(!(n.dias_devolucao>=1&&n.dias_devolucao<=30))return toast("Os dias para devolver ficam entre 1 e 30");if(!(n.min_pneus>=1&&n.min_pneus<=20))return toast("O mínimo de pneus fica entre 1 e 20");
+  $("rgS").disabled=true;try{for(const k of mud()){const r=await rest("config?chave=eq."+k,{method:"PATCH",body:{valor:String(n[k])},prefer:"return=representation"});if(!r||!r.length)throw new Error("Seu cargo não muda as regras");d.c[k]=n[k]}
+   COLB=null;LS.del("ac_colb");toast("Regras salvas. Valem para os próximos pedidos.",4000);rgPinta()}catch(e){$("rgS").disabled=false;toast(errTxt(e),5000)}};
+ const refaz=async()=>{RG.d.f=(await rgLe()).f;COLB=null;LS.del("ac_colb");if(ST.v!=="regras")return;const y=scrollY;rgPinta();scrollTo(0,y)};
+ $("rgA").onclick=async()=>{const x=$("rgF").value;if(!x||x<h)return toast("Escolha uma data daqui para a frente");if(d.f.includes(x))return toast("Essa data já está na lista");if(mud().length)return toast("Salve as regras antes de mexer nos feriados");
+  $("rgA").disabled=true;try{await rest("feriados",{method:"POST",body:{data:x},prefer:"return=minimal"});await refaz();toast(dmy(x)+" incluído")}catch(e){$("rgA").disabled=false;toast(errTxt(e),5000)}};
+ $("v").querySelectorAll("[data-fx]").forEach(b=>b.onclick=async()=>{const x=b.dataset.fx;if(mud().length)return toast("Salve as regras antes de mexer nos feriados");if(!await perg(`Tirar ${dmy(x)} dos feriados? O cliente passa a poder marcar coleta nesse dia.`,"Tirar"))return;
+  try{const r=await rest("feriados?data=eq."+x,{method:"DELETE",prefer:"return=representation"});if(!r||!r.length)throw new Error("Seu cargo não muda os feriados");await refaz();toast(dmy(x)+" retirado")}catch(e){toast(errTxt(e),5000)}})}
 
 // ---------- v22.22: Bandas e medidas (gerente e administrador): o que aparece em "Medida e banda exatas" e nos pedidos ----------
 const BD={aba:"b",d:null},BD_TP=["Direcional","Tração","Mista","Arrasto"],BD_US=["Rodoviária","Urbana","Mista","Leve"];
@@ -4494,7 +4639,10 @@ const DEMO_TAB=(function(){const L4=["À vista","1x a 4x","5x a 6x","Cartão at�
   t("acessorios",[{c:"Acessórios",g:"Bateria Moura",k:"A1",n:"BATERIA M40SD MGE2 SLI",l:LA,p:[480],sc:160},{c:"Acessórios",g:"Bateria Moura",k:"A2",n:"BATERIA M150BD 150AH",l:LA,p:[1390],sc:420},{c:"Acessórios",g:"Óleos",k:"A3",n:"ÓLEO 15W40 CI-4 BALDE 20L",l:LA,p:[689]},{c:"Acessórios",g:"Rodas",k:"A4",n:"RODA DE AÇO 22,5 X 8,25",l:LA,p:[890]}])]})();
 const DEMO_AV=[{id:"av1",texto:"Tabela de recapagem de dezembro já está valendo. Confiram os preços novos antes de mandar cotação.\nQualquer dúvida, falem comigo.",inicio:hojeISO(),fim:somaDias(7),criado_em:new Date().toISOString()},{id:"av2",texto:"Reunião da equipe comercial sexta às 8h na Alta.",inicio:somaDias(-3),fim:null,criado_em:new Date(Date.now()-3*864e5).toISOString()}];
 const DEMO_PROMO=[{id:"pm1",titulo:"R268 de dezembro (exemplo)",obs:"Enquanto durar o estoque. Frete grátis para Nova Iguaçu.",inicio:hojeISO(),fim:somaDias(10),ativa:true,criada_em:new Date().toISOString(),atualizada_em:"1",itens:[{ik:"carga_bs|D1",nome:"295/80 R22.5 R268",vista:2790,ate6:2950}]}];
+const dCfg=()=>D.cfg=D.cfg||{corte:17,antecedencia:1,dias_devolucao:2,min_pneus:2,fer:["2026-12-25","2027-01-01","2027-02-08","2027-02-09"]};
 async function demo(path,o){
+ if(/^config/.test(path)){const c=dCfg();if(o.method==="PATCH"){const k=(path.match(/chave=eq\.(\w+)/)||[])[1];c[k]=+o.body.valor;return[{chave:k,valor:o.body.valor}]}return["corte","antecedencia","dias_devolucao","min_pneus"].map(k=>({chave:k,valor:String(c[k])}))}
+ if(/^feriados/.test(path)){const c=dCfg();if(o.method==="POST"){c.fer=c.fer.concat(o.body.data).sort();return null}if(o.method==="DELETE"){const d=(path.match(/data=eq\.([\d-]+)/)||[])[1];c.fer=c.fer.filter(x=>x!==d);return[{data:d}]}return c.fer.map(data=>({data}))}
  await new Promise(r=>setTimeout(r,120));
  if(/^(veiculos|inspecoes|movimentos|custos|locais)\?/.test(path)||/^pneus\?.*veiculo_id=not/.test(path))return frDemo(path);
  if(/^pneus\?/.test(path))return fgDemoPneus(decodeURIComponent((path.match(/empresa_id=eq\.([^&]+)/)||[])[1]||""));
@@ -4506,13 +4654,15 @@ async function demo(path,o){
   case "ac_eu":return EU;
   case "ac_cotacoes_antigas":return [{qid:1,dt:somaDias(-19),tp:"pneus",total:12795.96,vendedor:"Denilson Santos",dados:{ct:"Sr. Carlos",pt:["em 3 parcelas no boleto bancário."],val:"7 dias.",opts:[[{ik:"x",qty:6,name:"195R14C DRIVMX SPM",ptab:558.75,price:465},{ik:"y",qty:4,name:"275/80 R22.5 R167E",ptab:2551.96,price:2499}]]}},{qid:2,dt:somaDias(-26),tp:"acc",total:1530,vendedor:"Denilson Santos",dados:{ct:"Gustavo",pt:["à vista."],opts:[[{ik:"z",qty:1,name:"BATERIA Z100E MGE2 SLI",ptab:645,price:645},{ik:"w",qty:1,name:"BATERIA MOURA 150",ptab:885,price:885}]]}}];
   case "publicar_tabela":{const i=DEMO_TAB.findIndex(t=>t.fonte===a.p_fonte);const n={fonte:a.p_fonte,ref:a.p_ref,vigencia:a.p_vigencia,itens:a.p_itens,arquivo:a.p_arquivo,publicada_em:new Date().toISOString()};if(i>=0)DEMO_TAB[i]=n;else DEMO_TAB.push(n);return "demo"}
-  case "ac_coleta_base":{const d=new Date();do{d.setDate(d.getDate()+1)}while([0,6].includes(d.getDay()));d.setMinutes(d.getMinutes()-d.getTimezoneOffset());
-   return {minimo:d.toISOString().slice(0,10),min_pneus:2,corte:17,feriados:["2026-12-25","2027-01-01","2027-02-08","2027-02-09"],medidas:["275/80R22.5","295/80R22.5","215/75R17.5","235/75R17.5","750-16","900-20","1000-20","1100-22"]}}
+  case "ac_coleta_base":{const c=dCfg();
+   return {minimo:rgPrimeira(c,c.fer),min_pneus:c.min_pneus,corte:c.corte,antecedencia:c.antecedencia,feriados:c.fer,medidas:["275/80R22.5","295/80R22.5","215/75R17.5","235/75R17.5","750-16","900-20","1000-20","1100-22"]}}
   case "ac_app_cliente":{const e=(D.emp||[]).find(x=>x.id===a.p_empresa)||{};const L=(D.lc||[]).filter(l=>l.empresa_id===a.p_empresa);D.app=D.app||{};const md=D.app[a.p_empresa]||"coleta";
    if(!L.length)return {modo:md,razao_social:e.razao_social||e.nome,locais:[],acessos:[]};
    return {modo:md,razao_social:e.razao_social||e.nome,cnpj:e.cnpj,autorizacao:{nome:"Carlos Mendes",cargo:"Diretor",whatsapp:"21999990000",token:"demo-0000-0000-0000-000000000000",autorizado_em:[...new Set((D.lc||[]).map(l=>l.empresa_id))].indexOf(a.p_empresa)===1?null:dAgo(20)},
     locais:L.map((l,i)=>({...l,responsavel:i?{nome:"José Ribeiro",funcao:"Borracheiro",whatsapp:"21999990002"}:{nome:"Marcos Silva",funcao:"Controlador de pneus",whatsapp:"21999990001"},frota:i?[{tipo:"truck",qtd:14}]:[{tipo:"urbano",qtd:38},{tipo:"micro",qtd:6}],andamento:i?0:2})),
-    acessos:[{nome:"Carlos Mendes",funcao:"Diretor / sócio",email:"carlos@exemplo.com.br",local_id:null},{nome:"Marcos Silva",funcao:"Controlador de pneus",email:"marcos@exemplo.com.br",local_id:L[0].id}]}}
+    ...((A=>({acessos:A.filter(x=>!(D.semAc||[]).includes(x.id)),sem_acesso:EU.gestor?A.filter(x=>(D.semAc||[]).includes(x.id)):[]}))([{id:"ca1"+a.p_empresa,nome:"Carlos Mendes",funcao:"Diretor / sócio",email:"carlos@exemplo.com.br",local_id:null},{id:"ca2"+a.p_empresa,nome:"Marcos Silva",funcao:"Controlador de pneus",email:"marcos@exemplo.com.br",local_id:L[0].id}]))}}
+  case "acesso_cliente":D.semAc=(D.semAc||[]).filter(x=>x!==a.p_usuario).concat(a.p_ativo?[]:[a.p_usuario]);return null;
+  case "ac_app_novidades":{const e=(D.emp||[]).find(x=>x.vendedor_id===EU.id);return e?[{id:"nn1",tipo:"liberado",empresa_id:e.id,empresa:e.nome,pessoa:"Marcos Silva",em:new Date().toISOString()}]:[]}
   case "aprovar":D.pend=D.pend.filter(x=>x.id!==a.p);return null;
   case "definir_modo":D.app=D.app||{};D.app[a.p_empresa]=a.p_modo;return null;
   case "ac_app_resumo":{D.app=D.app||{};const ids=[...new Set((D.lc||[]).map(l=>l.empresa_id))];return ids.map((id,i)=>{const e=(D.emp||[]).find(x=>x.id===id)||{};if(!e.id||(e.vendedor_id&&e.vendedor_id!==EU.id&&!VE()))return null;const L=D.lc.filter(l=>l.empresa_id===id);

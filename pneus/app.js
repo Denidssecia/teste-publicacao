@@ -8,7 +8,7 @@
   const ETAPAS = ["Solicitado", "Confirmado", "Coletado", "Em recapagem", "Em rota de entrega", "Entregue"];
   const SEM = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"], MES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
   let API = window.API_REAL;
-  const st = { perfil: null, cfg: { corte: 17, dias_devolucao: 2, min_pneus: 2 }, feriados: [], empresa: null, medidas: [], pedidos: [], pneus: [],
+  const st = { perfil: null, cfg: { corte: 17, antecedencia: 1, dias_devolucao: 2, min_pneus: 2 }, feriados: [], empresa: null, medidas: [], pedidos: [], pneus: [],
     tela: "inicio", arg: null, filtro: "andamento", fPn: "todos", busca: "", per: "mes", timer: null, canal: false };
 
   // ------------------------------------------------------------ utilidades
@@ -41,7 +41,20 @@
   const locaisDe = () => (st.empresa.locais || []).filter((l) => ehDirecao() || l.id === meuLocal());
   const nomeLocal = (id) => ((st.empresa.locais || []).find((l) => l.id === id) || {}).nome || "";
   const endTxt = (o) => [o.endereco, o.bairro, o.cidade].filter(Boolean).join(", ");
-  const zapNum = (t) => { const d = String(t || "").replace(/\D/g, ""); return d ? (d.length <= 11 ? "55" + d : d) : ""; };
+  // telefone para o WhatsApp: aceita "021 …", "+55 …" e dois números no mesmo campo (usa o 1º). Sem DDD devolve "" e o WhatsApp abre para escolher o contato.
+  const zapNum = (t) => {
+    for (const p of String(t || "").split(/[\/;,|]|\s(?:e|ou)\s/i)) {
+      let d = p.replace(/\D/g, ""); const z = d[0] === "0"; d = d.replace(/^0+/, ""); if (z && d.length > 11) d = d.slice(2); // tira a operadora de "015 21 …"
+      if (d.length >= 12 && d.startsWith("55")) d = d.slice(2).replace(/^0+/, "");
+      if (d.length > 11) d = d.slice(0, d[2] === "9" ? 11 : 10);
+      if (d.length === 10 || d.length === 11) return "55" + d;
+    }
+    return "";
+  };
+  const semRede = (e) => /sem conexão|failed to fetch/i.test(erroTxt(e));
+  const novaChave = () => (window.crypto && crypto.randomUUID ? crypto.randomUUID() : "10000000-1000-4000-8000-100000000000".replace(/[018]/g, (c) => (+c ^ (Math.random() * 16 >> +c / 4)).toString(16)));
+  // ao trocar entre a conta real e a demonstração, nada de uma fica na outra
+  function zera() { Object.assign(st, { perfil: null, empresa: null, pedidos: [], pneus: [], veiculos: [], movs: [], insps: [], custos: [], canal: false, vend: undefined, fLoc: "", filtro: "andamento", fPn: "todos", busca: "", per: "mes", fLocV: "", fBuscaV: "", relLoc: "", relAba: undefined, _cus: null, _pend: null, _form: null, _loc: null, _vf: null, _mv: null, _in: null, tela: "inicio", arg: null }); }
   const telTxt = (t) => { const d = String(t || "").replace(/\D/g, ""); return d.length === 11 ? `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}` : d.length === 10 ? `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}` : t || ""; };
   const MODOS = { coleta: ["App de coleta", "Pedir coleta e acompanhar a recapagem"], completo: ["Plataforma de controle de pneus", "Coleta, frota, instalação, inspeção e relatórios"] };
 
@@ -77,7 +90,7 @@
       f.querySelectorAll("[data-r]").forEach((b) => (b.onclick = () => { fecharModal(); ok(b.dataset.r === "1"); }));
     });
   }
-  const erroTxt = (e) => window.erroAmigavel(e);
+  function erroTxt(e) { return window.erroAmigavel(e); }
   const faixaDemo = () => (API && API.demo ? `<div class="faixa-demo">DEMONSTRAÇÃO · dados de exemplo <button data-acao="sair-demo">Sair</button></div>` : "");
 
   // ------------------------------------------------------------ etapas do pedido
@@ -100,7 +113,7 @@
   const ROT6 = ["Pedido", "Confirmado", "Coletado", "Recapagem", "A caminho", "Entregue"];
   // linha do tempo das 6 etapas, com data quando o banco tem
   function linhaTempo(p) {
-    if (p.status === "Cancelado") return `<div class="aviso" style="margin-top:10px">Pedido cancelado. A coleta não será feita.</div>`;
+    if (p.status === "Cancelado") return `<div class="aviso" style="margin-top:10px">${p.motivo_equipe ? `<b>A Alta Performance cancelou este pedido.</b><br>Motivo: ${esc(p.motivo_equipe)}` : "Pedido cancelado. A coleta não será feita."}</div>`;
     const i = ETAPAS.indexOf(etapa(p));
     const hora = (ts) => (ts && ts.length > 10 ? " às " + new Date(ts).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" }) : "");
     const qd = (ts) => (ts ? fDS(dia(ts)) + hora(ts) : "");
@@ -161,17 +174,27 @@
   async function iniciar() {
     prog(25);
     const tk = (location.search.match(/[?&]autorizar=([\w-]+)/) || [])[1];
-    if (tk) { if (!API) API = window.criarDemo(); tirarSplash(); return telaAutorizar(tk); }
+    if (tk && API) { tirarSplash(); return telaAutorizar(tk); }
     if (/[?&]demo\b/.test(location.search)) { API = window.criarDemo(); await API.entrar(); await entrar(); return tirarSplash(); }
     if (!API) {
       tirarSplash();
-      $app.innerHTML = `<div class="login"><div class="caixa"><h2>Sem conexão</h2><p class="sub">Na primeira vez o app precisa de internet para carregar. Conecte-se e tente de novo.</p><button class="btn cheio" onclick="location.reload()">Tentar de novo</button><button class="btn sec cheio" style="margin-top:10px" data-acao="demo">Ver demonstração</button></div></div>`;
+      $app.innerHTML = `<div class="login"><div class="caixa"><h2>Sem conexão</h2><p class="sub">${tk ? "A autorização ainda não foi registrada. Conecte-se à internet e tente de novo." : "Na primeira vez o app precisa de internet para carregar. Conecte-se e tente de novo."}</p><button class="btn cheio" onclick="location.reload()">Tentar de novo</button>${tk ? "" : `<button class="btn sec cheio" style="margin-top:10px" data-acao="demo">Ver demonstração</button>`}</div></div>`;
       return;
     }
-    try { const u = await API.sessao(); prog(60); if (u) await entrar(); else telaLogin(); } catch (e) { telaLogin(); }
+    if (window.LINK_SENHA === "vencido") { history.replaceState(null, "", location.pathname); tirarSplash(); return telaEsqueci("", "Este link venceu ou já foi usado. Peça outro."); }
+    try {
+      const u = await API.sessao(); prog(60);
+      if (window.LINK_SENHA) { tirarSplash(); return u ? telaNovaSenha() : telaEsqueci("", "Este link venceu ou já foi usado. Peça outro."); }
+      if (u) await entrar(); else telaLogin();
+    } catch (e) { if (semRede(e)) telaSemSinal(); else telaLogin(); }
     tirarSplash();
   }
 
+  // com o login guardado e sem internet: espera o sinal, sem pedir a senha de novo
+  function telaSemSinal() {
+    $app.innerHTML = `<div class="login">${cabLogin()}<div class="caixa"><h2>Sem internet</h2><p class="sub">Você continua conectado à sua conta. O app abre sozinho quando o sinal voltar.</p><button class="btn cheio" data-acao="tentar">Tentar de novo</button></div></div>`;
+  }
+  window.addEventListener("online", () => { if ($app.querySelector('[data-acao="tentar"]')) iniciar(); });
   async function entrar() {
     $app.innerHTML = `${faixaDemo()}<div class="carregando"><div class="gira"></div>Carregando…</div>`;
     try {
@@ -187,14 +210,24 @@
       ligarTempoReal();
       history.replaceState({ tela: "inicio" }, "");
       st.tela = "inicio"; render();
-    } catch (e) { telaLogin(erroTxt(e)); }
+    } catch (e) { if (semRede(e)) return telaSemSinal(); telaLogin(erroTxt(e)); }
   }
   const completo = () => st.empresa && st.empresa.modo === "completo";
   async function carregar() {
     const [ps, pn, vs, ms, is, cs] = await Promise.all([API.pedidos(), API.pneus(), completo() ? API.veiculos() : [], completo() ? API.movimentos() : [], completo() ? API.inspecoes() : [], completo() ? API.custos().catch(() => []) : []]);
+    if (st._pend && ps.some((p) => p.chave === st._pend.chave)) st._pend = null; // o pedido que ficou na dúvida tinha chegado
     st.pedidos = ps; st.pneus = pn; st.veiculos = vs; st.movs = ms; st.insps = is; st.custos = cs;
   }
-  async function recarregar() { try { await carregar(); if (!$modal.hidden && $modal.querySelector("#v-voz")) return; render(); } catch (e) { toast(erroTxt(e), true); } }
+  // telas em que a pessoa está preenchendo: a chegada de novidade atualiza os dados, mas não redesenha a tela
+  const PREENCHENDO = ["coleta", "local", "veic-form", "mov", "insp", "custos"];
+  async function recarregar(calado) {
+    try { await carregar(); }
+    catch (e) { const t = erroTxt(e); if (calado && PREENCHENDO.includes(st.tela)) return false; if (/sessão venceu/.test(t)) { zera(); telaLogin(t); } else if (!calado) toast(semRede(e) ? "Sem internet. A tela mostra a última atualização." : t, true); return false; }
+    if (!$modal.hidden || PREENCHENDO.includes(st.tela)) return true;
+    if (calado && /^(INPUT|SELECT|TEXTAREA)$/.test((document.activeElement || {}).tagName || "")) return true; // não tira o cursor da busca
+    render(); return true;
+  }
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && st.perfil && st.empresa && API && !API.demo && Date.now() - (st.visto || 0) > 20000) { st.visto = Date.now(); recarregar(true); } });
   function ligarTempoReal() {
     if (st.canal) return; st.canal = true;
     const ant = {}; st.pedidos.forEach((p) => (ant[p.id] = p.status));
@@ -203,9 +236,10 @@
       if (n.id && n.status && ant[n.id] && ant[n.id] !== n.status) {
         if (n.status === "Em rota de devolução") toast(`Seus pneus estão a caminho (Ped. nº ${num(n.num)})`);
         else if (n.status === "Coletado") toast(`Pneus coletados (Ped. nº ${num(n.num)})`);
+        else if (n.status === "Cancelado" && n.motivo_equipe) toast(`A Alta cancelou o pedido nº ${num(n.num)}`, true);
       }
       if (n.id) ant[n.id] = n.status;
-      clearTimeout(st.timer); st.timer = setTimeout(recarregar, 500);
+      clearTimeout(st.timer); st.timer = setTimeout(() => recarregar(true), 500);
     });
   }
 
@@ -230,13 +264,39 @@
         <button class="btn cheio" style="margin-top:16px" type="submit">Entrar</button>
         <button type="button" class="btn sec cheio" style="margin-top:10px" data-acao="cadastro">Cadastrar minha empresa</button>
         <button type="button" class="btn sec cheio" style="margin-top:10px" data-acao="demo">Ver demonstração</button>
-        <div class="sub mini" style="text-align:center;margin-top:12px">Esqueceu a senha? Fale com o seu vendedor da Alta Performance.</div>
+        <div style="text-align:center;margin-top:6px"><button type="button" class="link" data-acao="esqueci">Esqueci minha senha</button></div>
       </form></div>`;
     document.getElementById("f-login").onsubmit = async (ev) => {
       ev.preventDefault();
       const em = document.getElementById("l-email").value.trim(), se = document.getElementById("l-senha").value;
       const b = ev.target.querySelector("button[type=submit]"); b.disabled = true; b.textContent = "Entrando…";
-      try { if (!API || API.demo) API = window.API_REAL; await API.entrar(em, se); await entrar(); } catch (e) { telaLogin(erroTxt(e), em); }
+      try { if (!API || API.demo) API = window.API_REAL; if (!API) throw new Error("Failed to fetch"); await API.entrar(em, se); await entrar(); } catch (e) { telaLogin(erroTxt(e), em); }
+    };
+  }
+
+  function telaEsqueci(email, erro) {
+    $app.innerHTML = `<div class="login">${cabLogin()}<form class="caixa" id="f-esq"><h2>Criar senha nova</h2><p class="sub">Digite o e-mail do seu cadastro. Mandamos um link para você criar outra senha.</p>
+      <label for="q-email">E-mail</label><input id="q-email" type="email" inputmode="email" autocomplete="username" required value="${esc(email || "")}">
+      ${erro ? `<div class="erro">${esc(erro)}</div>` : ""}<button class="btn cheio" style="margin-top:16px" type="submit">Enviar link</button>
+      <div style="text-align:center"><button type="button" class="link" data-acao="login">Voltar</button></div></form></div>`;
+    document.getElementById("f-esq").onsubmit = async (ev) => {
+      ev.preventDefault(); const em = document.getElementById("q-email").value.trim(), b = ev.target.querySelector("[type=submit]"); b.disabled = true; b.textContent = "Enviando…";
+      try { if (!API || API.demo) API = window.API_REAL; if (!API) throw new Error("Failed to fetch"); await API.esqueci(em);
+        $app.innerHTML = `<div class="login">${cabLogin()}<div class="caixa"><h2>Confira seu e-mail</h2><p class="sub">Se ${esc(em)} tiver cadastro, o link chega em alguns minutos. Veja também a caixa de spam.</p><button class="btn cheio" data-acao="login">Voltar para Entrar</button></div></div>`;
+      } catch (e) { telaEsqueci(em, erroTxt(e)); }
+    };
+  }
+  function telaNovaSenha(erro) {
+    $app.innerHTML = `<div class="login">${cabLogin()}<form class="caixa" id="f-nova"><h2>Senha nova</h2>
+      <label for="n-1">Senha nova (mínimo 8, com letras e números)</label><input id="n-1" type="password" autocomplete="new-password" required>
+      <label for="n-2">Repita a senha</label><input id="n-2" type="password" autocomplete="new-password" required>
+      ${erro ? `<div class="erro">${esc(erro)}</div>` : ""}<button class="btn cheio" style="margin-top:16px" type="submit">Salvar e entrar</button></form></div>`;
+    document.getElementById("f-nova").onsubmit = async (ev) => {
+      ev.preventDefault(); const a = document.getElementById("n-1").value, b = document.getElementById("n-2").value;
+      if (a.length < 8 || !/[a-z]/i.test(a) || !/\d/.test(a)) return telaNovaSenha("A senha precisa ter pelo menos 8 caracteres, com letras e números.");
+      if (a !== b) return telaNovaSenha("As duas senhas não estão iguais.");
+      ev.target.querySelector("[type=submit]").disabled = true;
+      try { await API.novaSenha(a); window.LINK_SENHA = ""; history.replaceState(null, "", location.pathname); toast("Senha nova salva."); await entrar(); } catch (e) { telaNovaSenha(erroTxt(e)); }
     };
   }
 
@@ -288,20 +348,20 @@
       v.mesmo = document.getElementById("c-mesmo").checked; v.termoOk = document.getElementById("c-termo").checked;
       const dig = (t) => String(t || "").replace(/\D/g, "");
       const falta = !v.razao ? "a razão social" : !v.empresa ? "o nome fantasia" : dig(v.cnpj).length !== 14 ? "o CNPJ completo (14 números)" : !v.endereco || !v.cidade ? "o endereço e a cidade da empresa"
-        : !v.anome ? "o nome de quem autoriza" : dig(v.azap).length < 10 ? "o WhatsApp de quem autoriza, com DDD" : !v.local ? "o nome do local de coleta"
-        : !v.mesmo && (!v.lendereco || !v.lcidade) ? "o endereço e a cidade do local" : !v.nome ? "o seu nome" : dig(v.telefone).length < 10 ? "o seu WhatsApp, com DDD"
+        : !v.anome ? "o nome de quem autoriza" : !zapNum(v.azap) ? "o WhatsApp de quem autoriza, com DDD" : !v.local ? "o nome do local de coleta"
+        : !v.mesmo && (!v.lendereco || !v.lcidade) ? "o endereço e a cidade do local" : !v.nome ? "o seu nome" : !zapNum(v.telefone) ? "o seu WhatsApp, com DDD"
         : !/^\S+@\S+\.\S+$/.test(v.email) ? "um e-mail válido" : v.senha.length < 8 ? "uma senha com pelo menos 8 caracteres" : "";
       if (falta) { delete v.senha; return telaCadastro("Falta preencher " + falta + ".", v); }
       if (!v.termoOk) { delete v.senha; return telaCadastro("Para continuar, aceite o termo de uso.", v); }
       const loc = v.mesmo ? { endereco: v.endereco, bairro: v.bairro, cidade: v.cidade } : { endereco: v.lendereco, bairro: v.lbairro, cidade: v.lcidade };
-      const meta = { tipo: "cliente", app: "pneus", nome: v.nome, funcao: v.funcao, telefone: dig(v.telefone), empresa: v.empresa, razao_social: v.razao, cnpj: dig(v.cnpj),
+      const meta = { tipo: "cliente", app: "pneus", nome: v.nome, funcao: v.funcao, telefone: zapNum(v.telefone).slice(2), empresa: v.empresa, razao_social: v.razao, cnpj: dig(v.cnpj),
         endereco: v.endereco, bairro: v.bairro, cidade: v.cidade,
-        autorizacao: { nome: v.anome, cargo: v.cargo, whatsapp: dig(v.azap) },
+        autorizacao: { nome: v.anome, cargo: v.cargo, whatsapp: zapNum(v.azap).slice(2) },
         local: v.local, local_endereco: loc.endereco, local_bairro: loc.bairro, local_cidade: loc.cidade,
         termo: { versao: C.TERMO_VERSAO || "1.0", aceito_em: new Date().toISOString() } };
       const b = ev.target.querySelector("button[type=submit]"); b.disabled = true; b.textContent = "Enviando…";
       try {
-        if (!API || API.demo) API = window.API_REAL;
+        if (!API || API.demo) API = window.API_REAL; if (!API) throw new Error("Failed to fetch");
         const r = await API.cadastrar(v.email, v.senha, meta);
         if (r.confirmar) { $app.innerHTML = `<div class="login">${cabLogin()}<div class="caixa"><h2>Confirme seu e-mail</h2><p class="sub">Enviamos um link para ${esc(v.email)}. Depois de confirmar, volte e entre com sua senha.</p><button class="btn cheio" data-acao="login">Ir para Entrar</button></div></div>`; return; }
         await entrar();
@@ -332,8 +392,9 @@
   // ---------- link de autorização da direção (aberto pelo WhatsApp, sem login)
   async function telaAutorizar(tk, r) {
     $app.innerHTML = `<div class="login">${cabLogin()}<div class="caixa"><div class="carregando" style="padding:20px 0"><div class="gira"></div></div></div></div>`;
-    try { r = r || await API.verAutorizacao(tk); } catch (e) { r = null; }
+    let falhou = null; try { r = r || await API.verAutorizacao(tk); } catch (e) { r = null; if (semRede(e)) falhou = 1; }
     const cx = (h) => ($app.innerHTML = `<div class="login">${cabLogin()}<div class="caixa">${h}</div></div>`);
+    if (falhou) return cx(`<h2>Sem internet</h2><p class="sub">Não consegui abrir o pedido de autorização. Nada foi registrado ainda.</p><button class="btn cheio" onclick="location.reload()">Tentar de novo</button>`);
     if (!r) return cx(`<h2>Link inválido</h2><p class="sub">Este link de autorização não existe ou foi digitado errado. Peça um novo a quem fez o cadastro.</p>`);
     const emp = `<div class="cartao" style="margin:12px 0"><div class="num" style="font-size:22px">${esc(r.empresa || "")}</div>${r.cnpj ? `<div class="sub mini">CNPJ ${esc(r.cnpj)}</div>` : ""}${r.pedido_por ? `<div class="sub mini" style="margin-top:6px">Cadastro feito por <b>${esc(r.pedido_por)}</b></div>` : ""}</div>`;
     if (r.autorizado_em) return cx(`<h2>Autorizado ✔</h2>${emp}<div class="aut ok">${ICO.escudo}<div><b>Autorizado por ${esc(r.autorizador || "")}</b><small>${esc(r.cargo || "")} · em ${fDA(dia(r.autorizado_em))}</small></div></div><p class="sub" style="margin-top:12px">Obrigado! A Alta Performance já pode liberar o acesso da sua equipe.</p>`);
@@ -346,6 +407,10 @@
 
   function telaPendente() {
     const c = st.perfil.cadastro || {};
+    if (st.perfil.empresa_id) {
+      $app.innerHTML = `<div class="login">${cabLogin()}<div class="caixa"><h2>Acesso desligado</h2><p class="sub">O seu acesso${c.empresa ? ` à conta da <b>${esc(c.empresa)}</b>` : ""} foi desligado. Para voltar a usar, fale com o seu vendedor da Alta Performance.</p><button class="btn cheio" data-acao="verificar">${ICO.att} Verificar de novo</button><div style="text-align:center"><button type="button" class="link" data-acao="sair">Sair</button></div></div></div>`;
+      return;
+    }
     $app.innerHTML = `<div class="login">${cabLogin()}<div class="caixa"><h2>Cadastro recebido</h2>
       <p class="sub">Olá, ${esc(nome1() || "tudo bem")}! A Alta Performance está conferindo o cadastro${c.empresa ? ` da <b>${esc(c.empresa)}</b>` : ""} e logo libera o seu acesso.</p>
       ${c.autorizacao && c.autorizacao.nome ? `<div class="aut ${c.autorizacao.autorizado_em ? "ok" : "esp"}" style="margin-top:12px">${ICO.escudo}<div>${c.autorizacao.autorizado_em
@@ -455,7 +520,7 @@
     const linha = (rot, v) => (v ? `<div class="linha" style="padding:6px 0;border-top:1px solid var(--borda)"><span class="sub">${rot}</span><b style="text-align:right">${v}</b></div>` : "");
     $app.innerHTML = `${topo(`Pedido nº ${num(p.num)}`, etapa(p), true)}
     <main class="pag">
-      <div class="cartao"><div class="linha"><span class="num">Ped. nº ${num(p.num)}</span>${tag(p)}</div>${linhaTempo(p)}
+      <div class="cartao"><div class="linha"><span class="num">Ped. nº ${num(p.num)}</span>${tag(p)}</div>${p.motivo_equipe && ["Solicitado", "Confirmado"].includes(p.status) ? `<div class="aviso" style="margin-top:10px"><b>A Alta remarcou a coleta para ${fDS(p.coleta_prevista)}.</b><br>Motivo: ${esc(p.motivo_equipe)}</div>` : ""}${linhaTempo(p)}
         <div style="margin-top:10px">
         ${linha("Local", esc((p.locais || {}).nome || ""))}
         ${p.quem ? linha("Pedido por", `${esc(p.quem.nome)}<div class="sub mini" style="font-weight:400">${esc(p.quem.funcao || "")}</div>`) : ""}
@@ -471,7 +536,7 @@
       <div class="cartao"><table class="itens">${its}</table><div class="total"><span>Total</span><span>${plural(totalItens(p), "pneu", "pneus")}</span></div></div>
       <div class="h3">Pneu a pneu ${fg.length ? `· ${fg.filter((x) => x.fogo).length} de ${fg.length} com nº de fogo` : ""}</div>
       ${fg.length && fg.some((r) => r.reprovado) ? `<div class="aviso rp-av"><b>${plural(fg.filter((r) => r.reprovado).length, "pneu sem condição", "pneus sem condição")} de recapar.</b> A carcaça não passou na inspeção; o pneu volta para você como veio. Veja o motivo abaixo.</div>`
-        : p.reprovados && !fg.length ? `<div class="aviso rp-av"><b>${plural(p.reprovados, "pneu voltou", "pneus voltaram")} sem recapagem.</b> Para saber o motivo, fale com o vendedor.</div>` : ""}
+        : p.reprovados && !fg.length ? `<div class="aviso rp-av"><b>${plural(p.reprovados, "pneu voltou", "pneus voltaram")} sem recapagem.</b> ${p.obs_entrega ? `Motivo: ${esc(p.obs_entrega)}` : "Para saber o motivo, fale com o vendedor."}</div>` : ""}
       <div class="cartao">${fg.length ? `<div class="lista" style="box-shadow:none;margin:0">${fg.map((r) => { const [sx, cx] = sitNoPedido(p, r); return `<div class="pn pp ${cx}"><span class="fg" style="${r.fogo ? "" : "color:var(--cinza);font-size:18px"}">${r.fogo ? esc(r.fogo) : "sem nº"}</span><div class="meio"><span class="sit">${esc(sx)}</span><small>${esc(desc(r) || "Sem marca e medida")}</small>${r.reprovado ? `<div class="mot">Motivo: ${r.obs ? esc(r.obs) : "fale com o vendedor para saber"}</div>` : ""}</div></div>`; }).join("")}</div>`
         : `<p class="sub" style="margin:0">${podeFogo(p) ? "Ainda sem números de fogo. Se os pneus já estão separados, você pode lançar agora. Se não, o motorista da Alta anota na coleta." : "Os números de fogo deste pedido não foram registrados."}</p>`}
         ${podeFogo(p) ? `<button class="btn sec cheio" style="margin-top:10px" data-acao="lancar-fogos" data-id="${esc(p.id)}">${fg.length ? "Alterar números de fogo" : "Lançar números de fogo"}</button>` : ""}</div>
@@ -499,18 +564,19 @@
     const locais = locaisDe();
     let datas = R.datasDisponiveis(st.cfg, st.feriados, 10);
     if (p && !datas.includes(p.coleta_prevista)) datas = [p.coleta_prevista].concat(datas);
-    const f = st._form && st._form.id === (p ? p.id : null) ? st._form : (st._form = { id: p ? p.id : null, local: p ? p.local_id : meuLocal() || (locais[0] || {}).id, data: p ? p.coleta_prevista : datas[0],
+    const f = st._form && st._form.id === (p ? p.id : null) ? st._form : (st._form = { id: p ? p.id : null, chave: novaChave(), local: p ? p.local_id : meuLocal() || (locais[0] || {}).id, data: p ? p.coleta_prevista : datas[0],
       itens: p ? p.itens.map((i) => ({ qtd: i.qtd, medida: i.medida, banda: i.banda })) : [{ qtd: "", medida: st.medidas[0] || "", banda: "Tração" }], L: p ? fogosDe(p) : [], vozAberta: !!(p && fogosDe(p).length) });
     const total = () => f.itens.reduce((s, i) => s + (+i.qtd || 0), 0);
     $app.innerHTML = `${topo(p ? `Alterar pedido nº ${num(p.num)}` : "Pedir coleta", st.empresa.nome, true)}
     <main class="pag">
+      ${st._pend === f ? `<div class="aviso" style="margin:0 0 12px"><b>Este pedido pode não ter chegado.</b> A internet falhou no envio. Confira e envie de novo: o app não repete o pedido.</div>` : ""}
       <div class="cartao">
         ${locais.length > 1 ? `<label for="p-local" style="margin-top:0">Local de coleta</label><select id="p-local">${locais.map((l) => `<option value="${l.id}" ${l.id === f.local ? "selected" : ""}>${esc(l.nome)}${l.cidade ? " · " + esc(l.cidade) : ""}</option>`).join("")}</select>`
           : `<div class="sub">Local: <b>${esc((locais[0] || {}).nome || "—")}</b></div>`}
         <div class="sub mini" style="margin-top:6px">${ICO.pessoa.replace("<svg", '<svg style="width:16px;height:16px;vertical-align:-3px"')} Pedido em nome de <b>${esc((st.perfil.cadastro || {}).nome || "")}</b></div>
         <label>Dia da coleta</label>
         <div class="chips">${datas.map((d) => `<button type="button" class="chip ${d === f.data ? "on" : ""}" data-data="${d}"><small>${SEM[R.diaSemana(d)]}</small><b>${d.slice(8, 10)}</b><small>${MES[+d.slice(5, 7) - 1]}</small></button>`).join("")}</div>
-        <div class="sub mini">Entrega prevista: <b>${fDS(R.maisUteis(f.data, st.cfg.dias_devolucao, st.feriados))}</b></div>
+        <div class="sub mini">Entrega prevista: <b id="p-ent">${fDS(R.maisUteis(f.data, st.cfg.dias_devolucao, st.feriados))}</b></div>
         <label>Pneus</label>
         <div id="p-itens">${linhasPneu(f)}</div>
         <button type="button" class="btn sec cheio" id="p-add">${ICO.mais} Outra medida ou banda</button>
@@ -534,15 +600,15 @@
       if (pintaVoz) pintaVoz();
     };
     let pintaVoz = null;
-    const redesenha = () => { ler(); telaColeta(id); };
-    document.querySelectorAll("[data-data]").forEach((b) => (b.onclick = () => { ler(); f.data = b.dataset.data; telaColeta(id); }));
-    document.querySelectorAll("[data-rm]").forEach((b) => (b.onclick = () => { ler(); f.itens.splice(+b.dataset.rm, 1); if (!f.itens.length) f.itens.push({ qtd: "", medida: "", banda: "Tração" }); redesenha(); }));
+    const sl = document.getElementById("p-local"); if (sl) sl.onchange = ler;
+    document.querySelectorAll("[data-data]").forEach((b) => (b.onclick = () => { f.data = b.dataset.data; document.querySelectorAll("[data-data]").forEach((x) => x.classList.toggle("on", x === b)); document.getElementById("p-ent").textContent = fDS(R.maisUteis(f.data, st.cfg.dias_devolucao, st.feriados)); }));
+    document.querySelectorAll("[data-rm]").forEach((b) => (b.onclick = () => { ler(); f.itens.splice(+b.dataset.rm, 1); if (!f.itens.length) f.itens.push({ qtd: "", medida: "", banda: "Tração" }); telaColeta(id); }));
     document.querySelectorAll('[data-c="qtd"]').forEach((el) => (el.oninput = () => { ler(); pintaTotal(); }));
     const passo = (k, d) => { ler(); const it = f.itens[k]; it.qtd = Math.max(0, Math.min(999, (parseInt(it.qtd, 10) || 0) + d)) || ""; const el = document.querySelector(`.item-ed[data-k="${k}"] [data-c="qtd"]`); if (el) el.value = it.qtd; pintaTotal(); };
     document.querySelectorAll("[data-mais]").forEach((b) => (b.onclick = () => passo(+b.dataset.mais, 1)));
     document.querySelectorAll("[data-menos]").forEach((b) => (b.onclick = () => passo(+b.dataset.menos, -1)));
     document.querySelectorAll('[data-c="medida"],[data-c="banda"]').forEach((el) => (el.onchange = ler));
-    document.getElementById("p-add").onclick = () => { ler(); const u = f.itens[f.itens.length - 1]; f.itens.push({ qtd: "", medida: u ? u.medida : "", banda: u ? u.banda : "Tração" }); redesenha(); };
+    document.getElementById("p-add").onclick = () => { ler(); const u = f.itens[f.itens.length - 1]; f.itens.push({ qtd: "", medida: u ? u.medida : "", banda: u ? u.banda : "Tração" }); telaColeta(id); };
     const bv = document.getElementById("p-voz"); if (bv) bv.onclick = () => { ler(); f.vozAberta = true; telaColeta(id); setTimeout(() => { const t = document.getElementById("vzT"); if (t) t.focus(); }, 50); };
     if (f.vozAberta) pintaVoz = window.Lanca.caixa(document.getElementById("v-voz"), f.L, { ped: () => pedDe(f.itens), meds: () => st.medidas, banda: (me) => (f.itens.find((i) => i.medida === me) || {}).banda || "" });
     pintaTotal();
@@ -559,15 +625,15 @@
       if (n && !(await window.Lanca.conferir(f.L, pedDe(itens)))) return;
       b.disabled = true; b.textContent = "Enviando…";
       try {
-        const pid = await API.salvarPedido(f.id, f.local, f.data, itens);
+        // 1º grava; só depois atualiza a lista. O código f.chave faz o servidor reconhecer o mesmo pedido se o envio se repetir.
+        const pid = await API.salvarPedido(f.id, f.local, f.data, itens, f.chave);
         const tinha = p ? fogosDe(p).length : 0;
-        if (n || tinha) {
-          try { await API.registrarFogos(pid || f.id, envia(f.L)); }
-          catch (e) { st._form = null; await recarregar(); return toast("Pedido salvo, mas os números de fogo não: " + erroTxt(e), true); }
-        }
-        st._form = null; toast(p ? "Pedido alterado." : "Pedido enviado! A Alta Performance já recebeu.");
-        await carregar(); st.filtro = "andamento"; history.replaceState({ tela: "onde" }, ""); st.tela = "onde"; render(); window.scrollTo(0, 0);
-      } catch (e) { b.disabled = false; b.innerHTML = `${ICO.ok} ${p ? "Salvar alterações" : "Enviar pedido"}`; erro(erroTxt(e)); }
+        let msg = p ? "Pedido alterado." : "Pedido enviado! A Alta Performance já recebeu.", ruim = false;
+        if (n || tinha) { try { await API.registrarFogos(pid || f.id, envia(f.L)); } catch (e) { ruim = true; msg = "Pedido salvo, mas os números de fogo não: " + erroTxt(e) + " Abra o pedido e lance de novo."; } }
+        st._form = null; st._pend = null;
+        try { await carregar(); } catch (e) { if (!ruim) msg += " A lista atualiza quando a internet voltar."; }
+        st.filtro = "andamento"; history.replaceState({ tela: "onde" }, ""); st.tela = "onde"; render(); window.scrollTo(0, 0); toast(msg, ruim);
+      } catch (e) { b.disabled = false; b.innerHTML = `${ICO.ok} ${p ? "Salvar alterações" : "Enviar pedido"}`; if (semRede(e) && !p) st._pend = f; erro(semRede(e) ? "A internet falhou e não sei se o pedido chegou. Toque em enviar de novo quando tiver sinal: o app não repete o pedido." : erroTxt(e)); }
     };
   }
   // medidas do pedido com quantidade (para o contador "4/6" do lançamento)
@@ -692,11 +758,12 @@
       if (!f.nome) return erro("Dê um nome ao local.");
       if (!f.endereco || !f.cidade) return erro("Informe o endereço e a cidade do local.");
       if (!r.nome) return erro("Informe o nome do responsável pelos pneus.");
-      if (String(r.whatsapp).replace(/\D/g, "").length < 10) return erro("Informe o WhatsApp do responsável com DDD.");
+      if (!zapNum(r.whatsapp)) return erro("Informe o WhatsApp do responsável com DDD.");
       const b = ev.currentTarget; b.disabled = true; b.textContent = "Salvando…";
       try {
-        await API.salvarLocal({ id: f.id, nome: f.nome, endereco: f.endereco, bairro: f.bairro, cidade: f.cidade, responsavel: { nome: r.nome, funcao: r.funcao, whatsapp: r.whatsapp.replace(/\D/g, "") }, frota: f.frota.filter((x) => x.qtd > 0) });
-        st.empresa = await API.empresa(st.perfil.empresa_id); st._loc = null; toast(novo ? "Local cadastrado." : "Local salvo.");
+        await API.salvarLocal({ id: f.id, nome: f.nome, endereco: f.endereco, bairro: f.bairro, cidade: f.cidade, responsavel: { nome: r.nome, funcao: r.funcao, whatsapp: zapNum(r.whatsapp).slice(2) }, frota: f.frota.filter((x) => x.qtd > 0) });
+        try { st.empresa = await API.empresa(st.perfil.empresa_id); } catch (e) { if (!semRede(e)) throw e; }
+        st._loc = null; toast(novo ? "Local cadastrado." : "Local salvo.");
         history.back();
       } catch (e) { b.disabled = false; b.innerHTML = `${ICO.ok} Salvar local`; erro(erroTxt(e)); }
     };
@@ -811,7 +878,7 @@
   document.addEventListener("click", async (ev) => {
     const el = ev.target.closest("[data-acao],[data-ir],[data-ped],[data-pn],[data-veic],[data-filtro],[data-fpn],[data-per]"); if (!el) return;
     const d = el.dataset;
-    if (d.ir) { st._form = null; return ir(d.ir); }
+    if (d.ir) { st._form = d.ir === "coleta" ? st._pend || null : null; return ir(d.ir); }
     if (d.ped) return ir("pedido", d.ped);
     if (d.pn) return ir("pneu", d.pn);
     if (d.veic) return ir("veiculo", d.veic);
@@ -820,16 +887,18 @@
     if (d.per) { st.per = d.per; return render(); }
     switch (d.acao) {
       case "voltar": st._form = st.tela === "coleta" ? null : st._form; return voltar();
-      case "atualizar": el.disabled = true; await recarregar(); toast("Atualizado."); return;
+      case "atualizar": { el.disabled = true; const ok = await recarregar(); el.disabled = false; if (ok) toast("Atualizado."); return; }
+      case "tentar": return iniciar();
+      case "esqueci": return telaEsqueci((document.getElementById("l-email") || {}).value || "");
       case "cadastro": return telaCadastro();
       case "login": return telaLogin();
       case "ver-termo": return verTermo();
       case "vendedor": return falarVendedor(d.id ? st.pedidos.find((x) => x.id === d.id) : null);
-      case "demo": API = window.criarDemo(); await API.entrar(); return entrar();
-      case "sair-demo": st.perfil = null; st.empresa = null; st.canal = false; API = window.API_REAL; return telaLogin();
+      case "demo": zera(); API = window.criarDemo(); await API.entrar(); return entrar();
+      case "sair-demo": zera(); API = window.API_REAL; return telaLogin();
       case "sair":
         if (!API.demo && !(await confirmar("Sair do app?", "Para entrar de novo, use seu e-mail e senha.", "Sair"))) return;
-        try { await API.sair(); } catch (e) {} st.perfil = null; st.empresa = null; st.canal = false; if (API.demo) API = window.API_REAL; return telaLogin();
+        try { await API.sair(); } catch (e) {} zera(); if (API.demo) API = window.API_REAL; return telaLogin();
       case "verificar": return entrar();
       case "pedir-aut": {
         el.disabled = true;
@@ -843,7 +912,7 @@
       }
       case "autorizo": {
         el.disabled = true; el.textContent = "Registrando…";
-        try { const r = await API.autorizar(d.id); return telaAutorizar(d.id, r); } catch (e) { toast(erroTxt(e), true); el.disabled = false; el.innerHTML = `${ICO.ok} Autorizo`; }
+        try { const r = await API.autorizar(d.id); if (!r || !r.autorizado_em) throw new Error("A autorização não foi registrada. Tente de novo."); return telaAutorizar(d.id, r); } catch (e) { toast(erroTxt(e), true); el.disabled = false; el.innerHTML = `${ICO.ok} Autorizo`; }
         return;
       }
       case "lancar-fogos": return formFogos(d.id);
@@ -851,7 +920,7 @@
       case "cancelar": {
         const p = st.pedidos.find((x) => x.id === d.id); if (!p) return;
         if (!(await confirmar(`Cancelar o pedido nº ${num(p.num)}?`, "A coleta deste pedido não será feita.", "Cancelar pedido"))) return;
-        try { await API.cancelarPedido(p.id); toast("Pedido cancelado."); await carregar(); voltar(); } catch (e) { toast(erroTxt(e), true); }
+        try { await API.cancelarPedido(p.id); p.status = "Cancelado"; p.motivo_equipe = null; toast("Pedido cancelado."); try { await carregar(); } catch (e) { if (!semRede(e)) throw e; } voltar(); } catch (e) { toast(erroTxt(e), true); }
         return;
       }
       case "imprimir": return window.print();
@@ -860,7 +929,7 @@
       case "veic-editar": st._vf = null; return ir("veic-form", d.id);
       case "mov": st._mv = null; return ir("mov", { v: d.id });
       case "insp": st._in = null; return ir("insp", d.id);
-      case "pedir-coleta-pn": st._form = null; return ir("coleta");
+      case "pedir-coleta-pn": st._form = st._pend || null; return ir("coleta");
       case "id-veic":
         if (st.empresa.id_veiculo === d.id) return;
         try { await API.definirIdVeiculo(d.id); st.empresa.id_veiculo = d.id; render(); toast(d.id === "carro" ? "Veículos identificados pelo nº do carro." : "Veículos identificados pela placa."); } catch (e) { toast(erroTxt(e), true); }
@@ -871,7 +940,9 @@
   });
 
   window.AP = { st, api: () => API, esc, topo, ir, toast, abrirModal, fecharModal, confirmar, ICO, fmt, plural, erroTxt, VEIC, VEIC_N, locaisDe, nomeLocal, meuLocal, ehDirecao,
-    hoje, fDA, dia, up, dotTxt, render, carregar, recapsPneu, histPneu, metricas, periodo, barras, telaRelatorios, fD, MES, get $app() { return $app; } };
+    hoje, fDA, dia, up, dotTxt, render,
+    // depois de gravar: se só a atualização da lista falhar, não mostra erro (senão a pessoa grava de novo)
+    carregar: async () => { try { await carregar(); } catch (e) { if (!semRede(e)) throw e; } }, recapsPneu, histPneu, metricas, periodo, barras, telaRelatorios, fD, MES, get $app() { return $app; } };
 
   if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
   iniciar();

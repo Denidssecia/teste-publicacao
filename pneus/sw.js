@@ -1,6 +1,6 @@
 // Service worker — guarda o app no aparelho para abrir mesmo com internet fraca.
 // Ao publicar versão nova, troque o número abaixo (ap-pneus-v3 → v2...).
-const CACHE = "ap-pneus-v8";
+const CACHE = "ap-pneus-v9";
 const ARQUIVOS = ["./", "index.html", "style.css", "config.js", "regras.js", "voz.js", "lanca.js", "frota.js", "insp.js", "rel.js", "api.js", "app.js", "manifest.webmanifest",
   "../coleta/icons/icon.svg", "../coleta/icons/logo-cor.svg", "logo-branco.png",
   "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"];

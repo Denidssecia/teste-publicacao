@@ -2,6 +2,8 @@
 // Usa o MESMO banco do Assistente e do app de Coleta. Só a chave pública vai aqui.
 (function () {
   const C = window.APP_CONFIG || {};
+  // link do e-mail "esqueci minha senha": o endereço chega com #type=recovery (ou com o erro do link vencido)
+  window.LINK_SENHA = /type=recovery/.test(location.hash) ? "ok" : /error(_code)?=/.test(location.hash) ? "vencido" : "";
   const SEL_PED = "*, quem, itens(id, medida, banda, qtd, medida_exata, banda_exata), locais(*), pedido_pneus(n, medida, banda, marca, modelo, dot, sem_marcacao, reprovado, obs, pneus(fogo))";
   const SEL_PNEU = "id, fogo, marca, modelo, medida, dot, custo, criado_em, veiculo_id, posicao, pedido_pneus(reprovado, banda, sem_marcacao, pedidos(id, num, status, coletado_em, devolvido_em, qtd_recebida, coleta_prevista, devolucao_prevista))";
 
@@ -11,8 +13,10 @@
     if (/Email not confirmed/i.test(m)) return "E-mail ainda não confirmado. Abra o link que chegou no seu e-mail.";
     if (/already registered|already been registered/i.test(m)) return "Este e-mail já tem cadastro. Use \"Entrar\".";
     if (/Password should|weak.?password/i.test(m)) return "A senha precisa ter pelo menos 8 caracteres, com letras e números.";
-    if (/rate limit/i.test(m)) return "Muitas tentativas. Aguarde alguns minutos e tente de novo.";
-    if (/Failed to fetch|NetworkError|Load failed/i.test(m)) return "Sem conexão com a internet. Tente de novo.";
+    if (/different from the old|same.*password/i.test(m)) return "A senha nova precisa ser diferente da antiga.";
+    if (/jwt|refresh token|session.*(missing|expired|not found)|not authenticated/i.test(m)) return "Sua sessão venceu. Entre de novo com seu e-mail e senha.";
+    if (/rate limit|only request this after/i.test(m)) return "Muitas tentativas. Aguarde alguns minutos e tente de novo.";
+    if (/Failed to fetch|NetworkError|Load failed|network request failed|timeout|aborted/i.test(m)) return "Sem conexão com a internet. Tente de novo.";
     return m;
   }
   window.erroAmigavel = erroAmigavel;
@@ -30,19 +34,25 @@
     let uid = null;
     return {
       demo: false,
-      async sessao() { const { data } = await sb.auth.getSession(); uid = data.session ? data.session.user.id : null; return data.session ? data.session.user : null; },
+      async sessao() { const { data, error } = await sb.auth.getSession();
+        // sem sinal, a renovação falha mas o login continua guardado: não é caso de pedir a senha de novo
+        if (!data.session && (!navigator.onLine || (error && /fetch|network|load failed/i.test(error.message || "")))) { let g = null; try { g = localStorage.getItem("ap-pneus-auth"); } catch (e) {} if (g) throw new Error("Failed to fetch"); }
+        uid = data.session ? data.session.user.id : null; return data.session ? data.session.user : null; },
       async entrar(email, senha) { const d = ok(await sb.auth.signInWithPassword({ email, password: senha })); uid = d.user.id; return d.user; },
       async cadastrar(email, senha, dados) {
         const d = ok(await sb.auth.signUp({ email, password: senha, options: { data: dados, emailRedirectTo: location.origin + location.pathname } }));
+        if (!d.session && d.user && Array.isArray(d.user.identities) && !d.user.identities.length) throw new Error("already registered");
         if (!d.session) return { confirmar: true };
         uid = d.user.id; return { user: d.user };
       },
+      async esqueci(email) { ok(await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname })); },
+      async novaSenha(s) { ok(await sb.auth.updateUser({ password: s })); },
       async sair() { try { await sb.removeAllChannels(); } catch (e) {} await sb.auth.signOut(); uid = null; },
       async meuPerfil() { return ok(await sb.from("perfis").select("*").eq("id", uid).maybeSingle()); },
       async aceitarTermo(v) { return ok(await sb.rpc("aceitar_termo", { p_versao: v })); },
       async config() {
         const d = ok(await sb.from("config").select("chave, valor")); const c = {}; d.forEach((x) => (c[x.chave] = x.valor));
-        return { corte: +c.corte || 17, dias_devolucao: +c.dias_devolucao || 2, min_pneus: +c.min_pneus || 2 };
+        return { corte: +c.corte || 17, antecedencia: +c.antecedencia || 1, dias_devolucao: +c.dias_devolucao || 2, min_pneus: +c.min_pneus || 2 };
       },
       async feriados() { return ok(await sb.from("feriados").select("data").order("data")).map((x) => x.data); },
       async empresa(id) { return ok(await sb.from("empresas").select("id, nome, razao_social, cnpj, endereco, bairro, cidade, modo, id_veiculo, autorizacao, vendedor_nome, locais(*)").eq("id", id).maybeSingle()); },
@@ -59,7 +69,7 @@
       },
       async pedidos() { return todas(() => sb.from("pedidos").select(SEL_PED).order("num", { ascending: false })); },
       async pneus() { return todas(() => sb.from("pneus").select(SEL_PNEU).order("fogo")); },
-      async salvarPedido(id, local, coleta, itens) { return ok(await sb.rpc("salvar_pedido", { p_id: id || null, p_local: local, p_coleta: coleta, p_itens: itens })); },
+      async salvarPedido(id, local, coleta, itens, chave) { return ok(await sb.rpc("salvar_pedido", { p_id: id || null, p_local: local, p_coleta: coleta, p_itens: itens, p_chave: id ? null : chave || null })); },
       async registrarFogos(id, lista) { return ok(await sb.rpc("registrar_fogos", { p_pedido: id, p_pneus: lista })); },
       async cancelarPedido(id) { return ok(await sb.rpc("cancelar_pedido", { p_id: id })); },
       // Fase 3 · frota e movimentos
@@ -90,7 +100,7 @@
   function criarDemo() {
     const R = window.Regras; const hj = R.agoraSP().data;
     const util = (n) => { let d = hj; let k = Math.abs(n); while (k > 0) { d = R.addDias(d, n > 0 ? 1 : -1); if (R.ehUtil(d, [])) k--; } return d; };
-    const cfg = { corte: 17, dias_devolucao: 2, min_pneus: 2 };
+    const cfg = { corte: 17, antecedencia: 1, dias_devolucao: 2, min_pneus: 2 };
     const locais = [
       { id: "l1", empresa_id: "e1", nome: "Garagem Nova Iguaçu", endereco: "Av. Exemplo, 100", bairro: "Centro", cidade: "Nova Iguaçu",
         responsavel: { nome: "Marcos Silva", funcao: "Controlador de pneus", whatsapp: "21999990001" }, frota: [{ tipo: "urbano", qtd: 38 }, { tipo: "micro", qtd: 6 }] },
@@ -200,6 +210,8 @@
       async verAutorizacao() { return { empresa: emp.razao_social, cnpj: emp.cnpj, autorizador: "Carlos Mendes", cargo: "Diretor", pedido_por: "Marcos Silva", autorizado_em: null }; },
       async autorizar() { return { empresa: emp.razao_social, autorizador: "Carlos Mendes", autorizado_em: new Date().toISOString() }; },
       async cadastrar() { throw new Error("Na demonstração não dá para cadastrar. Saia da demonstração e use \"Cadastrar minha empresa\"."); },
+      async esqueci() { throw new Error("Na demonstração não há senha."); },
+      async novaSenha() {},
       async sair() { logado = false; },
       async meuPerfil() { return clone(perfil); },
       async aceitarTermo() { return null; },
@@ -219,14 +231,14 @@
         const lid = perfil && perfil.local_id;
         return espera(clone(Object.values(m).filter((pn) => !lid || !pn.veiculo_id || (VS.find((v) => v.id === pn.veiculo_id) || {}).local_id === lid).sort((a, b) => a.fogo.localeCompare(b.fogo))));
       },
-      async salvarPedido(id, local, coleta, itens) {
+      async salvarPedido(id, local, coleta, itens, chave) {
         const prim = R.primeiraColeta(cfg, []);
-        let p = id && S.pedidos.find((x) => x.id === id);
+        let p = id ? S.pedidos.find((x) => x.id === id) : chave && S.pedidos.find((x) => x.chave === chave);
         if (!R.ehUtil(coleta, [])) throw new Error("A coleta só pode ser de segunda a sexta, fora de feriados");
         if ((!p || p.coleta_prevista !== coleta) && coleta < prim) throw new Error("Prazo encerrado para essa data.");
         const tot = itens.reduce((s, i) => s + i.qtd, 0);
         if (!p) {
-          S.seq++; p = { id: "p" + S.seq, num: S.seq, empresa_id: "e1", criado_em: new Date().toISOString(), status: "Solicitado", alterado: false, quem: { nome: perfil.cadastro.nome, funcao: perfil.cadastro.funcao },
+          S.seq++; p = { id: "p" + S.seq, num: S.seq, chave, empresa_id: "e1", criado_em: new Date().toISOString(), status: "Solicitado", alterado: false, quem: { nome: perfil.cadastro.nome, funcao: perfil.cadastro.funcao },
             coletado_em: null, devolvido_em: null, reprovados: 0, qtd_coletada: null, qtd_recebida: null, pedido_pneus: [] };
           S.pedidos.unshift(p);
         } else if (!["Solicitado", "Confirmado"].includes(p.status)) throw new Error("Este pedido não pode mais ser alterado");

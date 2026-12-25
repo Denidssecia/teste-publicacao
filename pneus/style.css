@@ -527,3 +527,6 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--azul2);outline-o
   .pnl-g .pnl-full{grid-column:1/-1}
 }
 .pnl .rel-tab td{white-space:nowrap}
+
+/* v9: telas de 320 px sem rolagem lateral */
+@media (max-width:340px){.passo-rot6{grid-template-columns:repeat(6,minmax(0,1fr))}.passo-rot6 span{min-width:0;font-size:10px;overflow:hidden;text-overflow:ellipsis}.duas-ini{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.botao-p{min-width:0;padding-inline:8px}.botao-p div{min-width:0}}
