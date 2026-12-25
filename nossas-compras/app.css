@@ -68,7 +68,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--card);padding:1
 .cr{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line);min-height:58px}.cr>div:first-child{flex:1;font-weight:600;font-size:17px;line-height:1.2}.cr small{display:block;font-weight:500}.cr button{flex:none;padding:8px 14px;min-width:46px}.cr .q{min-width:52px;text-align:center;font-weight:700}
 .top{position:sticky;top:-20px;background:var(--bg);padding:8px 0 10px;z-index:2}
 #est{background:var(--k);color:#fff;text-align:center;font-size:14px;font-weight:600;padding:8px 16px}
-.mercado{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}.mercado button{flex:1 1 210px}.mercado button[aria-pressed=true]{background:var(--rb);color:#fff}
+.mercado{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}.mercado button{flex:1 1 auto}.mercado button[aria-pressed=true]{background:var(--rb);color:#fff}
 .mercado p{flex:1 1 100%;font-size:14px}
 #grito{position:fixed;inset:0;z-index:20;background:var(--rb);color:#fff;display:flex;flex-direction:column;justify-content:center;gap:18px;padding:28px 22px;overflow:auto}
 #grito h2{font-size:clamp(44px,14vw,84px);line-height:.95}#grito ul{margin:0;padding:0;list-style:none;font-size:22px;font-weight:700}#grito li{padding:10px 0;border-bottom:1px solid #fff6}
