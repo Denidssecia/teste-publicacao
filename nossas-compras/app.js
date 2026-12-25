@@ -266,7 +266,8 @@ rec(){largaC();draw()},
 aud(){$('#auf').click()},
 merc(){noMercado()?saiMercado():entraMercado()},
 visto(){cala()},
-som(){tocaAlarme(1)},
+som(){open(`<div class="st"><h2>Testar os sons</h2><p>Os dois tocam enquanto você está no mercado com o app aberto.</p><button class="go full" data-a="som1">Pedido novo na lista</button><button class="gy full" data-a="som2">Item que o outro pegou</button><p class="s">Não ouviu? Aumente o volume de mídia do celular.</p><button class="full" data-a="x">Fechar</button></div>`)},
+som1(){tocaAlarme()},som2(){tocaPego()},
 inst(){pronto?.prompt();pronto?.userChoice.then(()=>{pronto=null;draw()})},
 diag(){diagnostico()},
 simok(){const f=simF;dg.close();f?.()}};
@@ -312,11 +313,13 @@ async function sync(ja){if(busy&&!ja)return void(mais=1);while(busy)await busy;
  let fim;busy=new Promise(r=>fim=r);
  try{const env={},cop={};let cota=400;
   for(const c of S.nuc){const b=B[c.id]||={rev:0,g:-1,m:{}},F=flat(c),d=dif(b.m,F),ops=b.rev?d.slice(0,cota):[];cota-=ops.length;cop[c.id]={F,resto:d.slice(ops.length)};env[c.id]={rev:b.rev,g:b.g,ops}}
-  const antes=cara(),r=await pede('sync',{n:env});off=0;const novos=[];
+  const antes=cara(),r=await pede('sync',{n:env});off=0;const novos=[],pegos=[];
   S.me=r.eu.id;S.email=r.eu.email||'';const gente=new Map([[r.eu.id,{id:r.eu.id,n:r.eu.nome}]]),lista=[];falta=0;
   for(const x of r.nuc){const c=S.nuc.find(c=>c.id==x.id)||{id:x.id,lists:[],prices:[],notes:[],buys:[],markets:[],market:'',limit:0,alias:{},cnpj:{},members:[],inv:[]},co=cop[x.id],tinha=B[x.id]?.rev>0,agoraF=co?flat(c):{};
    const m=x.cheio?{}:{...B[x.id].m},velho=B[x.id]?.m||{};for(const[k,v]of x.rec)v===null?delete m[k]:m[k]=J(v);
    if(tinha)for(const[k,v]of x.rec)if(v&&!v.s&&k[0]=='i'&&!(k in agoraF&&!JSON.parse(agoraF[k]).s)&&!(k in(co?.F||{})&&!JSON.parse(co.F[k]).s)&&!(k in velho&&!JSON.parse(velho[k]).s))novos.push([x.id,v]);
+   // Item que outra pessoa acabou de pôr no carrinho: antes não estava marcado nem lá nem aqui.
+   if(tinha)for(const[k,v]of x.rec)if(v?.s==1&&k[0]=='i'&&v.sb!=r.eu.nome&&![velho[k],agoraF[k],co?.F[k]].some(j=>j&&JSON.parse(j).s==1))pegos.push([x.id,v,m['g'+k]?JSON.parse(m['g'+k]).p:0]);
    x.membros.forEach(([p,n,,,kid])=>gente.set(p,{id:p,n,kid}));c.n=x.nome;c.inv=x.convites;c.ind=x.mercado;c.members=x.membros.map(([p,,role,g])=>({p,role,g}));
    const meus=co?[...(x.recusado?[]:co.resto),...dif(co.F,agoraF)]:[];build(c,m);const conf=flat(c),pend=meus.filter(([k])=>x.g||k[0]!='g');
    B[x.id]={rev:x.rev,g:x.g,m:conf};
@@ -324,7 +327,7 @@ async function sync(ja){if(busy&&!ja)return void(mais=1);while(busy)await busy;
    if(x.recusado)toast('Este núcleo chegou ao limite de registros. Apague listas antigas.');lista.push(c)}
   const sumiu=S.nuc.filter(c=>!lista.includes(c));sumiu.forEach(c=>delete B[c.id]);S.nuc=lista;S.people=[...gente.values()];
   if(fimM&&!S.nuc.some(c=>c.id==S.mn))desligaTela(),fimM=S.fimM=0;
-  if(antes!=cara())redraw();else save(),estado();if(noMercado()){const a=novos.filter(x=>x[0]==S.mn);if(a.length)grita(a.map(x=>x[1]))}
+  if(antes!=cara())redraw();else save(),estado();if(noMercado()){const a=novos.filter(x=>x[0]==S.mn);if(a.length)grita(a.map(x=>x[1]));const g=pegos.filter(x=>x[0]==S.mn);if(g.length)pegou(g)}
   if(falta)mais=1}
  catch(e){if(e.status==401){if(S.me){limpaTudo();draw(1);toast('Sua entrada neste aparelho terminou.')}}else{off=1;estado()}if(ja&&S.me)toast(e.message)}
  busy=0;fim();if(mais&&!off){mais=0;clearTimeout(relogio);relogio=setTimeout(sync,50);return}marca()}
@@ -348,7 +351,7 @@ const cartao=()=>'';
 // No mercado: tela acesa, alarme com som próprio e aviso do sistema quando o app não está à vista.
 let fimM=S.fimM||0,trava=null,ac=null,fonte=null,rep=null,novosG=[];
 const noMercado=()=>fimM>agora();
-const barraM=()=>{const c=N(),eu=noMercado()&&S.mn==c.id,q=(c.ind||[]).filter(p=>p!=S.me).map(p=>P(p).n);return`<div class="mercado"><button class="${eu?'':'gy'}" data-a="merc" aria-pressed="${eu}">${eu?'Saí do mercado':'Estou no mercado'}</button><button data-a="som">Testar o som</button>${eu?`<p>${S.push?'O alarme toca com o app aberto. Com a tela apagada, chega um aviso do celular.':'O alarme toca com o app aberto. Deixe esta tela acesa e o volume de mídia alto.'}</p>`:''}${q.length?`<p><b>${esc(e2(q))} ${q.length>1?'estão':'está'} no mercado agora.</b> O que você incluir toca o alarme lá.</p>`:''}</div>`};
+const barraM=()=>{const c=N(),eu=noMercado()&&S.mn==c.id,q=(c.ind||[]).filter(p=>p!=S.me).map(p=>P(p).n);return`<div class="mercado"><button class="${eu?'':'gy'}" data-a="merc" aria-pressed="${eu}">${eu?'Saí do mercado':'Estou no mercado'}</button><button data-a="som">Testar o som</button>${eu?`<p>${S.push?'O alarme toca com o app aberto. Com a tela apagada, chega um aviso do celular.':'O alarme toca com o app aberto. Deixe esta tela acesa e o volume de mídia alto.'}</p>`:''}${q.length?`<p><b>${esc(e2(q))} ${q.length>1?'estão':'está'} no mercado agora.</b> ${eu?'Quando um pega um item, toca um sinal para o outro.':'O que você incluir toca o alarme lá.'}</p>`:''}</div>`};
 async function telaAcesa(){try{trava=await navigator.wakeLock?.request('screen')}catch{}}
 const desligaTela=()=>{trava?.release().catch(()=>{});trava=null;cala()};
 function ligaSom(){ac||=new(self.AudioContext||self.webkitAudioContext);ac.resume();}
@@ -362,7 +365,13 @@ function saiMercado(){fimM=S.fimM=0;desligaTela();draw();pede('mercado',{on:0}).
 function somNovo(x,saida,t){const nota=(w,f0,f1,a,l,v)=>{const o=x.createOscillator(),g=x.createGain();o.type=w;o.frequency.setValueAtTime(f0,t+a);o.frequency.exponentialRampToValueAtTime(f1,t+a+l*.8);g.gain.setValueAtTime(.0001,t+a);g.gain.exponentialRampToValueAtTime(v,t+a+.006);g.gain.setValueAtTime(v,t+a+l*.55);g.gain.exponentialRampToValueAtTime(.0001,t+a+l);o.connect(g);g.connect(saida);o.start(t+a);o.stop(t+a+l+.02)};
  for(const a of[0,.15]){nota('square',1250,820,a,.07,.5);nota('triangle',2500,1500,a,.05,.6)}
  nota('triangle',1150,3100,.32,.3,.9);nota('square',1150,3100,.32,.3,.22)}
-function tocaAlarme(so){ligaSom();const c=ac.createDynamicsCompressor(),v=ac.createGain();c.threshold.value=-18;c.ratio.value=8;v.gain.value=1.02;c.connect(v);v.connect(ac.destination);fonte?.disconnect();fonte=v;somNovo(ac,c,ac.currentTime+.05);navigator.vibrate?.([300,100,300,100,500]);if(so)toast('É assim que toca. Se não ouviu, aumente o volume de mídia do celular.')}
+function tocaAlarme(){ligaSom();const c=ac.createDynamicsCompressor(),v=ac.createGain();c.threshold.value=-18;c.ratio.value=8;v.gain.value=1.02;c.connect(v);v.connect(ac.destination);fonte?.disconnect();fonte=v;somNovo(ac,c,ac.currentTime+.05);navigator.vibrate?.([300,100,300,100,500]) }
+// Toque curto para o casal que se dividiu no mercado: avisa e some sozinho, sem precisar de resposta.
+function tocaPego(){ligaSom();const t=ac.currentTime+.05;[[660,0],[990,.13]].forEach(([f,a])=>{const o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.0001,t+a);g.gain.exponentialRampToValueAtTime(.9,t+a+.008);g.gain.exponentialRampToValueAtTime(.0001,t+a+.32);o.connect(g);g.connect(ac.destination);o.start(t+a);o.stop(t+a+.34)});navigator.vibrate?.(120)}
+let fxT=0;
+function pegou(a){$('#pego')?.remove();clearTimeout(fxT);const e=document.createElement('div');e.id='pego';e.setAttribute('role','status');
+ e.innerHTML=a.slice(0,3).map(([,i,p])=>`<p><b>${esc(i.sb||'Alguém')} pegou</b> ${esc(qt(i)+' '+i.n)}${p?', '+R(p).replace(/\s/g,'\u00a0'):''}</p>`).join('')+(a.length>3?`<p>e mais ${a.length-3}</p>`:'');
+ (dg.open?dg:document.body).append(e);if($('#grito').hidden)tocaPego();fxT=setTimeout(()=>e.remove(),7000)}
 function grita(a){novosG.push(...a);const e=$('#grito');e.innerHTML=`<h2>Pedido novo!</h2><ul>${novosG.slice(-8).map(i=>`<li>${esc(qt(i)+' '+i.n)}${Object.keys(i.r||{}).length?', '+esc(e2(Object.keys(i.r))):''}</li>`).join('')}</ul><button data-a="visto">Vi, desligar o alarme</button>`;if(dg.open)dg.append(e);else document.body.append(e);e.hidden=false;e.querySelector('button').focus();
  clearInterval(rep);let n=0;tocaAlarme();rep=setInterval(()=>++n>9?clearInterval(rep):tocaAlarme(),5000)}
 function cala(){clearInterval(rep);fonte?.disconnect();fonte=null;novosG=[];navigator.vibrate?.(0);const e=$('#grito');document.body.append(e);e.hidden=true}
