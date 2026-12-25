@@ -132,6 +132,13 @@ input::placeholder{color:#6b5c8f}
 .finais div{font-weight:600;font-size:1.15rem}
 .finais i{display:block;font:400 4.6rem/1 var(--titulo)}
 
+.ficha{background:#fff;color:var(--tinta);border-radius:1.5rem;padding:1.1rem 1.2rem;width:100%;max-width:44rem;display:grid;gap:.5rem}
+.ficha small{font-size:.95rem;font-weight:500}
+.ficha .texto{font-size:clamp(2.1rem,8.6vmin,5.6rem);overflow-wrap:normal}
+.dica{border-top:.14rem dashed #b9a9dd;padding-top:.6rem;font-size:1.15rem;font-weight:500}
+.rel.menor{font-size:min(30vw,20vh)}.rel.menor.fim{font-size:min(17vw,14vh)}
+dialog h3{font-size:1.35rem}
+
 /* Painel do líder */
 dialog{border:0;border-radius:1.5rem;padding:1.3rem;width:min(94vw,34rem);max-height:92dvh;overflow:auto;background:#fff;color:var(--tinta)}
 dialog::backdrop{background:#12062bcc}
@@ -159,12 +166,14 @@ dialog table{border-collapse:collapse;width:100%}dialog td{padding:.4rem 0;borde
   .acao .b{font-size:1.2rem}
   .placar .t{padding:.4rem .6rem}.placar .m{min-width:3.6rem;padding:0 .3rem}
 }
+@media (orientation:landscape){.palco>.lado:has(.ficha){grid-template-columns:auto 1fr;align-items:center;max-width:76rem;column-gap:3rem}.lado .rel.menor{grid-row:1/span 2;min-width:16vw}.lado .ficha,.lado:has(.ficha) .vale{justify-self:center}.rel.menor{font-size:min(22vw,34vh)}.rel.menor.fim{font-size:min(9vw,14vh)}}
 @media (max-height:520px) and (orientation:landscape){
   .placar .t{min-height:2.9rem;padding-block:.2rem}.placar .t i{font-size:2rem}
   .palco{padding-block:.5rem}.palco>div{gap:.6rem}
   .acao{padding-block:.3rem .4rem}.b.g{padding-block:.6rem;font-size:1.4rem}
   .palco>.lado{grid-template-columns:auto 1fr;align-items:center;max-width:70rem;column-gap:1.6rem}
   .lado .rel{grid-row:1/span 6;min-width:9rem}
+  .rel.menor{font-size:min(20vw,34vh)}.rel.fim{font-size:3rem}.ficha{padding:.6rem 1rem;gap:.25rem}.ficha .texto{font-size:1.9rem}
   .prova{padding-block:.7rem}.prova svg{max-height:18vh}
   .pts{font-size:min(30vw,26vh)}.duo,.duo>div{gap:.4rem}.ic{width:12vh}.acao .b.largo{flex-basis:auto}
   .inicio h1{font-size:4.4rem;margin-bottom:.6rem}
@@ -450,6 +459,160 @@ Cite 3 planetas|3|5
 Cite 3 dinossauros|3|10
 Diga os 7 dias da semana de trás para a frente|7|15
 Diga os 4 pontos cardeais|4|5`;
+/* Palavras aleatórias. Uma por linha:
+   palavra|dica pronta 1; dica pronta 2|sugestão de uma palavra só|sugestão de som */
+const PALAVRAS = {
+objetos:['Objetos', `
+Casa|A gente mora nela; tem porta, janela e telhado|Lar|campainha tocando
+Bola|É redonda; todo jogador quer|Chute|quicando no chão
+Papel|A gente escreve nele; vem da árvore|Folha|rasgando
+Relógio|Fica no pulso ou na parede; tem ponteiros|Horas|tique-taque
+Telefone|Serve para falar com quem está longe; tem número|Ligação|trim-trim
+Vassoura|Fica atrás da porta; a bruxa voa nela|Varrer|chiado no chão
+Guarda-chuva|Abre e fecha; todo mundo esquece no ônibus|Temporal|pingos caindo
+Martelo|É ferramenta; cuidado com o dedo|Prego|toc, toc e um “ai!”
+Travesseiro|Fica na cama; a cabeça descansa nele|Fronha|ronco
+Liquidificador|Fica na cozinha; faz vitamina|Triturar|motor bem alto
+Violão|Tem seis cordas; anima a roda de amigos|Instrumento|dedilhado com a boca
+Tesoura|Tem duas lâminas; criança usa a sem ponta|Cortar|clique-clique
+Pneu|É preto e redondo; pode furar|Borracha|ar vazando
+Espelho|Mostra quem está na frente; dizem que quebrar dá azar|Reflexo|“uau” de quem se admira
+Geladeira|Fica na cozinha; a gente abre mesmo sem fome|Gelar|zumbido baixinho
+Chave|É pequena e vive sumindo; abre a porta|Fechadura|tilintar
+Óculos|Fica no rosto; ajuda a enxergar|Lente|soprar para limpar
+Televisão|Fica na sala; todos brigam pelo controle|Novela|música de abertura
+Escada|Tem degraus; serve para subir|Degrau|passos e respiração cansada
+Câmera|Registra momentos; pede um sorriso|Foto|clique do disparo
+Ventilador|Gira sem sair do lugar; salva no calor|Vento|vuuum contínuo
+Balde|Carrega água; tem alça|Faxina|água sendo jogada
+Mala|Vai com a gente na viagem; tem rodinhas|Viagem|zíper fechando
+Vela|Derrete aos poucos; vai em cima do bolo|Pavio|sopro`],
+pessoas:['Personalidades', `
+Pelé|É chamado de Rei; vestiu a camisa 10|Santos|torcida gritando gol
+Ayrton Senna|Foi três vezes campeão; usava capacete amarelo|Fórmula|carro de corrida passando
+Silvio Santos|Apresentava programa aos domingos; jogava aviõezinhos de dinheiro|Baú|risada famosa dele
+Xuxa|Chegava de nave espacial; é chamada de Rainha dos Baixinhos|Ilariê|“ô, ô, ô” cantado
+Roberto Carlos|Canta no especial de fim de ano; joga rosas para o público|Emoções|cantarolar uma música dele
+Papai Noel|Usa roupa vermelha; vem uma vez por ano|Natal|ho, ho, ho
+Homem-Aranha|Sobe pelas paredes; foi picado por um bicho|Teia|jato saindo do pulso
+Batman|Mora em Gotham; anda com o Robin|Morcego|tema do seriado antigo
+Chaves|Vive entrando em um barril; adora sanduíche de presunto|Vila|choro “pi-pi-pi”
+Mônica|É dentuça e forte; tem um coelho de pelúcia|Sansão|coelhada e grito
+Cebolinha|Tem cinco fios de cabelo; troca o R pelo L|Planos|risadinha de quem apronta
+Mickey|É um rato famoso; namora a Minnie|Disney|risada fininha
+Santos Dumont|Era inventor; voou em Paris|Avião|motor de hélice
+Cleópatra|Foi rainha; viveu no Egito|Faraó|música egípcia
+Einstein|Era cientista; tinha o cabelo arrepiado|Relatividade|“hmmm” de quem pensa
+Charles Chaplin|Fazia cinema mudo; usava bengala e chapéu-coco|Carlitos|piano de filme antigo
+Michael Jackson|Era o Rei do Pop; andava para trás dançando|Thriller|“hi-hi!” agudo
+Elvis Presley|Era o Rei do Rock; tinha um topete|Topete|cantar com voz grossa
+Noé|Construiu um barco enorme; levou os bichos em pares|Arca|vários bichos juntos
+Davi|Era pastor de ovelhas; venceu um gigante|Golias|pedra girando e batendo
+Cinderela|Perdeu o sapatinho; tinha hora para voltar|Abóbora|doze badaladas
+Branca de Neve|Morou com sete amigos; mordeu uma maçã|Anões|mordida na maçã
+Ivete Sangalo|É cantora baiana; canta em cima do trio elétrico|Axé|animar a plateia
+Marta|É craque da Seleção; foi eleita a melhor do mundo seis vezes|Jogadora|apito e torcida`],
+animais:['Animais', `
+Cachorro|É o melhor amigo do homem; abana o rabo|Osso|latido
+Gato|Cai em pé; dizem que tem sete vidas|Bigode|miado
+Galo|Acorda todo mundo; tem crista|Madrugada|cocoricó
+Vaca|Vive no pasto; dá leite|Leiteira|muuu
+Leão|Tem juba; é chamado de rei|Juba|rugido
+Elefante|É enorme; tem uma tromba|Tromba|tromba soprando
+Macaco|Pula de galho em galho; adora banana|Banana|u-u-a-a
+Cobra|Não tem patas; troca de pele|Veneno|sssss
+Abelha|Vive na colmeia; pode picar|Mel|zumbido
+Cavalo|Usa ferradura; a gente monta nele|Galope|relincho
+Porco|Gosta de lama; tem rabinho enrolado|Bacon|oinc-oinc
+Sapo|Vive na lagoa; virou príncipe na história|Brejo|coaxar
+Coruja|Fica acordada de noite; tem olhos grandes|Sabedoria|uh-uh
+Papagaio|É verde; repete o que a gente fala|Louro|voz imitando gente
+Tubarão|Vive no mar; tem muitos dentes|Barbatana|tema de suspense
+Pinguim|Anda de um jeito engraçado; vive no gelo|Antártida|passinhos no gelo
+Canguru|Carrega o filhote na bolsa; vive na Austrália|Bolsa|pulos
+Tartaruga|Anda devagar; carrega a casa nas costas|Casco|passos bem lentos
+Pernilongo|Aparece de noite; dá coceira|Coceira|ziiim no ouvido
+Ovelha|Tem lã; a gente conta para dormir|Lã|béé
+Pato|Nada e anda balançando; vive na lagoa|Donald|quá-quá
+Rato|Foge do gato; gosta de queijo|Roedor|guincho fininho
+Barata|Todo mundo corre dela; vive em lugar escuro|Chinelo|grito e chinelada
+Golfinho|É inteligente; pula fora da água|Mamífero|assobio e estalos`],
+lugares:['Lugares', `
+Praia|Tem areia; a gente vai de chinelo|Mar|ondas
+Escola|Tem recreio; todo mundo já estudou em uma|Alunos|sinal do recreio
+Hospital|Tem médicos; ninguém quer ficar lá|Paciente|ambulância
+Igreja|Tem banco comprido; o povo vai no domingo|Culto|sino tocando
+Mercado|Tem carrinho; a lista sempre fica em casa|Compras|bip do caixa
+Cinema|É escuro; a tela é enorme|Pipoca|mastigar pipoca
+Estádio|Tem arquibancada; lota em dia de clássico|Torcida|gol!
+Banheiro|É o lugar mais disputado da casa; tem chuveiro|Descarga|descarga
+Aeroporto|Tem fila e mala; a gente embarca lá|Embarque|aviso no alto-falante
+Fazenda|Fica no campo; tem bichos e plantação|Roça|galo e vaca
+Circo|Tem lona; tem palhaço|Picadeiro|música de palhaço
+Padaria|Abre cedo; sai coisa quentinha do forno|Fornada|cheirar e dizer “hmmm”
+Oficina|Tem graxa; o carro vai para lá|Mecânico|parafusadeira
+Biblioteca|É cheia de estantes; tem que falar baixo|Livros|shhh
+Rodoviária|Tem plataforma; a gente viaja de lá|Ônibus|porta de ônibus abrindo
+Deserto|Tem muita areia; quase não chove|Camelo|vento e sede
+Floresta|É cheia de árvores; tem muitos bichos|Mata|pássaros
+Shopping|Tem muitas lojas; tem escada rolante|Vitrine|passos e música ambiente
+Zoológico|Tem jaulas; as crianças adoram|Jaula|vários bichos
+Academia|Tem espelho e peso; todo janeiro lota|Musculação|gemido de esforço
+Parque de diversões|Tem fila e gritaria; tem algodão-doce|Montanha-russa|grito descendo
+Rio de Janeiro|Tem o Pão de Açúcar; é a Cidade Maravilhosa|Corcovado|samba
+Posto de gasolina|O carro para lá; tem frentista|Combustível|bomba enchendo o tanque
+Cozinha|Fica na casa; tem fogão e pia|Panela|panela de pressão`],
+comidas:['Comidas', `
+Pizza|É redonda; vem em caixa quadrada|Borda|motinho do entregador
+Churrasco|Tem carvão; reúne a família no domingo|Brasa|carne chiando
+Pipoca|Estoura na panela; combina com filme|Milho|poc-poc-poc
+Brigadeiro|É de chocolate; não falta em aniversário|Granulado|colher raspando a panela
+Feijoada|É do sábado; vai com couve e laranja|Caldeirão|panela borbulhando
+Macarrão|É comprido; a gente enrola no garfo|Molho|sugar o fio
+Sorvete|É gelado; vem na casquinha|Casquinha|lambida
+Ovo frito|A gema fica mole; vai por cima do arroz|Gema|fritura chiando
+Café|É preto e quente; acorda a gente|Coador|gole e “ahhh”
+Coxinha|É salgado; é recheada de frango|Salgadinho|mordida crocante
+Bolo|Tem recheio e cobertura; leva vela|Aniversário|parabéns pra você
+Melancia|É grande; é verde por fora e vermelha por dentro|Sementes|cuspir a semente
+Limão|É azedo; faz careta|Azedo|“brrr” de azedo
+Pão de queijo|É mineiro; é bom quentinho|Minas|forno apitando
+Pastel|É frito; a gente come na feira|Feira|grito de feirante
+Panetone|Aparece em dezembro; tem frutas cristalizadas|Dezembro|música de Natal
+Peru|Vai para a ceia; é uma ave grande|Ceia|glu-glu
+Hambúrguer|Tem pão em cima e embaixo; vem com batata|Lanchonete|chapa chiando
+Pimenta|É pequena e perigosa; precisa de água depois|Ardida|“fff” de boca queimando
+Água de coco|É da praia; a gente bebe de canudo|Canudinho|canudo no fim do copo
+Farofa|É seca; acompanha o churrasco|Mandioca|tosse de engasgo
+Chiclete|A gente mastiga e não engole; gruda no sapato|Mascar|bola estourando
+Banana|É amarela; tem que descascar|Cacho|macaco feliz
+Rabanada|É de pão; leva canela e açúcar|Canela|fritura e “hmmm”`],
+profissoes:['Profissões', `
+Bombeiro|Apaga fogo; usa caminhão vermelho|Incêndio|sirene
+Dentista|Todo mundo tem medo; pede para abrir a boca|Cárie|motorzinho
+Motorista|Passa o dia no volante; conhece todas as ruas|Volante|buzina
+Professor|Dá aula; corrige prova|Lousa|giz no quadro
+Médico|Usa jaleco; passa receita|Consulta|batida do coração
+Cozinheiro|Usa chapéu branco; trabalha com fogo|Receita|faca picando
+Policial|Usa farda; prende ladrão|Viatura|sirene e apito
+Cantor|Usa microfone; faz show|Voz|aquecer a voz
+Palhaço|Tem nariz vermelho; faz a gente rir|Gargalhada|buzininha
+Pedreiro|Levanta parede; usa cimento|Tijolo|pá misturando massa
+Cabeleireiro|Usa tesoura e secador; muda o visual|Salão|secador
+Astronauta|Trabalha bem longe daqui; usa capacete|Foguete|contagem e decolagem
+Juiz de futebol|Mostra cartão; a torcida sempre reclama|Pênalti|apito
+Garçom|Leva bandeja; anota o pedido|Gorjeta|copos tilintando
+Carteiro|Entrega em casa; foge de cachorro|Cartas|palmas no portão e latido
+Pescador|Acorda cedo; conta história exagerada|Anzol|carretilha
+Mágico|Tira coelho da cartola; faz sumir|Cartola|tcharam!
+Vendedor|Atende cliente; bate meta|Desconto|chamar freguês
+Eletricista|Mexe com fio; pode levar choque|Tomada|bzzzt
+Mecânico|Vive sujo de graxa; conserta carro|Graxa|motor falhando
+Pastor|Fala no culto; cuida das pessoas da igreja|Pregação|amém e aleluia
+Costureira|Usa linha e agulha; faz a barra da calça|Agulha|máquina de costura
+Lutador|Usa luvas; sobe no ringue|Nocaute|gongo e socos
+Bailarina|Usa sapatilha; dança na ponta do pé|Balé|música clássica`]
+};
 {
 const CHAVE = 'jogo-em-familia-v1';
 const CORES = [
@@ -461,7 +624,13 @@ const PROVAS = {
   mimica:{nome:'Mímica',um:'Mímica',regra:'Sem falar e sem fazer som. A equipe adivinha.',seg:60,vale:20},
   relampago:{nome:'Desafio relâmpago',um:'Desafio relâmpago',regra:'Respostas rápidas, sem repetir.',vale:20}};
 const NIVEIS = {facil:['Fácil',10],medio:['Médio',20],dificil:['Difícil',30]};
+const FASESP = [
+  ['Com dicas','Fale o que quiser para a equipe adivinhar, menos a própria palavra ou parte dela.','Dicas prontas'],
+  ['Uma palavra só','Agora vale dizer uma única palavra como dica. Pense bem antes de falar.','Sugestão'],
+  ['Mímica','Só gestos. Sem falar e sem fazer som.',''],
+  ['Só som','Vale barulho e imitação. Sem palavras e sem gestos.','Sugestão']];
 const DESENHO = {
+  palavras:'<svg viewBox="0 0 100 100" aria-hidden="true"><rect x="8" y="26" width="52" height="66" rx="8" transform="rotate(-10 34 59)" fill="currentColor" opacity=".55"/><rect x="38" y="12" width="54" height="70" rx="8" transform="rotate(8 65 47)" fill="currentColor"/><path d="M53 34l28 4M51 48l28 4M49 62l16 2.300" stroke="var(--furo)" stroke-width="7" stroke-linecap="round"/></svg>',
   pergunta:'<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M10 14h80a6 6 0 0 1 6 6v50a6 6 0 0 1-6 6H52L32 94V76H10a6 6 0 0 1-6-6V20a6 6 0 0 1 6-6z" fill="currentColor"/><path d="M36 36c1-18 29-17 28 0 0 11-14 10-14 20" fill="none" stroke="var(--furo)" stroke-width="8" stroke-linecap="round"/><circle cx="50" cy="67" r="5" fill="var(--furo)"/></svg>',
   mimica:'<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="20" r="14" fill="currentColor"/><path d="M50 40v26M50 46 24 34 14 12M50 46l26-6 12 20M50 66 30 92M50 66l22 10-4 18" fill="none" stroke="currentColor" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   relampago:'<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M60 4 16 56h28l-8 40 48-56H54z" fill="currentColor" stroke="currentColor" stroke-width="5" stroke-linejoin="round"/></svg>',
@@ -475,12 +644,13 @@ const linhas = t => t.trim().split('\n').map(l => l.split('|'));
 const BARALHO = {
   facil:linhas(PERGUNTAS.facil), medio:linhas(PERGUNTAS.medio), dificil:linhas(PERGUNTAS.dificil),
   mimica:linhas(MIMICAS), relampago:linhas(DESAFIOS)};
+for (const k in PALAVRAS) BARALHO['p-' + k] = linhas(PALAVRAS[k][1]);
 const calmo = matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 /* ---------- Estado, guardado no aparelho ---------- */
 const novo = () => ({tela:'inicio', pessoas:[], lider:null, prox:1, usados:{},
   eq:[{nome:'',cor:0,ids:[]},{nome:'',cor:1,ids:[]}],
-  op:{rodadas:10,calma:false,coringa:true,som:true,provas:['pergunta','mimica','relampago']}, jogo:null});
+  op:{rodadas:10,calma:false,coringa:true,som:true,modo:'gincana',cat:'mistura',npal:16,dicas:true,provas:['pergunta','mimica','relampago']}, jogo:null});
 let S = novo(), J = null, volta = null;
 const salva = () => { S.jogo = J; try { localStorage.setItem(CHAVE, JSON.stringify(S)); } catch {} };
 function carrega(quente) {
@@ -555,6 +725,46 @@ function acertaEquipes() {
   soltos.forEach(i => (S.eq[0].ids.length <= S.eq[1].ids.length ? S.eq[0] : S.eq[1]).ids.push(i));
 }
 
+/* ---------- Palavras aleatórias: quatro fases com o mesmo grupo ---------- */
+function separaPalavras(cat, n) {
+  const cats = cat === 'mistura' ? embaralha(Object.keys(PALAVRAS)) : [cat], sai = [];
+  for (let i = 0; i < n; i++) {
+    const c = cats[i % cats.length], m = 'p-' + c, fora = new Set(sai.map(x => x[0]));
+    let u = S.usados[m] || [], livres = BARALHO[m].filter(x => !u.includes(x[0]) && !fora.has(x[0]));
+    if (!livres.length) { u = []; livres = BARALHO[m].filter(x => !fora.has(x[0])); }
+    const x = livres[acaso(livres.length)]; S.usados[m] = [...u, x[0]]; sai.push([...x, c]);
+  }
+  return sai;
+}
+function comecaPalavras() {
+  J = {modo:'palavras', pontos:[0,0], coringa:[S.op.coringa, S.op.coringa], acertos:[0,0], giro:S.eq.map(e => acaso(e.ids.length || 1)),
+    eq:acaso(2), etapa:0, ultima:3, palavras:separaPalavras(S.op.cat, S.op.npal), pilha:[], certas:[], dobro:false, fase:'pabre', rodando:false, resta:0, tudo:0, acabou:false};
+  J.pilha = embaralha(J.palavras); S.tela = 'jogo';
+}
+const palavraVale = () => J.dobro ? 20 : 10;
+function vezPalavras() {
+  if (J.dobro) J.coringa[J.eq] = false;
+  J.pilha = embaralha(J.pilha); J.certas = []; J.tudo = J.resta = S.op.calma ? 60 : 45; J.acabou = false; solta();
+}
+function fechaVez() { pausa(); J.fase = 'pfim'; pinta(); if (!J.pilha.length) { som.certo(); festa(50); } }
+function acertaPalavra() {
+  J.certas.push(J.pilha.shift()); J.pontos[J.eq] += palavraVale(); J.acertos[J.eq]++; treme(40);
+  if (!J.pilha.length || J.acabou) return fechaVez();
+  som.conta(); pinta();
+}
+function voltaPalavra() {
+  J.pilha.unshift(J.certas.pop()); J.pontos[J.eq] = Math.max(0, J.pontos[J.eq] - palavraVale()); J.acertos[J.eq]--;
+  if (J.fase === 'pfim' && J.resta > 0) { J.fase = 'pvale'; J.rodando = false; }
+  pinta();
+}
+function seguePalavras() {
+  J.giro[J.eq]++; J.eq = 1 - J.eq; J.dobro = false; J.certas = []; J.resta = 0;
+  if (J.pilha.length) J.fase = 'pvez';
+  else if (J.etapa >= J.ultima) { J.fase = 'final'; som.final(); pinta(); if (J.pontos[0] !== J.pontos[1]) festa(160); return; }
+  else { J.etapa++; J.pilha = embaralha(J.palavras); J.fase = 'pabre'; som.sorteou(); }
+  pinta();
+}
+
 /* ---------- Partida ---------- */
 function comecaPartida() {
   J = {pontos:[0,0], coringa:[S.op.coringa, S.op.coringa], rodada:1, total:S.op.rodadas, primeiro:acaso(2), vez:0,
@@ -599,7 +809,7 @@ function abreCarta() {
 function prontaCarta() { J.tudo = J.resta = segundos(); J.rodando = false; J.acabou = false; J.conta = 0; J.fase = 'carta'; pinta(); }
 
 let fim = 0, relogio = 0, ultimo = 0;
-function solta() { J.fase = 'valendo'; J.rodando = true; fim = Date.now() + J.resta * 1000; ultimo = Math.ceil(J.resta); som.larga(); treme(80); clearInterval(relogio); relogio = setInterval(anda, 100); pinta(); }
+function solta() { J.fase = J.modo === 'palavras' ? 'pvale' : 'valendo'; J.rodando = true; fim = Date.now() + J.resta * 1000; ultimo = Math.ceil(J.resta); som.larga(); treme(80); clearInterval(relogio); relogio = setInterval(anda, 100); pinta(); }
 function pausa() { if (!J || !J.rodando) return; J.resta = Math.max(0, (fim - Date.now()) / 1000); J.rodando = false; clearInterval(relogio); }
 function anda() {
   if (!J || !J.rodando) return clearInterval(relogio);
@@ -678,22 +888,25 @@ times() {
     'pessoas', bt('vai', S.eq.every(e => e.ids.length) ? 'Escolher a partida' : 'Cada equipe precisa de alguém', 'am', 'data-v="opcoes" %d'), S.eq.every(e => e.ids.length));
 },
 opcoes() {
-  const o = S.op, op = (a, v, t, s, on) => `<button class="op" data-a="${a}" data-v="${v}" aria-pressed="${on}">${t}${s ? `<small>${s}</small>` : ''}</button>`;
-  return prep('Como vai ser a partida?', 'Já está no jeito para uns 25 minutos. Mude só se quiser.',
-    `<section class="bloco"><h3>Duração</h3><div class="esc">${[[6,'Curta','cerca de 15 min'],[10,'Normal','cerca de 25 min'],[14,'Longa','cerca de 35 min']].map(([n, t, m]) => op('rodadas', n, t, `${n} rodadas, ${m}`, o.rodadas === n)).join('')}</div></section>
-    <section class="bloco"><h3>Provas</h3><div class="esc">${Object.entries(PROVAS).map(([k, p]) => op('prova', k, p.nome, '', o.provas.includes(k))).join('')}</div></section>
-    <section class="bloco"><h3>Tempo das provas</h3><div class="esc">${op('calma', 0, 'Normal', 'pergunta 30 s, mímica 60 s', !o.calma)}${op('calma', 1, 'Com mais calma', 'metade a mais de tempo', o.calma)}</div></section>
+  const o = S.op, pal = o.modo === 'palavras', op = (a, v, t, s, on) => `<button class="op" data-a="${a}" data-v="${v}" aria-pressed="${on}">${t}${s ? `<small>${s}</small>` : ''}</button>`;
+  return prep('Como vai ser a partida?', 'Escolha a brincadeira. O resto já está no jeito, mude só se quiser.',
+    `<section class="bloco"><h3>Brincadeira</h3><div class="esc">${op('modo', 'gincana', 'Gincana', 'perguntas, mímica e desafio relâmpago', !pal)}${op('modo', 'palavras', 'Palavras aleatórias', 'as mesmas palavras em 4 fases', pal)}</div></section>
+    ${pal ? `<section class="bloco"><h3>Categoria</h3><div class="esc">${op('cat', 'mistura', 'Misturado', '', o.cat === 'mistura')}${Object.entries(PALAVRAS).map(([k, p]) => op('cat', k, p[0], '', o.cat === k)).join('')}</div></section>
+    <section class="bloco"><h3>Quantas palavras</h3><div class="esc">${[[12,'cerca de 15 min'],[16,'cerca de 20 min'],[24,'cerca de 30 min']].map(([n, m]) => op('npal', n, n + ' palavras', m, o.npal === n)).join('')}</div></section>
+    <section class="bloco"><h3>Dicas prontas</h3><div class="esc">${op('dicas', 1, 'Mostrar', 'ajuda para quem está com a palavra', o.dicas)}${op('dicas', 0, 'Esconder', 'mais difícil', !o.dicas)}</div></section>` : `<section class="bloco"><h3>Duração</h3><div class="esc">${[[6,'Curta','cerca de 15 min'],[10,'Normal','cerca de 25 min'],[14,'Longa','cerca de 35 min']].map(([n, t, m]) => op('rodadas', n, t, `${n} rodadas, ${m}`, o.rodadas === n)).join('')}</div></section>
+    <section class="bloco"><h3>Provas</h3><div class="esc">${Object.entries(PROVAS).map(([k, p]) => op('prova', k, p.nome, '', o.provas.includes(k))).join('')}</div></section>`}
+    <section class="bloco"><h3>Tempo</h3><div class="esc">${op('calma', 0, 'Normal', pal ? '45 segundos por vez' : 'pergunta 30 s, mímica 60 s', !o.calma)}${op('calma', 1, 'Com mais calma', pal ? '60 segundos por vez' : 'metade a mais de tempo', o.calma)}</div></section>
     <section class="bloco"><h3>Coringa</h3><div class="esc">${op('coringa', 1, 'Com coringa', 'cada equipe dobra os pontos uma vez', o.coringa)}${op('coringa', 0, 'Sem coringa', '', !o.coringa)}</div></section>`,
     'times', bt('comeca', 'Começar partida', 'am'));
 },
 jogo() {
   if (!J) { S.tela = 'inicio'; return TELAS.inicio(); }
   const f = FASES[J.fase](), dono = J.fase === 'final' ? (J.pontos[0] >= J.pontos[1] ? 0 : 1) : J.fase === 'resultado' ? J.res.eq : J.eq;
-  const cheio = J.fase === 'valendo' || J.fase === 'carta' ? (J.tudo ? J.resta / J.tudo : 1) : J.fase === 'resultado' && !J.res.certo ? 0 : 1;
+  const cheio = ['valendo', 'carta', 'pvale'].includes(J.fase) ? (J.tudo ? J.resta / J.tudo : 1) : J.fase === 'pfim' ? (J.certas.length ? 1 : 0) : J.fase === 'resultado' && !J.res.certo ? 0 : 1;
   const t = i => `<button class="t" data-a="painel" style="${vars(i)}" aria-label="${h(nomeEq(i))}, ${J.pontos[i]} pontos. Corrigir placar"><i>${J.pontos[i]}</i><span>${h(nomeEq(i))}${J.coringa[i] && J.fase !== 'final' ? '<em>tem coringa</em>' : ''}</span></button>`;
   return `<main class="jogo" style="${vars(dono)}"><div class="nivel" style="transform:scaleY(${cheio})"></div>
-    <div class="placar">${t(0)}<button class="m" data-a="painel">Rodada<br>${J.rodada} de ${J.total}</button>${t(1)}</div>
-    <div class="palco"><div class="${J.fase === 'valendo' ? 'lado' : ''}">${f[0]}</div></div><div class="acao"><div>${f[1]}</div></div><canvas id="conf"></canvas></main>`;
+    <div class="placar">${t(0)}<button class="m" data-a="painel">${J.modo === 'palavras' ? (J.ultima < 3 ? 'Des-<br>empate' : `Fase<br>${J.etapa + 1} de 4`) : `Rodada<br>${J.rodada} de ${J.total}`}</button>${t(1)}</div>
+    <div class="palco"><div class="${J.fase === 'valendo' || J.fase === 'pvale' ? 'lado' : ''}">${f[0]}</div></div><div class="acao"><div>${f[1]}</div></div><canvas id="conf"></canvas></main>`;
 }};
 
 const miolo = () => {
@@ -702,14 +915,44 @@ const miolo = () => {
   if (J.tipo === 'pergunta') return t + `<button class="segura" style="min-height:3.6rem" data-segura="${h(J.carta[1])}" data-dica="Líder: segure para ver a resposta">Líder: segure para ver a resposta</button>`;
   return t;
 };
+const cartaCoringa = () => J.coringa[J.eq] ? `<button class="cor2" data-a="dobro" aria-pressed="${J.dobro}">${DESENHO.coringa}<span>${J.dobro ? 'Coringa na mesa!' : 'Usar o coringa'}<small>${J.dobro ? 'Esta vez vale o dobro' : 'Esta vez passa a valer o dobro'}</small></span></button>` : '';
+const vira2 = n => vira(n, 'palavra', 'palavras');
 const FASES = {
+pabre() {
+  const [n, regra] = FASESP[J.etapa], fim = J.ultima < 3;
+  return [`<div class="duo"><div><div class="ic">${J.etapa === 2 ? DESENHO.mimica : DESENHO.palavras}</div><p class="sub">${fim ? 'Desempate' : `Fase ${J.etapa + 1} de 4`}</p><h2 class="nomao">${n}</h2></div>
+    <div><p class="sub">${regra}</p><p class="sub">${fim ? `${vira2(J.palavras.length)} novas.` : J.etapa ? `São as mesmas ${J.palavras.length} palavras. Quem prestou atenção leva vantagem!` : `São ${J.palavras.length} palavras. Guardem na memória: elas voltam nas próximas fases.`}</p><p class="quem">Quem começa<b>${h(nomeEq(J.eq))}</b></p></div></div>`,
+    bt('pvez', 'Vamos lá', 'am g')];
+},
+pvez() {
+  const q = daVez();
+  return [`<div class="duo"><div><p class="sub">${FASESP[J.etapa][0]}, vez de</p><h2 class="nomao">${h(nomeEq(J.eq))}</h2><p class="sub">Faltam ${vira2(J.pilha.length)} nesta fase</p></div>
+    <div>${q ? `<p class="quem">Quem fica com as palavras<b>${h(q)}</b>${S.eq[J.eq].ids.length > 1 ? '<button class="lk" data-a="outro">Trocar pessoa</button>' : ''}</p>` : ''}
+    <p class="sub">Só ${h(q || 'quem dá a dica')} e o líder olham a tela. Se estiver na TV, pare de espelhar.</p>${cartaCoringa()}</div></div>`,
+    bt('pgo', `Iniciar ${S.op.calma ? 60 : 45} segundos<small>${palavraVale()} pontos por palavra</small>`, 'am g')];
+},
+pvale() {
+  const w = J.pilha[0], [, , rot] = FASESP[J.etapa], dica = J.etapa === 0 ? w[1].split(';').map(x => x.trim()) : J.etapa === 1 ? [w[2]] : J.etapa === 3 ? [w[3]] : [];
+  return [`<div class="rel menor ${J.acabou ? 'fim' : J.resta <= 5 ? 'pressa' : ''}" id="rel" role="timer">${J.acabou ? 'Tempo!' : Math.ceil(J.resta)}</div>
+    <div class="ficha"><small>${PALAVRAS[w[4]][0]}</small><p class="texto">${h(w[0])}</p>${S.op.dicas && dica.length ? `<div class="dica"><small>${rot}</small>${dica.map(d => `<p>${h(d[0].toUpperCase() + d.slice(1))}</p>`).join('')}</div>` : ''}</div>
+    <p class="vale">${FASESP[J.etapa][0]}. ${vira(J.certas.length, 'acerto', 'acertos')} nesta vez</p>`,
+    J.acabou ? bt('pcerto', `Acertou no fim<small>+${palavraVale()}</small>`, 'ok') + bt('pfecha', 'Não deu tempo', 'br')
+      : bt('pcerto', `Acertou<small>+${palavraVale()}</small>`, 'ok largo g') + bt('ppula', 'Pular', '', J.pilha.length < 2 ? 'disabled' : '') + bt('pausa', J.rodando ? 'Pausar' : 'Continuar', 'br')
+        + (J.certas.length ? '<button class="lk" data-a="pvolta">Desfazer o último acerto</button>' : '')];
+},
+pfim() {
+  const n = J.certas.length, acabouFase = !J.pilha.length;
+  return [`<p class="sub">${h(nomeEq(J.eq))}</p>${n ? `<div class="pts">+${n * palavraVale()}</div><p class="quem">${J.certas.map(c => h(c[0])).join(', ')}</p>` : '<h2 class="nomao">Não foi desta vez</h2>'}
+    <p class="sub">${acabouFase ? `Acabaram as palavras da fase “${FASESP[J.etapa][0]}”!` : `Faltam ${vira2(J.pilha.length)}.`}</p>`,
+    bt('psegue', !acabouFase ? `Vez de ${h(nomeEq(1 - J.eq))}` : J.etapa >= J.ultima ? 'Ver o resultado' : `Próxima fase: ${FASESP[J.etapa + 1][0]}`, 'am g largo') + (n ? '<button class="lk" data-a="pvolta">Desfazer o último acerto</button>' : '')];
+},
 sorteio() {
   return [`<h2 class="nomao">Qual vai ser a prova?</h2><div class="provas">${S.op.provas.map(k => `<div class="prova">${DESENHO[k]}${PROVAS[k].nome}</div>`).join('')}</div><p class="sub">As duas equipes fazem a mesma prova nesta rodada. Quem começa: ${h(nomeEq(J.eq))}.</p>`,
     bt('gira', 'Sortear prova', 'am g')];
 },
 intro() {
   const p = PROVAS[J.tipo], q = daVez();
-  const cor = J.coringa[J.eq] ? `<button class="cor2" data-a="dobro" aria-pressed="${J.dobro}">${DESENHO.coringa}<span>${J.dobro ? 'Coringa na mesa!' : 'Usar o coringa'}<small>${J.dobro ? 'Esta vez vale o dobro' : 'Esta vez passa a valer o dobro'}</small></span></button>` : '';
+  const cor = cartaCoringa();
   const x = J.dobro ? 2 : 1;
   return [`<div class="duo"><div><div class="ic">${DESENHO[J.tipo]}</div><p class="sub">${p.um} para</p><h2 class="nomao">${h(nomeEq(J.eq))}</h2></div><div><p class="sub">${p.regra}</p>
     ${J.tipo !== 'pergunta' && q ? `<p class="quem">${J.tipo === 'mimica' ? 'Quem faz a mímica' : 'Quem responde'}<b>${h(q)}</b>${S.eq[J.eq].ids.length > 1 ? '<button class="lk" data-a="outro">Trocar pessoa</button>' : ''}</p>` : ''}${cor}
@@ -743,7 +986,7 @@ resultado() {
 final() {
   const [a, b] = J.pontos, emp = a === b, g = a > b ? 0 : 1;
   const nums = `<div class="finais">${[0,1].map(i => `<div><i>${J.pontos[i]}</i>${h(nomeEq(i))}<br>${vira(J.acertos[i], 'acerto', 'acertos')}</div>`).join('')}</div>`;
-  if (emp) return [`<h2 class="nomao">Deu empate!</h2>${nums}<p class="sub">Mais uma rodada decide quem leva.</p>`, bt('desempate', 'Jogar o desempate', 'am g largo') + bt('denovo', 'Nova partida', 'br')];
+  if (emp) return [`<h2 class="nomao">Deu empate!</h2>${nums}<p class="sub">${J.modo === 'palavras' ? 'Cinco palavras novas decidem quem leva.' : 'Mais uma rodada decide quem leva.'}</p>`, bt('desempate', 'Jogar o desempate', 'am g largo') + bt('denovo', 'Nova partida', 'br')];
   return [`<div class="duo"><div><svg class="ic" viewBox="0 0 100 100" aria-hidden="true"><path d="M24 8h52v10h18c0 24-9 36-24 38-4 8-9 12-14 14v10h16v12H28V80h16V70c-5-2-10-6-14-14C15 54 6 42 6 18h18zm0 18H15c1 10 5 16 11 19-1-6-2-12-2-19zm52 0c0 7-1 13-2 19 6-3 10-9 11-19z" fill="#ffcb1f" fill-rule="evenodd"/></svg>
     <p class="sub">Equipe campeã</p><h2 class="nomao">${h(nomeEq(g))}</h2></div><div><p class="sub">${S.eq[g].ids.map(i => h(pessoa(i).nome)).join(', ')}</p>${nums}</div></div>`,
     bt('denovo', 'Jogar de novo<small>com a opção de trocar o líder</small>', 'am g') + bt('vai', 'Início', 'br', 'data-v="inicio"')];
@@ -766,17 +1009,18 @@ function pinta() {
 let certeza = false;
 function painel() {
   if (girando) return;
-  pausa(); if (J.fase === 'valendo') pinta();
+  pausa(); if (J.fase === 'valendo' || J.fase === 'pvale') pinta();
   dlg.innerHTML = `<div><h2>Painel do líder</h2>${[0,1].map(i => `<div class="aj" style="${vars(i)}"><button class="b br" data-p="${i},-5" aria-label="Tirar 5 pontos de ${h(nomeEq(i))}">−</button><span>${h(nomeEq(i))}<i>${J.pontos[i]}</i></span><button class="b br" data-p="${i},5" aria-label="Dar 5 pontos a ${h(nomeEq(i))}">+</button></div>`).join('')}
-    <p>Cada toque muda 5 pontos.${J.fase === 'valendo' && !J.acabou ? ' O tempo está pausado.' : ''}</p>
+    <p>Cada toque muda 5 pontos.${(J.fase === 'valendo' || J.fase === 'pvale') && !J.acabou ? ' O tempo está pausado.' : ''}</p>
     <div class="esc"><button class="op" data-d="som" aria-pressed="${S.op.som}">Som ${S.op.som ? 'ligado' : 'desligado'}</button><button class="op" data-d="regras">Como se joga</button><button class="op" data-d="sair">Sair e continuar depois</button>
     ${J.fase !== 'final' ? `<button class="op" data-d="encerra">${certeza ? 'Toque de novo para encerrar' : 'Encerrar a partida agora'}</button>` : ''}</div>${bt('', 'Voltar ao jogo', '', 'data-d="fecha"')}</div>`;
   if (!dlg.open) dlg.showModal();
 }
 function regras() {
-  dlg.innerHTML = `<div><h2>Como se joga</h2><ol><li>O líder segura o aparelho, controla o tempo e marca os pontos. Ele não joga.</li><li>A cada rodada o app sorteia uma prova, e as duas equipes fazem a mesma prova.</li><li>O líder lê, solta o tempo e marca acertou, errou ou passou.</li><li>Cada equipe tem um coringa, que dobra os pontos de uma vez. Ele é usado antes de ver a prova.</li><li>Ganha quem tiver mais pontos no fim.</li></ol>
+  dlg.innerHTML = `<div><h2>Como se joga</h2><ol><li>O líder segura o aparelho, controla o tempo e marca os pontos. Ele não joga.</li><li>São duas brincadeiras: a Gincana, com provas sorteadas, e as Palavras aleatórias.</li><li>Cada equipe tem um coringa, que dobra os pontos de uma vez. Ele é usado antes de ver a prova.</li><li>Ganha quem tiver mais pontos no fim.</li></ol><h3>Gincana</h3>
     <table><tr><td>Pergunta fácil, média ou difícil</td><td>10, 20 ou 30</td></tr><tr><td>Mímica</td><td>20</td></tr><tr><td>Desafio relâmpago</td><td>20</td></tr><tr><td>Passou uma pergunta ou desafio: a outra equipe pode tentar</td><td>metade</td></tr><tr><td>Passou uma mímica: troca por outra, uma vez só</td><td>metade</td></tr></table>
-    <p>Na TV: espelhe a tela do celular ou abra o jogo no navegador da TV. Toque no placar para corrigir pontos.</p>${bt('', 'Entendi', '', 'data-d="fecha"')}</div>`;
+    <h3>Palavras aleatórias</h3><p>Um grupo de palavras é usado em quatro fases: com dicas, com uma palavra só, com mímica e só com som. Em cada vez, uma pessoa fica com as palavras e a equipe adivinha quantas conseguir. Quando o grupo acaba, começa a próxima fase com as mesmas palavras. Cada acerto vale 10.</p>
+    <p>Na TV: espelhe a tela do celular ou abra o jogo no navegador da TV. Nas Palavras aleatórias, use só o celular, para a equipe não ver a palavra. Toque no placar para corrigir pontos.</p>${bt('', 'Entendi', '', 'data-d="fecha"')}</div>`;
   if (!dlg.open) dlg.showModal();
 }
 dlg.addEventListener('click', e => {
@@ -804,14 +1048,19 @@ const ACOES = {
   muda:v => { const de = S.eq[0].ids.includes(+v) ? 0 : 1; S.eq[de].ids = S.eq[de].ids.filter(i => i !== +v); S.eq[1 - de].ids.push(+v); pinta(); },
   rodadas:v => { S.op.rodadas = +v; pinta(); }, calma:v => { S.op.calma = v === '1'; pinta(); }, coringa:v => { S.op.coringa = v === '1'; pinta(); },
   prova:v => { const p = S.op.provas; if (p.includes(v)) { if (p.length > 1) S.op.provas = p.filter(x => x !== v); } else S.op.provas = Object.keys(PROVAS).filter(k => p.includes(k) || k === v); pinta(); },
-  comeca:() => { comecaPartida(); som.sorteou(); pinta(); },
+  comeca:() => { S.op.modo === 'palavras' ? comecaPalavras() : comecaPartida(); som.sorteou(); pinta(); },
+  modo:v => { S.op.modo = v; pinta(); }, cat:v => { S.op.cat = v; pinta(); }, npal:v => { S.op.npal = +v; pinta(); }, dicas:v => { S.op.dicas = v === '1'; pinta(); },
+  pvez:() => { J.fase = 'pvez'; pinta(); }, pgo:vezPalavras, pcerto:acertaPalavra, pfecha:fechaVez, pvolta:voltaPalavra, psegue:seguePalavras,
+  ppula:() => { J.pilha.push(J.pilha.shift()); som.toque(); pinta(); },
   gira, painel, dobro:() => { J.dobro = !J.dobro; (J.dobro ? som.sorteou : som.toque)(); pinta(); },
   outro:() => { J.giro[J.eq]++; pinta(); }, nivel:v => { J.nivel = v; abreCarta(); }, abre:abreCarta, solta,
   pausa:() => { if (J.rodando) { pausa(); pinta(); } else solta(); },
   conta:() => { J.conta++; som.conta(); treme(30); if (J.conta >= +J.carta[1]) { pausa(); som.sorteou(); } pinta(); },
   certo:() => marca(true), errado:() => marca(false), passa, proxima,
   desfaz:() => { J = JSON.parse(volta); volta = null; J.rodando = false; pinta(); },
-  desempate:() => { J.total = J.rodada + 1; J.rodada++; J.vez = 0; J.primeiro = 1 - J.primeiro; limpaVez(); J.fase = 'sorteio'; pinta(); },
+  desempate:() => {
+    if (J.modo === 'palavras') { Object.assign(J, {etapa:1, ultima:1, coringa:[false,false], palavras:separaPalavras(S.op.cat, 5)}); J.pilha = embaralha(J.palavras); J.fase = 'pabre'; return pinta(); }
+    J.total = J.rodada + 1; J.rodada++; J.vez = 0; J.primeiro = 1 - J.primeiro; limpaVez(); J.fase = 'sorteio'; pinta(); },
   denovo:() => { J = null; S.lider = null; S.tela = 'pessoas'; pinta(); }
 };
 let travaToque = 0;
@@ -819,7 +1068,7 @@ app.addEventListener('click', e => {
   const b = e.target.closest('[data-a]'); if (!b || b.disabled) return;
   /* Evita que um toque duplo rápido pule uma tela da partida */
   const a = b.dataset.a, t = Date.now();
-  if (S.tela === 'jogo' && a !== 'conta' && t - travaToque < 250) return; travaToque = t;
+  if (S.tela === 'jogo' && a !== 'conta' && a !== 'pcerto' && t - travaToque < 250) return; travaToque = t;
   if (S.tela !== 'jogo') som.toque();
   if (ACOES[a]) ACOES[a](b.dataset.v);
 });
