@@ -1,0 +1,30 @@
+{
+ "id": "/familia/",
+ "name": "Jogo em Família",
+ "short_name": "Em Família",
+ "description": "Duas equipes, provas rápidas e muita risada.",
+ "lang": "pt-BR",
+ "start_url": "/familia/",
+ "scope": "/familia/",
+ "display": "standalone",
+ "background_color": "#1463f3",
+ "theme_color": "#24104f",
+ "icons": [
+  {
+   "src": "icone-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "icone-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "icone-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}
