@@ -178,7 +178,7 @@
     return `<div class="ip-cab"><img src="../coleta/icons/logo-cor.svg" alt="Alta Performance"><div><h1>${tit}</h1><p>${A().esc(sub)}</p></div></div>
       <div class="ip-emp"><b>${A().esc(s.empresa.razao_social || s.empresa.nome)}</b>${s.empresa.cnpj ? ` · CNPJ ${A().esc(s.empresa.cnpj)}` : ""}<span>Emitido em ${A().fDA(A().hoje())} por ${A().esc(((s.perfil || {}).cadastro || {}).nome || "")}</span></div>`;
   }
-  const rodPdf = () => `<div class="ip-rod">Alta Performance Recauchutadora · (21) 3540-5823 · Vendedor: ${A().esc(st().empresa.vendedor_nome || "")}<br>Relatório gerado pelo app Meus Pneus. CPK previsto calculado com os custos informados pela empresa.</div>`;
+  const rodPdf = () => `<div class="ip-rod">Alta Performance Recauchutadora · (21) 3540-5823${st().empresa.vendedor_nome ? " · Vendedor: " + A().esc(st().empresa.vendedor_nome) : ""}<br>Relatório gerado pelo app Meus Pneus. CPK previsto calculado com os custos informados pela empresa.</div>`;
   function imprimir(html) {
     let d = document.getElementById("impressao"); if (!d) { d = document.createElement("div"); d.id = "impressao"; document.body.appendChild(d); }
     d.innerHTML = html; document.body.classList.add("imprimindo");

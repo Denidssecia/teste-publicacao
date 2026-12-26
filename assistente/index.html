@@ -108,7 +108,6 @@ button{font:inherit;cursor:pointer}
 .empty{text-align:center;color:var(--mu);padding:24px 12px}
 .toast{position:fixed;left:50%;top:calc(72px + env(safe-area-inset-top,0px));transform:translateX(-50%);animation:tIn 200ms var(--eo);background:#1b2430;color:#fff;padding:12px 16px;border-radius:12px;z-index:90;max-width:92vw;box-shadow:0 6px 20px rgba(0,0,0,.3);font-size:15px}
 .fab{position:fixed;right:16px;bottom:calc(84px + env(safe-area-inset-bottom,0px));min-height:56px;transition:transform 120ms var(--eo);z-index:40;border:0;border-radius:99px;background:var(--or);color:var(--ort);font:700 20px var(--fn);padding:14px 20px;box-shadow:0 6px 18px rgba(0,0,0,.25)}
-.cotv{position:fixed;inset:0;z-index:55;background:#f3f5f8;display:flex;flex-direction:column}.cotv[hidden]{display:none}.cotH{display:flex;align-items:center;gap:10px;background:#0f3d5e;color:#fff;padding:calc(6px + env(safe-area-inset-top,0px)) 10px 6px;min-height:48px}.cotH button{background:transparent;border:0;color:#fff;font:600 19px var(--fn);padding:6px 8px}.cotH b{font:600 19px var(--fn);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cotv iframe{flex:1;width:100%;border:0;background:#fff}
 .sheet{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center}
 .sheet .in{background:var(--card);width:100%;max-width:760px;border-radius:18px 18px 0 0;padding:16px 14px calc(16px + env(safe-area-inset-bottom,0px));max-height:92vh;overflow:auto;animation:sobe 240ms var(--ed)}
 .sheet{animation:fd 200ms ease}
@@ -154,12 +153,9 @@ main.lg{max-width:1180px}
 @keyframes sk{from{background-position:100% 0}to{background-position:-50% 0}}
 @media (prefers-reduced-motion:reduce){#v.ent,.sheet .in,.toast{animation:fd 150ms ease}.sk i{animation:none}.b:active,.chips button:active,.qa button:active,.tb button:active{transform:none}}
 .tema{display:flex;gap:6px}.tema button{flex:1}
-.cgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;margin-bottom:12px}
-.cbx{display:flex;flex-direction:column;gap:6px}.cbx .ic{font-size:30px}.cbx b{font:700 21px var(--fn);color:var(--az)}
 .ctop{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}.ctop h2{flex:1;margin:0}
 table.ar{width:100%;border-collapse:collapse;font-size:14px}table.ar th,table.ar td{padding:8px 6px;border-bottom:1px solid var(--bd);text-align:left;vertical-align:middle}table.ar th{color:var(--mu);font-weight:600}
 table.ar select{padding:6px;width:auto}.lkb{border:0;background:transparent;color:var(--az);text-decoration:underline;padding:0;text-align:left;font-size:14px}
-.sti{display:inline-block;border-radius:99px;padding:2px 10px;font:600 14px var(--fn);background:var(--cl2)}.sti.ok{background:#e3f4ea;color:#1d7a46}.sti.re{background:#fff3cd;color:#664d03}
 @media (min-width:900px){.cf{display:grid;grid-template-columns:1fr 1fr 2fr;gap:0 12px}}.ck .lk{display:inline;width:auto;padding:0 0 0 6px}
 .sit{display:inline-block;border-radius:99px;padding:2px 10px;font:700 14px var(--fn);white-space:nowrap}.sit.ab{background:#fff3cd;color:#664d03}.sit.gn{background:#e3f4ea;color:#1d7a46}.sit.pd{background:#fdecea;color:#8a1c14}
 .cq .acq{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.cq .acq .b{flex:1;min-height:42px;font-size:16px;padding:6px 8px}
@@ -207,11 +203,10 @@ a.b{text-decoration:none;display:inline-flex;align-items:center;justify-content:
 .chips.rol{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent);padding-right:24px}.chips.rol::-webkit-scrollbar{display:none}.chips.rol button{flex:none}
 .abar{position:sticky;bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:5;display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:8px;box-shadow:0 4px 18px rgba(0,0,0,.15);margin-top:12px}
 .abar{flex-wrap:wrap;row-gap:6px}.abar .tt{flex:1 0 100%;display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:0 4px;line-height:1.1}.abar .tt b{font:700 24px var(--fn);color:var(--az);white-space:nowrap}.abar .tt span{font-size:15px;color:var(--mu)}.abar .b.p{flex:1}
-.abar .b{min-height:52px}.abar .b.bi{min-width:52px;padding:6px;flex:none}.abar .b.p{flex:1;padding:8px 14px}.abar .lk2{display:block}
+.abar .b{min-height:52px}.abar .b.bi{min-width:52px;padding:6px;flex:none}.abar .b.p{flex:1;padding:8px 14px}
 body.tecl .abar{display:none}
 .qch{display:flex;gap:6px;margin-top:6px;align-items:center}.qch span{font-size:14px;color:var(--mu);flex:none}.qch button{flex:1;min-height:48px;border:1px solid var(--bd);border-radius:10px;background:var(--cl2);color:var(--tx);font:700 18px var(--fn)}.qch button.on{background:var(--az);border-color:var(--az);color:#fff}
 .cqit{border:1px solid var(--bd);border-radius:12px;padding:10px;margin:8px 0;background:var(--card)}
-.cqlinha{display:flex;align-items:center;gap:6px;font-size:15px;line-height:1.35;margin-top:8px;padding:8px 10px;border-radius:10px;background:var(--cl2)}
 details.cqd>summary{list-style:none;cursor:pointer;min-height:48px;display:flex;align-items:center;justify-content:space-between;gap:8px;font:700 17px var(--fn);color:var(--az)}details.cqd>summary::-webkit-details-marker{display:none}details.cqd>summary:after{content:"▾";color:var(--mu);transition:transform 180ms}details.cqd[open]>summary:after{transform:rotate(180deg)}details.cqd>summary small{font:400 15px system-ui,sans-serif;color:var(--mu);flex:1;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ctGr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .ctCa{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:8px;text-align:left;color:var(--tx);display:flex;flex-direction:column;gap:2px;cursor:pointer;transition:transform 120ms var(--eo)}.ctCa:active{transform:scale(.97)}
@@ -465,7 +460,7 @@ body.pcapp #sheet.cheia .in{max-width:1000px;margin:22px auto 0;border:0;border-
 body.pcapp #sheet.cheia .shAc{margin:16px -22px 0;border-radius:0}
 body.pcapp .rgG{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}
 body.pcapp .rgG>.full{grid-column:1/-1}
-body.pcapp .cotv{left:236px;z-index:49}
+
 body.pcapp .abar{position:fixed;left:236px;right:0;bottom:0;z-index:40;margin:0;border:0;border-top:1px solid var(--bd);border-radius:0;box-shadow:0 -2px 12px rgba(0,0,0,.06);padding:10px 28px;flex-wrap:nowrap;justify-content:flex-end}
 body.pcapp .abar .b,body.pcapp .abar .b.p{flex:0 0 auto!important;min-width:170px;min-height:48px}body.pcapp .abar .b.bi{min-width:48px}body.pcapp .abar .tt{flex:1 1 auto;justify-content:flex-start;gap:14px}
 body.pcapp main:has(.abar){padding-bottom:96px}
@@ -736,7 +731,7 @@ button.apsel{cursor:pointer;font:inherit;border:1px solid var(--bd)}button.apsel
 <script>
 (function(){
 "use strict";
-const VERSAO="Fase 9 · v22.24 · Regras da coleta, avisos com som e coleta sem perder nada";
+const VERSAO="Fase 9 · v22.25 · App mais leve";
 const CFG={url:"https://iexsmqkxozajtpqtgxsv.supabase.co",key:"sb_publishable_lIoIaY1dZAtVWh08TBVbBw_fAwgYCKE"};
 const $=id=>document.getElementById(id);
 const temaAtual=()=>{try{return localStorage.getItem("ac_tema")||"auto"}catch(e){return "auto"}};const temaAplica=t=>{t=t||temaAtual();if(t==="auto")document.documentElement.removeAttribute("data-tema");else document.documentElement.setAttribute("data-tema",t)};temaAplica();
@@ -907,7 +902,7 @@ async function subirFoto(emp,u){if(DEMO)return u;
 const ST={v:"hoje",filtro:"todos",dono:"meus",q:"",ficha:null,fTab:"resumo",pilha:[]};
 document.querySelectorAll("#nav button").forEach(b=>b.onclick=()=>{if(b.dataset.v==="cotacao"){abrirModulo(MOD.find(m=>m.k==="cotacao"));return}ST.pilha=[];ir(b.dataset.v)});
 $("hBack").onclick=()=>history.back();
-addEventListener("popstate",()=>{if($("cotV")&&!$("cotV").hidden){fecharCotacao();return}if(!$("sheet").hidden){fecharSheet();if(ST.v==="operacao")setTimeout(()=>{if(ST.v==="operacao"&&$("sheet").hidden)opPinta()},60);return}const p=ST.pilha.pop();if(p)ir(p.v,p.a,true);else ir(ST.base||"hoje",null,true)});
+addEventListener("popstate",()=>{if(!$("sheet").hidden){fecharSheet();if(ST.v==="operacao")setTimeout(()=>{if(ST.v==="operacao"&&$("sheet").hidden)opPinta()},60);return}const p=ST.pilha.pop();if(p)ir(p.v,p.a,true);else ir(ST.base||"hoje",null,true)});
 function ir(v,a,voltando){
  const raiz=["hoje","agenda","clientes","catalogo","mais"].includes(v)||(v==="central"&&OPER())||(v==="operacao"&&OPPAP());const troca=v!==ST.v;{const go=$("gOferta");if(go&&v!=="hoje")go.remove()}
  if(!raiz&&!voltando){ST.pilha.push({v:ST.v,a:ST.a});history.pushState({},"")}
@@ -937,7 +932,7 @@ const PCCARGO=()=>EU.papel==="adm"?"Administrador":EU.papel==="supervisor"?"Supe
 function pcSide(){let s=$("pcSide");
  if(!s){s=document.createElement("aside");s.id="pcSide";s.className="pside";s.setAttribute("aria-label","Menu do app");document.body.prepend(s);
   s.onclick=e=>{const b=e.target.closest("button[data-p]");if(!b)return;
-   if((!$("sheet").hidden)||($("cotV")&&!$("cotV").hidden)){history.back();setTimeout(()=>b.click(),120);return}
+   if(!$("sheet").hidden){history.back();setTimeout(()=>b.click(),120);return}
    const k=b.dataset.p;
    if(k==="cel"){PN.modo="cel";LS.set("ac_pmodo","cel");pcAplica();ir(ST.v,ST.a,true);return}
    if(k==="cotacao"){cqEscolha(null);return}if(k==="visita"){registrar(null);return}
@@ -1433,10 +1428,6 @@ function abaTempo(f){
  $("tNovo").onclick=()=>anotar(f.cliente.id);carregaFotos($("fCorpo"));
  $("fCorpo").querySelectorAll("[data-del]").forEach(b=>b.onclick=async()=>{if(!await perg("Apagar este registro da linha do tempo?","Apagar"))return;
   try{await rest("eventos?id=eq."+b.dataset.del,{method:"DELETE"});toast("Apagado");vFicha(f.cliente.id)}catch(e){toast(errTxt(e))}})}
-function abaColetasV5(f){const rec=recap(f.pedidos);
- $("fCorpo").innerHTML=(rec?`<div class="card"><b>Índice de recapabilidade:</b> ${esc(rec.txt)}</div>`:"")+
- (f.pedidos.length?`<div class="ls">${f.pedidos.map(p=>`<div class="li" style="cursor:default"><div class="m"><b>Ped. Coleta nº ${esc(p.num)} · ${esc(p.status)}</b><small>Pedido ${esc(dmy(p.criado_em))} · coleta ${esc(dmy(p.coletado_em||p.coleta_prevista))}${p.devolvido_em?" · devolvido "+esc(dmy(p.devolvido_em)):""}</small></div><div class="r"><b>${esc(p.qtd)}</b> pneus${p.reprovados?`<br>${esc(p.reprovados)} reprov.`:""}</div></div>`).join("")}</div>`:`<div class="empty">Nenhum pedido de coleta deste cliente.</div>`)+
- ""}
 // ---------- Etapa 5: CPK (custo por km) ----------
 // Calculadora rápida (só mostra ao cliente) ou guardada na ficha como anotação (tipo "nota", dados.cpk) — sem mudança no banco.
 // CPK = (preço do pneu novo + nº de recapagens × preço da recapagem) ÷ (km da 1ª vida + nº de recapagens × km por recapagem).
@@ -1904,25 +1895,6 @@ async function pintaColetas(){const desenha=()=>{const el=$("hCol");if(!el)retur
  desenha();try{COLA=await rpc("ac_coletas_abertas")||[];LS.set("ac_cola",COLA);if(ST.v==="hoje")desenha()}catch(e){}}
 
 // ---------- registrar contato ----------
-// ---------- Fase 4 (parte 1): Cotação dentro do Assistente ----------
-const COT={emp:null,sujo:false};
-function abrirCotacao(emp){let v=$("cotV");
- if(!v){v=document.createElement("div");v.id="cotV";v.className="cotv";v.hidden=true;v.innerHTML=`<div class="cotH"><button id="cotVolta">‹ Voltar</button><b id="cotT">Cotação</b></div><iframe id="cotF" title="Cotação" allow="web-share; clipboard-write"></iframe>`;document.body.appendChild(v);$("cotVolta").onclick=()=>history.back()}
- const f=$("cotF");COT.emp=emp||null;$("cotT").textContent=emp?"Cotação · "+emp.nome:"Cotação";
- if(emp)f.src="/cotacao/?cliente="+encodeURIComponent(emp.nome);else if(!f.getAttribute("src"))f.src="/cotacao/";
- v.hidden=false;history.pushState({c:1},"")}
-function fecharCotacao(){const v=$("cotV");if(v)v.hidden=true;if(COT.sujo&&ST.v==="ficha"&&ST.ficha){COT.sujo=false;vFicha(ST.ficha.cliente.id)}}
-addEventListener("message",e=>{if(e.origin!==location.origin)return;const m=e.data;if(m&&m.ap==="cotacao")registrarCotacao(m)});
-async function registrarCotacao(m){if(DEMO||!EU||!m.cli)return;const nm=sem(m.cli).trim();
- let emp=COT.emp&&sem(COT.emp.nome).trim()===nm?COT.emp:null;
- if(!emp){const c=CLI.find(x=>sem(x.nome||"").trim()===nm||sem(x.razao_social||"").trim()===nm);if(c)emp={id:c.id,nome:c.nome}}
- if(!emp)return;const ok=LS.get("ac_cot_reg")||[],k=m.id+"|"+m.acao;if(ok.includes(k))return;LS.set("ac_cot_reg",ok.concat([k]).slice(-300));
- const tx=(m.acao==="enviada"?"Cotação enviada":"Cotação salva")+": "+(m.tit||"Cotação")+" · "+m.q+" "+(m.q===1?"item":"itens")+" · "+brl(m.t||0)+(m.ct?" · contato "+m.ct:"");
- const dd={cotacao_id:m.id,acao:m.acao,titulo:m.tit||null,total:m.t,itens:m.q,tipo_cotacao:m.tp,situacao:"aberta"};
- if(m.acao==="enviada"){dd.retorno=somaDias(3);dd.proximo="Acompanhar a cotação"}
- const reg={empresa_id:emp.id,tipo:"cotacao",texto:tx.slice(0,4000),dados:dd,por:EU.id,em:new Date().toISOString()};
- try{await gravarRegistro(reg);COT.sujo=true;toast("Cotação registrada na ficha de "+emp.nome+(dd.retorno?" · lembrete em 3 dias":""))}catch(e){if(e.net){guardaFila(fila().concat([reg]));toast("Sem internet: a cotação entra na ficha quando o sinal voltar")}}}
-
 // ---------- Fase 4 (parte 2): cotação ganha / perdida e lembrete de retorno ----------
 const SIT={aberta:["Aberta","ab"],ganha:["Ganha","gn"],perdida:["Perdida","pd"]};
 const MOTPERDA=["Preço","Prazo de entrega","Comprou do concorrente","Desistiu / adiou","Sem estoque","Pagamento / crédito","Outro"];
@@ -3502,16 +3474,7 @@ async function cqVendedorRede(){const c=LS.get("ac_cq_vend");let v={id:EU.id,nom
    if(t.length>=10){v=Object.assign({},v,{tel:t,src:"p"});LS.set("ac_cq_vend",v)}}catch(e){}}
  return Object.assign({},v,{tel:telFmt(v.tel)})}
 
-// abre a escolha: cotação completa (dentro do Assistente) ou o app de Cotação separado
-function cqEscolha(emp){if(emp)return ir("cotar",emp.id);return ir("cotar",null);
- abrirSheet(`<h2 style="margin-bottom:4px">Fazer cotação</h2>${emp?`<div class="hint">${esc(emp.nome)}</div>`:""}
- <button class="b p w" id="cqA" style="margin-top:12px;text-align:left;justify-content:flex-start;padding:12px 14px;line-height:1.25">🧾 Cotação completa<br><small style="font-weight:400">pneus, recapagem, serviços e acessórios na mesma cotação</small></button>
- ${DEMO?`<p class="hint">O app de Cotação separado (um tipo por vez) só abre no app real.</p>`:`<button class="b w" id="cqB" style="margin-top:8px;text-align:left;justify-content:flex-start;padding:12px 14px;line-height:1.25">📱 App de Cotação<br><small style="font-weight:400">o app separado de sempre, um tipo por cotação</small></button>`}
- <button class="lk" id="cqX" style="margin-top:6px">Cancelar</button>`);
- $("cqX").onclick=()=>history.back();
- $("cqA").onclick=()=>{history.back();setTimeout(()=>{if(emp)ir("cotar",emp.id);else escolherCliente(id=>ir("cotar",id))},60)};
- if($("cqB"))$("cqB").onclick=()=>{history.back();setTimeout(()=>abrirCotacao(emp),60)}}
-
+const cqEscolha=emp=>ir("cotar",emp?emp.id:null);
 function cqSemCliente(){
  V(`${cbHtml("Cotação")}<p class="cbAv">${ico("cadeado")}Escolha o cliente acima. O resto da cotação libera na hora.</p>
  <div class="trava" aria-hidden="true" inert><div class="card"><label>Veículo (serviços)</label><select tabindex="-1"><option>Linha pesada</option></select></div>

@@ -76,7 +76,7 @@
       .filter((v) => !q || a.up([v.numero, v.placa, v.modelo].join(" ")).includes(q));
     const tot = vs.reduce((s, v) => { s.pos += posicoes(v.tipo).length - 1; s.mont += montados(v.id).filter((p) => p.posicao !== "EST").length; return s; }, { pos: 0, mont: 0 });
     const it = idTipo();
-    a.$app.innerHTML = `${a.topo("Minha frota", `${a.plural(vs.length, "veículo", "veículos")} · ${a.fmt(tot.mont)} de ${a.fmt(tot.pos)} pneus lançados`, true)}
+    a.$app.innerHTML = `${a.topo("Minha frota", !(st.veiculos || []).length ? st.empresa.nome : `${a.plural(vs.length, "veículo", "veículos")} · ${a.fmt(tot.mont)} de ${a.fmt(tot.pos)} pneus lançados`, true)}
     <main class="pag">
       ${dir ? `<div class="cartao idv"><div><b>Identificar os veículos por</b><small>Empresa de ônibus costuma usar o número do carro; transportadora, a placa.</small></div>
         <div class="opc"><button class="${it === "placa" ? "on" : ""}" data-acao="id-veic" data-id="placa">Placa</button><button class="${it === "carro" ? "on" : ""}" data-acao="id-veic" data-id="carro">Nº do carro</button></div></div>` : ""}
@@ -91,7 +91,8 @@
   }
   function listaV(vs) {
     const a = A(), esc = a.esc;
-    if (!vs.length) return `<div class="vazio">${a.ICO.caminhao}<div>${(a.st.veiculos || []).length ? "Nenhum veículo encontrado." : "Nenhum veículo cadastrado ainda.<br>Cadastre os veículos para lançar onde cada pneu está montado."}</div></div>`;
+    if (!(a.st.veiculos || []).length && window.Guia) return window.Guia.vazio("frota");
+    if (!vs.length) return `<div class="vazio">${a.ICO.caminhao}<div>${(a.st.veiculos || []).length ? "Nenhum veículo encontrado." : ""}</div></div>`;
     const multi = (a.st.empresa.locais || []).length > 1;
     return vs.map((v) => {
       const P = posicoes(v.tipo).filter((p) => p.c !== "EST"), m = montados(v.id), n = m.filter((p) => p.posicao !== "EST").length, est = m.some((p) => p.posicao === "EST");
@@ -143,7 +144,7 @@
       try {
         const nid = await a.api().salvarVeiculo({ id: f.id, tipo: f.tipo, numero: f.numero, placa: f.placa, modelo: f.modelo, km: f.km, local_id: f.local_id });
         st._vf = null; await a.carregar(); a.toast(v0 ? "Veículo salvo." : "Veículo cadastrado.");
-        if (v0) history.back(); else { history.replaceState({ tela: "veiculo", arg: nid }, ""); st.tela = "veiculo"; st.arg = nid; a.render(); }
+        if (v0) history.back(); else { history.replaceState({ tela: "veiculo", arg: nid, n: (history.state || {}).n }, ""); st.tela = "veiculo"; st.arg = nid; a.render(); window.scrollTo(0, 0); }
       } catch (e) { b.disabled = false; b.innerHTML = `${a.ICO.ok} Salvar veículo`; er(a.erroTxt(e)); }
     };
   }
