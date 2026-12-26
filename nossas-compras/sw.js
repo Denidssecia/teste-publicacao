@@ -1,6 +1,6 @@
 // Funciona sem internet, recebe o Compartilhar do Android e mostra o aviso de pedido novo.
-const V = 'nc-v11', RAIZ = '/nossas-compras/';
-const ARQ = ['', 'app.css', 'app.js', 'jsQR.js', 'manifest.webmanifest', 'icones/icone-192.png', 'icones/icone-512.png', 'icones/aviso.png', ...[400, 500, 600, 700].map(w => `fontes/barlow-${w}.woff2`), 'fontes/barlow-condensed-700.woff2', ...['inicio', 'confira', 'mais', 'enviada', 'faltou'].map(x => `voz/${x}.mp3`)].map(x => RAIZ + x);
+const V = 'nc-v12', RAIZ = '/nossas-compras/';
+const ARQ = ['', 'app.css', 'app.js', 'jsQR.js', 'leitor.js', 'manifest.webmanifest', 'icones/icone-192.png', 'icones/icone-512.png', 'icones/aviso.png', ...[400, 500, 600, 700].map(w => `fontes/barlow-${w}.woff2`), 'fontes/barlow-condensed-700.woff2', ...['inicio', 'confira', 'mais', 'enviada', 'faltou'].map(x => `voz/${x}.mp3`)].map(x => RAIZ + x);
 self.addEventListener('install', e => e.waitUntil(caches.open(V).then(c => c.addAll(ARQ.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())));
 // Só apaga cópias deste app: os outros apps do mesmo endereço têm as deles.
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => /^nc-v/.test(x) && x !== V).map(x => caches.delete(x)))).then(() => self.clients.claim()).then(renova)));
