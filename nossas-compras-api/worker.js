@@ -31,7 +31,7 @@ const igual = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCas
 // Cada registro é reconstruído campo a campo; o que não está previsto é descartado.
 const ID = '[a-z0-9]{4,24}', ordem = x => numero(x) || +x > 1e6 ? Math.min(+x, 9e15) : 0;
 const TIPOS = [
-  [new RegExp(`^l:${ID}$`), v => ({ n: texto(v.n) || 'Lista', o: ordem(v.o) })],
+  [new RegExp(`^l:${ID}$`), v => ({ n: texto(v.n), o: ordem(v.o), ...(texto(v.by, 40) ? { by: texto(v.by, 40) } : {}), ...(ordem(v.f) ? { f: ordem(v.f), fb: texto(v.fb, 40) } : {}) })],
   [new RegExp(`^i:${ID}:${ID}$`), v => {
     const r = {}; if (v.r && typeof v.r === 'object') for (const [k, q] of Object.entries(v.r).slice(0, 20)) if (k !== '__proto__' && texto(k, 40) && numero(q)) r[texto(k, 40)] = numero(q);
     return texto(v.n) ? { n: texto(v.n), q: numero(v.q) || 1, u: UN.includes(v.u) ? v.u : 'un', r, s: [1, 2].includes(v.s) ? v.s : 0, sb: texto(v.sb, 40), o: ordem(v.o) } : null; }],
@@ -76,8 +76,7 @@ const membro = (env, n, u) => env.DB.prepare('SELECT papel,g FROM membros WHERE 
 async function responsavel(env, n, u) { const m = await membro(env, n, u); if (m?.papel !== 'r') falha(403, 'Só um responsável deste núcleo pode fazer isso.'); }
 const novoNucleo = (env, id, n, u) => [
   env.DB.prepare('INSERT INTO nucleos(id,nome,criado) VALUES(?,?,?)').bind(id, n, Date.now()),
-  env.DB.prepare("INSERT INTO membros(n,p,papel,g,criado) VALUES(?,?,'r',1,?)").bind(id, u, Date.now()),
-  env.DB.prepare('INSERT INTO rec(n,k,v,rev) VALUES(?,?,?,1)').bind(id, 'l:' + sorteio(8), JSON.stringify({ n: 'Compra da semana', o: Date.now() }))];
+  env.DB.prepare("INSERT INTO membros(n,p,papel,g,criado) VALUES(?,?,'r',1,?)").bind(id, u, Date.now())];
 const apagaNucleo = (env, n) => ['DELETE FROM rec WHERE n=?', 'DELETE FROM convites WHERE n=?', 'DELETE FROM mercado WHERE n=?', 'DELETE FROM membros WHERE n=?', 'DELETE FROM nucleos WHERE id=?'].map(q => env.DB.prepare(q).bind(n));
 const tira = (env, n, p) => ['DELETE FROM membros WHERE n=? AND p=?', 'DELETE FROM mercado WHERE n=? AND u=?'].map(q => env.DB.prepare(q).bind(n, p));
 async function saida(env, n, u) { // sair: o último adulto leva o núcleo junto; o único responsável precisa passar a vez
@@ -147,7 +146,8 @@ const LOGADO = {
         const itens = [...ops].filter(([k, v]) => v && !v.s && k[0] === 'i');
         if (itens.length && indo.some(x => x.n === m.n)) {
           const tem = new Map((await env.DB.prepare('SELECT k,v FROM rec WHERE n=? AND v IS NOT NULL AND k IN (SELECT value FROM json_each(?))').bind(m.n, JSON.stringify(itens.map(x => x[0]))).all()).results.map(x => [x.k, JSON.parse(x.v)]));
-          novos = itens.filter(([k]) => !tem.has(k) || tem.get(k).s).map(([, v]) => `${v.n}, ${String(v.q).replace('.', ',')} ${v.u}`);
+          // O que sobrou de uma compra encerrada passa para outra lista com a mesma hora dela: não é pedido novo.
+          novos = itens.filter(([k, v]) => (!tem.has(k) || tem.get(k).s) && ops.get('l:' + k.split(':')[1])?.o !== v.o).map(([k, v]) => [m.n + '.' + k.split(':')[1], `${v.n}, ${String(v.q).replace('.', ',')} ${v.u} (${u.nome})`]);
         }
         const linhas = JSON.stringify([...ops].map(([k, v]) => [k, v && JSON.stringify(v)]));
         lote.push(env.DB.prepare('UPDATE nucleos SET rev=rev+1 WHERE id=?').bind(m.n),
@@ -158,7 +158,7 @@ const LOGADO = {
       lote.push(env.DB.prepare('SELECT rev FROM nucleos WHERE id=?').bind(m.n),
         cheio ? env.DB.prepare(`SELECT k,v FROM rec WHERE n=? AND v IS NOT NULL${filtro}`).bind(m.n) : env.DB.prepare(`SELECT k,v FROM rec WHERE n=? AND rev>?${filtro}`).bind(m.n, Math.floor(pedido.rev)));
       const r = await env.DB.batch(lote), rec = r.at(-1).results, rev = r.at(-2).results[0]?.rev; if (!rev) continue;
-      if (novos.length && await conta(env, 'av:' + m.n, 400)) ctx.waitUntil(avisa(env, m.n, u.h, novos.map(x => `${x} (${u.nome})`), site).catch(e => console.error('aviso', e?.message)));
+      if (novos.length && await conta(env, 'av:' + m.n, 400)) ctx.waitUntil(avisa(env, m.n, u.h, novos, site).catch(e => console.error('aviso', e?.message)));
       saida.push({ id: m.n, nome: m.nome, rev, g: ve, cheio: cheio ? 1 : 0, recusado: ops.size && !ok ? 1 : 0, rec: rec.map(x => [x.k, x.v && JSON.parse(x.v)]),
         membros: gente.filter(x => x.n === m.n).map(x => [x.p, x.nome, x.papel, x.papel === 'r' || x.g ? 1 : 0, x.kid]),
         mercado: indo.filter(x => x.n === m.n).map(x => x.u),
@@ -206,7 +206,8 @@ const LOGADO = {
   async novidades(b, u, env) {
     const r = await env.DB.prepare('SELECT m.pend,n.nome FROM mercado m JOIN nucleos n ON n.id=m.n JOIN membros x ON x.n=m.n AND x.p=m.u WHERE m.s=?').bind(u.h).first();
     if (r) await env.DB.prepare("UPDATE mercado SET pend='[]' WHERE s=?").bind(u.h).run();
-    return json({ nucleo: r?.nome || '', itens: r ? JSON.parse(r.pend) : [] });
+    const p = (r ? JSON.parse(r.pend) : []).map(x => Array.isArray(x) ? x : ['', x]);
+    return json({ nucleo: r?.nome || '', itens: p.map(x => x[1]), lista: p.at(-1)?.[0] || '' });
   },
   async nome(b, u, env) { await env.DB.prepare('UPDATE usuarios SET nome=? WHERE id=?').bind(nome(b.nome), u.id).run(); return json({ ok: 1 }); },
   // Quem já está dentro cria o login ou troca a senha; por isso um aparelho conectado também serve para recuperar a senha esquecida.

@@ -1,6 +1,6 @@
 // Funciona sem internet, recebe o Compartilhar do Android e mostra o aviso de pedido novo.
-const V = 'nc-v7', RAIZ = '/nossas-compras/';
-const ARQ = ['', 'app.css', 'app.js', 'jsQR.js', 'manifest.webmanifest', 'icones/icone-192.png', 'icones/icone-512.png', 'icones/aviso.png', ...[400, 500, 600, 700].map(w => `fontes/barlow-${w}.woff2`), 'fontes/barlow-condensed-700.woff2'].map(x => RAIZ + x);
+const V = 'nc-v9', RAIZ = '/nossas-compras/';
+const ARQ = ['', 'app.css', 'app.js', 'jsQR.js', 'manifest.webmanifest', 'icones/icone-192.png', 'icones/icone-512.png', 'icones/aviso.png', ...[400, 500, 600, 700].map(w => `fontes/barlow-${w}.woff2`), 'fontes/barlow-condensed-700.woff2', ...['inicio', 'confira', 'mais', 'enviada', 'faltou'].map(x => `voz/${x}.mp3`)].map(x => RAIZ + x);
 self.addEventListener('install', e => e.waitUntil(caches.open(V).then(c => c.addAll(ARQ.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())));
 // Só apaga cópias deste app: os outros apps do mesmo endereço têm as deles.
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => /^nc-v/.test(x) && x !== V).map(x => caches.delete(x)))).then(() => self.clients.claim())));
@@ -14,9 +14,9 @@ self.addEventListener('fetch', e => {
 });
 async function recebe(req) {
   try {
-    const f = await req.formData(), a = f.get('audio'), t = ['titulo', 'texto', 'endereco'].map(k => f.get(k)).filter(x => typeof x === 'string' && x).join('\n'), c = await caches.open('nc-recebido');
-    await Promise.all(['audio', 'texto'].map(k => c.delete(k)));
-    if (a && a.size) await c.put('audio', new Response(a)); else if (t) await c.put('texto', new Response(t)); else throw 0;
+    const f = await req.formData(), a = f.getAll('audio').filter(x => x && x.size).slice(0, 10), t = ['titulo', 'texto', 'endereco'].map(k => f.get(k)).filter(x => typeof x === 'string' && x).join('\n'), c = await caches.open('nc-recebido');
+    await Promise.all((await c.keys()).map(k => c.delete(k)));
+    if (a.length) await Promise.all(a.map((x, i) => c.put('audio' + i, new Response(x)))); else if (t) await c.put('texto', new Response(t)); else throw 0;
     return Response.redirect(RAIZ + '?compartilhado=1', 303);
   } catch { return Response.redirect(RAIZ + '?compartilhado=erro', 303); }
 }
@@ -26,8 +26,8 @@ self.addEventListener('push', e => e.waitUntil((async () => {
   let r = {}; try { r = await (await fetch(RAIZ + 'api/novidades', { method: 'POST', headers: { 'x-app': '1', 'content-type': 'application/json' }, body: '{}' })).json(); } catch { }
   const i = r.itens || [];
   // Soma com o aviso que ainda está na tela, para nenhum pedido sumir.
-  const antes = (await self.registration.getNotifications({ tag: 'pedido' })).flatMap(n => n.data || []), tudo = [...antes, ...i].slice(-12);
-  await self.registration.showNotification(tudo.length > 1 ? `${tudo.length} pedidos novos!` : 'Pedido novo!', { body: tudo.join('\n') || 'Entrou coisa nova na lista. Toque para ver.', tag: 'pedido', renotify: true, requireInteraction: true, data: tudo,
+  const antes = (await self.registration.getNotifications({ tag: 'pedido' })).flatMap(n => n.data?.t || []), tudo = [...antes, ...i].slice(-12);
+  await self.registration.showNotification(tudo.length > 1 ? `${tudo.length} pedidos novos!` : 'Pedido novo!', { body: tudo.join('\n') || 'Entrou coisa nova na lista. Toque para ver.', tag: 'pedido', renotify: true, requireInteraction: true, data: { t: tudo, lista: r.lista || '' },
     icon: RAIZ + 'icones/icone-192.png', badge: RAIZ + 'icones/aviso.png', vibrate: [500, 150, 500, 150, 900] });
 })()));
-self.addEventListener('notificationclick', e => { e.notification.close(); e.waitUntil(self.clients.matchAll({ type: 'window' }).then(a => { const c = a.find(c => c.url.includes(RAIZ)); return c ? c.focus() : self.clients.openWindow(RAIZ); })); });
+self.addEventListener('notificationclick', e => { const l = e.notification.data?.lista; e.notification.close(); e.waitUntil(self.clients.matchAll({ type: 'window' }).then(a => { const c = a.find(c => c.url.includes(RAIZ)); if (!c) return self.clients.openWindow(RAIZ + (l ? '#lista=' + l : '')); if (l) c.postMessage({ lista: l }); return c.focus(); })); });
