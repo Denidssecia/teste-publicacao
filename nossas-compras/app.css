@@ -108,3 +108,6 @@ dialog{overscroll-behavior:contain}dialog[open]{transition:transform .28s cubic-
 .lg .fi>div:not(.row){grid-template-columns:minmax(0,1fr) 48px}.lg .fi input:first-child{grid-column:1/-1}
 .pz{list-style:none;margin:0;padding:0}.pz li{display:grid;grid-template-columns:104px minmax(0,1fr);gap:14px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);font-size:17px;line-height:1.35}
 .cl.enc{border-style:dashed;background:none}
+.nova span{text-align:start;font-size:26px}.nova small{display:block;font-size:16px;font-weight:500;color:inherit}.topo>button{flex:1 0 auto;padding-inline:12px}.guia .s{margin-top:10px;font-size:15px;color:var(--k)}
+.cl b,.tl{text-wrap:balance}
+.cam{aspect-ratio:1;max-height:52dvh;margin-inline:auto;width:100%;max-width:52dvh;border-radius:10px;overflow:hidden;background:#000;border:4px solid var(--y)}.cam video{width:100%;height:100%;object-fit:cover;display:block}
