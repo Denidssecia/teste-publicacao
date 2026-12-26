@@ -1,9 +1,14 @@
 // Funciona sem internet, recebe o Compartilhar do Android e mostra o aviso de pedido novo.
-const V = 'nc-v9', RAIZ = '/nossas-compras/';
+const V = 'nc-v10', RAIZ = '/nossas-compras/';
 const ARQ = ['', 'app.css', 'app.js', 'jsQR.js', 'manifest.webmanifest', 'icones/icone-192.png', 'icones/icone-512.png', 'icones/aviso.png', ...[400, 500, 600, 700].map(w => `fontes/barlow-${w}.woff2`), 'fontes/barlow-condensed-700.woff2', ...['inicio', 'confira', 'mais', 'enviada', 'faltou'].map(x => `voz/${x}.mp3`)].map(x => RAIZ + x);
 self.addEventListener('install', e => e.waitUntil(caches.open(V).then(c => c.addAll(ARQ.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())));
 // Só apaga cópias deste app: os outros apps do mesmo endereço têm as deles.
-self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => /^nc-v/.test(x) && x !== V).map(x => caches.delete(x)))).then(() => self.clients.claim())));
+self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => /^nc-v/.test(x) && x !== V).map(x => caches.delete(x)))).then(() => self.clients.claim()).then(renova)));
+// Telas abertas desde uma versão que não sabe se atualizar (não respondem) são recarregadas daqui.
+const renova = async () => Promise.all((await self.clients.matchAll({ type: 'window' })).filter(c => new URL(c.url).pathname.startsWith(RAIZ)).map(async c => {
+  const sabe = await new Promise(ok => { const m = new MessageChannel(); m.port1.onmessage = () => ok(1); setTimeout(ok, 2500); c.postMessage('versao', [m.port2]); });
+  if (!sabe) c.navigate(c.url).catch(() => { }); // sem await: a página nova espera esta ativação terminar
+}));
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url); if (u.origin !== location.origin || !u.pathname.startsWith(RAIZ)) return;
   if (e.request.method === 'POST' && u.pathname === RAIZ + 'compartilhar') return e.respondWith(recebe(e.request));
