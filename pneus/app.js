@@ -494,7 +494,7 @@
   function telaVazia(tit, k, antes) { $app.innerHTML = `${topo(tit, st.empresa.nome, true)}<main class="pag">${antes || ""}${Guia.vazio(k)}</main>`; }
   function telaInicio() {
     const ps = st.pedidos, h = hoje();
-    const andam = ps.filter(ativo), naRota = ps.filter((p) => p.status === "Em rota de devolução");
+    const andam = ps.filter(ativo), naRota = ps.filter((p) => p.status === "Em rota de devolução" && !(p.ocorrencia_entrega && p.devolucao_prevista > h));
     const aColetar = ps.filter((p) => ["Solicitado", "Confirmado"].includes(p.status));
     const pneusAlta = andam.filter((p) => ["Coletado", "Em rota de devolução"].includes(p.status)).reduce((s, p) => s + qtdCol(p), 0);
     const ini = h.slice(0, 7) + "-01", noMes = ps.filter((p) => dia(p.devolvido_em) >= ini && p.status === "Devolvido").reduce((s, p) => s + qtdEnt(p), 0);
@@ -560,7 +560,7 @@
     const linha = (rot, v) => (v ? `<div class="linha" style="padding:6px 0;border-top:1px solid var(--borda)"><span class="sub">${rot}</span><b style="text-align:right">${v}</b></div>` : "");
     $app.innerHTML = `${topo(`Pedido nº ${num(p.num)}`, etapa(p), true)}
     <main class="pag">
-      <div class="cartao"><div class="linha"><span class="num">Ped. nº ${num(p.num)}</span>${tag(p)}</div>${p.motivo_equipe && ["Solicitado", "Confirmado"].includes(p.status) ? `<div class="aviso" style="margin-top:10px"><b>A Alta remarcou a coleta para ${fDS(p.coleta_prevista)}.</b><br>Motivo: ${esc(p.motivo_equipe)}</div>` : ""}${linhaTempo(p)}
+      <div class="cartao"><div class="linha"><span class="num">Ped. nº ${num(p.num)}</span>${tag(p)}</div>${p.motivo_equipe && ["Solicitado", "Confirmado"].includes(p.status) ? `<div class="aviso" style="margin-top:10px"><b>A Alta remarcou a coleta para ${fDS(p.coleta_prevista)}.</b><br>Motivo: ${esc(p.motivo_equipe)}</div>` : ""}${p.status === "Em rota de devolução" && p.ocorrencia_entrega ? `<div class="aviso" style="margin-top:10px"><b>Tentamos entregar em ${fDS(dia(p.tentativa_em))}.</b><br>Motivo: ${esc(p.ocorrencia_entrega)}<br>Nova entrega: ${fDS(p.devolucao_prevista)}</div>` : ""}${linhaTempo(p)}
         <div style="margin-top:10px">
         ${linha("Local", esc((p.locais || {}).nome || ""))}
         ${p.quem ? linha("Pedido por", `${esc(p.quem.nome)}<div class="sub mini" style="font-weight:400">${esc(p.quem.funcao || "")}</div>`) : ""}

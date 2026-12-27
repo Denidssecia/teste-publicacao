@@ -60,7 +60,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--azul2);outline-o
 .dupla{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .sep{height:1px;background:var(--borda);margin:16px 0 4px}
 .erro{background:#FDECEA;color:var(--vermelho);border-radius:10px;padding:10px 12px;margin-top:12px;font-weight:500}
-.aviso{background:#FFF6E0;color:#7A5A00;border-radius:10px;padding:10px 12px;margin-top:10px;font-size:15px}
+.aviso{overflow-wrap:anywhere;background:#FFF6E0;color:#7A5A00;border-radius:10px;padding:10px 12px;margin-top:10px;font-size:15px}
 .ok-box{background:#E7F5EE;color:#14663F;border-radius:10px;padding:10px 12px;margin-top:10px}
 .check{display:flex;gap:10px;align-items:flex-start;margin-top:14px;font-weight:400;font-size:15px;cursor:pointer}
 .check input{width:24px;min-height:24px;height:24px;margin:2px 0 0;flex:none}
