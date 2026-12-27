@@ -1,7 +1,9 @@
 /* Sermão Estruturado v3: boas-vindas, Ajustes, enviar/receber sermão, novidades, aviso sem internet.
    Usa as funções do app principal (h, S, render, toast, uid, gravar, guardaLocal, agenda, texto, METODOS). */
-const APP_VERSAO='3.2';
+const APP_VERSAO='3.3';
 const NOVIDADES=[
+ 'Despejar ideias: a caixa fica recolhida e não empurra mais os passos para baixo. Seu texto continua guardado nela',
+ 'Ao mudar de passo, o nome do passo atual aparece sempre à vista',
  'A aba Pregar abre sempre o sermão que você está editando, no bloco em que parou',
  'A aba Preparar abre o sermão que está no púlpito',
  'Despejar ideias por voz: o assistente distribui o que você falou nos passos, e você confere antes de aplicar'
