@@ -1,11 +1,10 @@
 /* Sermão Estruturado v3: boas-vindas, Ajustes, enviar/receber sermão, novidades, aviso sem internet.
    Usa as funções do app principal (h, S, render, toast, uid, gravar, guardaLocal, agenda, texto, METODOS). */
-const APP_VERSAO='3.1';
+const APP_VERSAO='3.2';
 const NOVIDADES=[
- 'Um sermão só: o que você muda no Preparar aparece no Pregar, e o que muda no Pregar volta para o Preparar',
- 'Bloco novo criado no Pregar aparece no Preparar, em “Blocos do Pregar”',
- 'Bloco tirado do Pregar continua guardado no Preparar, e dá para trazer de volta',
- 'O que for salvo sem internet sobe para a nuvem quando a conexão volta'
+ 'A aba Pregar abre sempre o sermão que você está editando, no bloco em que parou',
+ 'A aba Preparar abre o sermão que está no púlpito',
+ 'Despejar ideias por voz: o assistente distribui o que você falou nos passos, e você confere antes de aplicar'
 ];
 const LINK_APP='https://publicacao.denilson-prosseguir.workers.dev/sermao/';
 

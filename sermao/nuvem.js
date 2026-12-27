@@ -76,12 +76,25 @@
     var pdf=/\.pdf$/i.test(o.filename),b=(o.data instanceof ArrayBuffer)?new Blob([o.data],{type:pdf?'application/pdf':'application/octet-stream'}):new Blob([String(o.data)],{type:'text/plain;charset=utf-8'});
     var u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=o.filename;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},5000)}};
 
+  /* assistente: IA do próprio servidor (sermao-ia.js), só para quem entrou na conta */
+  async function assistente(prompt,op){
+    var s=(await sb.auth.getSession()).data.session,r;if(!s)throw {code:'sem_login'};
+    try{r=await fetch('api/ia',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+s.access_token},body:JSON.stringify({prompt:prompt,json:!!(op&&op.json)}),signal:op&&op.signal})}
+    catch(e){throw {code:e&&e.name==='AbortError'?'cancelled':'sem_internet'}}
+    var d=await r.json().catch(function(){return {}});if(!r.ok||!d.texto)throw {code:d.codigo||'falha'};
+    if(op&&op.onText)op.onText({text:d.texto});return {text:d.texto}}
+  assistente.json=async function(prompt,op){
+    var t=(await assistente(prompt,Object.assign({},op,{json:true}))).text;
+    try{return JSON.parse(t.slice(t.indexOf('{'),t.lastIndexOf('}')+1))}catch(e){throw {code:'invalid_json'}}};
+  assistente.limits=async function(){return {images:false}};
+
   window.claude={use:async function(n){
     if(n==='downloads')return baixador;
     if(!sb)return null;
     if(n==='db'){var u=await userP;return {collection:function(){return colecao(u.id)}}}
     if(n==='user'){var u2=await userP;return {id:async function(){return u2.id},email:u2.email}}
-    return null; /* assistente e downloads não existem fora do Claude */
+    if(n==='sample'){await userP;return assistente}
+    return null;
   }};
 
   /* ---------- tela de login ---------- */

@@ -163,13 +163,23 @@ function doPregar(d){
  if(d.tipo==='pregar-editou'&&d.sermao){const m=d.sermao;LG.itens[m.id]=Object.assign({},LG.itens[m.id],m,{upd:Date.now()});
   const s=S.lista.find(x=>'se_'+x.id===m.id);if(!s||!s.pulpito||!s.pulpito.lig)return;
   absorve(s,m);LG.sujo=true;gravar(s.id)}}
-function enviarPregar(s){
+/* Um sermão ativo só: a aba Pregar abre o que está aberto no Preparar, e a aba Preparar abre o que está aberto no Pregar. */
+let noPulpito=null;
+const temConteudo=s=>!!((s.titulo||'').trim()||METODOS[s.metodo].passos.some(p=>passoFeito(s,p)));
+const VISTAS_SERMAO=['editor','leitura','caderno','ensaio'];
+function abaPregar(){if(noPregar())return;const s=VISTAS_SERMAO.includes(S.view)&&atual();
+ if(s&&temConteudo(s))enviarPregar(s,true);else{postaPregar({tipo:'se-inicio'});modo('pregar')}}
+function abaPreparar(){if(!noPregar())return;const s=noPulpito&&S.lista.find(x=>'se_'+x.id===noPulpito);
+ const troca=s&&!(VISTAS_SERMAO.includes(S.view)&&S.id===s.id);if(troca){S.id=s.id;S.passo=0;S.view='editor'}
+ modo('preparar');if(troca)render()}
+/* pelaAba: só mostra o sermão, no bloco em que estava, sem mudar o status dele */
+function enviarPregar(s,pelaAba){
  const it=LG.itens['se_'+s.id];if(it&&!(s.pulpito&&s.pulpito.lig))ligaAntigo(s,it);
- pul(s).lig=1;const ref=val(s,'texto','ref'),m={id:'se_'+s.id,name:nomeP(s),txt:textoPulpito(s),tgt:alvoP(s)||(it&&it.tgt)||'',ref:ref,verso:val(s,'texto','versiculo')};
+ const ligado=pul(s).lig;pul(s).lig=1;const ref=val(s,'texto','ref'),m={id:'se_'+s.id,name:nomeP(s),txt:textoPulpito(s),tgt:alvoP(s)||(it&&it.tgt)||'',ref:ref,verso:val(s,'texto','versiculo')};
  LG.verso[s.id]=m.verso;clearTimeout(LG.t[s.id]);delete LG.t[s.id];
- if((s.status||'rascunho')==='rascunho')s.status='pronto';
- s.atualizado=Date.now();gravar(s.id);
- LG.itens[m.id]=Object.assign({},it,m,{upd:Date.now()});postaPregar({tipo:'se-pregar',sermao:m});modo('pregar')}
+ if(!pelaAba&&(s.status||'rascunho')==='rascunho')s.status='pronto';
+ if(!pelaAba||!ligado){s.atualizado=Date.now();gravar(s.id)}
+ LG.itens[m.id]=Object.assign({},it,m,{upd:Date.now()});postaPregar({tipo:'se-pregar',manter:!!pelaAba,sermao:m});modo('pregar')}
 
 /* ---------- no Preparar: blocos que só existem no Pregar e blocos fora do púlpito ---------- */
 function painelSoPregar(s){

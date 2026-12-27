@@ -311,6 +311,7 @@ html.light #refs .vref.has{color:#fff}
     if(v==="lib")renderLib();
     if(v==="home")renderHome();
     wake(v==="pres");
+    if(window.parent!==window)try{window.parent.postMessage({tipo:"pregar-atual",id:(v==="pres"||v==="edit")?S.cur:null},"*")}catch(e){}
   }
 
   function renderLib(){
@@ -612,15 +613,17 @@ html.light #refs .vref.has{color:#fff}
     if(e.source!==window.parent||e.source===window)return;
     var d=e.data;
     if(d&&d.tipo==="se-atualiza"&&d.sermao){if(d.vis&&digitando()&&view==="edit"&&S.cur===d.sermao.id)PEND[d.sermao.id]=d.sermao;else recebe(d.sermao);return}
+    if(d&&d.tipo==="se-inicio"){show("home");return}
     if(!d||d.tipo!=="se-pregar"||!d.sermao)return;
     var m=d.sermao,ex=null;S.sermons.forEach(function(x){if(x.id===m.id)ex=x});
     if(m.ref&&m.verso&&String(m.verso).trim()&&!/^\(Exemplo/.test(m.verso))setV(m.ref,m.verso);
+    if(ex&&d.manter&&S.cur===ex.id&&(view==="pres"||view==="edit")){recebe(m);return}
     if(ex){
-delete PEND[ex.id];
+      delete PEND[ex.id];
       S.sermons.splice(S.sermons.indexOf(ex),1);
-      ex.name=String(m.name||"Sermão");ex.txt=String(m.txt||"");ex.orig=ex.txt;ex.tgt=String(m.tgt||"");ex.idx=0;ex.date=today();
+      ex.name=String(m.name||"Sermão");ex.txt=String(m.txt||"");ex.orig=ex.txt;ex.tgt=String(m.tgt||"");if(!d.manter)ex.idx=0;ex.date=today();
     }else{ex={id:String(m.id),name:String(m.name||"Sermão"),date:today(),txt:String(m.txt||""),orig:String(m.txt||""),tgt:String(m.tgt||""),idx:0}}
-    S.sermons.unshift(ex);S.cur=ex.id;save();openPres();toast("Pronto para pregar");mandaLista();
+    S.sermons.unshift(ex);S.cur=ex.id;save();openPres();if(!d.manter)toast("Pronto para pregar");mandaLista();
   });
   /* ---- nuvem: sincroniza os sermões do Pregar entre aparelhos (a aba Preparar faz a ponte) ---- */
   var SEEDS={raizes:1,raizes2:1,arado:1,arado2:1,modelo:1,caravelas:1,arado3:1};

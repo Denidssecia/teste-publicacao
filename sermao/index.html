@@ -69,7 +69,7 @@ label{display:block;font-weight:600;font-size:14px;margin:14px 0 5px}
 .cad .t{font:600 13px system-ui;letter-spacing:.05em;text-transform:uppercase;color:var(--acc);margin-bottom:4px}
 .cad label{display:flex;gap:8px;align-items:center;font:14px system-ui;margin:10px 0 0;font-weight:400}
 .cad input[type=checkbox]{width:22px;height:22px}
-.sem-ia .ia,.sem-img .iaimg{display:none!important}
+body:not(.sem-ia) .so-sem-ia,.sem-ia .ia,.sem-img .iaimg{display:none!important}
 .pk{border:1px dashed var(--line);border-radius:10px;padding:10px;margin-top:8px}
 summary{cursor:pointer}
 /* abas Preparar / Pregar */
@@ -247,7 +247,7 @@ let SMP=null;
  const l=await SMP.limits().catch(()=>null);if(l&&l.images)document.body.classList.remove('sem-img')}catch(e){}})();
 let DL=null;
 (async()=>{try{if(window.claude&&claude.use)DL=await claude.use('downloads');if(DL&&(S.view==='lista'||S.view==='leitura'))render()}catch(e){}})();
-const ERRO={not_granted:'Você não permitiu o uso do Claude neste app.',rate_limited:'Muitas chamadas seguidas. Tente de novo em instantes.',image_rejected:'Imagem não aceita. Tente outra foto.',invalid_json:'Não consegui ler a resposta. Tente de novo.',refused:'O pedido foi recusado.'};
+const ERRO={sem_internet:'Sem internet agora. O que você falou está salvo; tente de novo quando a conexão voltar.',limite:'O limite gratuito do assistente acabou por hoje. O que você falou está salvo; tente amanhã.',sem_login:'Entre na sua conta para usar o assistente.',not_granted:'Você não permitiu o uso do Claude neste app.',rate_limited:'Muitas chamadas seguidas. Tente de novo em instantes.',image_rejected:'Imagem não aceita. Tente outra foto.',invalid_json:'Não consegui ler a resposta. Tente de novo.',refused:'O pedido foi recusado.'};
 const msgErro=e=>ERRO[e&&e.code]||'Não foi possível agora. Tente de novo.';
 const BASE='Você é um assistente de homilética (preparação de sermões) para um pregador cristão brasileiro. Responda em português do Brasil, de forma direta e concisa. Regras: não escreva o sermão pronto, apenas sugira para o pregador avaliar; não reproduza o texto de versículos de memória (indique só as referências); se não tiver certeza de um fato histórico, diga. ';
 
@@ -393,7 +393,8 @@ function painelDespejo(s){
     if(linhas.length)b.acao.replaceChildren(h('button',{class:'pri',onclick:()=>aplica(v)},'Aplicar nos passos'))}})}},'✨ Distribuir nos passos');
  return h('details',{class:'despejo',open:!!(s.despejo||'').trim()||!m.passos.some(p=>passoFeito(s,p))},
   h('summary',{},h('b',{},'Despejar ideias por voz'),h('span',{class:'small mut'},' · fale à vontade')),
-  h('p',{class:'small mut',style:'margin:8px 0'},'Toque na caixa e no microfone do teclado do celular e fale tudo solto, até dirigindo. Depois toque em "Distribuir nos passos": o assistente coloca cada ideia no lugar certo, usando as suas palavras. O que já está escrito nos passos não é apagado.'),
+  h('p',{class:'small mut so-sem-ia',style:'margin:8px 0'},'O que você falar aqui fica guardado. Para o assistente distribuir nos passos, entre na sua conta.'),
+  h('p',{class:'small mut ia',style:'margin:8px 0'},'Toque na caixa e no microfone do teclado do celular e fale tudo solto. Depois toque em "Distribuir nos passos": o assistente coloca cada ideia no lugar certo, usando as suas palavras. O que já está escrito nos passos não é apagado.'),
   ta,h('div',{class:'ia',style:'margin-top:8px'},h('div',{class:'row'},bt,b.stop),b.out,b.acao))}
 
 /* ===== HISTÓRICO: onde e quando foi pregado ===== */
@@ -442,6 +443,7 @@ function framePregar(){return document.getElementById('pregar')}
 function postaPregar(msg){const f=framePregar();if(P.ok&&f&&f.contentWindow){f.contentWindow.postMessage(msg,'*')}else P.fila.push(msg)}
 window.addEventListener('message',e=>{const f=framePregar();if(!f||e.source!==f.contentWindow)return;
  if(e.data&&e.data.tipo==='pulpito-pronto'){P.ok=true;P.fila.splice(0).forEach(postaPregar);mandaNuvemPregar()}
+ if(e.data&&e.data.tipo==='pregar-atual')noPulpito=e.data.id;
  if(e.data&&e.data.tipo==='pregar-gravar')gravaNuvemPregar(e.data);
  if(e.data&&(e.data.tipo==='pregar-lista'||e.data.tipo==='pregar-editou'))doPregar(e.data)});
 
@@ -459,8 +461,8 @@ function modo(m){
  try{if(pg){if(location.hash!=='#pregar')history.replaceState(null,'','#pregar')}else if(location.hash)history.replaceState(null,'',location.pathname+location.search)}catch(e){}
  if(typeof LG_OK!=='undefined'){if(pg)descarregaPregar();else repinta()}
  if(!pg)window.scrollTo(0,0)}
-document.getElementById('tPrep').addEventListener('click',()=>modo('preparar'));
-document.getElementById('tPreg').addEventListener('click',()=>modo('pregar'));
+document.getElementById('tPrep').addEventListener('click',()=>abaPreparar());
+document.getElementById('tPreg').addEventListener('click',()=>abaPregar());
 window.addEventListener('hashchange',()=>modo(location.hash==='#pregar'?'pregar':'preparar'));
 
 /* ===== TELAS ===== */
@@ -484,7 +486,7 @@ const AJUDA=[
   {n:'John Stott',s:'A ponte entre dois mundos',d:'Pastor anglicano em Londres (All Souls), um dos nomes mais respeitados da igreja evangélica no século 20 e autor de “Eu Creio na Pregação” (Vida). Comparou a pregação a uma ponte: de um lado o mundo da Bíblia, do outro o mundo de hoje. Quem só estuda o texto não chega ao ouvinte; quem só fala do hoje perde a Palavra.',a:'No app: os passos Contexto (o mundo do texto) e Introdução/Aplicação (o mundo do ouvinte) seguem essa ideia em todos os métodos.'}]},
  {t:'Ferramentas da aba Preparar',p:[
   '• Perguntas de observação e interpretação: aparecem nos passos Texto e Contexto. Marque as que já respondeu.',
-  '• Despejar ideias por voz: fale à vontade (use o microfone do teclado). Depois você distribui as ideias nos passos.',
+  '• Despejar ideias por voz: fale à vontade (use o microfone do teclado). Depois toque em “Distribuir nos passos”, confira onde cada ideia vai entrar e confirme.',
   '• Caderno: o sermão numa página limpa, para copiar à mão ou revisar. Marque o que já passou para o papel.',
   '• Ler: o sermão inteiro em sequência, para revisar antes de pregar.',
   '• Ensaio: cronometra cada parte. Defina o tempo-alvo e veja onde está passando do ponto.',
