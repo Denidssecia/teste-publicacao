@@ -1,12 +1,13 @@
 /* Sermão Estruturado v3: boas-vindas, Ajustes, enviar/receber sermão, novidades, aviso sem internet.
    Usa as funções do app principal (h, S, render, toast, uid, gravar, guardaLocal, agenda, texto, METODOS). */
-const APP_VERSAO='3.3';
+const APP_VERSAO='3.4';
 const NOVIDADES=[
- 'Despejar ideias: a caixa fica recolhida e não empurra mais os passos para baixo. Seu texto continua guardado nela',
- 'Ao mudar de passo, o nome do passo atual aparece sempre à vista',
- 'A aba Pregar abre sempre o sermão que você está editando, no bloco em que parou',
- 'A aba Preparar abre o sermão que está no púlpito',
- 'Despejar ideias por voz: o assistente distribui o que você falou nos passos, e você confere antes de aplicar'
+ 'Celular e tablet: se o mesmo sermão mudar nos dois, nenhuma versão se perde; a outra vira cópia',
+ 'Remover ponto, excluir sermão e distribuir ideias agora têm “Desfazer”',
+ 'O assistente funciona no método Temático e não repete o que já está nos passos',
+ 'Toda referência bíblica vira um botão 📖 do YouVersion, em qualquer passo e no Pregar',
+ 'Preparar: os campos ficam no alto da tela. Pregar no celular: mais texto e menos botões',
+ 'Dá para trocar o método de um sermão e trazer para o Preparar o que só existia no Pregar'
 ];
 const LINK_APP='https://publicacao.denilson-prosseguir.workers.dev/sermao/';
 
@@ -54,11 +55,11 @@ function importaPacote(txt){
  let d;try{d=JSON.parse(String(txt||'').trim())}catch(e){toast('Não reconheci esse arquivo');return 0}
  const arr=Array.isArray(d)?d:(d&&d.sermoes);if(!Array.isArray(arr)){toast('Não reconheci esse arquivo');return 0}
  const de=d&&d.de?String(d.de).slice(0,40):'';let n=0;
- arr.forEach(x=>{if(!x||!x.metodo||!METODOS[x.metodo])return;const c=JSON.parse(JSON.stringify(x));
-  c.id=uid();c.status='rascunho';c.recebido={de:de,em:Date.now()};c.atualizado=Date.now();c.criado=Date.now();delete c.exemplo;
+ arr.forEach(x=>{if(!ehObj(x))return;const c=saneia(Object.assign(JSON.parse(JSON.stringify(x)),{id:uid()}));if(!c)return;
+  delete c.copiaDe;c.status='rascunho';c.recebido={de:de,em:Date.now()};c.atualizado=c.criado=Date.now();delete c.rv;delete c.exemplo;
   if(de)c.titulo=(c.titulo||'Sem título')+' (de '+de+')';
   S.lista.push(c);agenda(c.id);n++});
- if(n){guardaLocal();toast(n===1?'Sermão recebido: está na sua biblioteca':n+' sermões recebidos')}else toast('Nenhum sermão nesse arquivo');
+ if(n){guardaLocal();toast(n===1?'Sermão recebido: está na sua biblioteca':n+' sermões recebidos')}else toast('Não encontrei um sermão válido nesse arquivo');
  return n}
 
 /* ---------- tela de Ajustes ---------- */

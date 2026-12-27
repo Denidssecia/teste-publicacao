@@ -32,12 +32,23 @@
 
   /* ---------- usuário ---------- */
   var resolveUser, userP=new Promise(function(r){resolveUser=r}), usuario=null;
-  function aoEntrar(u){if(!u)return;var primeiro=!usuario;usuario=u;resolveUser(u);fechaLogin();atualizaConta();if(primeiro)try{localStorage.setItem('sermao-ja-entrou','1')}catch(e){}}
+  /* cada conta tem os seus sermões neste aparelho: ao trocar de conta, os da anterior ficam guardados e não se misturam */
+  var DA_CONTA=['sermao-estruturado-v1','sermao-ilustracoes-v1','sermao-base','sermao-apagados','sermao-fila-pregar','pulpito-v1','pulpito-sync','pulpito-tempo','pulpito-v1-antes-nuvem'];
+  function trocaConta(id){try{var d=localStorage.getItem('sermao-dono');if(d===id)return false;localStorage.setItem('sermao-dono',id);if(!d)return false;
+    window.__trocando=true;DA_CONTA.forEach(function(k){var v=localStorage.getItem(k),g=localStorage.getItem(k+'@'+id);if(v!=null)localStorage.setItem(k+'@'+d,v);if(g!=null){localStorage.setItem(k,g);localStorage.removeItem(k+'@'+id)}else localStorage.removeItem(k)});
+    location.reload();return true}catch(e){return false}}
+  function aoEntrar(u){if(!u)return;if(!usuario&&trocaConta(u.id))return;window.__semSessao=false;var primeiro=!usuario;usuario=u;resolveUser(u);fechaLogin();atualizaConta();if(primeiro)try{localStorage.setItem('sermao-ja-entrou','1')}catch(e){}}
 
   /* ---------- coleção (doc/set/delete/onSnapshot) sobre a tabela ---------- */
   function colecao(uid){
     return {
       doc:function(id){return {
+/* le devolve o conteúdo e a versão da linha; troca só grava se a linha ainda for aquela versão (dois aparelhos ao mesmo tempo não se atropelam) */
+        le:async function(){var r=await sb.from(TABELA).select('id,data,updated_at').eq('user_id',uid).eq('id',String(id)).limit(1);if(r.error)throw r.error;var l=(r.data||[]).find(function(x){return x.id===String(id)});return l?{v:l.data,ver:l.updated_at}:{v:null,ver:null}},
+        troca:async function(v,ver){var q=new Date().toISOString(),r;
+          if(ver==null){r=await sb.from(TABELA).insert({user_id:uid,id:String(id),data:v,updated_at:q}).select('id');if(r.error&&r.error.code==='23505')return false}
+          else r=await sb.from(TABELA).update({data:v,updated_at:q}).eq('user_id',uid).eq('id',String(id)).eq('updated_at',ver).select('id');
+          if(r.error)throw r.error;return !!(r.data&&r.data.length)},
         set:async function(v){var r=await sb.from(TABELA).upsert({user_id:uid,id:String(id),data:v,updated_at:new Date().toISOString()});if(r.error)throw r.error},
         delete:async function(){var r=await sb.from(TABELA).delete().eq('user_id',uid).eq('id',String(id));if(r.error)throw r.error}
       }},
@@ -170,12 +181,14 @@
     $('nvAgora').onclick=function(){fechaLogin();try{sessionStorage.setItem('sermao-agora-nao','1')}catch(e){}};
     $('nvSenha').addEventListener('keydown',function(e){if(e.key==='Enter')entrar()});
     $('nvFecha').onclick=function(){conta.classList.remove('on')};
-    $('nvSair').onclick=async function(){try{await sb.auth.signOut()}catch(e){}location.reload()};
+    $('nvSair').onclick=async function(){var b=this;b.disabled=true;b.textContent='Enviando o que falta…';var foi=true;try{foi=!window.sermaoEnvia||await window.sermaoEnvia()}catch(e){foi=false}
+      if(!foi&&!b.dataset.arm){b.dataset.arm='1';b.disabled=false;b.textContent='Sem internet: sair mesmo assim? (fica salvo neste aparelho)';return}
+      try{await sb.auth.signOut()}catch(e){}location.reload()};
     $('nvExcluir').onclick=async function(){var b=this,m=$('nvExMsg');
       if(!b.dataset.arm){b.dataset.arm='1';b.textContent='Toque de novo para APAGAR TUDO (não tem volta)';m.textContent='Antes, se quiser, copie um backup na tela inicial.';setTimeout(function(){b.dataset.arm='';b.textContent='Excluir minha conta e meus sermões'},8000);return}
       b.disabled=true;m.textContent='Apagando…';
       try{var r=await sb.from(TABELA).delete().eq('user_id',usuario.id);if(r.error)throw r.error;
-        try{['sermao-estruturado-v1','sermao-ilustracoes-v1','pulpito-v1','pulpito-sync','pulpito-v1-antes-nuvem'].forEach(function(k){localStorage.removeItem(k)})}catch(e){}
+        try{window.__trocando=true;DA_CONTA.concat('sermao-dono').forEach(function(k){localStorage.removeItem(k)})}catch(e){}
         try{await sb.auth.signOut()}catch(e){}
         alert('Pronto: seus sermões foram apagados da nuvem e deste aparelho. Para apagar também o e-mail de cadastro, peça pelo contato da Política de privacidade.');location.reload()}
       catch(e){b.disabled=false;m.textContent=traduz(e)}};
@@ -186,7 +199,9 @@
     if(!sb)return;
     sb.auth.getSession().then(function(r){var s=r&&r.data&&r.data.session;
       if(s&&s.user)aoEntrar(s.user);
-      else{var agora=false;try{agora=sessionStorage.getItem('sermao-agora-nao')==='1'}catch(e){}if(!agora)abreLogin()}});
+      else{var agora=false;try{agora=sessionStorage.getItem('sermao-agora-nao')==='1'}catch(e){}var jaFoi=false;try{jaFoi=localStorage.getItem('sermao-ja-entrou')==='1'}catch(e){}
+        /* quem já usa o app não perde a tela (nem o púlpito) para o login: o aviso fica no topo */
+        if(jaFoi){window.__semSessao=true;var bt=$('ctaBtn');if(bt)bt.textContent='⚠ Entrar';var st=document.getElementById('st');if(st)st.textContent='⚠ entre na conta para salvar na nuvem'}else if(!agora&&location.hash!=='#pregar')abreLogin()}});
     sb.auth.onAuthStateChange(function(ev,s){if(s&&s.user)aoEntrar(s.user);if(ev==='PASSWORD_RECOVERY'){abreLogin();msg('Digite a nova senha no campo Senha e toque em Entrar.',true);$('nvEntrar').onclick=async function(){var p=$('nvSenha').value;if(p.length<6){msg('A senha precisa ter pelo menos 6 caracteres.');return}var r=await sb.auth.updateUser({password:p});if(r.error)msg(traduz(r.error));else{fechaLogin();$('nvEntrar').onclick=entrar}}}});
   }
   window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();promptEv=e;mostraCard()});

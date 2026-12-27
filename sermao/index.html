@@ -19,8 +19,9 @@
 <meta property="og:url" content="https://publicacao.denilson-prosseguir.workers.dev/sermao/">
 <meta name="twitter:card" content="summary_large_image">
 <meta property="og:type" content="website">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="supabase.min.js"></script>
 <script src="nuvem.js"></script>
+<script src="biblia.js"></script>
 <meta name="theme-color" content="#101826">
 <style>
 :root{color-scheme:dark;--bg:#101826;--card:#18243a;--ink:#f4f1ea;--mut:#8f9db3;--line:#2a3a56;--acc:#e9b44c;--acc2:#c99a3e;--ok:#6fcf97;--warn:#ef6a5e;--on:#1a1405}
@@ -83,7 +84,7 @@ body.modo-pregar #pregar{display:block}
 body.modo-pregar #app{display:none}
 .toast{z-index:40}
 a.btn{display:inline-flex;align-items:center;min-height:44px;padding:9px 14px;border-radius:10px;border:1px solid var(--acc);color:var(--acc);text-decoration:none;font-weight:600}
-.perg{margin:10px 0;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--card)}
+.perg{margin:8px 0;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--card)}
 .perg label{display:flex;gap:10px;align-items:flex-start;font-weight:400;font-size:15px;margin:8px 0}
 .perg input{width:22px;height:22px;flex:none;margin-top:1px}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
@@ -91,7 +92,14 @@ a.btn{display:inline-flex;align-items:center;min-height:44px;padding:9px 14px;bo
 .hist:last-child{border-bottom:0}
 .despejo{border:1px solid var(--acc2);border-radius:12px;padding:10px 12px;margin:8px 0;background:var(--card)}
 .despejo textarea{min-height:140px;max-height:36vh;overflow:auto}
-.despejo summary .guard{display:block;color:var(--mut);font-size:14px;margin-top:2px}
+.despejo{padding:0 12px}.despejo>summary,.cab>summary,.perg>summary{min-height:44px;display:flex;align-items:center;gap:6px;list-style:none}.despejo>summary::-webkit-details-marker,.cab>summary::-webkit-details-marker,.perg>summary::-webkit-details-marker{display:none}
+.despejo>summary::before,.cab>summary::before,.perg>summary::before{content:'▸';color:var(--acc)}.despejo[open]>summary::before,.cab[open]>summary::before,.perg[open]>summary::before{content:'▾'}
+.despejo[open],.perg[open]{padding-bottom:12px}.cab>summary b{font-family:Georgia,serif;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cab[open]{border-bottom:1px solid var(--line);padding-bottom:10px;margin-bottom:8px}
+.biblia{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.biblia:empty{display:none}.biblia a.btn{font-size:14px;padding:6px 12px}
+.cabp{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.cabp h2{flex:1 0 auto;max-width:100%}.iabox.leve{display:contents}.cabp .iaout,.cabp .iabox>.row:last-child{flex:1 0 100%;margin:0!important}.cabp .iabox>.row:last-child:empty{display:none}.iabox .iaout:empty{display:none}.ponto{scroll-margin-top:120px}
+.top .row{flex-wrap:nowrap}.top button{padding:9px 12px;white-space:nowrap}.top #st{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.toast.tem{display:flex;align-items:center;gap:12px;width:max-content;max-width:calc(100vw - 24px)}.toast button{min-height:40px;background:var(--acc);color:var(--on);border:0}
+body.sem-abas{padding-top:0}body.sem-abas .tabs{display:none}body.sem-abas #pregar{top:0;height:100%}
 /* ajuda */
 details.aj{background:var(--card);border:1px solid var(--line);border-radius:12px;margin:10px 0;padding:0 14px}
 details.aj>summary{font-family:Georgia,serif;font-size:18px;color:var(--acc);padding:14px 0;min-height:44px;list-style-position:inside}
@@ -102,9 +110,9 @@ details.aj a,.hint a{color:var(--acc)}
 .mestre .ms{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--acc)}
 .mestre .ma{color:var(--mut);font-size:14px}
 /* celular deitado: abas mais baixas para sobrar tela */
+@media (max-width:380px),(max-height:680px){.hint{margin:6px 0;padding:6px 10px}.steps{padding:4px 0 6px}.despejo,.perg{margin:6px 0}#app{padding-top:4px}label{margin-top:8px}.top{padding:4px 0}}
 @media (max-height:500px) and (orientation:landscape){body{padding-top:40px}.tabs{height:40px;padding:3px 12px}.tabs button{min-height:32px;padding:2px 12px}.top{top:40px}#pregar{top:40px;height:calc(100% - 40px)}}
 </style>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 </head>
 <body class="sem-ia sem-img">
 <nav class="tabs" aria-label="Modo do app"><button id="tPrep" class="on" aria-pressed="true">Preparar</button><button id="tPreg" aria-pressed="false">Pregar</button></nav>
@@ -179,65 +187,178 @@ const STATUS={rascunho:'Rascunho',pronto:'Pronto',pregado:'Pregado'};
 /* ===== ESTADO E ARMAZENAMENTO (local + nuvem privada) ===== */
 const KEY='sermao-estruturado-v1';
 let mem=null;
-function ler(){try{const r=localStorage.getItem(KEY);return r?JSON.parse(r):[]}catch(e){return mem||[]}}
-function guardaLocal(){mem=S.lista;try{localStorage.setItem(KEY,JSON.stringify(S.lista))}catch(e){}}
+const ehObj=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
+const comoTexto=(v,z=200000)=>typeof v==='string'?v.slice(0,z):typeof v==='number'?String(v):'';
+const lista_=v=>Array.isArray(v)?v:[];
+const soTextos=o=>{const r={};if(ehObj(o))Object.keys(o).forEach(k=>{if(k!=='__proto__'&&(typeof o[k]==='string'||typeof o[k]==='number'))r[k]=comoTexto(o[k])});return r};
+const metodoOk=m=>typeof m==='string'&&Object.prototype.hasOwnProperty.call(METODOS,m);
+const instante=v=>{v=+v;return Number.isFinite(v)&&v>0&&v<9e15?v:1};
+/* Tudo o que entra no app (aparelho, nuvem, backup, arquivo recebido) passa por aqui: um sermão com defeito nunca mais trava a tela. */
+function saneia(x){
+ if(!ehObj(x)||!metodoOk(x.metodo)||!comoTexto(x.id))return null;
+ x.id=comoTexto(x.id,80);['titulo','despejo','serie','versao','copiaDe','rv'].forEach(k=>{if(x[k]!==undefined)x[k]=comoTexto(x[k])});x.titulo=x.titulo||'';
+ x.data=/^\d{4}-\d\d-\d\d$/.test(x.data)?x.data:'';if(!['rascunho','pronto','pregado'].includes(x.status))x.status='rascunho';
+ x.criado=instante(x.criado);x.atualizado=instante(x.atualizado);
+ const d=ehObj(x.dados)?x.dados:{};
+ Object.keys(d).forEach(k=>{if(k==='pontos_lista')d[k]=lista_(d[k]).filter(ehObj).map(p=>{const r=soTextos(p);if(p.ilusIds!==undefined)r.ilusIds=lista_(p.ilusIds).filter(i=>typeof i==='string');return r});else d[k]=soTextos(d[k])});x.dados=d;
+ if(x.perg!==undefined){const p={};if(ehObj(x.perg))Object.keys(x.perg).forEach(k=>{p[k]=lista_(x.perg[k]).map(Boolean)});x.perg=p}
+ if(x.historico!==undefined)x.historico=lista_(x.historico).filter(ehObj).map(soTextos);
+ if(x.copiado!==undefined&&!ehObj(x.copiado))x.copiado={};
+ if(x.recebido!==undefined)x.recebido=ehObj(x.recebido)?{de:comoTexto(x.recebido.de,40),em:instante(x.recebido.em)}:undefined;
+ if(x.ensaio!==undefined){const a=parseInt((x.ensaio||{}).alvo,10);if(a>0&&a<=180)x.ensaio={alvo:a};else delete x.ensaio}
+ if(x.pulpito!==undefined){const p=ehObj(x.pulpito)?x.pulpito:{},ov={},so=v=>lista_(v).filter(k=>typeof k==='string');
+  if(ehObj(p.ov))Object.keys(p.ov).forEach(k=>{const o=p.ov[k];if(ehObj(o)&&typeof o.b==='string'&&typeof o.t==='string')ov[k]={b:o.b,t:o.t}});
+  const q={ov,tit:soTextos(p.tit),ex:lista_(p.ex).filter(e=>ehObj(e)&&typeof e.id==='string'&&typeof e.t==='string').map(e=>({id:e.id,t:e.t})),fora:so(p.fora)};
+  if(p.lig)q.lig=1;if(typeof p.abre==='string')q.abre=p.abre;if(Array.isArray(p.ordem))q.ordem=so(p.ordem);x.pulpito=q}
+ return x}
+function saneiaIlus(i){if(!ehObj(i)||!comoTexto(i.id)||typeof i.texto!=='string')return null;const r=soTextos(i);r.criado=instante(i.criado);r.atualizado=instante(i.atualizado);return r}
+const lsLe=k=>{try{return JSON.parse(localStorage.getItem(k))||{}}catch(e){return {}}},lsPoe=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+function ler(){try{return lista_(JSON.parse(localStorage.getItem(KEY)||'[]')).map(saneia).filter(Boolean)}catch(e){return mem||[]}}
+function guardaLocal(){if(window.__trocando)return;mem=S.lista;try{localStorage.setItem(KEY,JSON.stringify(S.lista))}catch(e){}}
 const KEYI='sermao-ilustracoes-v1';let memI=null;
-function lerIlus(){try{const r=localStorage.getItem(KEYI);return r?JSON.parse(r):[]}catch(e){return memI||[]}}
-function guardaIlus(){memI=S.ilus;try{localStorage.setItem(KEYI,JSON.stringify(S.ilus))}catch(e){}}
+function lerIlus(){try{return lista_(JSON.parse(localStorage.getItem(KEYI)||'[]')).map(saneiaIlus).filter(Boolean)}catch(e){return memI||[]}}
+function guardaIlus(){if(window.__trocando)return;memI=S.ilus;try{localStorage.setItem(KEYI,JSON.stringify(S.ilus))}catch(e){}}
 const S={lista:ler(),ilus:lerIlus(),iid:null,buscaI:'',tipoI:'todos',tagI:'todas',confirmaI:null,view:'lista',id:null,passo:0,confirma:null,backup:false,busca:'',filtro:'todos',enxuto:false,fonte:20};
-const N={col:null,fila:new Set(),t:null,busy:false,vistos:new Set(),vistosI:new Set(),velhos:new Set(),primeiro:true,estado:'local'};
-function gravar(id){N.toque=Date.now();guardaLocal();agenda(id||S.id);agendaPregar(id||S.id)}
-function gravarIlus(id){guardaIlus();agenda('i:'+id)}
-function status(e){if(e)N.estado=e;const el=document.getElementById('st');if(el)el.textContent={local:'só neste aparelho',ok:'☁ salvo na nuvem',salvando:'salvando…',erro:'erro ao sincronizar'}[N.estado]||''}
+const N={col:null,fila:new Set(),t:null,busy:false,vistos:new Set(),vistosI:new Set(),primeiro:true,estado:'local'};
+function gravar(id){N.toque=Date.now();const s=S.lista.find(x=>x.id===(id||S.id));if(s)carimba(s);guardaLocal();agenda(id||S.id);agendaPregar(id||S.id)}
+function gravarIlus(id){const i=S.ilus.find(x=>x.id===id);if(i)carimba(i);guardaIlus();agenda('i:'+id)}
+function status(e){if(e)N.estado=e;const el=document.getElementById('st');if(el)el.textContent={local:window.__semSessao?'⚠ entre na conta para salvar na nuvem':'só neste aparelho',ok:'☁ salvo',salvando:'salvando…',erro:'salvo aqui; envia quando a internet voltar'}[N.estado]||''}
 function agenda(id){if(!N.col||!id)return;N.fila.add(id);clearTimeout(N.t);N.t=setTimeout(flush,900);status('salvando')}
+/* Sincronização entre aparelhos. Nada aqui confia no relógio: cada gravação recebe uma marca própria (carimba).
+   CONF guarda a marca que este aparelho e a nuvem tinham em comum. Marca daqui diferente = mudou aqui; marca de lá diferente = mudou lá.
+   APAG guarda o que foi excluído, para não voltar. */
+const CONF=lsLe('sermao-base'),APAG=lsLe('sermao-apagados');
+function carimba(s){s.atualizado=Math.max(Date.now(),(s.atualizado||0)+1);s.rv=Math.random().toString(36).slice(2,8);return s}
+const marca=v=>v.apagado?v.atualizado+'|x':v.atualizado+'|'+(v.rv||'');
+const poeConf=(id,m)=>{if(m==null)delete CONF[id];else CONF[id]=m;lsPoe('sermao-base',CONF)};
+const poeApag=(id,o)=>{if(o)APAG[id]=o;else delete APAG[id];lsPoe('sermao-apagados',APAG)};
+const copiaDe_=o=>JSON.parse(JSON.stringify(o));
+/* todo o texto de um sermão, campo a campo */
+function textosDe(s){const r={titulo:s.titulo,despejo:s.despejo,serie:s.serie,data:s.data},q=s.pulpito||{};
+ Object.keys(s.dados||{}).forEach(k=>{const v=s.dados[k];if(Array.isArray(v))v.forEach((p,i)=>Object.keys(p).forEach(c=>{if(c!=='kid'&&c!=='ilusIds')r[k+i+c]=p[c]}));else Object.keys(v).forEach(c=>{r[k+'.'+c]=v[c]})});
+ (q.ex||[]).forEach((e,i)=>{r['ex'+i]=e.t});if(q.abre)r.abre=q.abre;Object.keys(q.tit||{}).forEach(k=>{r['tit'+k]=q.tit[k]});
+ Object.keys(r).forEach(k=>{r[k]=String(r[k]||'').trim();if(!r[k])delete r[k]});return r}
+const miolo=s=>{const r=textosDe(s);return s.metodo+JSON.stringify(Object.keys(r).sort().map(k=>[k,r[k]]))};
+const contem=(novo,velho)=>{const a=textosDe(novo),b=textosDe(velho);return Object.keys(b).every(k=>k==='titulo'||(a[k]||'').includes(b[k]))};
+/* troca o conteúdo sem trocar o objeto: quem está com o sermão aberto continua no sermão certo */
+function substitui(s,v){const c=copiaDe_(v);Object.keys(s).forEach(k=>delete s[k]);Object.assign(s,c)}
+/* na cópia fica só o texto que nasceu no Pregar; a ligação com o púlpito é do original */
+const soTextoPul=q=>{if(!q)return undefined;const r={ex:copiaDe_(q.ex||[]),tit:copiaDe_(q.tit||{}),ov:{},fora:[]};if(q.abre)r.abre=q.abre;return r};
+function guardaCopia(x,rot){
+ const c=copiaDe_(x),fim=' ('+rot+')';c.copiaDe=x.id;c.titulo=(x.titulo||'Sem título')+fim;c.status='rascunho';c.pulpito=soTextoPul(x.pulpito);if(!c.pulpito)delete c.pulpito;
+ const a=S.lista.find(y=>y.copiaDe===x.id&&y.titulo.endsWith(fim)&&contem(c,y));
+ c.id=a?a.id:uid();c.criado=a?a.criado:Date.now();c.atualizado=a?a.atualizado:0;carimba(c);
+ if(a)substitui(a,c);else S.lista.push(c);agenda(c.id);toast('Mudou em dois aparelhos: guardei a outra versão como cópia')}
+function tiraDaLista(id){const i=S.lista.findIndex(x=>x.id===id);if(i<0)return;S.lista.splice(i,1);postaPregar({tipo:'se-remove',id:'se_'+id});if(S.id===id&&S.view!=='lista'){S.id=null;S.view='lista'}}
+/* o que dá para somar sem escolher um lado: pregações registradas, status, data e série */
+function somaRegistros(a,b){let m=false;const H=(a.historico||[]).slice();(b.historico||[]).forEach(h=>{if(!H.some(x=>x.id===h.id)){H.push(copiaDe_(h));m=true}});if(m)a.historico=H;
+ ['data','serie'].forEach(k=>{if(!a[k]&&b[k]){a[k]=b[k];m=true}});const o={rascunho:0,pronto:1,pregado:2};if((o[b.status]||0)>(o[a.status]||0)){a.status=b.status;m=true}return m}
+/* junta a versão da nuvem (sempre lida na hora) com a deste aparelho; devolve true se algo mudou aqui */
+function integra(v){
+ const id=v.id,s=S.lista.find(x=>x.id===id),b=CONF[id],ap=APAG[id],mv=marca(v);
+ if(v.apagado){
+  if(!s||b===mv){if(!s)return false;agenda(id);return false}
+  if(marca(s)!==b)guardaCopia(s,'recuperado: foi excluído no outro aparelho');
+  tiraDaLista(id);poeConf(id,null);return true}
+ if(!s){
+  if(ap){if(mv===ap.b||mv===ap.s){agenda('x:'+id);return false}
+   poeApag(id,null);toast('“'+(v.titulo||'Um sermão')+'” mudou no outro aparelho depois da exclusão: mantive o sermão')}
+  S.lista.push(copiaDe_(v));poeConf(id,mv);return true}
+ const ms=marca(s);
+ if(mv===ms){if(b!==mv)poeConf(id,mv);return false}
+ if(b===mv){agenda(id);return false}
+ /* lá mudou. Aqui também? (versão mais velha que a combinada = aparelho desatualizado gravou por cima: trata como conflito) */
+ const aqui=b==null||ms!==b,velha=b!=null&&v.atualizado<parseInt(b,10);
+ if(!aqui&&!velha){poeConf(id,mv);substitui(s,v);return true}
+ const fica=editando(id)||velha||s.atualizado>v.atualizado,igual=miolo(s)===miolo(v);poeConf(id,mv);
+ if(fica){if(!igual&&!contem(s,v))guardaCopia(v,'versão do outro aparelho');somaRegistros(s,v);s.atualizado=Math.max(s.atualizado,v.atualizado);carimba(s);agenda(id);return true}
+ const daqui=copiaDe_(s);if(!igual&&!contem(v,s))guardaCopia(s,'versão deste aparelho');substitui(s,v);if(somaRegistros(s,daqui)){carimba(s);agenda(id)}return true}
+function mostraMudanca(){guardaLocal();if(S.view==='lista'){render();return}
+ if(S.view==='ensaio'||noPregar()){LG.sujo=true;return}if(!editando(S.id)){const y=scrollY;render();scrollTo(0,y)}}
+const daNuvem=v=>v&&v.apagado?{id:comoTexto(v.id),apagado:true,atualizado:+v.atualizado||0}:saneia(copiaDe_(v||null));
+async function enviaExclusao(k){
+ const a=APAG[k],il=k.startsWith('i:'),doc=il?'i_'+k.slice(2):'s_'+k;if(!a)return false;const L=await N.col.doc(doc).le(),v0=L.v;
+ if(!il&&v0&&!v0.apagado){const v=daNuvem(v0);if(v&&marca(v)!==a.b&&marca(v)!==a.s)return integra(v)}
+ if(il&&v0&&!v0.apagado){const v=saneiaIlus(v0);if(v&&marca(v)!==a.b&&marca(v)!==a.s){poeApag(k,null);poeConf(k,marca(v));if(!S.ilus.some(i=>i.id===v.id))S.ilus.push(v);guardaIlus();toast('Uma ilustração mudou no outro aparelho depois da exclusão: mantive');return true}}
+ if(!(v0&&v0.apagado)&&!await N.col.doc(doc).troca({id:il?k.slice(2):k,apagado:true,atualizado:a.t},L.ver)){N.fila.add('x:'+k);return false}if(APAG[k])poeApag(k,Object.assign({},APAG[k],{ok:1}));return false}
+async function enviaIlus(id){
+ const L=await N.col.doc('i_'+id).le(),v0=L.v,i=S.ilus.find(x=>x.id===id),b=CONF['i:'+id],ap=APAG['i:'+id];
+ if(v0&&v0.apagado){if(i&&(b==null||marca(i)===b)&&b!==marca(v0)){S.ilus=S.ilus.filter(x=>x!==i);guardaIlus();return true}}
+ const v=v0&&!v0.apagado?saneiaIlus(v0):null;if(ap){agenda('x:i:'+id);return false}
+ if(!i){if(v){S.ilus.push(v);poeConf('i:'+id,marca(v));guardaIlus();return true}return false}
+ if(v&&marca(v)===marca(i)){poeConf('i:'+id,marca(v));return false}
+ if(v&&marca(v)!==b){
+  if(b!=null&&marca(i)===b){Object.assign(i,v);poeConf('i:'+id,marca(v));guardaIlus();return true}
+  if(['titulo','texto','tags','refs','fonte','tipo'].some(k=>(v[k]||'')!==(i[k]||''))){const c=Object.assign({},v,{id:uid(),titulo:(v.titulo||'Sem título')+' (versão do outro aparelho)'});S.ilus.push(carimba(c));agenda('i:'+c.id)}
+  i.atualizado=Math.max(i.atualizado,v.atualizado);carimba(i);guardaIlus()}
+ const c=copiaDe_(i);if(!await N.col.doc('i_'+id).troca(c,L.ver)){N.fila.add('i:'+id);return false}poeConf('i:'+id,marca(c));if(marca(i)!==marca(c))agenda('i:'+id);return false}
 async function flush(){
- if(N.busy){N.t=setTimeout(flush,500);return}N.busy=true;
- let em=null;try{for(const id of [...N.fila]){em=id;N.fila.delete(id);if(id.startsWith('i:')){const i=S.ilus.find(x=>x.id===id.slice(2));if(i)await N.col.doc('i_'+i.id).set(JSON.parse(JSON.stringify(i)));continue}const s=S.lista.find(x=>x.id===id);if(s)await N.col.doc('s_'+id).set(JSON.parse(JSON.stringify(s)))}status('ok')}
- catch(e){if(em)N.fila.add(em);status('erro')}finally{N.busy=false}}
-window.addEventListener('online',()=>{if(N.col&&N.fila.size)flush()});
+ if(N.busy){clearTimeout(N.t);N.t=setTimeout(flush,400);return}N.busy=true;let em=null,mudou=false,mudouI=false;
+ try{for(const id of [...N.fila]){em=id;N.fila.delete(id);
+   if(id.startsWith('x:')){mudou=await enviaExclusao(id.slice(2))||mudou;continue}
+   if(id.startsWith('i:')){mudouI=await enviaIlus(id.slice(2))||mudouI;continue}
+   const L=await N.col.doc('s_'+id).le(),v=daNuvem(L.v);if(v)mudou=integra(v)||mudou;
+   const s=S.lista.find(x=>x.id===id);if(!s||marca(s)===CONF[id]&&v&&!v.apagado){N.fila.delete(id);continue}
+   const c=copiaDe_(s);if(!await N.col.doc('s_'+id).troca(c,L.ver)){N.fila.add(id);continue}poeConf(id,marca(c));if(marca(s)===marca(c))N.fila.delete(id)}
+  em=null;status(N.fila.size?'salvando':'ok');if(N.fila.size){clearTimeout(N.t);N.t=setTimeout(flush,900)}}
+ catch(e){if(em)N.fila.add(em);status('erro')}finally{N.busy=false;if(mudou){mostraMudanca();agendaReconcilia()}if(mudouI&&(S.view==='banco'||S.view==='lista'))render()}}
+/* chegou aviso de mudança: confere já, lendo a nuvem na hora (o aviso pode trazer versão antiga) */
+function confere(id){N.fila.add(id);clearTimeout(N.t);N.t=setTimeout(flush,60)}
+/* outra janela do app neste mesmo aparelho gravou: soma, em vez de uma apagar a outra */
+window.addEventListener('storage',e=>{
+ /* só aceita a base da outra janela para o sermão cujo texto também está aqui; senão, a gravação seguinte passaria por cima dele */
+ if(e.key==='sermao-base'){const o=lsLe(e.key);S.lista.forEach(s=>{if(o[s.id]&&marca(s)===o[s.id])CONF[s.id]=o[s.id]});return}
+ if(e.key==='sermao-apagados'){Object.assign(APAG,lsLe(e.key));let m=false;Object.keys(APAG).forEach(k=>{const s=S.lista.find(x=>x.id===k);if(s&&marca(s)===APAG[k].s){tiraDaLista(k);m=true}});if(m)mostraMudanca();return}
+ if(e.key!==KEY||!e.newValue)return;let m=false;const base=lsLe('sermao-base');
+ try{lista_(JSON.parse(e.newValue)).map(saneia).filter(Boolean).forEach(v=>{const s=S.lista.find(x=>x.id===v.id);if(APAG[v.id])return;const aceita=()=>{if(base[v.id])CONF[v.id]=base[v.id];m=true};if(!s){S.lista.push(v);aceita()}else if(marca(v)!==marca(s)&&v.atualizado>s.atualizado&&!editando(v.id)){substitui(s,v);aceita()}})}catch(x){}
+ if(m)mostraMudanca()});
+window.addEventListener('online',()=>{if(N.col&&N.fila.size)flush()});setInterval(()=>{if(N.col&&N.fila.size&&N.estado==='erro')flush()},30000);
 /* ponte da nuvem para a aba Pregar: docs p_<id> (sermões) e pv (versículos) */
 const PN={docs:[],pv:null,tem:false,servidor:false,sem:false};
 const ehDocPregar=id=>String(id).startsWith('p_')||id==='pv';
 function recebeNuvemPregar(snap){const docs=[];let pv=null;
  snap.docs.forEach(d=>{const id=String(d.id);if(id==='pv'){pv=d.data()||null;return}if(id.startsWith('p_')){const v=d.data();if(v&&v.id)docs.push(v)}});
+ Object.keys(FP).forEach(k=>{if(k==='pv'){if(!pv||(FP.pv.upd||0)>(pv.upd||0))pv=FP.pv;return}const i=docs.findIndex(x=>'p_'+x.id===k);if(i<0)docs.push(FP[k]);else if((FP[k].upd||0)>=(docs[i].upd||0))docs[i]=FP[k]});
  PN.docs=docs;PN.pv=pv;PN.tem=true;if(!snap.metadata.fromCache)PN.servidor=true;mandaNuvemPregar()}
 function mandaNuvemPregar(){try{mandaNP()}catch(e){}}
 function mandaNP(){const f=framePregar();if(!P.ok||!f||!f.contentWindow)return;
- if(PN.sem&&!PN.tem){f.contentWindow.postMessage({tipo:'nuvem-pregar',ok:false},'*');return}
+ if(PN.sem&&!PN.tem){f.contentWindow.postMessage({tipo:'nuvem-pregar',ok:false},location.origin);return}
  if(!PN.tem)return;
- f.contentWindow.postMessage({tipo:'nuvem-pregar',ok:true,servidor:PN.servidor,docs:JSON.parse(JSON.stringify(PN.docs)),pv:PN.pv?JSON.parse(JSON.stringify(PN.pv)):null},'*')}
+ f.contentWindow.postMessage({tipo:'nuvem-pregar',ok:true,servidor:PN.servidor,docs:JSON.parse(JSON.stringify(PN.docs)),pv:PN.pv?JSON.parse(JSON.stringify(PN.pv)):null},location.origin)}
 function semNuvemPregar(){PN.sem=true;mandaNuvemPregar()}
-async function gravaNuvemPregar(m){if(!N.col)return;status('salvando');
- try{for(const d of (m.docs||[])){if(d&&d.id)await N.col.doc('p_'+String(d.id)).set(JSON.parse(JSON.stringify(d)))}
-  if(m.pv&&m.pv.verses)await N.col.doc('pv').set(JSON.parse(JSON.stringify(m.pv)));status('ok')}catch(e){status('erro')}}
-async function apagaNuvem(id){if(!N.col)return;try{await N.col.doc('s_'+id).delete()}catch(e){}}
-async function apagaIlusNuvem(id){if(!N.col)return;try{await N.col.doc('i_'+id).delete()}catch(e){}}
+/* o que o Pregar grava fica numa fila no aparelho até a nuvem confirmar: sem internet, nada se perde nem volta */
+const FP=lsLe('sermao-fila-pregar');
+async function gravaNuvemPregar(m){
+ (m.docs||[]).forEach(d=>{if(d&&d.id)FP['p_'+String(d.id)]=copiaDe_(d)});if(m.pv&&m.pv.verses)FP.pv=copiaDe_(m.pv);lsPoe('sermao-fila-pregar',FP);esvaziaPregar()}
+async function esvaziaPregar(){if(!N.col||FP._on||!Object.keys(FP).length)return;Object.defineProperty(FP,'_on',{value:true,configurable:true});status('salvando');
+ try{for(const k of Object.keys(FP)){const d=FP[k];await N.col.doc(k).set(d);if(FP[k]===d)delete FP[k];lsPoe('sermao-fila-pregar',FP)}status(N.fila.size?'salvando':'ok')}catch(e){status('erro')}finally{delete FP._on}}
+setInterval(esvaziaPregar,30000);window.addEventListener('online',()=>esvaziaPregar());
+function apagaIlus(id,i){poeApag('i:'+id,{t:Date.now(),b:CONF['i:'+id],s:i&&marca(i)});agenda('x:i:'+id)}
+function excluiSermao(s){const i=S.lista.indexOf(s),it=typeof LG!=='undefined'&&LG.itens['se_'+s.id];
+ tiraDaLista(s.id);const ap={t:Math.max(Date.now(),s.atualizado+1),b:CONF[s.id],s:marca(s)};poeApag(s.id,ap);guardaLocal();agenda('x:'+s.id);render();
+ toast('Sermão excluído',()=>{poeApag(s.id,null);N.fila.delete('x:'+s.id);if(!S.lista.some(x=>x.id===s.id))S.lista.splice(i,0,s);poeConf(s.id,ap.t+'|x');s.atualizado=Math.max(s.atualizado,ap.t);carimba(s);guardaLocal();agenda(s.id);if(it)postaPregar({tipo:'se-importa',itens:[it]});render()})}
 /* a pessoa está digitando neste sermão agora: o que chegar de outro aparelho espera ela parar */
 function editando(id){const a=document.activeElement;return S.view==='editor'&&S.id===id&&!document.hidden&&!!a&&/^(INPUT|TEXTAREA)$/.test(a.tagName)&&Date.now()-(N.toque||0)<20000}
-setInterval(()=>{const v=N.espera;if(!v||editando(v.id))return;N.espera=null;const i=S.lista.findIndex(x=>x.id===v.id);
- if(i>=0&&(v.atualizado||0)>(S.lista[i].atualizado||0)){S.lista[i]=JSON.parse(JSON.stringify(v));LG.sujo=true;guardaLocal();agendaReconcilia()}},3000);
 async function iniciaNuvem(){
  try{if(!(window.claude&&claude.use)){semNuvemPregar();return}
   const [db,user]=await Promise.all([claude.use('db'),claude.use('user')]);
   if(!db||!user){semNuvemPregar();return}const uid=await user.id();if(!uid){semNuvemPregar();return}
   N.col=db.collection('data/users/'+uid);N.estado='ok';status();
   N.col.onSnapshot(snap=>{
-   let mudou=false,mudouI=false;
-   recebeNuvemPregar(snap);
-   snap.docs.forEach(d=>{if(ehDocPregar(d.id))return;const v=d.data();if(v&&v.id&&String(d.id).startsWith('i_')){N.vistosI.add(v.id);if(S.view==='ilus'&&S.iid===v.id)return;const k=S.ilus.findIndex(x=>x.id===v.id);if(k<0){S.ilus.push(JSON.parse(JSON.stringify(v)));mudouI=true}else if((v.atualizado||0)>(S.ilus[k].atualizado||0)){S.ilus[k]=JSON.parse(JSON.stringify(v));mudouI=true}return}if(!v||!v.id||!METODOS[v.metodo])return;N.vistos.add(v.id);
-    if(editando(v.id)){N.espera=v;return}
-    const i=S.lista.findIndex(x=>x.id===v.id);
-    if(i<0){S.lista.push(JSON.parse(JSON.stringify(v)));mudou=true}
-    else if((v.atualizado||0)>(S.lista[i].atualizado||0)){S.lista[i]=JSON.parse(JSON.stringify(v));mudou=true;if(S.id===v.id&&S.view!=='lista')LG.sujo=true}
-    else if(N.primeiro&&(v.atualizado||0)<(S.lista[i].atualizado||0))N.velhos.add(v.id)});
-   snap.docChanges().forEach(c=>{if(ehDocPregar(c.doc.id))return;if(c.type==='removed'&&String(c.doc.id).startsWith('i_')){const id=c.doc.id.slice(2);if(N.vistosI.has(id)&&!(S.view==='ilus'&&S.iid===id)){S.ilus=S.ilus.filter(x=>x.id!==id);N.vistosI.delete(id);mudouI=true}return}if(c.type==='removed'){const id=c.doc.id.replace(/^s_/,'');
-    if(N.vistos.has(id)&&S.id!==id){S.lista=S.lista.filter(x=>x.id!==id);N.vistos.delete(id);mudou=true}}});
-   if(N.primeiro&&!snap.metadata.fromCache){N.primeiro=false;S.lista.forEach(s=>{if(!N.vistos.has(s.id)||N.velhos.has(s.id))agenda(s.id)});S.ilus.forEach(i=>{if(!N.vistosI.has(i.id))agenda('i:'+i.id)})}
-   if(mudou){guardaLocal();if(S.view==='lista')render()}
-   if(typeof LG_OK!=='undefined')agendaReconcilia();if(mudouI){guardaIlus();if(S.view==='banco'||S.view==='lista')render()}
+   let mudou=false,mudouI=false;recebeNuvemPregar(snap);
+   snap.docs.forEach(d=>{const id=String(d.id),v0=d.data();if(ehDocPregar(id)||!ehObj(v0))return;
+    if(id.startsWith('i_')){const k='i:'+id.slice(2),i=S.ilus.find(x=>'i_'+x.id===id);N.vistosI.add(id.slice(2));if(S.view==='ilus'&&'i_'+S.iid===id)return;
+     if(v0.apagado?!!i:(!i&&!APAG[k])||(i&&marca(v0)!==CONF[k]))confere(k);else if(!i&&APAG[k]&&!v0.apagado)agenda('x:'+k);return}
+    if(!id.startsWith('s_'))return;const v=daNuvem(v0);if(!v||'s_'+v.id!==id)return;N.vistos.add(v.id);
+    /* na abertura a leitura é da hora: junta direto. Depois, o aviso só manda conferir */
+    if(N.primeiro&&!snap.metadata.fromCache){if(integra(v))mudou=true;return}
+    const s=S.lista.find(x=>x.id===v.id);if(s?marca(v)!==CONF[v.id]&&marca(v)!==marca(s):!v.apagado)confere(v.id)});
+   if(N.primeiro&&!snap.metadata.fromCache){N.primeiro=false;esvaziaPregar();S.lista.forEach(s=>{if(!N.vistos.has(s.id))agenda(s.id)});S.ilus.forEach(i=>{if(!N.vistosI.has(i.id))agenda('i:'+i.id)});Object.keys(APAG).forEach(k=>{if(!APAG[k].ok)agenda('x:'+k)})}
+   if(mudou)mostraMudanca();agendaReconcilia();if(mudouI){guardaIlus();if(S.view==='banco'||S.view==='lista')render()}
   },()=>{N.estado='local';status();semNuvemPregar()});
  }catch(e){semNuvemPregar()}}
 iniciaNuvem();
+window.sermaoEnvia=async()=>{gravaJa();for(let i=0;i<20&&(N.busy||N.fila.size)&&N.estado!=='erro';i++)await new Promise(r=>setTimeout(r,250));return !N.fila.size};
 function gravaJa(){try{guardaLocal();guardaIlus()}catch(e){}if(N.col&&N.fila.size){clearTimeout(N.t);flush()}}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)gravaJa()});window.addEventListener('pagehide',gravaJa);
 
@@ -248,7 +369,7 @@ let SMP=null;
  const l=await SMP.limits().catch(()=>null);if(l&&l.images)document.body.classList.remove('sem-img')}catch(e){}})();
 let DL=null;
 (async()=>{try{if(window.claude&&claude.use)DL=await claude.use('downloads');if(DL&&(S.view==='lista'||S.view==='leitura'))render()}catch(e){}})();
-const ERRO={sem_internet:'Sem internet agora. O que você falou está salvo; tente de novo quando a conexão voltar.',limite:'O limite gratuito do assistente acabou por hoje. O que você falou está salvo; tente amanhã.',sem_login:'Entre na sua conta para usar o assistente.',not_granted:'Você não permitiu o uso do Claude neste app.',rate_limited:'Muitas chamadas seguidas. Tente de novo em instantes.',image_rejected:'Imagem não aceita. Tente outra foto.',invalid_json:'Não consegui ler a resposta. Tente de novo.',refused:'O pedido foi recusado.'};
+const ERRO={sem_internet:'Sem internet agora. O que você falou está salvo; tente de novo quando a conexão voltar.',limite:'O limite gratuito do assistente acabou por hoje. O que você falou está salvo; tente amanhã.',demorou:'O assistente demorou demais. Tente de novo.',sem_login:'Entre na sua conta para usar o assistente.',not_granted:'Você não permitiu o uso do Claude neste app.',rate_limited:'Muitas chamadas seguidas. Tente de novo em instantes.',image_rejected:'Imagem não aceita. Tente outra foto.',invalid_json:'Não consegui ler a resposta. Tente de novo.',refused:'O pedido foi recusado.'};
 const msgErro=e=>ERRO[e&&e.code]||'Não foi possível agora. Tente de novo.';
 const BASE='Você é um assistente de homilética (preparação de sermões) para um pregador cristão brasileiro. Responda em português do Brasil, de forma direta e concisa. Regras: não escreva o sermão pronto, apenas sugira para o pregador avaliar; não reproduza o texto de versículos de memória (indique só as referências); se não tiver certeza de um fato histórico, diga. ';
 
@@ -256,7 +377,7 @@ const BASE='Você é um assistente de homilética (preparação de sermões) par
 const atual=()=>S.lista.find(s=>s.id===S.id);
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const val=(s,p,k)=>((s.dados[p]||{})[k]||'').trim();
-function setV(p,k,v){const s=atual();(s.dados[p]=s.dados[p]||{})[k]=v;s.atualizado=Date.now();gravar()}
+function setV(p,k,v){const s=atual();(s.dados[p]=s.dados[p]||{})[k]=v;gravar()}
 function pontos(s){return s.dados.pontos_lista=s.dados.pontos_lista||[]}
 function passoFeito(s,p){
  if(p.tipo==='grupo')return pontos(s).some(x=>p.sub.some(c=>String(x[c.k]||'').trim()));
@@ -267,10 +388,12 @@ function h(tag,at,...kids){const e=document.createElement(tag);for(const[k,v]of 
  else if(v===true)e.setAttribute(k,'');else if(v!==false&&v!=null)e.setAttribute(k,v)}
  for(const c of kids.flat(9)){if(c==null||c===false)continue;e.append(c.nodeType?c:document.createTextNode(c))}return e}
 function grow(t){t.style.height='auto';t.style.height=Math.max(84,t.scrollHeight+2)+'px'}
-function toast(m){const t=h('div',{class:'toast',role:'status'},m);document.body.append(t);setTimeout(()=>t.remove(),2200)}
+function toast(m,desfaz){document.querySelectorAll('.toast').forEach(x=>x.remove());const t=h('div',{class:'toast'+(desfaz?' tem':''),role:'status'},m,desfaz&&h('button',{onclick:()=>{t.remove();desfaz()}},'Desfazer'));document.body.append(t);setTimeout(()=>t.remove(),desfaz?12000:2600)}
+/* botão que só age no segundo toque */
+function doisToques(txt,conf,at,fn){const b=h('button',at,txt);b.addEventListener('click',()=>{if(b.dataset.arm){clearTimeout(b._t);fn();return}b.dataset.arm='1';b.textContent=conf;b._t=setTimeout(()=>{delete b.dataset.arm;b.textContent=txt},4000)});return b}
 function data(ts){return new Date(ts).toLocaleDateString('pt-BR')}
 function campo(c,valor,onIn){
- const el=c.t==='text'?h('input',{type:'text',value:valor,placeholder:c.ph||'',autocapitalize:'sentences'}):h('textarea',{value:valor,placeholder:c.ph||'',autocapitalize:'sentences'});
+ const el=c.t==='text'?h('input',{type:'text',value:String(valor||'').replace(/\s*\n\s*/g,' · '),placeholder:c.ph||'',autocapitalize:'sentences'}):h('textarea',{value:valor,placeholder:c.ph||'',autocapitalize:'sentences'});
  el.addEventListener('input',()=>{if(c.t!=='text')grow(el);onIn(el.value)});
  if(c.t!=='text')requestAnimationFrame(()=>grow(el));return el}
 async function copiar(t,msg){try{await navigator.clipboard.writeText(t);toast(msg||'Copiado')}catch(e){toast('Não foi possível copiar aqui')}}
@@ -278,28 +401,35 @@ async function baixar(nome,t){try{await DL.save({filename:nome,data:t})}catch(e)
 function ctx(s){return secoes(s).map(x=>x.t+'\n'+x.l.map(([a,b])=>(a?a+': ':'')+b).join('\n')).join('\n\n')}
 
 /* ===== CAIXA DO ASSISTENTE ===== */
-function caixa(){const b={out:h('div',{class:'iaout'}),acao:h('div',{class:'row',style:'margin-top:8px'}),ctl:null};
- b.stop=h('button',{class:'gh',style:'display:none',onclick:()=>b.ctl&&b.ctl.abort()},'Parar');return b}
+/* a resposta fica guardada por passo: mudar de tela não a perde nem gasta outra consulta */
+const CX=new Map();
+function caixa(k){if(k&&CX.has(k))return CX.get(k);const b={out:h('div',{class:'iaout'}),acao:h('div',{class:'row',style:'margin-top:8px'}),ctl:null};
+ b.stop=h('button',{class:'gh',style:'display:none',onclick:()=>b.ctl&&b.ctl.abort()},'Parar');if(k)CX.set(k,b);return b}
 async function pedir(b,prompt,o={}){
+ if(b.on){toast('Ainda estou pensando…');return}b.on=true;let tarde=false;const lim=setTimeout(()=>{tarde=true;b.ctl.abort()},90000);
  b.out.textContent='Pensando…';b.acao.replaceChildren();b.stop.style.display='';
  const ctl=new AbortController();b.ctl=ctl;const op={signal:ctl.signal};if(o.images)op.images=o.images;
  try{
   if(o.json){const v=await SMP.json(prompt,op);b.out.textContent='';o.ok(v)}
   else{op.cache=false;op.onText=({text})=>{b.out.textContent=text};const r=await SMP(prompt,op);
    b.acao.append(h('button',{onclick:()=>copiar(r.text)},'Copiar'))}
- }catch(e){const t=e&&e.text?e.text:'';b.out.textContent=e&&e.code==='cancelled'?t:(t?t+'\n\n':'')+msgErro(e)}
- finally{b.stop.style.display='none'}}
+ }catch(e){const t=e&&e.text?e.text:'';b.out.textContent=e&&e.code==='cancelled'?(tarde?ERRO.demorou:t):(t?t+'\n\n':'')+msgErro(e)}
+ finally{clearTimeout(lim);b.on=false;b.stop.style.display='none'}}
 
 function blocoIA(s,p){
- const m=METODOS[s.metodo],b=caixa(),temRef=()=>{if(!val(s,'texto','ref')){toast('Preencha primeiro a referência do texto.');return false}return true};
+ const m=METODOS[s.metodo],b=caixa('passo|'+s.id+'|'+p.id),porTexto=m.passos.some(q=>q.id==='texto');
+ /* cada método tem o seu ponto de partida: uma passagem, ou um tema */
+ const temRef=()=>{if(porTexto?val(s,'texto','ref'):val(s,'tema','tema'))return true;toast(porTexto?'Preencha primeiro a referência, no passo Texto.':'Preencha primeiro o tema, no passo Tema.');return false};
+ const partida=()=>porTexto?'o texto '+val(s,'texto','ref'):'o tema "'+val(s,'tema','tema')+'"'+(val(s,'tema','textos')?' (textos: '+val(s,'tema','textos')+')':'');
  const rotulos=p.tipo==='grupo'?p.sub.map(c=>c.l).join('; '):p.campos.map(c=>c.l).join('; ');
- const bSug=h('button',{class:'ia',onclick:()=>{if(p.id!=='texto'&&!temRef())return;if(p.id==='texto'&&!val(s,'texto','ref')){temRef();return}
+ const bSug=h('button',{class:'ia',onclick:()=>{if(!temRef())return;
   pedir(b,BASE+'Método: '+m.nome+'. Passo atual: "'+p.titulo+'" — '+p.dica+'\nCampos do passo: '+rotulos+'\n\nO que o pregador já preparou:\n'+(ctx(s)||'(nada ainda)')+'\n\nDê de 3 a 5 sugestões objetivas e úteis para ESTE passo, em tópicos curtos. Se ele já escreveu algo neste passo, comente em uma frase o que está bom e o que melhorar.')}},'✨ Sugestões');
  const extra=[];
  if(p.id==='ideia')extra.push(h('button',{class:'ia',onclick:()=>{if(!temRef())return;
-  pedir(b,BASE+'Proponha uma Grande Ideia (assunto + complemento) para o texto '+val(s,'texto','ref')+'. Contexto:\n'+ctx(s)+'\n\nResponda apenas com JSON: {"assunto":"...","complemento":"..."}. O assunto é sobre o que o texto fala (curto); o complemento é o que o texto diz sobre esse assunto.',
-   {json:true,ok:v=>{b.out.textContent='Sugestão:\n'+(v.assunto||'')+' — '+(v.complemento||'');
-    b.acao.replaceChildren(h('button',{class:'pri',onclick:()=>{setV('ideia','assunto',String(v.assunto||''));setV('ideia','complemento',String(v.complemento||''));render()}},'Usar esta ideia'))}})}},'✨ Sugerir Grande Ideia'));
+  pedir(b,BASE+'Proponha uma Grande Ideia (assunto + complemento) para '+partida()+'. Contexto:\n'+ctx(s)+'\n\nResponda apenas com JSON: {"assunto":"...","complemento":"..."}. O assunto é sobre o que o texto fala (curto); o complemento é o que o texto diz sobre esse assunto.',
+   {json:true,ok:v=>{const a=comoTexto(v&&v.assunto).trim(),c=comoTexto(v&&v.complemento).trim();if(!a||!c){b.out.textContent='O assistente não trouxe uma ideia completa. Tente de novo.';return}
+    b.out.textContent='Sugestão:\n'+a+' — '+c;
+    b.acao.replaceChildren(h('button',{class:'pri',onclick:()=>{const antes=copiaDe_(s.dados.ideia||{});s.dados.ideia={assunto:a,complemento:c};gravar(s.id);b.out.textContent='';b.acao.replaceChildren();render();toast('Grande Ideia trocada',()=>{s.dados.ideia=antes;gravar(s.id);render()})}},ideia(s)?'Trocar a minha por esta':'Usar esta ideia'))}})}},'✨ Sugerir Grande Ideia'));
  const inp=h('input',{type:'file',accept:'image/*',style:'display:none'});
  inp.addEventListener('change',()=>{const f=inp.files&&inp.files[0];inp.value='';if(!f)return;
   const formato=p.tipo==='grupo'?'{"pontos":[{'+p.sub.map(c=>'"'+c.k+'":""').join(',')+'}]}':'{'+p.campos.map(c=>'"'+c.k+'":""').join(',')+'}';
@@ -307,11 +437,11 @@ function blocoIA(s,p){
   pedir(b,'Esta é a foto de uma página de caderno manuscrito de preparação de sermão, passo "'+p.titulo+'". Transcreva fielmente o que está escrito à mão (corrija só erros óbvios de leitura, sem acrescentar ideias) e distribua nos campos: '+chaves+'. Responda apenas com JSON neste formato, usando "" onde não houver conteúdo: '+formato,
    {json:true,images:[f],ok:v=>{b.out.textContent='Transcrição encontrada. Confira e aplique:\n\n'+JSON.stringify(v,null,1).slice(0,1500);
     b.acao.replaceChildren(h('button',{class:'pri',onclick:()=>{
-     if(p.tipo==='grupo'){(v.pontos||[]).forEach(x=>{const o={};p.sub.forEach(c=>{o[c.k]=String(x[c.k]||'')});pontos(s).push(o)});s.atualizado=Date.now();gravar()}
+     if(p.tipo==='grupo'){(v.pontos||[]).forEach(x=>{const o={};p.sub.forEach(c=>{o[c.k]=String(x[c.k]||'')});pontos(s).push(o)});gravar()}
      else p.campos.forEach(c=>{const n=String(v[c.k]||'').trim();if(!n)return;const a=val(s,p.id,c.k);setV(p.id,c.k,a?a+'\n'+n:n)});
      render();toast('Transcrição aplicada')}},'Aplicar nos campos'))}})});
  const bFoto=h('button',{class:'ia iaimg',onclick:()=>inp.click()},'📷 Ler do caderno');
- return h('div',{class:'iabox ia'},h('div',{class:'row'},bSug,extra,bFoto,inp,b.stop),b.out,b.acao)}
+ return h('div',{class:'iabox leve ia'},h('div',{class:'row'},bSug,extra,bFoto,inp,b.stop),b.out,b.acao)}
 
 /* ===== SERMÃO DE EXEMPLO ===== */
 function criaExemplo(){
@@ -330,72 +460,74 @@ function criaExemplo(){
  S.lista.push(s);S.id=s.id;gravar(s.id);S.view='leitura';render()}
 
 /* ===== BÍBLIA: abrir a passagem na versão escolhida ===== */
-const VERSOES=[['ARA',1608,'Almeida Revista e Atualizada'],['ARC',212,'Almeida Revista e Corrigida'],['NAA',1840,'Nova Almeida Atualizada'],['NVI',129,'Nova Versão Internacional'],['NVT',1930,'Nova Versão Transformadora'],['NTLH',211,'Nova Tradução na Linguagem de Hoje']];
-const LIVROS={GEN:'genesis gn gen',EXO:'exodo ex exo',LEV:'levitico lv lev',NUM:'numeros nm num',DEU:'deuteronomio dt deut',JOS:'josue js jos',JDG:'juizes jz jui',RUT:'rute rt',
- '1SA':'1samuel 1sm 1sam','2SA':'2samuel 2sm 2sam','1KI':'1reis 1rs 1re','2KI':'2reis 2rs 2re','1CH':'1cronicas 1cr','2CH':'2cronicas 2cr',EZR:'esdras ed esd',NEH:'neemias ne nee',EST:'ester et est',
- JOB:'job',PSA:'salmo salmos sl sal',PRO:'proverbios pv pro prov',ECC:'eclesiastes ec ecl',SNG:'cantares cantico canticos ct cantaresdesalomao canticodoscanticos',
- ISA:'isaias is isa',JER:'jeremias jr jer',LAM:'lamentacoes lm lam',EZK:'ezequiel ez eze',DAN:'daniel dn dan',HOS:'oseias os',JOL:'joel jl',AMO:'amos am',OBA:'obadias ob',JON:'jonas jn',
- MIC:'miqueias mq',NAM:'naum na',HAB:'habacuque hc hab',ZEP:'sofonias sf',HAG:'ageu ag',ZEC:'zacarias zc',MAL:'malaquias ml',
- MAT:'mateus mt',MRK:'marcos mc',LUK:'lucas lc',JHN:'joao jo',ACT:'atos at',ROM:'romanos rm rom','1CO':'1corintios 1co 1cor','2CO':'2corintios 2co 2cor',GAL:'galatas gl gal',EPH:'efesios ef',
- PHP:'filipenses fp fl fil',COL:'colossenses cl col','1TH':'1tessalonicenses 1ts','2TH':'2tessalonicenses 2ts','1TI':'1timoteo 1tm','2TI':'2timoteo 2tm',TIT:'tito tt',PHM:'filemom filemon fm',
- HEB:'hebreus hb',JAS:'tiago tg','1PE':'1pedro 1pe','2PE':'2pedro 2pe','1JN':'1joao 1jo','2JN':'2joao 2jo','3JN':'3joao 3jo',JUD:'judas jd',REV:'apocalipse ap'};
-const LIVRO_DE={};Object.entries(LIVROS).forEach(([k,v])=>v.split(' ').forEach(n=>{LIVRO_DE[n]=k}));
-function lerRef(ref){
- const r=String(ref||'').replace(/^\s*(texto( base)?|leitura)\s*:\s*/i,'').trim();
- const m=r.match(/^([1-3]?\s*[^\d]+?)\s*(\d{1,3})(?:\s*[:.,]\s*(\d{1,3})(?:\s*[-–]\s*(\d{1,3}))?)?/);if(!m)return null;
- const bruto=m[1].trim().replace(/\.$/,'');
- const livro=/^j[óò]$/i.test(bruto)?'JOB':LIVRO_DE[norm(bruto).replace(/[\s.º°]/g,'')];
- return livro?{livro,cap:m[2],v1:m[3],v2:m[4]}:null}
 function versaoAtual(s){let v=s&&s.versao;if(!v){try{v=localStorage.getItem('se-versao')}catch(e){}}return VERSOES.some(x=>x[0]===v)?v:'ARA'}
-function urlBiblia(ref,ver){
- const V=VERSOES.find(x=>x[0]===ver)||VERSOES[0],p=lerRef(ref);
- if(!p)return 'https://www.bible.com/pt/search/bible?q='+encodeURIComponent(ref||'')+'&version_id='+V[1];
- return 'https://www.bible.com/pt/bible/'+V[1]+'/'+p.livro+'.'+p.cap+(p.v1?'.'+p.v1+(p.v2?'-'+p.v2:''):'')+'.'+V[0]}
-function painelBiblia(s,getRef){
+/* um botão da YouVersion para cada referência escrita no campo */
+function linksBiblia(s,get,campoRef){const el=h('div',{class:'biblia'});
+ const upd=()=>{const v=versaoAtual(s);el.replaceChildren(...semRepetir(refsDe(get(),campoRef).flatMap(r=>r.cap2&&r.cap2>r.cap&&r.cap2-r.cap<4?[r,...Array.from({length:r.cap2-r.cap},(_,i)=>({livro:r.livro,cap:r.cap+1+i,txt:r.nome+' '+(r.cap+1+i)}))]:[r])).slice(0,14).map(r=>h('a',{class:'btn',target:'_blank',rel:'noopener noreferrer',href:urlBiblia(r,v)},'📖 '+r.txt)))};upd();return {el,upd}}
+function painelBiblia(s,getRef,campoRef){
  const sel=h('select',{'aria-label':'Versão da Bíblia'},VERSOES.map(([k,,n])=>h('option',{value:k,selected:k===versaoAtual(s),title:n},k)));
- const a=h('a',{class:'btn',target:'_blank',rel:'noopener noreferrer'},'');
- const upd=()=>{const r=getRef(),v=sel.value;a.href=urlBiblia(r,v);a.textContent=r?'Abrir '+r+' ('+v+')':'Abrir a Bíblia ('+v+')';
+ const L=linksBiblia(s,getRef,campoRef),geral=h('a',{class:'btn',target:'_blank',rel:'noopener noreferrer'},'');
+ const upd=()=>{const v=sel.value;L.upd();geral.style.display=L.el.childNodes.length?'none':'';geral.href=urlBiblia(campoRef?getRef().trim():'',v);geral.textContent=campoRef&&getRef().trim()?'Procurar “'+getRef().trim()+'”':'Abrir a Bíblia ('+v+')';
   const lb=document.getElementById('lbVers');if(lb)lb.textContent='Texto do versículo ('+v+')'};
- sel.addEventListener('change',()=>{s.versao=sel.value;try{localStorage.setItem('se-versao',sel.value)}catch(e){}s.atualizado=Date.now();gravar();upd()});
- upd();
- return {el:h('div',{},h('div',{class:'row',style:'margin-top:8px'},sel,a),
-  h('p',{class:'small mut',style:'margin:6px 0 0'},'Abre a passagem no YouVersion. Lá, selecione os versículos, toque em Copiar e cole no campo abaixo.')),upd}}
+ sel.addEventListener('change',()=>{s.versao=sel.value;try{localStorage.setItem('se-versao',sel.value)}catch(e){}gravar(s.id);const y=scrollY;render();scrollTo(0,y)});
+ upd();L.el.append(...[]);
+ return {el:h('div',{},h('div',{class:'row',style:'margin-top:8px'},sel,geral,L.el),
+  h('p',{class:'small mut',style:'margin:6px 0 0'},'Abre no YouVersion. Lá, selecione os versículos, toque em Copiar e cole aqui.')),upd}}
 
 /* ===== PERGUNTAS DE ESTUDO ===== */
 function painelPerguntas(s,p){
  const q=p.perguntas;s.perg=s.perg||{};const marc=s.perg[p.id]=s.perg[p.id]||[];
  const n=()=>q.itens.filter((_,i)=>marc[i]).length;
  const cont=h('span',{class:'small mut'},' ('+n()+' de '+q.itens.length+')');
- return h('details',{class:'perg',open:n()<q.itens.length},
-  h('summary',{},h('b',{},q.titulo),cont),
+ S.pergAb=S.pergAb||{};
+ return h('details',{class:'perg',open:!!S.pergAb[p.id]},
+  h('summary',{onclick:e=>{S.pergAb[p.id]=!e.currentTarget.parentNode.open}},h('span',{},'💡 ',h('b',{},q.titulo.split(':')[0]),cont)),
+  q.titulo.includes(':')?h('p',{class:'small mut',style:'margin:0 0 4px'},q.titulo.split(':')[1].trim()):null,
   q.itens.map((t,i)=>{const ck=h('input',{type:'checkbox',checked:!!marc[i]});
-   ck.addEventListener('change',()=>{marc[i]=ck.checked;s.atualizado=Date.now();gravar();cont.textContent=' ('+n()+' de '+q.itens.length+')'});
+   ck.addEventListener('change',()=>{marc[i]=ck.checked;gravar();cont.textContent=' ('+n()+' de '+q.itens.length+')'});
    return h('label',{},ck,h('span',{},t))}),
   h('p',{class:'small mut',style:'margin:6px 0 0'},'Marque as que já respondeu e escreva as respostas no campo do fim desta página.'))}
 
 /* ===== DESPEJAR IDEIAS (ditado) ===== */
+/* frases de "novo" que ainda não estão em "velho" (compara letras e palavras, não pontuação) */
+const letras=t=>norm(t).replace(/[^a-z0-9]+/g,'');
+const frases=t=>String(t||'').split(/\n+/).map(l=>l.replace(/([.!?…]["”’)]*)\s+/g,'$1\u0001').split('\u0001').map(f=>f.trim()).filter(Boolean)).filter(l=>l.length);
+function cobre(f,v){const w=t=>new Set(norm(t).split(/[^a-z0-9]+/).filter(p=>p.length>2||/\d/.test(p))),A=w(f),B=w(v);if(A.size<4)return false;let n=0;A.forEach(p=>{if(B.has(p))n++});
+ const dif=[...A].filter(p=>!B.has(p)).concat([...B].filter(p=>!A.has(p)));if(dif.some(p=>/^(nao|nunca|jamais|nem|sem|nada|ninguem|\d+)$/.test(p)))return false;return n/A.size>=.85}
+function soNovo(velho,novo,longe){const V=letras(velho),L=letras(longe),fr=frases(velho).flat();
+ return frases(novo).map(l=>l.filter(f=>{const k=letras(f);return k&&!V.includes(k)&&!(k.length>=30&&L.includes(k))&&!fr.some(v=>cobre(f,v))}).join(' ')).filter(Boolean).join('\n')}
+/* o que entraria em cada passo, já descontando o que o sermão tem */
+function planoDistribuir(s,v){
+ const m=METODOS[s.metodo],itens=[],tudo=Object.keys(s.dados).map(k=>JSON.stringify(s.dados[k]).replace(/\\n/g,'\n')).join('\n'),fora=[];let rep=0;
+ const junta=(o,c,novo,onde)=>{novo=comoTexto(novo).trim();if(!novo)return;const a=String(o[c.k]||'').trim();
+  if(c.t==='text'){if(a){if(letras(a)!==letras(novo)&&!letras(a).includes(letras(novo)))fora.push({onde:onde+c.l,txt:novo,faz:()=>{o[c.k]=o[c.k]+' · '+novo}});else rep++;return}itens.push({onde:onde+c.l,txt:novo.replace(/\s*\n\s*/g,' '),faz:()=>{o[c.k]=novo.replace(/\s*\n\s*/g,' ')}});return}
+  const n=soNovo(a,novo,tudo),resto=frases(novo).flat().filter(f=>!n.includes(f)&&!letras(tudo).includes(letras(f)));if(resto.length)fora.push({onde:onde+c.l,txt:resto.join(' '),faz:()=>{o[c.k]=(String(o[c.k]||'').trim()+'\n\n'+resto.join(' ')).trim()}});if(!n){if(!resto.length)rep++;return}itens.push({onde:onde+c.l,txt:n,faz:()=>{o[c.k]=a?a+'\n\n'+n:n}})};
+ m.passos.forEach(p=>{
+  if(p.tipo==='grupo'){lista_(v.pontos).filter(ehObj).forEach(x=>{const t=comoTexto(x.titulo).trim();if(!p.sub.some(c=>comoTexto(x[c.k]).trim()))return;
+    const i=pontos(s).findIndex(q=>t&&(letras(q.titulo)===letras(t)||cobre(t,q.titulo)||cobre(q.titulo,t)));
+    if(i>=0){p.sub.forEach(c=>junta(pontos(s)[i],c,x[c.k],'Ponto '+(i+1)+' · '));return}
+    const o={},exp=comoTexto(x.explicacao).trim();if(exp&&!soNovo('',exp,tudo)&&(!t||letras(tudo).includes(letras(t)))){rep++;return}
+    p.sub.forEach(c=>{const y=comoTexto(x[c.k]).trim();if(y)o[c.k]=y});itens.push({onde:'Ponto novo'+(o.titulo?': '+o.titulo:''),txt:p.sub.filter(c=>c.k!=='titulo'&&o[c.k]).map(c=>c.l+': '+o[c.k]).join('\n'),faz:()=>{pontos(s).push(o)}})});return}
+  const d=ehObj(v[p.id])?v[p.id]:{};p.campos.forEach(c=>{if(c.k!=='versiculo')junta(s.dados[p.id]=s.dados[p.id]||{},c,d[c.k],p.titulo+' · ')})});
+ return {itens,fora,rep}}
 function painelDespejo(s){
- const m=METODOS[s.metodo],b=caixa();
- const ta=campo({t:'area',ph:'Fale ou escreva tudo solto: versículos, ideias, ilustrações, aplicações...'},s.despejo||'',v=>{s.despejo=v;s.atualizado=Date.now();gravar()});
+ const m=METODOS[s.metodo],b=caixa('desp|'+s.id);
+ const ta=campo({t:'area',ph:'Fale ou escreva tudo solto: versículos, ideias, ilustrações, aplicações...'},s.despejo||'',v=>{s.despejo=v;gravar(s.id)});
  const esquema={},rot=[];
  m.passos.forEach(p=>{if(p.tipo==='grupo'){esquema.pontos=[Object.fromEntries(p.sub.map(c=>[c.k,'']))];rot.push('pontos = lista de pontos ('+p.sub.map(c=>c.k+': '+c.l).join('; ')+')')}
   else{esquema[p.id]=Object.fromEntries(p.campos.filter(c=>c.k!=='versiculo').map(c=>[c.k,'']));rot.push(p.id+' ('+p.titulo+'): '+p.campos.filter(c=>c.k!=='versiculo').map(c=>c.k+' = '+c.l).join('; '))}});
- const aplica=v=>{let n=0;
-  m.passos.forEach(p=>{
-   if(p.tipo==='grupo'){(Array.isArray(v.pontos)?v.pontos:[]).forEach(x=>{const o={};let tem=false;p.sub.forEach(c=>{const t=String((x||{})[c.k]||'').trim();o[c.k]=t;if(t)tem=true});if(tem){pontos(s).push(o);n++}});return}
-   const d=v[p.id]||{};p.campos.forEach(c=>{const t=String(d[c.k]||'').trim();if(!t||c.k==='versiculo')return;const a=val(s,p.id,c.k);(s.dados[p.id]=s.dados[p.id]||{})[c.k]=a?a+'\n'+t:t;n++})});
-  s.atualizado=Date.now();gravar();render();toast(n?n+' trecho(s) distribuído(s). Confira passo a passo.':'Nada para distribuir.')};
+ const aplica=(v,mais)=>{const antes=copiaDe_(s.dados),P=planoDistribuir(s,v),L=P.itens.concat(P.fora.filter((_,i)=>mais.includes(i)));L.forEach(i=>i.faz());gravar(s.id);b.out.textContent='';b.acao.replaceChildren();render();
+  toast(L.length+' trecho(s) distribuído(s). Confira os passos.',()=>{s.dados=antes;gravar(s.id);render()})};
  const bt=h('button',{class:'ia',onclick:()=>{if(!(s.despejo||'').trim()){toast('Fale ou escreva algo primeiro.');return}
-  pedir(b,BASE+'O pregador ditou ideias soltas para um sermão (método: '+m.nome+'). Distribua o que ele disse nos campos certos. Regras: use as palavras dele (só arrume pontuação e erros óbvios de ditado), não invente conteúdo novo, deixe "" onde ele não disse nada, e cada trecho vai para um único campo.\nCampos:\n'+rot.join('\n')+'\n\nO QUE ELE DITOU:\n'+s.despejo+'\n\nResponda apenas com JSON neste formato: '+JSON.stringify(esquema),
-   {json:true,ok:v=>{const linhas=[];
-    m.passos.forEach(p=>{if(p.tipo==='grupo'){(Array.isArray(v.pontos)?v.pontos:[]).forEach((x,i)=>p.sub.forEach(c=>{const t=String((x||{})[c.k]||'').trim();if(t)linhas.push('Ponto '+(i+1)+' · '+c.l+': '+t)}));return}
-     const d=v[p.id]||{};p.campos.forEach(c=>{const t=String(d[c.k]||'').trim();if(t&&c.k!=='versiculo')linhas.push(p.titulo+' · '+c.l+': '+t)})});
-    b.out.textContent=linhas.length?'Veja onde cada parte vai entrar:\n\n'+linhas.join('\n\n'):'Não encontrei nada para distribuir.';
-    if(linhas.length)b.acao.replaceChildren(h('button',{class:'pri',onclick:()=>aplica(v)},'Aplicar nos passos'))}})}},'✨ Distribuir nos passos');
+  pedir(b,BASE+'O pregador ditou ideias soltas para um sermão (método: '+m.nome+'). Distribua o que ele disse nos campos certos. Regras: use as palavras dele (só arrume pontuação e erros óbvios de ditado), não invente conteúdo novo, deixe "" onde ele não disse nada, e cada trecho vai para um único campo. Se um passo já tem conteúdo, não repita o que já está lá: traga só o que falta.\nCampos:\n'+rot.join('\n')+'\n\nJÁ ESTÁ NOS PASSOS:\n'+(ctx(s).slice(0,12000)||'(nada ainda)')+'\n\nO QUE ELE DITOU:\n'+s.despejo.slice(0,18000)+'\n\nResponda apenas com JSON neste formato: '+JSON.stringify(esquema),
+   {json:true,ok:v=>{const P=planoDistribuir(s,ehObj(v)?v:{}),cx=P.fora.map(f=>h('input',{type:'checkbox'}));
+    b.out.textContent=P.itens.length?'Veja o que vai entrar em cada passo:\n\n'+P.itens.map(i=>i.onde+': '+i.txt).join('\n\n')+(P.rep?'\n\n(O que já estava igual nos passos não será repetido.)':''):(P.rep||P.fora.length?'O que você falou já está nos passos. Nada novo para acrescentar.':'Não encontrei nada para distribuir. Tente de novo.');
+    const vai=()=>{const m=cx.map((c,i)=>c.checked?i:-1).filter(i=>i>=0);if(!P.itens.length&&!m.length){toast('Marque o que quer incluir.');return}aplica(ehObj(v)?v:{},m)};
+    b.acao.replaceChildren(...[P.fora.length&&h('div',{class:'perg',style:'flex:1 0 100%;padding:10px 12px'},h('b',{class:'small'},'Parecido com o que você já tem. Marque se quiser incluir também:'),P.fora.map((f,i)=>h('label',{},cx[i],h('span',{},h('b',{},f.onde+': '),f.txt)))),(P.itens.length||P.fora.length)&&h('button',{class:'pri',onclick:vai},P.itens.length?'Aplicar nos passos':'Incluir os marcados')].filter(Boolean))}})}},'✨ Distribuir nos passos');
  /* com os passos já em uso, a caixa fica recolhida para não empurrar a preparação para baixo */
  const aberta=S.desp&&S.desp.id===s.id?S.desp.v:!m.passos.some(p=>passoFeito(s,p)),pal=(s.despejo||'').trim().split(/\s+/).filter(Boolean).length;
  return h('details',{class:'despejo',open:aberta},
-  h('summary',{onclick:e=>{S.desp={id:s.id,v:!e.currentTarget.parentNode.open}}},h('b',{},'Despejar ideias por voz'),h('span',{class:'small mut'},' · fale à vontade'),pal?h('span',{class:'guard'},'Seu texto está guardado aqui ('+pal+' palavras). Toque para abrir.'):null),
+  h('summary',{onclick:e=>{S.desp={id:s.id,v:!e.currentTarget.parentNode.open}}},h('b',{},'🎤 Despejar ideias'),h('span',{class:'small mut'},pal?' · '+pal+' palavras guardadas':' · fale à vontade')),
   h('p',{class:'small mut so-sem-ia',style:'margin:8px 0'},'O que você falar aqui fica guardado. Para o assistente distribuir nos passos, entre na sua conta.'),
   h('p',{class:'small mut ia',style:'margin:8px 0'},'Toque na caixa e no microfone do teclado do celular e fale tudo solto. Depois toque em "Distribuir nos passos": o assistente coloca cada ideia no lugar certo, usando as suas palavras. O que já está escrito nos passos não é apagado.'),
   ta,h('div',{class:'ia',style:'margin-top:8px'},h('div',{class:'row'},bt,b.stop),b.out,b.acao))}
@@ -413,10 +545,10 @@ function painelHistorico(s){
  const lista=s.historico.slice().sort((a,b)=>String(b.data).localeCompare(String(a.data)));
  return h('div',{class:'card'},h('h3',{style:'margin-bottom:6px'},'Onde já foi pregado'),
   lista.length?lista.map(e=>h('div',{class:'hist'},h('div',{class:'sp'},h('b',{},dataBR(e.data)||'Sem data'),e.local?' · '+e.local:'',e.obs?h('div',{class:'small mut'},e.obs):null),
-   h('button',{class:'gh dg','aria-label':'Excluir registro',onclick:()=>{if(S.confirmaH===e.id){s.historico=s.historico.filter(x=>x.id!==e.id);S.confirmaH=null;s.atualizado=Date.now();gravar();render()}else{S.confirmaH=e.id;render()}}},S.confirmaH===e.id?'Confirmar?':'✕'))):
+   h('button',{class:'gh dg','aria-label':'Excluir registro',onclick:()=>{if(S.confirmaH===e.id){s.historico=s.historico.filter(x=>x.id!==e.id);S.confirmaH=null;gravar();render()}else{S.confirmaH=e.id;render()}}},S.confirmaH===e.id?'Confirmar?':'✕'))):
    h('p',{class:'small mut',style:'margin:4px 0'},'Ainda não registrado. Depois de pregar, anote aqui: evita repetir o sermão no mesmo lugar.'),
   h('div',{style:'margin-top:10px'},dl,h('div',{class:'row'},dt,h('div',{class:'sp',style:'min-width:200px'},lc)),h('div',{style:'height:8px'}),ob,h('div',{style:'height:8px'}),
-   h('button',{class:'pri',onclick:()=>{if(!dt.value){toast('Escolha a data.');return}s.historico.push({id:uid(),data:dt.value,local:lc.value.trim(),obs:ob.value.trim()});s.status='pregado';s.atualizado=Date.now();gravar();render();toast('Pregação registrada')}},'Registrar pregação')))}
+   h('button',{class:'pri',onclick:()=>{if(!dt.value){toast('Escolha a data.');return}s.historico.push({id:uid(),data:dt.value,local:lc.value.trim(),obs:ob.value.trim()});s.status='pregado';gravar();render();toast('Pregação registrada')}},'Registrar pregação')))}
 
 /* ===== SÉRIES ===== */
 const series=()=>[...new Set(S.lista.map(s=>(s.serie||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt'));
@@ -443,10 +575,10 @@ const linhasDe=t=>String(t||'').split('\n').map(x=>x.trim()).filter(x=>x&&x!=='-
 const rotulo=l=>/[?:]$/.test(l)?l+' ':l+': ';
 const P={ok:false,fila:[]};
 function framePregar(){return document.getElementById('pregar')}
-function postaPregar(msg){const f=framePregar();if(P.ok&&f&&f.contentWindow){f.contentWindow.postMessage(msg,'*')}else P.fila.push(msg)}
+function postaPregar(msg){const f=framePregar();if(P.ok&&f&&f.contentWindow){f.contentWindow.postMessage(msg,location.origin)}else P.fila.push(msg)}
 window.addEventListener('message',e=>{const f=framePregar();if(!f||e.source!==f.contentWindow)return;
- if(e.data&&e.data.tipo==='pulpito-pronto'){P.ok=true;P.fila.splice(0).forEach(postaPregar);mandaNuvemPregar()}
- if(e.data&&e.data.tipo==='pregar-atual')noPulpito=e.data.id;
+ if(e.data&&e.data.tipo==='pulpito-pronto'){P.ok=true;P.fila.splice(0).forEach(postaPregar);mandaNuvemPregar();if(e.data.retoma)modo('pregar')}
+ if(e.data&&e.data.tipo==='pregar-atual'){noPulpito=e.data.id;document.body.classList.toggle('sem-abas',!!e.data.cheio&&document.body.classList.contains('modo-pregar'))}
  if(e.data&&e.data.tipo==='pregar-gravar')gravaNuvemPregar(e.data);
  if(e.data&&(e.data.tipo==='pregar-lista'||e.data.tipo==='pregar-editou'))doPregar(e.data)});
 
@@ -463,7 +595,7 @@ function modo(m){
  a.classList.toggle('on',!pg);b.classList.toggle('on',pg);a.setAttribute('aria-pressed',String(!pg));b.setAttribute('aria-pressed',String(pg));
  try{if(pg){if(location.hash!=='#pregar')history.replaceState(null,'','#pregar')}else if(location.hash)history.replaceState(null,'',location.pathname+location.search)}catch(e){}
  if(typeof LG_OK!=='undefined'){if(pg)descarregaPregar();else repinta()}
- if(!pg)window.scrollTo(0,0)}
+ if(!pg){document.body.classList.remove('sem-abas');postaPregar({tipo:'se-oculto'});window.scrollTo(0,0)}else postaPregar({tipo:'se-visivel'})}
 document.getElementById('tPrep').addEventListener('click',()=>abaPreparar());
 document.getElementById('tPreg').addEventListener('click',()=>abaPregar());
 window.addEventListener('hashchange',()=>modo(location.hash==='#pregar'?'pregar':'preparar'));
@@ -493,6 +625,8 @@ const AJUDA=[
   '• Caderno: o sermão numa página limpa, para copiar à mão ou revisar. Marque o que já passou para o papel.',
   '• Ler: o sermão inteiro em sequência, para revisar antes de pregar.',
   '• Ensaio: cronometra cada parte. Defina o tempo-alvo e veja onde está passando do ponto.',
+  '• Bíblia: toda referência que você escreve em qualquer passo vira um botão 📖 que abre a passagem no YouVersion.',
+  '• Método: dá para trocar depois. Toque no título do sermão e em “Método, data, série e status”. Nada é apagado.',
   '• Banco de ilustrações: guarde histórias, notícias e frases para reaproveitar em outros sermões.',
   '• Séries: dê o mesmo nome de série a vários sermões para vê-los juntos.',
   '• Status: Rascunho, Pronto e Pregado. O app registra quando e onde você pregou.']},
@@ -502,7 +636,8 @@ const AJUDA=[
   '• O cronômetro e a barra mostram o tempo gasto em relação ao tempo previsto.',
   '• A− e A+ mudam o tamanho da letra. “Ocultar aux.” esconde as anotações de apoio.',
   '• Para escrever direto no Pregar: separe os blocos com uma linha só com ---. A 1ª linha do bloco é o título; linhas que começam com > são anotações de apoio.',
-  '• Referências como João 3:16 viram botões para abrir a Bíblia.',
+  '• Referências como João 3:16 viram botões para abrir a Bíblia, na versão que você escolheu no Preparar.',
+  '• Se a tela recarregar no meio da pregação, o app volta no mesmo bloco, com o cronômetro andando.',
   '• Use a tela cheia (botão do quadrado) e deixe o aparelho na tomada: a tela não apaga durante a pregação.']},
  {t:'Enviar e receber sermões',p:[
   '• Para enviar: abra o sermão e toque em “Enviar”. Escolha “Como texto” (para a pessoa ler no WhatsApp) ou “Como arquivo” (para ela importar no app, completo).',
@@ -514,12 +649,12 @@ const AJUDA=[
  {t:'Celular ou tablet?',p:[
   '• Celular: ótimo para preparar aos poucos, no ônibus ou na fila, e para ditar ideias por voz.',
   '• Tablet: melhor para pregar (letra grande, menos rolagem) e para revisar o sermão inteiro.',
-  '• No celular deitado (horizontal), o Pregar mostra mais texto por tela.',
+  '• No celular, o Pregar mostra só o essencial: toque em “⋯” para ver os outros botões. Deitado, as linhas ficam mais longas; em pé, cabem mais linhas.',
   '• Com a conta ligada, o que você faz no celular aparece no tablet em poucos segundos.']},
  {t:'Conta, nuvem e backup',p:[
   '• Com a conta (e-mail e senha), seus sermões ficam guardados na nuvem e aparecem em todos os seus aparelhos.',
   '• Sem internet o app continua funcionando; ele envia as mudanças quando a conexão volta.',
-  '• Se o mesmo sermão for mudado em dois aparelhos, o app nunca apaga a versão mais nova: a outra fica guardada como cópia, com “(versão deste aparelho)” no nome.',
+  '• Se o mesmo sermão for mudado em dois aparelhos, o app nunca apaga a versão mais nova: a outra fica guardada como cópia, com “(versão deste aparelho)” ou “(versão do outro aparelho)” no nome.',
   '• Mesmo assim, de vez em quando use “Copiar backup” ou “Baixar backup” na tela inicial. É sua segurança extra.']},
  {t:'Instalar o app',p:[
   '• Android: abra no Chrome, toque nos 3 pontinhos e em “Instalar app”.',
@@ -541,6 +676,8 @@ function vAjuda(){
   ...AJUDA.map(sec))}
 const VIEWS={ajuda:vAjuda,lista:vLista,editor:vEditor,caderno:vCaderno,ensaio:vEnsaio,leitura:vLeitura,banco:vBanco,ilus:vIlus,serie:vSerie};
 function render(){pausaEns();const a=document.getElementById('app');a.replaceChildren((VIEWS[S.view]||vLista)());window.scrollTo(0,0);
+ if(S.view!=='lista'&&typeof LG!=='undefined')LG.veio=null;
+ if(S.foco!=null){const k=a.querySelectorAll('.ponto')[S.foco];if(k){k.scrollIntoView();if(S.focoCampo)k.querySelector('input').focus({preventScroll:true})}S.foco=null;S.focoCampo=false}
  const c=a.querySelector('.steps .on');if(c)c.parentNode.scrollLeft=c.offsetLeft-c.parentNode.offsetLeft-16;status()}
 
 function vLista(){
@@ -550,8 +687,10 @@ function vLista(){
  const box=h('div');
  const pintar=()=>{S.busca=busca.value;S.filtro=fil.value;const q=busca.value.toLowerCase();
   const arr=S.lista.filter(s=>(S.filtro==='todos'||(s.status||'rascunho')===S.filtro)&&(!q||[s.titulo,val(s,'texto','ref'),s.serie].join(' ').toLowerCase().includes(q))).sort((a,b)=>b.atualizado-a.atualizado);
-  box.replaceChildren(...(arr.length?arr.map(card):[h('div',{class:'card mut'},S.lista.length?'Nada encontrado.':'Nenhum sermão ainda. Crie o primeiro acima.')]))};
- const card=s=>{
+  const tec=arr.filter(s=>String(s.id).startsWith('antes-')),nor=arr.filter(s=>!tec.includes(s));
+  box.replaceChildren(...(arr.length?[...nor.map(card),tec.length?h('details',{class:'aj'},h('summary',{},'Cópias de segurança ('+tec.length+')'),h('p',{class:'small mut'},'Como o Preparar estava antes de juntar com o Pregar. Pode excluir quando quiser.'),tec.map(card)):null].filter(Boolean):[h('div',{class:'card mut'},S.lista.length?'Nada encontrado.':'Nenhum sermão ainda. Crie o primeiro acima.')]))};
+ const card=s=>{try{return card_(s)}catch(e){return h('div',{class:'card mut'},'Não consegui mostrar “'+(s&&s.titulo||'um sermão')+'”. Ele continua guardado.')}};
+ const card_=s=>{
    const m=METODOS[s.metodo],f=m.passos.filter(p=>passoFeito(s,p)).length,ref=val(s,'texto','ref');
    return h('div',{class:'card'},
     h('h3',{},s.titulo||ref||'Sem título',h('span',{class:'badge'},STATUS[s.status||'rascunho'])),
@@ -564,7 +703,7 @@ function vLista(){
      h('button',{onclick:()=>enviarPregar(s)},'Pregar'),
      h('button',{onclick:()=>{const c=JSON.parse(JSON.stringify(s));c.id=uid();c.titulo=(s.titulo||'Sermão')+' (cópia)';c.status='rascunho';c.copiado={};c.historico=[];c.criado=c.atualizado=Date.now();S.lista.push(c);gravar(c.id);render()}},'Duplicar'),h('button',{onclick:()=>abreEnsaio(s.id)},'Ensaio'),
      h('span',{class:'sp'}),
-     h('button',{class:'dg gh',onclick:()=>{if(S.confirma===s.id){S.lista=S.lista.filter(x=>x.id!==s.id);S.confirma=null;guardaLocal();apagaNuvem(s.id);N.vistos.delete(s.id);render()}else{S.confirma=s.id;render()}}},S.confirma===s.id?'Confirmar exclusão?':'Excluir')))};
+     h('button',{class:'dg gh',onclick:()=>{if(S.confirma===s.id){S.confirma=null;excluiSermao(s)}else{S.confirma=s.id;const y=scrollY;render();scrollTo(0,y)}}},S.confirma===s.id?'Confirmar exclusão?':'Excluir')))};
  busca.addEventListener('input',pintar);fil.addEventListener('change',pintar);pintar();
  return h('div',{},
   h('div',{class:'row hdr'},h('h1',{},'Sermão Estruturado'),h('span',{class:'sp'}),h('button',{class:'gh hdr-ic',onclick:()=>{S.view='ajuda';render()},'aria-label':'Ajuda',title:'Ajuda'},'❓'),h('button',{class:'gh hdr-ic',onclick:()=>{S.view='ajustes';render()},'aria-label':'Ajustes',title:'Ajustes'},'⚙️')),
@@ -574,7 +713,7 @@ function vLista(){
   h('div',{class:'card'},h('div',{class:'row'},h('b',{},'📚 Banco de ilustrações'),h('span',{class:'mut small'},S.ilus.length+(S.ilus.length===1?' guardada':' guardadas')),h('span',{class:'sp'}),h('button',{onclick:()=>{S.view='banco';render()}},'Abrir'))),
   series().length?h('div',{class:'card'},h('b',{},'Séries'),h('div',{class:'chips'},series().map(n=>h('button',{class:'chip',onclick:()=>{S.serie=n;S.view='serie';render()}},n+' ('+daSerie(n).length+')')))):null,
   S.lista.length>1?h('div',{class:'row'},h('div',{class:'sp'},busca),fil):null,
-  box,vBackup())}
+  box,painelPregarSo(),vBackup())}
 
 function vBackup(){
  const ta=h('textarea',{placeholder:'Cole aqui um backup para importar',style:'min-height:90px'});
@@ -585,52 +724,64 @@ function vBackup(){
    DL&&h('button',{onclick:()=>baixar('sermoes-backup.json',backupJSON(true))},'Baixar backup'),
    h('button',{onclick:()=>{S.backup=!S.backup;render()}},S.backup?'Fechar importação':'Importar')),
   S.backup&&h('div',{},h('div',{style:'height:8px'}),ta,h('div',{style:'height:8px'}),
-   h('button',{class:'pri',onclick:()=>{try{const bk=JSON.parse(ta.value);const arr=Array.isArray(bk)?bk:(bk&&bk.sermoes);if(!Array.isArray(arr))throw 0;(bk.ilustracoes||[]).forEach(x=>{if(x&&x.id&&typeof x.texto==='string'&&!S.ilus.some(y=>y.id===x.id)){S.ilus.push(x);agenda('i:'+x.id)}});guardaIlus();
-     arr.forEach(x=>{if(x&&x.id&&x.metodo&&METODOS[x.metodo]&&!S.lista.some(y=>y.id===x.id)){x.dados=x.dados||{};S.lista.push(x);agenda(x.id)}});guardaLocal();S.backup=false;render();toast('Backup importado')}catch(e){toast('Backup inválido')}}},'Importar sermões')))}
+   h('button',{class:'pri',onclick:()=>{let n=0,c=0,q=0,ig=0;try{const bk=JSON.parse(ta.value),L=Array.isArray(bk)?bk:(bk&&bk.sermoes);if(!Array.isArray(L))throw 0;
+     lista_(bk.ilustracoes).map(saneiaIlus).filter(Boolean).forEach(x=>{if(!S.ilus.some(y=>y.id===x.id)){poeApag('i:'+x.id,null);S.ilus.push(x);agenda('i:'+x.id);q++}});guardaIlus();
+     L.map(saneia).forEach(x=>{if(!x){ig++;return}const y=S.lista.find(z=>z.id===x.id);if(!y){poeApag(x.id,null);poeConf(x.id,null);carimba(x);S.lista.push(x);agenda(x.id);n++}else if(miolo(y)!==miolo(x)){x.id=uid();x.titulo=(x.titulo||'Sem título')+' (do backup)';x.pulpito=soTextoPul(x.pulpito);if(!x.pulpito)delete x.pulpito;x.criado=x.atualizado=Date.now();S.lista.push(x);agenda(x.id);c++}});
+     const P=lista_(bk.pregar).filter(i=>ehObj(i)&&typeof i.id==='string'&&typeof i.txt==='string');if(P.length)postaPregar({tipo:'se-importa',itens:P});
+     guardaLocal();S.backup=false;render();toast([n&&n+' sermão(ões) trazido(s)',c&&c+' diferente(s) guardado(s) como “(do backup)”',P.length&&P.length+' do Pregar',q&&q+' ilustração(ões)',ig&&ig+' com defeito, ignorado(s)'].filter(Boolean).join('; ')||'Tudo do backup já está aqui, igual')}catch(e){toast('Backup inválido')}}},'Importar sermões')))}
 
+/* textos guardados em passos que o método atual não usa (depois de trocar de método) */
+function guardados(s){const m=METODOS[s.metodo],usa={},out=[];m.passos.forEach(p=>{if(p.tipo==='grupo')usa.pontos_lista=new Set(['titulo','kid',...p.sub.map(c=>c.k)]);else usa[p.id]=new Set(p.campos.map(c=>c.k))});
+ const nome=(k,c)=>{for(const M of Object.values(METODOS))for(const p of M.passos)if(p.id===k){const f=(p.campos||[]).find(x=>x.k===c);if(f)return p.titulo+' · '+f.l}return k};
+ Object.keys(s.dados).forEach(k=>{const v=s.dados[k];if(k==='pontos_lista'){pontos(s).forEach((p,i)=>Object.keys(p).forEach(c=>{if(c!=='ilusIds'&&!(usa[k]||new Set(['kid'])).has(c)&&String(p[c]).trim())out.push(['Ponto '+(i+1)+' · '+(c==='texto'?'Texto de apoio':c==='titulo'?'Título':c),p[c]])}));return}
+  Object.keys(v).forEach(c=>{if(!(usa[k]&&usa[k].has(c))&&String(v[c]).trim())out.push([nome(k,c),v[c]])})});return out}
 function vEditor(){
- const s=atual(),m=METODOS[s.metodo],p=m.passos[S.passo];
+ const s=atual(),m=METODOS[s.metodo];if(!m.passos[S.passo])S.passo=0;const p=m.passos[S.passo];
  const chips=m.passos.map((q,i)=>h('button',{class:'chip'+(i===S.passo?' on':'')+(passoFeito(s,q)?' done':''),onclick:()=>{S.passo=i;render()}},q.titulo));
  const corpo=h('div',{});
- corpo.append(h('h2',{},p.titulo),h('div',{class:'hint'},p.dica));
+ corpo.append(h('div',{class:'cabp'},h('h2',{},p.titulo),blocoIA(s,p)),h('div',{class:'hint'},p.dica));
  if(p.perguntas)corpo.append(painelPerguntas(s,p));
- corpo.append(blocoIA(s,p));
  if(p.tipo==='grupo'){
-  const L=pontos(s);
+  const L=pontos(s),vai=(i,j)=>{[L[i],L[j]]=[L[j],L[i]];gravar(s.id);S.foco=j;render()};
   L.forEach((pt,i)=>{
-   corpo.append(h('div',{class:'card'},
+   corpo.append(h('div',{class:'card ponto'},
     h('div',{class:'row'},h('h3',{},'Ponto '+(i+1)),h('span',{class:'sp'}),
-     h('button',{class:'gh',disabled:i===0,'aria-label':'Subir',onclick:()=>{[L[i-1],L[i]]=[L[i],L[i-1]];s.atualizado=Date.now();gravar();render()}},'↑'),
-     h('button',{class:'gh',disabled:i===L.length-1,'aria-label':'Descer',onclick:()=>{[L[i+1],L[i]]=[L[i],L[i+1]];s.atualizado=Date.now();gravar();render()}},'↓'),
-     h('button',{class:'gh dg',onclick:()=>{L.splice(i,1);s.atualizado=Date.now();gravar();render()}},'Remover')),
-    p.sub.map(c=>{let bb=null;const el=campo(c,pt[c.k]||'',v=>{pt[c.k]=v;s.atualizado=Date.now();gravar();if(bb)bb.upd()});
-     if(c.k==='texto'){bb=painelBiblia(s,()=>(pt.texto||'').trim());return [h('label',{},c.l),el,bb.el]}
-     return c.k==='ilustracao'?[h('label',{},c.l),el,painelIlus(s,pt,el)]:[h('label',{},c.l),el]})))});
-  corpo.append(h('button',{class:'pri',onclick:()=>{L.push({});gravar();render()}},'+ Adicionar ponto'));
+     h('button',{class:'gh',disabled:i===0,'aria-label':'Subir',onclick:()=>vai(i,i-1)},'↑'),
+     h('button',{class:'gh',disabled:i===L.length-1,'aria-label':'Descer',onclick:()=>vai(i,i+1)},'↓'),
+     doisToques('Remover','Remover mesmo?',{class:'gh dg'},()=>{const q=copiaDe_(s.pulpito||null);L.splice(i,1);gravar(s.id);const y=scrollY;render();scrollTo(0,y);
+      toast('Ponto '+(i+1)+' removido',()=>{pontos(s).splice(i,0,pt);if(q)s.pulpito=q;gravar(s.id);S.foco=i;render()})})),
+    p.sub.map(c=>{let bb=null;const el=campo(c,pt[c.k]||'',v=>{pt[c.k]=v;gravar(s.id);if(bb)bb.upd()});
+     bb=c.k==='texto'?painelBiblia(s,()=>pt.texto||'',true):linksBiblia(s,()=>pt[c.k]);
+     return [h('label',{},c.l),el,bb.el,c.k==='ilustracao'?painelIlus(s,pt,el):null]})))});
+  corpo.append(h('button',{class:'pri',onclick:()=>{L.push({});gravar(s.id);S.foco=L.length-1;S.focoCampo=true;render()}},'+ Adicionar ponto'));
   if(L.length>4)corpo.append(h('p',{class:'small no'},'Muitos pontos: de 2 a 4 costuma comunicar melhor.'));
  }else{
-  var fr=h('div',{class:'big'},ideia(s)||'—');
-  let bib=null;
-  p.campos.forEach(c=>{
-   corpo.append(h('label',c.k==='versiculo'?{id:'lbVers'}:{},c.k==='versiculo'?'Texto do versículo ('+versaoAtual(s)+')':c.l),campo(c,val(s,p.id,c.k),v=>{setV(p.id,c.k,v);if(p.id==='ideia')fr.textContent=ideia(s)||'—';if(bib&&c.k==='ref')bib.upd()}));
-   if(p.id==='texto'&&c.k==='ref'){bib=painelBiblia(s,()=>val(s,'texto','ref'));corpo.append(bib.el)}});
+  const fr=h('div',{class:'big'},ideia(s)||'—');
+  p.campos.forEach(c=>{let bb=null;
+   corpo.append(h('label',c.k==='versiculo'?{id:'lbVers'}:{},c.k==='versiculo'?'Texto do versículo ('+versaoAtual(s)+')':c.l),campo(c,val(s,p.id,c.k),v=>{setV(p.id,c.k,v);if(p.id==='ideia')fr.textContent=ideia(s)||'—';if(bb)bb.upd()}));
+   if(c.k==='versiculo')return;
+   bb=c.k==='ref'?painelBiblia(s,()=>val(s,p.id,c.k),true):c.k==='textos'||c.k==='verifica'?painelBiblia(s,()=>val(s,p.id,c.k)):linksBiblia(s,()=>val(s,p.id,c.k));corpo.append(bb.el)});
   if(p.id==='ideia')corpo.append(h('label',{},'Sua Grande Ideia'),fr,h('p',{class:'small mut'},'Dica: se não cabe numa frase curta, ainda são duas ideias.'));
  }
- const ultimo=S.passo===m.passos.length-1;
- const meta=h('details',{style:'margin:6px 0'},h('summary',{class:'mut small',style:'cursor:pointer;min-height:32px'},'Detalhes: data, série e status'),
-  h('label',{},'Data prevista para pregar'),campo({t:'text'},s.data||'',v=>{s.data=v;s.atualizado=Date.now();gravar()}),
-  h('label',{},'Série'),(()=>{const e=campo({t:'text',ph:'Ex.: Salmos'},s.serie||'',v=>{s.serie=v;s.atualizado=Date.now();gravar()});e.setAttribute('list','lsSeries');return [e,h('datalist',{id:'lsSeries'},series().map(n=>h('option',{value:n})))]})(),
-  h('label',{},'Status'),h('select',{onchange:e=>{s.status=e.target.value;s.atualizado=Date.now();gravar()}},Object.entries(STATUS).map(([k,l])=>h('option',{value:k,selected:k===(s.status||'rascunho')},l))));
- meta.querySelector('input').type='date';
+ const ultimo=S.passo===m.passos.length-1,G=guardados(s);
+ const dt=campo({t:'text'},s.data||'',v=>{s.data=v;gravar(s.id)});dt.type='date';
+ const meta=h('details',{style:'margin:6px 0'},h('summary',{class:'mut small',style:'cursor:pointer;min-height:44px;padding-top:12px'},'Método, data, série e status'),
+  h('label',{},'Método'),h('select',{onchange:e=>{const a=s.metodo;s.metodo=e.target.value;gravar(s.id);S.passo=0;render();toast('Método trocado. Nada foi apagado.',()=>{s.metodo=a;gravar(s.id);S.passo=0;render()})}},Object.entries(METODOS).map(([k,M])=>h('option',{value:k,selected:k===s.metodo},M.nome))),
+  h('label',{},'Data prevista para pregar'),dt,
+  h('label',{},'Série'),(()=>{const e=campo({t:'text',ph:'Ex.: Salmos'},s.serie||'',v=>{s.serie=v;gravar(s.id)});e.setAttribute('list','lsSeries');return [e,h('datalist',{id:'lsSeries'},series().map(n=>h('option',{value:n})))]})(),
+  h('label',{},'Status'),h('select',{onchange:e=>{s.status=e.target.value;gravar(s.id)}},Object.entries(STATUS).map(([k,l])=>h('option',{value:k,selected:k===(s.status||'rascunho')},l))));
+ const nomeCab=h('b',{},s.titulo||'Sem título'),cabAb=S.cab&&S.cab.id===s.id?S.cab.v:!s.titulo;
  return h('div',{},
   h('div',{class:'top'},h('div',{class:'row'},
-   h('button',{onclick:()=>{S.view='lista';render()}},'← Biblioteca'),h('span',{id:'st',class:'small mut'}),h('span',{class:'sp'}),
+   h('button',{'aria-label':'Voltar para a biblioteca',onclick:()=>{S.view='lista';render()}},'← Sermões'),h('span',{id:'st',class:'small mut sp'}),
    h('button',{onclick:()=>{S.view='caderno';render()}},'Caderno'),
-   h('button',{onclick:()=>{S.view='leitura';render()}},'Ler'),
-   h('button',{'aria-label':'Enviar para um amigo',title:'Enviar para um amigo',onclick:()=>{if(typeof dlgEnviar==='function')dlgEnviar(s)}},'Enviar'))),
-  h('label',{style:'margin-top:4px'},'Título do sermão'),
-  campo({t:'text',ph:'Dê um título'},s.titulo,v=>{s.titulo=v;s.atualizado=Date.now();gravar()}),
-  meta,painelDespejo(s),painelSoPregar(s),h('div',{class:'steps',role:'tablist'},chips),corpo,
+   h('button',{onclick:()=>{S.view='leitura';render()}},'Ler'))),
+  h('details',{class:'cab',open:cabAb},h('summary',{onclick:e=>{S.cab={id:s.id,v:!e.currentTarget.parentNode.open}}},nomeCab),
+   h('label',{style:'margin-top:4px'},'Título do sermão'),
+   campo({t:'text',ph:'Dê um título'},s.titulo,v=>{S.cab={id:s.id,v:true};s.titulo=v;nomeCab.textContent=v||'Sem título';gravar(s.id)}),meta,
+   h('button',{onclick:()=>{if(typeof dlgEnviar==='function')dlgEnviar(s)}},'💬 Enviar para um amigo')),
+  painelDespejo(s),h('div',{class:'steps',role:'tablist'},chips),corpo,painelSoPregar(s),
+  G.length?h('details',{class:'aj'},h('summary',{},'Guardado de outro método ('+G.length+')'),h('p',{class:'small mut'},'Este método não usa estes campos. Nada foi apagado: copie o que quiser, ou volte ao método anterior.'),G.map(([a,t])=>h('div',{class:'hist'},h('div',{class:'sp'},h('b',{class:'small'},a),h('div',{class:'small',style:'white-space:pre-wrap'},t)),h('button',{onclick:()=>copiar(t)},'Copiar')))):null,
   h('div',{class:'bar'},h('div',{class:'in'},
    h('button',{disabled:S.passo===0,onclick:()=>{S.passo--;render()}},'← Anterior'),
    ultimo?h('button',{class:'pri',onclick:()=>{S.view='leitura';render()}},'Ver sermão'):h('button',{class:'pri',onclick:()=>{S.passo++;render()}},'Próximo →'))))}
@@ -649,6 +800,7 @@ function secoes(s){
 function enxutas(s){return secoes(s).map(x=>{
  if(x.t==='Grande Ideia')return x;
  if(x.t.startsWith('Ponto'))return{t:x.t,l:[]};
+ if(/^\d\./.test(x.t))return{t:x.t,l:x.l.map(([a,b])=>['',(frases(b)[0]||[''])[0]])};
  if(x.t==='Aplicação')return{t:x.t,l:x.l.filter(([a])=>a==='Passo prático da semana')};
  return null}).filter(x=>x&&(x.l.length||x.t.startsWith('Ponto')))}
 function texto(s){
@@ -657,7 +809,7 @@ function texto(s){
   ...secoes(s).flatMap(x=>['== '+x.t.toUpperCase()+' ==',...x.l.map(([a,b])=>(a?a+': ':'')+b),''])].join('\n')}
 
 function vCaderno(){
- const s=atual();s.copiado=s.copiado||{};
+ const s=atual();s.copiado=s.copiado||{};if(S.enxId!==s.id){S.enxId=s.id;S.enxuto=false}
  const sec=S.enxuto?enxutas(s):secoes(s);
  const wrap=h('div',{class:'cad',style:'font-size:'+S.fonte+'px'});
  const ajusta=d=>{S.fonte=Math.min(34,Math.max(15,S.fonte+d));wrap.style.fontSize=S.fonte+'px'};
@@ -674,14 +826,14 @@ function vCaderno(){
    h('button',{'aria-label':'Diminuir letra',onclick:()=>ajusta(-2)},'A−'),h('button',{'aria-label':'Aumentar letra',onclick:()=>ajusta(2)},'A+'),
    h('button',{onclick:()=>{S.enxuto=!S.enxuto;render()}},S.enxuto?'Completo':'Enxuto'))),
   h('h2',{},s.titulo||'Sem título'),
-  h('p',{class:'mut small'},'Modo para copiar à mão. Marque cada parte depois de copiar. "Enxuto" mostra só Grande Ideia, títulos dos pontos e o passo prático.'),
+  linksBiblia(s,()=>texto(s)).el,h('p',{class:'mut small'},'Modo para copiar à mão. Marque cada parte depois de copiar. "Enxuto" mostra só Grande Ideia, títulos dos pontos e o passo prático.'),
   wrap)}
 
 function vLeitura(){
  const s=atual(),m=METODOS[s.metodo],sec=secoes(s),ref=val(s,'texto','ref');
  const faltam=m.passos.filter(p=>!passoFeito(s,p));
  const nome=(s.titulo||ref||'sermao').replace(/[^\p{L}\p{N}]+/gu,'-').slice(0,40)+'.txt';
- const b=caixa();
+ const b=caixa('rev|'+s.id);
  const rev=h('button',{class:'ia',onclick:()=>{if(!sec.length){toast('Preencha algo antes de revisar.');return}
   pedir(b,BASE+'Revise este esboço de sermão (método: '+m.nome+') de forma honesta e útil. Critérios: fidelidade ao texto e ao contexto, unidade em torno da Grande Ideia, clareza e progressão dos pontos, ilustrações, aplicação concreta, Cristo/evangelho e proporção de tempo. Responda com: "Pontos fortes" (até 3), "Ajustes prioritários" (até 5, do mais importante ao menos) e "Pergunta para o pregador" (1).\n\nESBOÇO:\n'+texto(s))}},'✨ Revisar sermão');
  return h('div',{class:'read'},
@@ -691,7 +843,7 @@ function vLeitura(){
    h('button',{onclick:()=>abreEnsaio(s.id)},'Ensaio'),
    null)),
   h('h1',{},s.titulo||'Sem título'),
-  h('div',{class:'mut'},[ref,m.nome].filter(Boolean).join(' · ')),
+  h('div',{class:'mut'},[ref,m.nome].filter(Boolean).join(' · ')),linksBiblia(s,()=>texto(s)).el,
   h('div',{class:'row',style:'margin:10px 0'},h('button',{onclick:()=>copiar(texto(s),'Sermão copiado')},'Copiar'),
    DL&&h('button',{onclick:()=>baixar(nome,texto(s))},'.txt'),DL&&h('button',{onclick:()=>baixarPDF(s)},'PDF'),
    DL&&h('button',{onclick:()=>baixar(nome.replace(/\.txt$/,'.md'),markdown(s))},'.md'),
@@ -712,6 +864,7 @@ function paraPulpito(s){return JSON.stringify({formato:'sermao-estruturado',vers
  versiculo:val(s,'texto','versiculo'),grandeIdeia:ideia(s),metodo:METODOS[s.metodo].nome,
  blocos:secoes(s).map(x=>({titulo:x.t,itens:x.l.map(([r,t])=>({rotulo:r,texto:t}))}))},null,1)}
 async function baixarPDF(s){
+ if(!window.jspdf){toast('Preparando o PDF…');await new Promise(r=>{const e=h('script',{src:'jspdf.umd.min.js'});e.onload=e.onerror=r;document.head.append(e)})}
  const J=window.jspdf&&window.jspdf.jsPDF;if(!J){toast('PDF indisponível agora');return}
  try{const d=new J({unit:'pt',format:'a4'});const W=d.internal.pageSize.getWidth(),HH=d.internal.pageSize.getHeight(),M=48,mw=W-2*M;let y=M;
   const lin=(t,fs,b,gap)=>{d.setFont('helvetica',b?'bold':'normal');d.setFontSize(fs);d.splitTextToSize(t,mw).forEach(l=>{if(y>HH-M){d.addPage();y=M}d.text(l,M,y);y+=fs*1.35});y+=gap||0};
@@ -730,7 +883,7 @@ const palavras=t=>norm(t).split(/[^a-z0-9]+/).filter(w=>w.length>=4&&!PARADA.has
 const tagsDe=i=>String(i.tags||'').split(/[,;\n]/).map(t=>t.trim()).filter(Boolean);
 const resumo=(t,n)=>{t=String(t||'').replace(/\s+/g,' ').trim();return t.length>n?t.slice(0,n).trim()+'…':t};
 const nomeSerm=s=>s.titulo||val(s,'texto','ref')||'Sem título';
-function backupJSON(bonito){return JSON.stringify({versao:2,sermoes:S.lista,ilustracoes:S.ilus},null,bonito?1:0)}
+function backupJSON(bonito){return JSON.stringify({versao:3,sermoes:S.lista,ilustracoes:S.ilus,pregar:soNoPregar()},null,bonito?1:0)}
 function usoDe(i){return S.lista.filter(s=>(s.dados.pontos_lista||[]).some(p=>(p.ilusIds||[]).includes(i.id)))}
 function avisoUso(i,exceto){const u=usoDe(i).filter(s=>s.id!==exceto);if(!u.length)return null;
  const preg=u.filter(s=>s.status==='pregado');
@@ -766,7 +919,7 @@ function painelIlus(s,pt,el){
      avisoUso(i,s.id),
      h('div',{class:'row',style:'margin-top:8px'},h('button',{class:'pri',onclick:()=>{
        const a0=(pt.ilustracao||'').trim();pt.ilustracao=a0?a0+'\n\n'+i.texto:i.texto;liga(i);
-       el.value=pt.ilustracao;grow(el);s.atualizado=Date.now();gravar();aberto=false;monta();toast('Ilustração inserida')}},'Inserir neste ponto'))))
+       el.value=pt.ilustracao;grow(el);gravar();aberto=false;monta();toast('Ilustração inserida')}},'Inserir neste ponto'))))
     :[h('div',{class:'mut small'},S.ilus.length?'Nada encontrado.':'O banco está vazio. Use "Guardar no banco" para guardar a ilustração deste ponto.')]))};
   busca.addEventListener('input',()=>{q=busca.value;pinta()});
   box.replaceChildren(h('div',{class:'pk'},busca,rot,lista));pinta()};
@@ -795,7 +948,7 @@ function vBanco(){
    h('button',{class:'pri',onclick:()=>{S.iid=i.id;S.view='ilus';render()}},'Abrir'),
    h('button',{onclick:()=>copiar(i.texto,'Ilustração copiada')},'Copiar'),
    h('span',{class:'sp'}),
-   h('button',{class:'dg gh',onclick:()=>{if(S.confirmaI===i.id){S.ilus=S.ilus.filter(x=>x.id!==i.id);S.confirmaI=null;guardaIlus();apagaIlusNuvem(i.id);N.vistosI.delete(i.id);render()}else{S.confirmaI=i.id;render()}}},S.confirmaI===i.id?'Confirmar exclusão?':'Excluir')));
+   h('button',{class:'dg gh',onclick:()=>{if(S.confirmaI===i.id){S.ilus=S.ilus.filter(x=>x.id!==i.id);S.confirmaI=null;guardaIlus();apagaIlus(i.id,i);render()}else{S.confirmaI=i.id;render()}}},S.confirmaI===i.id?'Confirmar exclusão?':'Excluir')));
  const pintar=()=>{S.buscaI=busca.value;S.tipoI=tipo.value;S.tagI=tg.value;
   const termos=norm(busca.value).split(/\s+/).filter(Boolean);
   const arr=S.ilus.filter(i=>(S.tipoI==='todos'||i.tipo===S.tipoI)&&(S.tagI==='todas'||tagsDe(i).some(t=>t.toLowerCase()===S.tagI))&&(!termos.length||(t=>termos.every(w=>t.includes(w)))(norm([i.titulo,i.texto,i.tags,i.refs,i.fonte,i.tipo].join(' '))))).sort((a,b)=>(b.atualizado||0)-(a.atualizado||0));
@@ -825,7 +978,7 @@ function vIlus(){
     b.out.textContent=t.length?'Tags sugeridas: '+t.join(', '):'Sem sugestões.';
     if(t.length)b.acao.replaceChildren(h('button',{class:'pri',onclick:()=>{const novo=[...new Set([...tagsDe(i).map(x=>x.toLowerCase()),...t])].join(', ');i.tags=novo;tagIn.value=novo;sv();toast('Tags adicionadas')}},'Adicionar tags'))}})}},'✨ Sugerir tags');
  const usos=usoDe(i);
- const volta=()=>{if(!(i.titulo||'').trim()&&!(i.texto||'').trim()){S.ilus=S.ilus.filter(x=>x.id!==i.id);guardaIlus();apagaIlusNuvem(i.id);N.vistosI.delete(i.id)}S.view='banco';render()};
+ const volta=()=>{if(!(i.titulo||'').trim()&&!(i.texto||'').trim()){S.ilus=S.ilus.filter(x=>x.id!==i.id);guardaIlus();apagaIlus(i.id,i)}S.view='banco';render()};
  return h('div',{},
   h('div',{class:'top'},h('div',{class:'row'},h('button',{onclick:volta},'← Banco'),h('span',{id:'st',class:'small mut'}),h('span',{class:'sp'}),h('button',{onclick:()=>copiar(i.texto||'','Ilustração copiada')},'Copiar'))),
   h('label',{style:'margin-top:4px'},'Título'),campo({t:'text',ph:'Ex.: A criança no quarto escuro'},i.titulo||'',v=>{i.titulo=v;sv()}),
@@ -870,7 +1023,7 @@ function vEnsaio(){
  const prox=h('button',{style:'flex:1',onclick:()=>{if(E.idx>=sec.length)return;const t=total();E.voltas[E.idx]=t-E.secIni;E.secIni=t;E.idx++;
   if(E.idx>=sec.length){pausaEns();play.textContent='Fim'}pinta();upd()}},'Próxima parte →');
  const alvoIn=h('input',{type:'text',inputmode:'numeric',value:String(s.ensaio.alvo),style:'width:84px','aria-label':'Tempo-alvo em minutos'});
- alvoIn.addEventListener('change',()=>{const n=parseInt(alvoIn.value,10);if(n>0&&n<=180){s.ensaio.alvo=n;s.atualizado=Date.now();gravar();render()}else{alvoIn.value=String(s.ensaio.alvo)}});
+ alvoIn.addEventListener('change',()=>{const n=parseInt(alvoIn.value,10);if(n>0&&n<=180){s.ensaio.alvo=n;gravar();render()}else{alvoIn.value=String(s.ensaio.alvo)}});
  const barra=h('div',{style:'display:flex;height:14px;border-radius:7px;overflow:hidden;margin:8px 0'},sec.map((x,i)=>h('div',{title:x.t,style:'flex:'+x.plan+';background:var(--acc);opacity:'+(i%2?.55:.9)})));
  pinta();
  return h('div',{},
@@ -882,10 +1035,9 @@ function vEnsaio(){
    h('p',{class:'small mut'},'O tempo-alvo é dividido por peso: pontos pesam mais que a introdução e a conclusão. Ensaie em voz alta, toque em "Próxima parte" ao mudar de seção e compare o plano com o real.')):
    h('p',{class:'mut'},'Preencha o sermão para ensaiar.'))}
 
-modo(location.hash==='#pregar'?'pregar':'preparar');
-render();
 </script>
 <script src="ligacao.js"></script>
 <script src="extras.js"></script>
+<script>modo(location.hash==='#pregar'?'pregar':'preparar');render();</script>
 </body>
 </html>

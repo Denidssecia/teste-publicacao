@@ -16,6 +16,12 @@ const passoGrupo=s=>METODOS[s.metodo].passos.find(p=>p.tipo==='grupo');
 const pontoDe=(s,k)=>pontos(s).find(p=>'pt:'+p.kid===k);
 
 /* ---------- Preparar -> blocos ---------- */
+const semNum=t=>String(t||'').replace(/^\s*\d+\s*[.)]\s*/,'');
+/* cada linha do ponto com o campo de onde veio: ao editar no Pregar, linha não mexida volta para o mesmo lugar */
+function linhasPonto(s,pt){const i=pontos(s).indexOf(pt),tt=semNum((pt.titulo||'').trim()),ap=(pt.texto||'').trim(),L=[{f:'cab',t:(i+1)+'. '+(tt||'Ponto '+(i+1))+(ap?' ('+ap+')':'')}];
+ linhasDe(pt.explicacao).forEach(x=>L.push({f:'explicacao',t:x,o:x}));
+ linhasDe(pt.ilustracao).forEach((x,j)=>L.push({f:'ilustracao',t:'> '+(j?'':'Ilustração: ')+x,o:x}));
+ linhasDe(pt.aplicacao).forEach((x,j)=>L.push({f:'aplicacao',t:(j?'':'Aplicação: ')+x,o:x}));return L}
 function geraBloco(s,k){
  const q=pul(s);
  if(k==='abre'){const ref=val(s,'texto','ref'),L=[q.tit.abre||s.titulo||ref||val(s,'tema','tema')||'Sermão'];
@@ -25,19 +31,17 @@ function geraBloco(s,k){
   if(ideia(s))L.push('Grande ideia: '+ideia(s));
   linhasDe(q.abre).forEach(x=>L.push(x));
   L.push('> Método: '+METODOS[s.metodo].nome);return L.join('\n')}
- if(k.startsWith('pt:')){const pt=pontoDe(s,k);if(!pt)return '';const i=pontos(s).indexOf(pt);
-  const tt=(pt.titulo||'').trim(),apoio=(pt.texto||'').trim(),L=[(i+1)+'. '+(tt||'Ponto '+(i+1))+(apoio?' ('+apoio+')':'')];
-  linhasDe(pt.explicacao).forEach(x=>L.push(x));
-  linhasDe(pt.ilustracao).forEach((x,j)=>L.push('> '+(j?'':'Ilustração: ')+x));
-  const ap=linhasDe(pt.aplicacao);if(ap.length){L.push('Aplicação: '+ap[0]);ap.slice(1).forEach(x=>L.push(x))}
-  return L.length>1||tt?L.join('\n'):''}
+ if(k.startsWith('pt:')){const pt=pontoDe(s,k);if(!pt)return '';const L=linhasPonto(s,pt);return L.length>1||(pt.titulo||'').trim()?L.map(x=>x.t).join('\n'):''}
  const p=passoDe(s,k);if(!p||p.tipo==='grupo')return '';
  const cs=p.campos.filter(c=>val(s,k,c.k)),L=[q.tit[k]||p.titulo];
  cs.forEach(c=>linhasDe(val(s,k,c.k)).forEach((x,j)=>L.push(j===0&&cs.length>1?rotulo(c.l)+x:x)));
  return L.length>1?L.join('\n'):''}
 function bloco(s,k){const q=pul(s);
  if(k.startsWith('x:')){const e=q.ex.find(x=>'x:'+x.id===k);return e?e.t:''}
- const g=geraBloco(s,k),o=q.ov[k];return o&&o.b===g?o.t:g}
+ const g=geraBloco(s,k),o=q.ov[k];if(!o)return g;
+ /* a numeração do ponto é sempre a atual, mesmo quando o texto exato veio do Pregar */
+ if(k.startsWith('pt:'))return semNum(o.b)===semNum(g)?g.match(/^\d+\. /)[0]+semNum(o.t):g;
+ return o.b===g?o.t:g}
 function chaves(s){
  const q=pul(s),nat=['abre'];pontos(s).forEach(p=>{if(!p.kid)p.kid=uid()});
  METODOS[s.metodo].passos.forEach(p=>{if(p.tipo==='grupo')pontos(s).forEach(x=>nat.push('pt:'+x.kid));else if(!PULA_P.has(p.id))nat.push(p.id)});
@@ -63,7 +67,12 @@ function alinha(vel,nov,sobra){
  return r}
 
 /* ---------- blocos do Pregar -> campos do Preparar ---------- */
-function poe(o,k,L,umaLinha){const n=L.join(umaLinha?' ':'\n');if(linhasDe(o[k]).join(umaLinha?' ':'\n')!==n)o[k]=n}
+function poe(o,k,L,umaLinha){
+ if(umaLinha){const n=L.join(' ');if(linhasDe(o[k]).join(' ')!==n)o[k]=n;return}
+ if(linhasDe(o[k]).join('\n')===L.join('\n'))return;
+ /* mantém os parágrafos: a separação que vinha depois de cada linha antiga continua */
+ const dep={},V=String(o[k]||'').split('\n');let u=null,sep=[];V.forEach(x=>{const t=x.trim();if(t&&t!=='---'){if(u!==null&&sep.length)dep[u]=sep;u=t;sep=[]}else sep.push(t)});
+ const out=[];L.forEach((x,i)=>{out.push(x);if(i<L.length-1&&dep[x])out.push(...dep[x])});o[k]=out.join('\n')}
 function leBloco(s,k,t){
  const q=pul(s),L=linhasDe(t),cab=L.shift()||'',d=s.dados;
  if(k==='abre'){
@@ -79,14 +88,16 @@ function leBloco(s,k,t){
      if(i>0){o.assunto=m[1].slice(0,i).trim();o.complemento=m[1].slice(i+3).trim()}else if(!val(s,'ideia','assunto')&&val(s,'ideia','complemento'))o.complemento=m[1];else{o.assunto=m[1];o.complemento=''}}}
    else if(!/^>\s*\[Colar aqui /.test(l)&&!/^>\s*Método:/.test(l))resto.push(l)});
   if(resto.length)q.abre=resto.join('\n');else delete q.abre;return}
- if(k.startsWith('pt:')){const pt=pontoDe(s,k);if(!pt)return;const i=pontos(s).indexOf(pt);
-  let tt=cab.replace(/^\d+\s*[.)]\s*/,''),m;
-  if(passoGrupo(s).sub.some(c=>c.k==='texto')){m=tt.match(/^(.*?)\s*\(([^()]*)\)$/);if(m){tt=m[1];pt.texto=m[2].trim()}else pt.texto=''}
-  if(tt==='Ponto '+(i+1))tt='';if((pt.titulo||'').trim()!==tt)pt.titulo=tt;
-  const ex=[],il=[],ap=[];let em=ex;
-  L.forEach(l=>{if(/^>/.test(l)){il.push(il.length?l.replace(/^>\s?/,''):l.replace(/^>\s?/,'').replace(/^Ilustração:\s*/i,''));return}
-   const a=em===ex&&l.match(/^Aplicação:\s*(.*)/i);if(a){em=ap;if(a[1])ap.push(a[1]);return}em.push(l)});
-  poe(pt,'explicacao',ex);poe(pt,'ilustracao',il.filter(Boolean));poe(pt,'aplicacao',ap);return}
+ if(k.startsWith('pt:')){const pt=pontoDe(s,k);if(!pt)return;const G=linhasPonto(s,pt),g0=G.shift().t,R={explicacao:[],ilustracao:[],aplicacao:[]};
+  if(semNum(cab)!==semNum(g0)){let tt=semNum(cab),m;
+   if(passoGrupo(s).sub.some(c=>c.k==='texto')){m=tt.match(/^(.*?)\s*\(([^()]*)\)$/);if(m&&(refsDe(m[2],true).length||m[2].trim()===(pt.texto||'').trim())){tt=m[1];pt.texto=m[2].trim()}else if((pt.texto||'').trim()&&g0.endsWith('('+pt.texto.trim()+')'))pt.texto=''}
+   if(/^Ponto \d+$/.test(tt))tt='';if(semNum((pt.titulo||'').trim())!==tt)pt.titulo=tt}
+  let em='explicacao';
+  L.forEach(l=>{const n=G.findIndex(x=>x.t===l);if(n>=0){const x=G.splice(n,1)[0];em=x.f;R[em].push(x.o);return}
+   const a=l.match(/^Aplicação:\s*(.*)/i);if(a){em='aplicacao';if(a[1])R[em].push(a[1]);return}
+   if(/^>/.test(l)){em='ilustracao';R[em].push(l.replace(/^>\s?/,'').replace(/^Ilustração:\s*/i,''));return}
+   if(em==='ilustracao')em='explicacao';R[em].push(l)});
+  Object.keys(R).forEach(c=>poe(pt,c,R[c].filter(Boolean)));return}
  const p=passoDe(s,k);if(!p)return;
  if(cab&&cab!==p.titulo)q.tit[k]=cab;else delete q.tit[k];
  const o=d[k]=d[k]||{},R={};let at=(p.campos.find(c=>val(s,k,c.k))||p.campos[0]).k;
@@ -109,9 +120,9 @@ function absorve(s,m){
  /* mudou a ordem dos pontos no Pregar: muda no Preparar também */
  const po=K.filter(k=>k.startsWith('pt:'));let c=0;const L=pontos(s),nl=L.map(p=>{if(!po.includes('pt:'+p.kid))return p;const k=po[c++];return L.find(x=>'pt:'+x.kid===k)});nl.forEach((p,i)=>{L[i]=p});
  q.ordem=K.slice();
- K.forEach((k,j)=>{if(k.startsWith('x:'))return;const g=geraBloco(s,k);if(nb(g)===nb(nov[j]))delete q.ov[k];else q.ov[k]={b:g,t:nov[j]}});
+ K.forEach((k,j)=>{if(k.startsWith('x:'))return;const g=geraBloco(s,k),pt=k.startsWith('pt:');if(nb(pt?semNum(g):g)===nb(pt?semNum(nov[j]):nov[j]))delete q.ov[k];else q.ov[k]={b:g,t:nov[j]}});
  const t=parseInt(m.tgt,10);if(t>0&&String(t)!==alvoP(s)){s.ensaio=s.ensaio||{};s.ensaio.alvo=t}
- q.lig=1;s.atualizado=Date.now()}
+ q.lig=1}
 
 /* ---------- primeira ligação de um sermão que já existia nas duas abas ---------- */
 function mescla3(orig,txt,ger){
@@ -130,18 +141,18 @@ function ligaAntigo(s,it){
    if(!S.lista.some(x=>x.id===c.id)){S.lista.push(c);gravar(c.id)}
    absorve(s,{name:it.name,tgt:it.tgt,txt:mescla3(it.orig,it.txt,ger)})}
   else absorve(s,it)}
- q.lig=1;s.atualizado=Date.now();LG.sujo=true;gravar(s.id)}
+ q.lig=1;LG.sujo=true;gravar(s.id)}
 
 /* ---------- conversa com a aba Pregar ---------- */
 var LG_OK=true;
-const LG={itens:{},t:{},sujo:false,verso:{},tl:null};
+const LG={itens:{},todos:[],veio:null,t:{},sujo:false,verso:{},tl:null};
 const noPregar=()=>document.body.classList.contains('modo-pregar');
 /* só junta depois que a nuvem respondeu (ou se a pessoa usa sem conta) */
 function prontoLigar(){if(N.col)return !N.primeiro;if(PN.sem)return true;try{return !localStorage.getItem('sermao-auth')}catch(e){return true}}
 function atualizaPregar(id){
  clearTimeout(LG.t[id]);delete LG.t[id];
  const s=S.lista.find(x=>x.id===id),it=LG.itens['se_'+id];if(!s||!it||!s.pulpito||!s.pulpito.lig)return;
- const m={id:'se_'+id,name:nomeP(s),txt:textoPulpito(s),tgt:alvoP(s)||it.tgt||'',ref:val(s,'texto','ref')},v=val(s,'texto','versiculo');
+ const m={id:'se_'+id,name:nomeP(s),txt:textoPulpito(s),tgt:alvoP(s)||it.tgt||'',ref:val(s,'texto','ref'),ver:versaoAtual(s)},v=val(s,'texto','versiculo');
  if(LG.verso[id]!=null&&LG.verso[id]!==v)m.verso=v;LG.verso[id]=v;
  if(nb(m.txt)===nb(it.txt)&&m.name.trim()===String(it.name||'').trim()&&m.tgt===String(it.tgt||'')&&!m.verso)return;
  LG.itens[m.id]=Object.assign({},it,m,{upd:Date.now()});
@@ -153,13 +164,13 @@ function reconcilia(){
  S.lista.slice().forEach(s=>{const it=LG.itens['se_'+s.id];if(!it)return;
   if(LG.verso[s.id]==null)LG.verso[s.id]=val(s,'texto','versiculo');
   if(!s.pulpito||!s.pulpito.lig){ligaAntigo(s,it);atualizaPregar(s.id);return}
-  /* texto do Pregar mais novo que o Preparar: veio de outro aparelho, o Preparar chega em seguida */
-  if((it.upd||0)<=(s.atualizado||0))atualizaPregar(s.id)});
+  /* o Preparar é a fonte do texto: o que foi editado no Pregar de outro aparelho chega aqui pelo sermão */
+  atualizaPregar(s.id)});
  repinta()}
 function agendaReconcilia(){clearTimeout(LG.tl);LG.tl=setTimeout(reconcilia,1200)}
 function repinta(){if(LG.sujo&&!noPregar()&&S.view!=='ensaio'){LG.sujo=false;const y=scrollY;render();scrollTo(0,y)}}
 function doPregar(d){
- if(d.tipo==='pregar-lista'){LG.itens={};(d.itens||[]).forEach(i=>{LG.itens[i.id]=i});agendaReconcilia()}
+ if(d.tipo==='pregar-lista'){LG.itens={};LG.todos=(d.itens||[]);LG.todos.forEach(i=>{LG.itens[i.id]=i});agendaReconcilia();const c=document.getElementById('soPregarLista');if(c)c.replaceWith(painelPregarSo())}
  if(d.tipo==='pregar-editou'&&d.sermao){const m=d.sermao;LG.itens[m.id]=Object.assign({},LG.itens[m.id],m,{upd:Date.now()});
   const s=S.lista.find(x=>'se_'+x.id===m.id);if(!s||!s.pulpito||!s.pulpito.lig)return;
   absorve(s,m);LG.sujo=true;gravar(s.id)}}
@@ -167,24 +178,41 @@ function doPregar(d){
 let noPulpito=null;
 const temConteudo=s=>!!((s.titulo||'').trim()||METODOS[s.metodo].passos.some(p=>passoFeito(s,p)));
 const VISTAS_SERMAO=['editor','leitura','caderno','ensaio'];
-function abaPregar(){if(noPregar())return;const s=VISTAS_SERMAO.includes(S.view)&&atual();
+function abaPregar(){if(noPregar())return;if(LG.veio&&S.view==='lista'){modo('pregar');return}const s=VISTAS_SERMAO.includes(S.view)&&atual();
  if(s&&temConteudo(s))enviarPregar(s,true);else{postaPregar({tipo:'se-inicio'});modo('pregar')}}
 function abaPreparar(){if(!noPregar())return;const s=noPulpito&&S.lista.find(x=>'se_'+x.id===noPulpito);
- const troca=s&&!(VISTAS_SERMAO.includes(S.view)&&S.id===s.id);if(troca){S.id=s.id;S.passo=0;S.view='editor'}
- modo('preparar');if(troca)render()}
+ const troca=s?!(VISTAS_SERMAO.includes(S.view)&&S.id===s.id):!!noPulpito&&S.view!=='lista',so=!s&&noPulpito;
+ if(troca){S.passo=0;S.view=s?'editor':'lista';if(s)S.id=s.id}
+ modo('preparar');if(troca)render();if(so)LG.veio=noPulpito}
+
+/* ---------- sermões que só existem no Pregar ---------- */
+function soNoPregar(){return LG.todos.filter(i=>(i.txt||'').trim()&&!/^Exemplo/.test(i.name||'')&&!S.lista.some(s=>'se_'+s.id===i.id))}
+function painelPregarSo(){const L=soNoPregar();
+ return h('div',{id:'soPregarLista'},L.length?h('details',{class:'aj'},h('summary',{},'Só no Pregar ('+L.length+')'),h('p',{class:'small mut'},'Criados direto no Pregar. Traga para o Preparar para editar em passos; o texto não muda.'),
+  L.map(i=>h('div',{class:'hist'},h('b',{class:'sp'},i.name||'Sem nome'),h('button',{onclick:()=>trazDoPregar(i)},'Trazer para o Preparar')))):null)}
+function trazDoPregar(i){
+ const id=i.id.startsWith('se_')?i.id.slice(3):uid(),s={id,titulo:String(i.name||'').trim(),metodo:'tematico',status:'pronto',dados:{pontos_lista:[]},criado:Date.now(),atualizado:Date.now()},q=pul(s),K=[],B=separa(i.txt);
+ const t=parseInt(i.tgt,10);if(t>0&&t<=180)s.ensaio={alvo:t};q.lig=1;
+ B.forEach((t,n)=>{const c=norm(t.split('\n')[0]);let k=null;
+  if(n===0)k='abre';else if(/^\s*\d+\s*[.)]/.test(c)){const p={kid:uid()};pontos(s).push(p);k='pt:'+p.kid}
+  else k=[[/^introdu/,'intro'],[/^conclus/,'conclusao'],[/^aplicac/,'aplicacao'],[/^cristo/,'cristo']].filter(([r])=>r.test(c)).map(x=>x[1])[0];
+  if(!k||K.includes(k)){const e={id:uid(),t};q.ex.push(e);k='x:'+e.id}K.push(k);if(!k.startsWith('x:'))leBloco(s,k,t)});
+ q.ordem=K.slice();K.forEach((k,j)=>{if(k.startsWith('x:'))return;const g=geraBloco(s,k);if(nb(g)!==nb(B[j]))q.ov[k]={b:g,t:B[j]}});
+ poeApag(id,null);S.lista.push(s);if('se_'+id!==i.id)postaPregar({tipo:'se-troca',de:i.id,para:'se_'+id});
+ gravar(id);S.id=id;S.passo=0;S.view='editor';render();toast('Pronto: agora ele está nas duas abas')}
 /* pelaAba: só mostra o sermão, no bloco em que estava, sem mudar o status dele */
 function enviarPregar(s,pelaAba){
  const it=LG.itens['se_'+s.id];if(it&&!(s.pulpito&&s.pulpito.lig))ligaAntigo(s,it);
- const ligado=pul(s).lig;pul(s).lig=1;const ref=val(s,'texto','ref'),m={id:'se_'+s.id,name:nomeP(s),txt:textoPulpito(s),tgt:alvoP(s)||(it&&it.tgt)||'',ref:ref,verso:val(s,'texto','versiculo')};
+ const ligado=pul(s).lig;pul(s).lig=1;const ref=val(s,'texto','ref'),m={id:'se_'+s.id,name:nomeP(s),txt:textoPulpito(s),tgt:alvoP(s)||(it&&it.tgt)||'',ver:versaoAtual(s),ref:ref,verso:val(s,'texto','versiculo')};
  LG.verso[s.id]=m.verso;clearTimeout(LG.t[s.id]);delete LG.t[s.id];
  if(!pelaAba&&(s.status||'rascunho')==='rascunho')s.status='pronto';
- if(!pelaAba||!ligado){s.atualizado=Date.now();gravar(s.id)}
+ if(!pelaAba||!ligado){gravar(s.id)}
  LG.itens[m.id]=Object.assign({},it,m,{upd:Date.now()});postaPregar({tipo:'se-pregar',manter:!!pelaAba,sermao:m});modo('pregar')}
 
 /* ---------- no Preparar: blocos que só existem no Pregar e blocos fora do púlpito ---------- */
 function painelSoPregar(s){
  const q=s.pulpito;if(!q||!((q.ex||[]).length||(q.fora||[]).some(k=>bloco(s,k))))return null;
- const muda=()=>{s.atualizado=Date.now();gravar(s.id)},fora=q.fora.filter(k=>bloco(s,k));
+ const muda=()=>{gravar(s.id)},fora=q.fora.filter(k=>bloco(s,k));
  return h('details',{class:'aj',id:'soPregar'},h('summary',{},'Blocos do Pregar ('+(q.ex.length+fora.length)+')'),
   q.ex.length?h('p',{class:'small mut'},'Criados na aba Pregar. A primeira linha é o título. O que mudar aqui muda lá.'):null,
   q.ex.map(e=>campo({t:'area'},e.t,v=>{e.t=v;muda()})),
