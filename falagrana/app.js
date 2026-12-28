@@ -16,7 +16,12 @@
 
   // ---------- dados ----------
   const CAT_TRANSF = { id: 'outros-t', nome: 'Transferência', emoji: '🔄', cor: '#64748B', tipo: 'transferencia', palavras: [] };
-  const padrao = () => ({ versao: 2, nome: '', bvVisto: false, lancamentos: [], categorias: JSON.parse(JSON.stringify(window.CATEGORIAS_PADRAO.concat(CAT_TRANSF))), cfg: { tema: 'auto', revisar: false, falar: true, privado: false, vozHumana: false } });
+  // comissão sobre vendas: desligada de fábrica; liga em Ajustes ou na primeira venda falada
+  const COMISSAO = () => ({ ativo: false, perguntado: false, fecha: 0, diaUtil: 5, sabado: true, regras: [
+    { id: 'produtos', nome: 'Produtos', pct: 1, palavras: ['produto', 'produtos', 'pneu', 'pneus', 'pneu novo', 'pneus novos', 'bateria', 'baterias', 'óleo', 'lubrificante', 'filtro', 'câmara', 'protetor', 'peça', 'peças'] },
+    { id: 'servicos', nome: 'Serviços', pct: 2, palavras: ['serviço', 'serviços', 'recapagem', 'recapagens', 'recape', 'recapar', 'recapado', 'recapados', 'alinhamento', 'balanceamento', 'conserto', 'vulcanização', 'ressulcagem', 'montagem', 'geometria'] },
+  ] });
+  const padrao = () => ({ versao: 3, nome: '', bvVisto: false, lancamentos: [], cartoes: [], vendas: [], comissao: COMISSAO(), categorias: JSON.parse(JSON.stringify(window.CATEGORIAS_PADRAO.concat(CAT_TRANSF))), cfg: { tema: 'auto', revisar: false, falar: true, privado: false, vozHumana: false } });
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
   const conferir = window.FGDados(padrao, PG, uid);
   const COPIA = 'falagrana:copia';
@@ -111,6 +116,7 @@
   const camadas = [];
   function abrirCamada(fechar) { camadas.push(fechar); history.pushState({ fg: camadas.length }, ''); }
   function trocarCamada(fechar) { const f = camadas.pop(); if (f) f(); camadas.push(fechar); history.replaceState({ fg: camadas.length }, ''); }
+  function fecharTudo() { const n = camadas.length; while (camadas.length) camadas.pop()(); if (n) history.go(-n); }
   function fecharCamada() { if (camadas.length) history.back(); }
   window.addEventListener('popstate', () => { const f = camadas.pop(); if (f) f(); });
 
@@ -144,10 +150,10 @@
   $('#btn-privado').onclick = () => { db.cfg.privado = !db.cfg.privado; salvar(); aplicarPrivado(); vibrar(); };
 
   // ---------- render ----------
-  function htmlLanc(l) {
+  function htmlLanc(l, noCartao) {
     const c = cat(l.categoria);
     const sinal = l.tipo === 'receita' ? '+ ' : l.tipo === 'transferencia' ? '' : '− ';
-    const sub = [l.parcela ? `<b>${l.parcela.n}/${l.parcela.de}</b>` : '', l.data > hojeISO() ? 'previsto' : '', esc(c.nome), l.pagamento ? esc(pgNome(l.pagamento)) : ''].filter(Boolean).join(' · ');
+    const sub = [l.parcela ? `<b>${l.parcela.n}/${l.parcela.de}</b>` : '', l.data > hojeISO() ? 'previsto' : '', noCartao ? dataCurta(l.data) : '', l.pagaFatura ? 'Pagamento de fatura' : esc(c.nome), noCartao || !l.pagamento ? '' : esc(CT.nome(l.cartao) || pgNome(l.pagamento))].filter(Boolean).join(' · ');
     return `<div class="lanc" data-id="${l.id}">
       <div class="cat-ico" style="background:${c.cor}22">${esc(c.emoji)}</div>
       <div class="meio"><div class="desc">${esc(l.descricao || c.nome)}</div><div class="sub">${sub}</div></div>
@@ -213,6 +219,7 @@
     const passados = arr.filter((l) => l.data <= hojeISO());
     const ult = ordenar(passados.length ? passados : arr).slice(0, 8);
     $('#inicio-ultimos').innerHTML = ult.length ? ult.map(htmlLanc).join('') : `<div class="vazio" style="padding:22px">Os lançamentos do mês aparecem aqui.</div>`;
+    CT.pintarInicio();
     requestAnimationFrame(caberNaTela);
   }
   // remove lançamentos que não cabem, para a tela inicial ficar sem rolagem
@@ -317,6 +324,7 @@
       const p2 = PG.find((x) => x.id === k);
       return `<div class="pg-row"><div class="cat-ico" style="background:var(--surface-2)">${p2 ? p2.e : '❔'}</div><div class="nome">${p2 ? p2.nome : 'Não informado'}<div class="barra"><i style="width:${(v / d) * 100}%;background:var(--brand-2)"></i></div></div><div class="dir" style="text-align:right"><div class="tnum valor-sens" style="font-weight:700">${brl(v)}</div><div class="tnum" style="font-size:12px;color:var(--text-3)">${Math.round((v / d) * 100)}%</div></div></div>`;
     }).join('') : `<div class="vazio" style="padding:20px">Sem despesas no mês.</div>`;
+    CM.pintarRelatorio(chaveMes(sel.y, sel.m));
   }
 
   function renderAjustes() {
@@ -326,6 +334,8 @@
     $('#sw-falar').classList.toggle('on', !!db.cfg.falar);
     $('#sw-vozh').classList.toggle('on', db.cfg.vozHumana === true);
     $('#aj-vozh').classList.toggle('hidden', NO_CLAUDE || !(window.FG_CONFIG || {}).vozHumanaUrl);
+    CT.pintarAjustes();
+    CM.pintarAjustes();
     $('#aj-backup-t2').textContent = db.ultimoBackup ? 'Último backup: ' + new Date(db.ultimoBackup).toLocaleDateString('pt-BR') : 'Nenhum backup feito ainda';
     const ord = db.categorias.filter((c) => c.tipo !== 'transferencia').sort((a, b) => (a.tipo === b.tipo ? 0 : a.tipo === 'despesa' ? -1 : 1));
     $('#aj-cats').innerHTML = ord.map((c) => `<button class="aj" data-cat="${c.id}"><div class="ico" style="background:${c.cor}22">${esc(c.emoji)}</div><div class="meio"><div class="t1">${esc(c.nome)}</div><div class="t2">${c.tipo === 'receita' ? 'Receita' : 'Despesa'}${(c.palavras || []).length ? ' · ' + c.palavras.slice(0, 4).map(esc).join(', ') + (c.palavras.length > 4 ? '…' : '') : ''}</div></div><svg class="chev" width="18" height="18"><use href="#i-right"/></svg></button>`).join('');
@@ -453,15 +463,17 @@
     const ms = Date.now(), n = Math.max(1, Math.min(72, l.parcelas || 1));
     const base = { tipo: l.tipo, categoria: l.categoria, pagamento: l.pagamento || null, descricao: l.descricao || '', origem: l.origem || 'manual' };
     if (l.fala) base.fala = l.fala;
+    if (l.cartao && l.pagamento === 'credito' && l.tipo !== 'transferencia') base.cartao = l.cartao;
+    if (l.pagaFatura) base.pagaFatura = l.pagaFatura;
     if (n === 1) {
       const novo = Object.assign({ id: uid(), criadoEm: ms, atualizadoEm: ms, data: l.data, valor: l.valor }, base);
       db.lancamentos.push(novo); return [novo];
     }
     const grupo = uid();
-    const novos = P.dividirParcelas(l.valor, n, l.data, l.valorParcela).map((p) => Object.assign({ id: uid() + p.n, criadoEm: ms, atualizadoEm: ms, data: p.data, valor: p.valor, parcela: { grupo, n: p.n, de: n } }, base));
+    const novos = P.dividirParcelas(l.valor, n, l.data, l.valorParcela).map((p) => Object.assign({ id: uid() + p.n, criadoEm: ms, atualizadoEm: ms, data: p.data, valor: p.valor, parcela: { grupo, n: p.n, de: n, compra: l.data } }, base));
     db.lancamentos.push(...novos); return novos;
   }
-  const resumo = (l) => `${esc(cat(l.categoria).nome)}${l.pagamento ? ' · ' + pgNome(l.pagamento) : ''} · ${dataCurta(l.data)}`;
+  const resumo = (l) => `${esc(cat(l.categoria).nome)}${l.pagamento ? ' · ' + esc(CT.nome(l.cartao) || pgNome(l.pagamento)) : ''} · ${dataCurta(l.data)}`;
 
   function salvarNovos(lista, msgVoz) {
     const feitos = lista.map(criar);
@@ -478,8 +490,8 @@
       if (msgVoz) falar(`Anotei ${feitos.length} lançamentos. ` + feitos.map((f) => `${valorFalado(total(f))}, ${cat(f[0].categoria).nome}`).join('. ') + '.');
     } else if (feitos[0].length > 1) {
       const f = feitos[0], ult = f[f.length - 1];
-      toast(`<b>${f.length}x de ${brl(ult.valor)}</b>Total ${brl(total(f))} · ${esc(c.nome)} · até ${MESES_C[+ult.data.slice(5, 7) - 1]}/${ult.data.slice(2, 4)}`, [desfazer], 8000);
-      if (msgVoz) falar(`Anotado. ${f.length} parcelas de ${valorFalado(ult.valor)}. Total de ${valorFalado(total(f))}.`);
+      toast(`<b>${f.length}x de ${brl(ult.valor)}</b>Total ${brl(total(f))} · ${esc(CT.nome(f[0].cartao) || c.nome)} · até ${MESES_C[+ult.data.slice(5, 7) - 1]}/${ult.data.slice(2, 4)}`, [desfazer], 8000);
+      if (msgVoz) falar(`Anotado. ${f.length} parcelas de ${valorFalado(ult.valor)}. Total de ${valorFalado(total(f))}${f[0].cartao ? ', no ' + CT.nome(f[0].cartao) : ''}.`);
     } else if (prim.tipo === 'transferencia') {
       toast(`<b>${brl(prim.valor)} anotado</b>Não conta como gasto novo.`, [{ label: 'É gasto', fn: () => {
         const x = db.lancamentos.find((k) => k.id === prim.id); if (!x) return;
@@ -488,7 +500,7 @@
       if (msgVoz) falar(`Anotado. ${valorFalado(prim.valor)}, sem contar como gasto novo.`);
     } else {
       toast(`<b>${brl(prim.valor)} anotado</b>${resumo(prim)}`, [{ label: 'Editar', fn: () => abrirSheet(db.lancamentos.find((x) => x.id === prim.id)) }, desfazer], 6000);
-      if (msgVoz) falar(`Anotado. ${valorFalado(prim.valor)}, ${c.nome}${prim.tipo === 'receita' ? ', receita' : ''}${prim.data > hojeISO() ? ', previsto para o dia ' + +prim.data.slice(8) : ''}.`);
+      if (msgVoz) falar(`Anotado. ${valorFalado(prim.valor)}, ${c.nome}${prim.tipo === 'receita' ? ', receita' : ''}${prim.cartao ? ', no ' + CT.nome(prim.cartao) : ''}${prim.data > hojeISO() ? ', previsto para o dia ' + +prim.data.slice(8) : ''}.`);
     }
   }
   function atualizarLanc(l) {
@@ -550,8 +562,10 @@
     const cats = db.categorias.filter((c) => c.tipo === sh.tipo);
     if (!cats.find((c) => c.id === sh.categoria)) sh.categoria = (cats.find((c) => c.id.startsWith('outros')) || cats[0]).id;
     $('#sh-cats').innerHTML = cats.map((c) => `<button class="gc ${c.id === sh.categoria ? 'on' : ''}" data-c="${c.id}"><span class="e">${esc(c.emoji)}</span>${esc(c.nome)}</button>`).join('');
+    CT.pintarFicha(sh);
     $('#sh-pg').innerHTML = PG.map((p) => `<button class="chip ${p.id === sh.pagamento ? 'on' : ''}" data-p="${p.id}">${p.e} ${p.nome}</button>`).join('');
   }
+  $('#sh-cartoes').onclick = (e) => { const b = e.target.closest('[data-c]'); if (b) { sh.cartao = sh.cartao === b.dataset.c ? null : b.dataset.c; sh.semCartao = !sh.cartao; vibrar(); pintarSheet(); } };
   const nParc = () => Math.max(1, Math.min(72, parseInt($('#sh-parc').value, 10) || 1));
   function pintarParc() {
     const n = nParc(), v = parseValor($('#sh-valor').value), dica = $('#sh-parc-dica');
@@ -580,7 +594,8 @@
     sh.data = $('#sh-data').value || hojeISO();
     const l = Object.assign({}, sh);
     fecharCamada();
-    if (l.id) { ['parcelas', 'valorParcela', 'duvida'].forEach((k) => delete l[k]); atualizarLanc(l); } else salvarNovos([l]);
+    if (!l.cartao || l.pagamento !== 'credito') delete l.cartao;
+    if (l.id) { ['parcelas', 'valorParcela', 'duvida', 'semCartao', 'fatura'].forEach((k) => delete l[k]); atualizarLanc(l); } else salvarNovos([l]);
   };
   $('#sh-excluir').onclick = async () => {
     const id = sh.id;
@@ -698,7 +713,9 @@
 
   // ---------- interpretar e agir ----------
   function processar(texto, origem) {
-    const r = P.interpretar(texto, db.categorias, new Date());
+    if (CM.tratar(texto, origem)) return;
+    const r = P.interpretar(texto, db.categorias, new Date(), db.cartoes);
+    if (CT.tratar(r, texto, origem)) return;
     if (r.tipo === 'consulta') return responderConsulta(r.consulta);
     if (r.tipo === 'correcao') return corrigirUltimo(r);
     const lista = (r.tipo === 'varios' ? r.lancamentos : [r.lancamento]).map((l) => Object.assign(l, { origem, fala: texto }));
@@ -735,7 +752,8 @@
     const antes = JSON.parse(JSON.stringify(alvos));
     alvos.forEach((x) => {
       if (r.categoria) { x.categoria = r.categoria.id; x.tipo = r.categoria.tipo; }
-      if (r.pagamento) x.pagamento = r.pagamento;
+      if (r.pagamento) { x.pagamento = r.pagamento; delete x.cartao; }
+      if (r.cartao || (r.pagamento === 'credito' && CT.sugerido())) x.cartao = r.cartao || CT.sugerido().id;
       if (r.valor) x.valor = r.valor;
       x.atualizadoEm = Date.now();
     });
@@ -744,8 +762,8 @@
     setTimeout(() => {
       render();
       const c = cat(alvo.categoria);
-      toast(`<b>${brl(alvo.valor)} corrigido</b>${esc(c.nome)}${alvo.pagamento ? ' · ' + pgNome(alvo.pagamento) : ''} · ${dataCurta(alvo.data)}`,
-        [{ label: 'Desfazer', fn: () => { alvos.forEach((x, i) => Object.assign(x, antes[i])); salvar(); render(); } }], 6000);
+      toast(`<b>${brl(alvo.valor)} corrigido</b>${esc(c.nome)}${alvo.pagamento ? ' · ' + esc(CT.nome(alvo.cartao) || pgNome(alvo.pagamento)) : ''} · ${dataCurta(alvo.data)}`,
+        [{ label: 'Desfazer', fn: () => { alvos.forEach((x, i) => { delete x.cartao; Object.assign(x, antes[i]); }); salvar(); render(); } }], 6000);
       falar(`Corrigido. ${c.nome}.`);
     }, 120);
   }
@@ -763,11 +781,9 @@
 
   function responderConsulta(q) {
     if (q.alvo === 'apagar') {
-      const h = hojeISO(), fimMes = chaveMes(agora.getFullYear(), agora.getMonth()) + '-31';
-      const fut = db.lancamentos.filter((l) => l.tipo === 'despesa' && l.data > h);
-      const tudo = somar(fut, 'despesa'), noMes = somar(fut.filter((l) => l.data <= fimMes), 'despesa');
-      return mostrarResposta('Contas e parcelas previstas', tudo, fut.length ? `${brl(noMes)} ainda este mês · ${fut.length} lançamento${fut.length > 1 ? 's' : ''}` : 'Nada anotado para os próximos dias',
-        fut.length ? `Você tem ${valorFalado(tudo)} previstos, sendo ${valorFalado(noMes)} ainda este mês.` : 'Não há nada previsto anotado.');
+      const f = CT.dividas();
+      return mostrarResposta(f.cartoes ? 'Faturas e contas a pagar' : 'Contas e parcelas previstas', f.tudo, f.n ? `${brl(f.noMes)} até o fim do mês` : 'Nada anotado para os próximos dias',
+        f.n ? `Você tem ${valorFalado(f.tudo)} a pagar, sendo ${valorFalado(f.noMes)} até o fim do mês.` : 'Não há nada a pagar anotado.');
     }
     const iv = intervalo(q.periodo);
     let arr = db.lancamentos.filter((l) => l.data >= iv.de && l.data <= iv.ate);
@@ -784,10 +800,11 @@
       else { v = m.valor; s = `${esc(cat(m.categoria).emoji)} ${esc(m.descricao || cat(m.categoria).nome)} · ${dataCurta(m.data)}`; fala = `Seu maior gasto ${iv.nome} foi ${valorFalado(m.valor)}, ${m.descricao || cat(m.categoria).nome}.`; }
     } else {
       const tipo = q.alvo;
-      arr = arr.filter((l) => l.tipo === tipo && (!q.categoria || l.categoria === q.categoria.id) && (!q.pagamento || l.pagamento === q.pagamento));
+      arr = arr.filter((l) => l.tipo === tipo && (!q.categoria || l.categoria === q.categoria.id) && (q.cartao ? l.cartao === q.cartao : !q.pagamento || l.pagamento === q.pagamento));
+      const onde = q.cartao ? CT.nome(q.cartao) : q.pagamento ? pgNome(q.pagamento) : '';
       v = arr.reduce((a, l) => a + l.valor, 0);
       const verbo = tipo === 'receita' ? 'recebeu' : 'gastou';
-      k = (q.categoria ? q.categoria.emoji + ' ' + q.categoria.nome : (tipo === 'receita' ? 'Receitas' : 'Despesas')) + (q.pagamento ? ' no ' + pgNome(q.pagamento) : '') + ' · ' + iv.nome;
+      k = (q.categoria ? q.categoria.emoji + ' ' + q.categoria.nome : (tipo === 'receita' ? 'Receitas' : 'Despesas')) + (onde ? ' no ' + onde : '') + ' · ' + iv.nome;
       if (!arr.length) s = 'Nenhum lançamento no período';
       else {
         s = `${arr.length} lançamento${arr.length > 1 ? 's' : ''}`;
@@ -796,7 +813,7 @@
           if (top) s += ` · mais em ${esc(top.c.emoji)} ${esc(top.c.nome)} (${brl(top.v)})`;
         } else if (arr.length > 1) s += ` · média ${brl(v / arr.length)}`;
       }
-      fala = `Você ${verbo} ${valorFalado(v)}${q.categoria ? ' com ' + q.categoria.nome : ''}${q.pagamento ? ' no ' + pgNome(q.pagamento) : ''} ${iv.nome}.`;
+      fala = `Você ${verbo} ${valorFalado(v)}${q.categoria ? ' com ' + q.categoria.nome : ''}${onde ? ' no ' + onde : ''} ${iv.nome}.`;
     }
     mostrarResposta(k, v, s, fala);
   }
@@ -882,10 +899,10 @@
   const carimbo = () => hojeISO();
   $('#aj-csv').onclick = () => {
     if (!db.lancamentos.length) { toast('<b>Nada para exportar</b>Faça seu primeiro lançamento.', [], 3000, true); return; }
-    const linhas = [['Data', 'Tipo', 'Categoria', 'Valor', 'Pagamento', 'Parcela', 'Descrição', 'Origem', 'Fala original']];
+    const linhas = [['Data', 'Tipo', 'Categoria', 'Valor', 'Pagamento', 'Cartão', 'Parcela', 'Descrição', 'Origem', 'Fala original']];
     ordenar(db.lancamentos).reverse().forEach((l) => {
       const [y, m, d] = l.data.split('-');
-      linhas.push([`${d}/${m}/${y}`, l.tipo === 'receita' ? 'Receita' : l.tipo === 'transferencia' ? 'Transferência' : 'Despesa', cat(l.categoria).nome, (l.tipo === 'despesa' ? -1 : 1) * l.valor, pgNome(l.pagamento), l.parcela ? l.parcela.n + ' de ' + l.parcela.de : '', l.descricao || '', l.origem || '', l.fala || '']);
+      linhas.push([`${d}/${m}/${y}`, l.tipo === 'receita' ? 'Receita' : l.tipo === 'transferencia' ? 'Transferência' : 'Despesa', cat(l.categoria).nome, (l.tipo === 'despesa' ? -1 : 1) * l.valor, pgNome(l.pagamento), CT.nome(l.cartao || (l.pagaFatura || {}).cartao), l.parcela ? l.parcela.n + ' de ' + l.parcela.de : '', l.descricao || '', l.origem || '', l.fala || '']);
     });
     const csv = '﻿' + linhas.map((r) => r.map((x) => typeof x === 'number' ? x.toFixed(2).replace('.', ',') : '"' + String(x).replace(/^[=+\-@]/, "'$&").replace(/"/g, '""') + '"').join(';')).join('\r\n');
     entregarArquivo(`falagrana-${carimbo()}.csv`, csv, 'text/csv');
@@ -923,73 +940,7 @@
     if (!ok) return;
     window.FGExemplos(db, agora, uid, P); salvar(); sel = { y: agora.getFullYear(), m: agora.getMonth() }; ir('inicio'); toast('<b>Exemplos carregados</b>');
   };
-  // ---------- instalar (mesmo padrão do app Conhecer) ----------
-  let promptInstalar = null;
-  const ua = navigator.userAgent;
-  const standalone = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
-  let instalado = standalone();
-  const ehIOS = /iphone|ipad|ipod/i.test(ua);
-  const ehWebViewApp = /FBAN|FBAV|Instagram|WhatsApp|; wv\)/i.test(ua);
-  const ehChrome = /Chrome\//.test(ua) && !/SamsungBrowser|MiuiBrowser|EdgA|OPR/.test(ua);
-  function textoInstalar() {
-    if (promptInstalar) return 'Ele abre em tela cheia, como um aplicativo, com ícone na tela inicial.';
-    if (ehWebViewApp) return 'Você abriu pelo WhatsApp ou Instagram. Toque nos <b>3 pontinhos</b> e escolha <b>"Abrir no Chrome"</b> (ou no navegador). Lá aparece a opção de instalar.';
-    if (ehIOS) return 'No Safari, toque em <b>Compartilhar</b> (quadrado com seta para cima) e depois em <b>"Adicionar à Tela de Início"</b>.';
-    return 'No Chrome, toque nos <b>3 pontinhos</b> (canto de cima) e escolha <b>"Instalar app"</b> ou <b>"Adicionar à tela inicial"</b>.';
-  }
-  function pintarInstalar() {
-    const escondido = (() => { try { return +localStorage.getItem('falagrana:inst-adiado') > Date.now(); } catch (e) { return false; } })();
-    $('#card-instalar').classList.toggle('hidden', instalado || NO_CLAUDE || escondido);
-    $('#inst-t2').textContent = promptInstalar ? 'Abre em tela cheia, como aplicativo' : ehWebViewApp ? 'Abra no Chrome para instalar' : 'Toque para ver como instalar';
-    $('#btn-instalar').textContent = promptInstalar ? 'Instalar' : 'Como?';
-    $('#aj-inst-sec').classList.toggle('hidden', NO_CLAUDE);
-    $('#aj-inst-t1').textContent = instalado ? 'App instalado ✓' : 'Instalar o app no celular';
-    $('#aj-inst-t2').textContent = instalado ? 'Você está usando o app instalado' : 'Ícone na tela inicial e tela cheia';
-    if (viewAtual === 'inicio') requestAnimationFrame(() => renderInicio());
-  }
-  async function instalarAgora() {
-    if (!promptInstalar) return abrirInstrucoes();
-    promptInstalar.prompt();
-    try { await promptInstalar.userChoice; } catch (e) {}
-    promptInstalar = null; pintarInstalar();
-  }
-  function abrirInstrucoes() {
-    $('#inst-corpo').innerHTML = `<p style="color:var(--text-2);margin:0 0 16px">${textoInstalar()}</p>` +
-      (promptInstalar ? '<button class="btn pri" id="inst-agora">Instalar agora</button>' : '') +
-      (ehIOS ? '<div class="insight card" style="box-shadow:none;background:var(--surface-2);margin:0 0 12px"><div class="ico">🍎</div><div class="t">No iPhone, a instalação só funciona pelo <b>Safari</b>.</div></div>' : '');
-    $('#inst-diag').classList.toggle('hidden', !!promptInstalar || ehIOS);
-    $('#inst-diag').open = false;
-    const b = $('#inst-agora'); if (b) b.onclick = () => { fecharCamada(); setTimeout(instalarAgora, 150); };
-    abrirCamada(() => { $('#sheet-inst').classList.remove('on'); $('#scrim').classList.remove('on'); });
-    $('#scrim').classList.add('on'); $('#sheet-inst').classList.add('on');
-  }
-  function diagnostico() {
-    const el = $('#diag'); const L = []; const ok = (b) => (b ? '✅' : '❌');
-    L.push(ok(location.protocol === 'https:') + ' Endereço seguro (https)');
-    L.push(ok(!ehWebViewApp) + ' Aberto num navegador (não dentro do WhatsApp/Instagram)');
-    L.push(ok(ehChrome) + ' Navegador Chrome');
-    const swOk = !!(navigator.serviceWorker && navigator.serviceWorker.controller);
-    Promise.all([
-      fetch('manifest.webmanifest', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
-      navigator.serviceWorker ? navigator.serviceWorker.getRegistration('./').catch(() => null) : Promise.resolve(null),
-      fetch('icons/icon-512.png', { cache: 'no-store' }).then((r) => r.ok).catch(() => false),
-    ]).then((v) => {
-      L.push(ok(!!v[0]) + ' Manifesto do app carregado');
-      L.push(ok(!!v[2]) + ' Ícone do app encontrado');
-      L.push(ok(!!v[1]) + ' Serviço do app registrado');
-      L.push(ok(swOk) + ' Serviço do app ativo nesta página' + (swOk ? '' : ' (recarregue a página)'));
-      L.push(ok(!!promptInstalar) + ' Chrome liberou a instalação');
-      L.push('<small>' + esc(ua) + '</small>');
-      el.innerHTML = L.join('<br>');
-    });
-  }
-  $('#inst-diag').addEventListener('toggle', () => { if ($('#inst-diag').open) diagnostico(); });
-  window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); promptInstalar = e; pintarInstalar(); });
-  window.addEventListener('appinstalled', () => { instalado = true; promptInstalar = null; pintarInstalar(); toast('<b>App instalado</b>Procure o ícone FalaGrana no celular.'); });
-  $('#btn-instalar').onclick = () => { vibrar(); instalarAgora(); };
-  $('#aj-instalar').onclick = () => { vibrar(); if (instalado) { toast('<b>Tudo certo</b>O FalaGrana já está instalado.'); return; } promptInstalar ? instalarAgora() : abrirInstrucoes(); };
-  $('#inst-fechar').onclick = () => { try { localStorage.setItem('falagrana:inst-adiado', String(Date.now() + 3 * 864e5)); } catch (e) {} vibrar(); pintarInstalar(); toast('<b>Tudo bem</b>Você pode instalar depois em Ajustes.', [], 3000); };
-  setTimeout(pintarInstalar, 0);
+  const { ehIOS, ehWebViewApp } = window.FGInstalar({ $, esc, toast, vibrar, abrirCamada, fecharCamada, NO_CLAUDE, noInicio: () => viewAtual === 'inicio' && renderInicio() });
 
   try { if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js', { scope: './' }).catch(() => {}); } catch (e) {}
 
@@ -997,6 +948,11 @@
   $('#bv-ok').onclick = () => { db.nome = $('#bv-nome').value.trim(); db.perfilEm = Date.now(); db.bvVisto = true; salvar(); $('#boasvindas').classList.add('hidden'); render(); vibrar(); };
   if (!db.bvVisto) $('#boasvindas').classList.remove('hidden');
 
+  const CT = window.FGCartoes({ $, esc, brl, toast, dialogo, vibrar, falar, valorFalado, fmtInput, parseValor, uid, criar, salvar, remover, ordenar, htmlLanc, abrirCamada, fecharCamada, fecharTudo, estadoVoz, falaVoz, mostrarResposta, lerChave, guardar,
+    db: () => db, hoje: hojeISO, norm: P.norm, render: () => render(), fichaAberta: () => $('#sheet').classList.contains('on'), escolherNaFicha: (id) => { sh.cartao = id; pintarSheet(); } });
+  const IM = window.FGImportar({ $, esc, brl, toast, vibrar, criar, salvar, remover, abrirCamada, fecharCamada, cat, db: () => db, render: () => render() });
+  const CM = window.FGComissoes({ $, esc, brl, toast, dialogo, vibrar, falar, valorFalado, uid, criar, salvar, fecharCamada, estadoVoz, falaVoz, mostrarResposta, processar,
+    db: () => db, hoje: hojeISO, render: () => render() });
   aplicarPrivado();
   $('#priv-vozh').classList.toggle('hidden', !(window.FG_CONFIG || {}).vozHumanaUrl);
   $('#aj-exemplo').classList.toggle('hidden', !NO_CLAUDE); // dados de exemplo só na prévia
@@ -1006,6 +962,7 @@
   setTimeout(() => {
     const dias = db.ultimoBackup ? (Date.now() - db.ultimoBackup) / 864e5 : 999;
     let avisado = ''; try { avisado = localStorage.getItem('falagrana:lembrete') || ''; } catch (e) {}
+    if (!avisoInicio && CT.avisarVencimento()) return;
     if (db.bvVisto && db.lancamentos.length >= 15 && dias > 15 && avisado !== hojeISO()) {
       try { localStorage.setItem('falagrana:lembrete', hojeISO()); } catch (e) {}
       toast('<b>Hora do backup</b>' + (db.ultimoBackup ? 'O último foi há ' + Math.floor(dias) + ' dias.' : 'Você ainda não fez nenhum.'), [{ label: 'Fazer agora', fn: () => $('#aj-backup').click() }], 8000);
