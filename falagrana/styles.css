@@ -315,7 +315,7 @@ button { cursor: pointer; border: 0; background: none; padding: 0; }
 .valor-input input { font-size: 44px; font-weight: 800; letter-spacing: -1.2px; border: 0; outline: 0; background: transparent; width: 5ch; min-width: 3ch; max-width: 70vw; text-align: left; font-variant-numeric: tabular-nums; user-select: text; }
 .campo { margin-bottom: 16px; }
 .campo label { display: block; font-size: 13px; font-weight: 600; color: var(--text-2); margin-bottom: 8px; }
-.campo input[type=text], .campo input[type=password], .campo input[type=date] { width: 100%; height: 50px; border-radius: 14px; border: 1.5px solid var(--line); background: var(--surface); padding: 0 14px; outline: 0; user-select: text; }
+.campo input[type=text], .campo input[type=password], .campo input[type=email], .campo input[type=date] { width: 100%; height: 50px; border-radius: 14px; border: 1.5px solid var(--line); background: var(--surface); padding: 0 14px; outline: 0; user-select: text; }
 .campo input:focus { border-color: var(--brand-2); }
 .grade-cat { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .gc { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 10px 4px; border-radius: 14px; border: 1.5px solid transparent; background: var(--surface-2); font-size: 11.5px; font-weight: 600; color: var(--text-2); text-align: center; line-height: 1.15; }
@@ -369,7 +369,7 @@ button { cursor: pointer; border: 0; background: none; padding: 0; }
 .instalar .btn { width: auto; height: 40px; padding: 0 16px; font-size: 14px; }
 
 /* ---------- boas-vindas ---------- */
-#boasvindas { position: fixed; inset: 0; z-index: 95; background: var(--bg); display: flex; flex-direction: column; padding: calc(var(--safe-t) + 30px) 26px calc(var(--safe-b) + 26px); }
+#boasvindas { position: fixed; inset: 0; z-index: 65; background: var(--bg); display: flex; flex-direction: column; padding: calc(var(--safe-t) + 30px) 26px calc(var(--safe-b) + 26px); }
 #boasvindas .topo { flex: 1; display: flex; flex-direction: column; justify-content: center; }
 #boasvindas img { width: 84px; height: 84px; border-radius: 22px; box-shadow: 0 14px 30px rgba(5,150,105,.3); }
 #boasvindas h2 { font-size: 30px; font-weight: 800; letter-spacing: -.8px; margin: 22px 0 8px; line-height: 1.12; }
@@ -657,3 +657,28 @@ details.diag summary { cursor: pointer; color: var(--brand); font-weight: 600; }
 .ajuda h4 { margin: 14px 0 4px; font-size: 14.5px; }
 .ajuda ol, .ajuda ul { padding-left: 20px; margin: 6px 16px 8px; }
 .ajuda .btn { width: calc(100% - 32px); margin-top: 6px; }
+
+/* conta e nuvem */
+.icon-btn.nuvem { position: relative; margin-right: 8px; }
+.icon-btn.nuvem.ok { color: var(--brand); }
+.icon-btn.nuvem.alerta { color: #D97706; }
+.icon-btn.nuvem:not(.ok)::after { content: ''; position: absolute; right: 9px; top: 9px; width: 9px; height: 9px; border-radius: 50%; background: #F59E0B; border: 2px solid var(--surface); box-sizing: content-box; }
+.nv-texto { color: var(--text-2); margin: -6px 0 16px; }
+.nv-rot, .nv-links { display: flex; justify-content: space-between; align-items: center; }
+.nv-rot .link, .nv-links .link { min-height: 44px; }
+.nv-links { margin-top: 6px; }
+.nv-email { font-weight: 700; margin-bottom: 12px; overflow-wrap: anywhere; }
+.nota.boa { background: rgba(16,185,129,.14); color: var(--text); font-weight: 600; }
+.com-som .topbar .icon-btn { margin-left: 0; }
+.com-som .topbar .icon-btn.nuvem { margin-left: 56px; }
+.com-som #som-claude { right: 120px; }
+.btn.sec { margin-top: 0; }
+.dialog .btns .btn, .dialog .btns .btn.perigo { flex: 1 1 0; width: 0; padding: 0 8px; }
+/* celular pequeno: abre espaço para os últimos lançamentos */
+@media (max-height: 700px) {
+  .donut { width: 84px; height: 84px; }
+  .donut-wrap { padding: 8px 14px; }
+  .legenda .it:nth-child(n+4) { display: none; }
+  #v-inicio .sec { margin-top: 10px; }
+  .hero { padding-top: 12px; padding-bottom: 12px; }
+}
