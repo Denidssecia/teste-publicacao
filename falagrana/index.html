@@ -51,6 +51,7 @@
     <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></symbol>
     <symbol id="i-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></symbol>
     <symbol id="i-wallet" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7V5a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15v12H5a2 2 0 0 1-2-2V6"/><circle cx="16" cy="14" r="1.3" fill="currentColor"/></symbol>
+    <symbol id="i-cloud" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 19a5 5 0 0 1-.6-9.96A6.5 6.5 0 0 1 19 10.6 4.3 4.3 0 0 1 17.7 19z"/></symbol>
   </defs>
 </svg>
 
@@ -81,6 +82,7 @@
     <input type="text" id="bv-nome" placeholder="Seu nome" autocomplete="given-name">
   </div>
   <button class="btn pri" id="bv-ok">Começar</button>
+  <button class="btn sec" id="bv-entrar" style="margin-top:10px">Já tenho conta</button>
 </div>
 
 <div id="app">
@@ -94,6 +96,7 @@
         <button id="mes-prox" aria-label="Próximo mês"><svg width="20" height="20"><use href="#i-right"/></svg></button>
       </div>
     </div>
+    <button class="icon-btn nuvem" id="btn-nuvem" aria-label="Conta e nuvem"><svg><use href="#i-cloud"/></svg></button>
     <button class="icon-btn" id="btn-privado" aria-label="Ocultar valores"><svg><use href="#i-eye"/></svg></button>
   </header>
 
@@ -164,6 +167,12 @@
   <!-- AJUSTES -->
   <section class="view" id="v-ajustes">
     <div class="sec" style="margin-top:16px">
+      <div class="sec-titulo"><h2>Conta e nuvem</h2></div>
+      <div class="card grupo-aj" style="margin:0">
+        <button class="aj" id="aj-conta"><div class="ico" style="background:#D1FAE5">☁️</div><div class="meio"><div class="t1" id="aj-conta-t1"></div><div class="t2" id="aj-conta-t2"></div></div><svg class="chev" width="18" height="18"><use href="#i-right"/></svg></button>
+      </div>
+    </div>
+    <div class="sec">
       <div class="sec-titulo"><h2>Preferências</h2></div>
       <div class="card grupo-aj" style="margin:0">
         <button class="aj" id="aj-nome"><div class="ico" style="background:#E0F2FE">👤</div><div class="meio"><div class="t1">Seu nome</div><div class="t2" id="aj-nome-v"></div></div><svg class="chev" width="18" height="18"><use href="#i-right"/></svg></button>
@@ -199,7 +208,7 @@
         <button class="aj" id="aj-csv"><div class="ico" style="background:#DCFCE7">📊</div><div class="meio"><div class="t1">Exportar planilha</div><div class="t2">Arquivo .csv que abre no Excel e no Google Sheets</div></div><svg class="chev" width="18" height="18"><use href="#i-right"/></svg></button>
         <button class="aj" id="aj-backup"><div class="ico" style="background:#E0E7FF">💾</div><div class="meio"><div class="t1">Fazer backup</div><div class="t2" id="aj-backup-t2">Salva uma cópia de tudo</div></div><svg class="chev" width="18" height="18"><use href="#i-right"/></svg></button>
         <button class="aj" id="aj-restaurar"><div class="ico" style="background:#FCE7F3">♻️</div><div class="meio"><div class="t1">Restaurar backup</div><div class="t2">Recupera de um arquivo de backup</div></div><svg class="chev" width="18" height="18"><use href="#i-right"/></svg></button>
-        <button class="aj" id="aj-priv"><div class="ico" style="background:#E0F2FE">🔒</div><div class="meio"><div class="t1">Privacidade</div><div class="t2">O que fica no celular e o que sai dele</div></div><svg class="chev" width="18" height="18"><use href="#i-right"/></svg></button>
+        <button class="aj" id="aj-priv"><div class="ico" style="background:#E0F2FE">🔒</div><div class="meio"><div class="t1">Privacidade</div><div class="t2">Onde ficam seus dados e quem vê</div></div><svg class="chev" width="18" height="18"><use href="#i-right"/></svg></button>
         <button class="aj" id="aj-exemplo"><div class="ico" style="background:#FEF9C3">🧪</div><div class="meio"><div class="t1">Carregar dados de exemplo</div><div class="t2">Para ver o app funcionando</div></div><svg class="chev" width="18" height="18"><use href="#i-right"/></svg></button>
         <button class="aj" id="aj-apagar"><div class="ico" style="background:var(--red-soft)">🗑️</div><div class="meio"><div class="t1" style="color:var(--red)">Apagar todos os lançamentos</div></div></button>
       </div>
@@ -212,7 +221,7 @@
         <button class="aj" id="aj-ajuda"><div class="ico" style="background:#DBEAFE">❓</div><div class="meio"><div class="t1">Central de ajuda</div><div class="t2">Passo a passo de cada função do app</div></div><svg class="chev" width="18" height="18"><use href="#i-right"/></svg></button>
       </div>
     </div>
-    <div class="rodape">FalaGrana · versão 2.0.3 · desenvolvido por <b>DMX</b><br>Seus lançamentos ficam guardados neste aparelho.</div>
+    <div class="rodape">FalaGrana · versão 2.1.0 · desenvolvido por <b>DMX</b><br><span id="rodape-dados"></span></div>
   </section>
 </div>
 
@@ -312,11 +321,12 @@
   <div class="alca"></div>
   <h3>Privacidade</h3>
   <div class="priv">
-    <p><b>Fica no celular:</b> seus lançamentos, categorias e nome. A DMX não recebe esses dados.</p>
+    <p><b>Sem conta:</b> seus lançamentos, categorias e nome ficam só neste aparelho.</p>
+    <p><b>Com conta:</b> uma cópia fica no banco de dados do app (Supabase, em São Paulo), ligada ao seu e-mail. Outro usuário não consegue ver. A DMX, que administra o banco, tem acesso técnico a ele e não usa nem vende seus dados.</p>
     <p><b>Quando você fala:</b> o serviço de voz do celular ou do navegador transforma a fala em texto e pode usar a internet para isso. Se preferir, digite.</p>
     <p id="priv-vozh"><b>Voz natural:</b> vem desligada. Se você ligar, o texto da resposta, com valores e categorias, vai para a ElevenLabs.</p>
     <p><b>Backup e planilha:</b> o arquivo vai só para onde você mandar. Ele não tem senha, então guarde em lugar seguro.</p>
-    <p><b>Atenção:</b> limpar os dados do navegador ou trocar de celular apaga os lançamentos. Faça backup.</p>
+    <p><b>Atenção:</b> sem conta, limpar os dados do navegador ou trocar de celular apaga os lançamentos. Entre na sua conta ou faça backup.</p>
   </div>
 </div>
 
@@ -362,6 +372,15 @@
       </ul>
       <button class="btn pri" id="ajuda-importar">Importar agora</button>
     </details>
+    <details data-topico="conta">
+      <summary>☁️ Conta: usar em dois celulares e no computador</summary>
+      <ol>
+        <li>Toque na <b>nuvem</b>, no alto da tela, e crie a conta com e-mail e senha.</li>
+        <li>Confirme pelo link que chega no e-mail e volte para entrar.</li>
+        <li>No outro celular ou no computador, abra o mesmo endereço e entre com o mesmo e-mail.</li>
+      </ol>
+      <p>Sem internet o app continua anotando e envia quando a conexão voltar. Nuvem verde: tudo certo. Amarela: algo ainda não subiu.</p>
+    </details>
     <details data-topico="voz">
       <summary>🎙️ Lançar por voz</summary>
       <p>Toque no microfone e fale como fala com alguém:</p>
@@ -380,13 +399,34 @@
     </details>
     <details data-topico="backup">
       <summary>💾 Backup e troca de celular</summary>
-      <p>Seus dados ficam só neste celular. Em <b>Ajustes › Fazer backup</b>, salve o arquivo no Drive ou mande para o seu e-mail. No celular novo, instale o app e use <b>Restaurar backup</b>.</p>
+      <p>Com conta, é só entrar com o mesmo e-mail no celular novo.</p>
+      <p>Sem conta, seus dados ficam só neste celular. Em <b>Ajustes › Fazer backup</b>, salve o arquivo no Drive ou mande para o seu e-mail. No celular novo, instale o app e use <b>Restaurar backup</b>.</p>
     </details>
     <details data-topico="instalar">
       <summary>📲 Instalar no celular</summary>
       <p>Abra o link no Chrome e toque em <b>Instalar</b>. Se veio pelo WhatsApp, use ⋮ › <b>Abrir no Chrome</b> primeiro. No iPhone: Safari › Compartilhar › <b>Adicionar à Tela de Início</b>.</p>
     </details>
   </div>
+</div>
+
+<!-- SHEET conta -->
+<div class="sheet" id="sheet-conta" role="dialog" aria-labelledby="nv-titulo">
+  <div class="alca"></div>
+  <h3 id="nv-titulo"></h3>
+  <p class="nv-texto" id="nv-texto"></p>
+  <div class="nota hidden" id="nv-aviso" role="status"></div>
+  <form id="nv-form" novalidate>
+    <div class="campo" id="nv-c-email"><label for="nv-email">E-mail</label><input type="email" id="nv-email" autocomplete="username" inputmode="email" autocapitalize="none" placeholder="voce@exemplo.com"></div>
+    <div class="campo" id="nv-c-senha"><div class="nv-rot"><label for="nv-senha">Senha</label><button type="button" class="link" id="nv-ver">Mostrar</button></div><input type="password" id="nv-senha"></div>
+    <button type="submit" class="btn pri" id="nv-ok"></button>
+    <div class="nv-links"><button type="button" class="link" id="nv-ir-criar">Criar conta</button><button type="button" class="link" id="nv-ir-entrar">Já tenho conta</button><button type="button" class="link" id="nv-ir-esqueci">Esqueci a senha</button></div>
+  </form>
+  <div id="nv-conta" class="hidden">
+    <div class="nv-email" id="nv-email-v"></div>
+    <div class="nota" id="nv-status"></div>
+    <button class="btn pri" id="nv-sinc">Sincronizar agora</button>
+  </div>
+  <button class="btn sec" id="nv-sair" style="margin-top:10px">Sair da conta neste aparelho</button>
 </div>
 
 <!-- SHEET instalar -->
@@ -424,6 +464,7 @@
 <script src="instalar.js"></script>
 <script src="comissoes.js"></script>
 <script src="importar.js"></script>
+<script src="nuvem.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
