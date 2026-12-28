@@ -36,3 +36,9 @@ self.addEventListener("fetch",e=>{const req=e.request,u=new URL(req.url);
  const rede=fetch(req).then(r=>guarda(req,r));
  e.respondWith(caches.match(req).then(r=>r||rede));
  e.waitUntil(rede.catch(()=>{}))});
+// v22.29: aviso da coleta com o app fechado. Com o app na tela, o aviso vem mudo e o próprio app toca o som.
+const RZ="/assistente/",doApp=async()=>(await self.clients.matchAll({type:"window",includeUncontrolled:true})).filter(c=>new URL(c.url).pathname.startsWith(RZ));
+self.addEventListener("push",e=>e.waitUntil((async()=>{let d={};try{d=e.data.json()}catch(x){}
+ const vis=(await doApp()).filter(c=>c.visibilityState==="visible");vis.forEach(c=>c.postMessage({tipo:"aviso",titulo:d.titulo||"",texto:d.texto||""}));
+ await self.registration.showNotification(d.titulo||"Novidade na coleta",{body:d.texto||"Toque para ver.",tag:d.marca||"coleta",renotify:!vis.length,silent:!!vis.length,requireInteraction:!vis.length,data:{id:d.id||""},icon:RZ+"icon-192.png",...(vis.length?{}:{vibrate:[500,150,500,150,900]})})})()));
+self.addEventListener("notificationclick",e=>{e.notification.close();const id=(e.notification.data||{}).id;e.waitUntil(doApp().then(a=>{const c=a[0];if(!c)return self.clients.openWindow(RZ+(id?"?pedido="+encodeURIComponent(id):""));if(id)c.postMessage({tipo:"abre",id});return c.focus()}))});

@@ -245,6 +245,7 @@ details.cqd>summary{list-style:none;cursor:pointer;min-height:48px;display:flex;
 .fg-l{display:flex;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--bd)}.fg-l:first-child{border-top:0}.fg-n{flex:0 0 26px;font:700 16px var(--fn);color:var(--mu);text-align:center}.fg-m{flex:1;min-width:0}.fg-m small{display:block;color:var(--mu);font-size:14px;line-height:1.2}.fg-m input{font:700 20px var(--fn);letter-spacing:1px;text-transform:uppercase;min-height:48px;margin-top:2px;padding:8px 10px}.fg-r{flex:0 0 auto;display:flex;align-items:center;gap:6px;font-size:13px;line-height:1.15;min-height:48px;cursor:pointer}.fg-r input{width:24px;height:24px;margin:0}.fg-l.rp .fg-m input{border-color:var(--rd);color:var(--rd)}.fv-cont{display:flex;align-items:baseline;justify-content:center;gap:8px;margin:4px 0 8px}.fv-cont b{font:700 44px/1 var(--fn);color:var(--az)}.fv-cont b.ok{color:var(--ok)}.fv-cont b.mais{color:var(--rd)}.fv-cont span{font-size:16px;color:var(--mu)}.fv-in textarea{font-size:17px;min-height:68px;resize:vertical}.fv-in .row .b{flex:1;min-height:48px}.fv-msg{font-size:15px;color:var(--ok);margin:6px 0 2px;min-height:20px}.fv-msg.ruim{color:var(--rd)}.fv-l{display:flex;gap:8px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--bd)}.fv-l .fg-n{padding-top:12px}.fv-l .fg-m input{font:700 20px var(--fn);letter-spacing:1px;text-transform:uppercase;min-height:48px;padding:8px 10px}.fv-d{display:block;width:100%;text-align:left;background:none;border:0;padding:4px 0 0;color:var(--mu);font:inherit;font-size:14px;min-height:32px;cursor:pointer}.fv-x{flex:0 0 48px;min-width:48px;min-height:48px;padding:0}.fv-e .g3x{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}.fv-e .g3x input{font:inherit;font-size:16px;letter-spacing:0;text-transform:none;min-height:44px}.fv-res{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}.fv-res>div{background:var(--cl2);border-radius:10px;padding:8px 12px}.fv-res small{display:block;color:var(--mu)}.fv-res b{font:700 30px var(--fn)}.fv-res .ok b{color:var(--ok)}.fv-res .ruim b{color:var(--rd)}.fv-top{display:flex;justify-content:space-between;align-items:center;margin:12px 0 4px;gap:8px}.fv-top .b{min-height:44px}.fv-c{display:flex;gap:12px;align-items:center;padding:10px 6px;border-top:1px solid var(--bd);min-height:58px;cursor:pointer;border-radius:8px}.fv-c input{width:28px;height:28px;flex:none;margin:0}.fv-c b{font:700 20px var(--fn);letter-spacing:1px}.fv-c small{display:block;color:var(--mu);font-size:14px}.fv-c.ok{background:var(--cl2)}
 .fg-ch{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.fg-ch .pill{font-size:14px;letter-spacing:.5px}.fg-ch .pill.ruim{background:#fdecea;color:#8a1c16}.fg-ch .pill.sm{opacity:.6;font-style:italic}
 .op-falta{color:#8a1c16;font-size:15px;margin-top:6px;display:flex;gap:6px;align-items:center}.op-falta .ico{width:18px;height:18px}
+.avf{display:flex;align-items:center;gap:12px;border:2px solid var(--or)}.avf span{flex:1;min-width:0}.avf b{display:block}.avf .b{flex:none}
 .b.nao{background:#fdecea;border:2px solid #b3261e;color:#8a1c16;font-weight:700}.op-volta{border:2px solid #b3261e}.op-bt .b.nao,.op-volta .b{padding-inline:6px}
 .op-bt{display:flex;gap:8px;margin-top:10px}.op-bt .b{flex:1;min-height:48px}.op-bt .b .ico{width:20px;height:20px}
 .b.ok{background:var(--ok);border-color:var(--ok);color:#fff}
@@ -738,7 +739,7 @@ button.apsel{cursor:pointer;font:inherit;border:1px solid var(--bd)}button.apsel
 <script>
 (function(){
 "use strict";
-const VERSAO="Fase 9 · v22.27 · Mostrar senha";
+const VERSAO="Fase 9 · v22.29 · Aviso com o app fechado";
 const CFG={url:"https://iexsmqkxozajtpqtgxsv.supabase.co",key:"sb_publishable_lIoIaY1dZAtVWh08TBVbBw_fAwgYCKE"};
 const $=id=>document.getElementById(id);
 const temaAtual=()=>{try{return localStorage.getItem("ac_tema")||"auto"}catch(e){return "auto"}};const temaAplica=t=>{t=t||temaAtual();if(t==="auto")document.documentElement.removeAttribute("data-tema");else document.documentElement.setAttribute("data-tema",t)};temaAplica();
@@ -856,7 +857,7 @@ async function depoisDoLogin(){
  if(!EU){amsg("Cadastro não encontrado. Fale com o gestor.");return authView("auLogin")}
  if(!EU.ativo||(!EU.equipe&&!EU.ver_como)){authView("auWait");return}
  SS.set("ac_viva","1");abrirApp()}
-function sair(){if(DEMO){location.reload();return}try{caches.delete(DCX)}catch(e){}DADOS_DE=0;SESS=null;EU=null;SS.del("ac_viva");["ac_sess","ac_eu","ac_cli","ac_ret","ac_cola","ac_colb","ac_op"].forEach(LS.del);location.hash="";authView("auLogin")}
+function sair(){if(DEMO){location.reload();return}if(PFN.on&&SESS){fetch(CFG.url+"/functions/v1/avisar",{method:"POST",keepalive:true,headers:hdr(SESS.access_token),body:JSON.stringify({acao:"desligar",endpoint:PFN.sub.endpoint})}).catch(()=>{});PFN.on=false;LS.del("ac_av")}clearInterval(NV.rep);try{caches.delete(DCX)}catch(e){}DADOS_DE=0;SESS=null;EU=null;SS.del("ac_viva");["ac_sess","ac_eu","ac_cli","ac_ret","ac_cola","ac_colb","ac_op"].forEach(LS.del);location.hash="";authView("auLogin")}
 
 // ---------- dados ----------
 let CLI=LS.get("ac_cli")||[],EQUIPE=null;
@@ -916,15 +917,15 @@ function ir(v,a,voltando){
  if(!raiz&&!voltando){ST.pilha.push({v:ST.v,a:ST.a});history.pushState({},"")}
  if(raiz)ST.base=v;ST.v=v;ST.a=a;if(v==="ficha"&&a)cbRecAdd(a);const pcOn=pcAplica();
  const nvOn=(raiz?v:ST.base)==="agenda"?"hoje":(raiz?v:ST.base);document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===nvOn));
- $("hAj").hidden=OPPAP()||OPER();$("nav").hidden=OPER()||OPPAP()||["cotar","catitem","cpk","editar","importar","importarv","central","promoed","avisoed"].includes(v);document.body.style.paddingBottom=$("nav").hidden?"24px":"";$("hBack").hidden=raiz;$("hLogo").hidden=!raiz;$("v").classList.toggle("lg",v==="appcli"||v==="central"||v==="importar"||v==="importarv");$("v").classList.remove("pc");$("v").classList.toggle("hj",v==="hoje");$("v").classList.toggle("nar",v==="mais"||v==="editar");
+ $("nav").hidden=OPER()||OPPAP()||["cotar","catitem","cpk","editar","importar","importarv","central","promoed","avisoed"].includes(v);document.body.style.paddingBottom=$("nav").hidden?"24px":"";$("hBack").hidden=raiz;$("hLogo").hidden=!raiz;$("v").classList.toggle("lg",v==="appcli"||v==="central"||v==="importar"||v==="importarv");$("v").classList.remove("pc");$("v").classList.toggle("hj",v==="hoje");$("v").classList.toggle("nar",v==="mais"||v==="editar");
  $("hTit").textContent=raiz?(OPPAP()?"Coleta · "+OPNOME[EU.papel]:OPER()?"Central de dados":({hoje:"Assistente Comercial",agenda:"Agenda",clientes:"Clientes",catalogo:"Catálogo",mais:"Mais"}[v]||"Assistente Comercial")):({appcli:"App do cliente",ficha:"Ficha do cliente",editar:a?"Editar cliente":"Novo cliente",equipe:"Equipe",importar:"Importar carteira",importarv:"Importar vendas",vendas:"Vendas e ciclo de compra",central:"Central de dados",painel:"Painel do gestor",cotar:"Cotação completa",uso:"Uso do app",catalogo:"Catálogo",catitem:"Produto",cpk:"Custo por km (CPK)",operacao:"Coletas da equipe",promos:"Promoções",promoed:a?"Editar promoção":"Nova promoção",tabelas:"Tabelas de preço",bandas:"Bandas e medidas",regras:"Regras da coleta",avisos:"Avisos para a equipe",avisoed:a?"Editar aviso":"Novo aviso"}[v]||"");
  $("hSub").textContent=raiz?"ALTA PERFORMANCE":"";
  if(pcOn){pcSide();if(["painel","hoje","clientes","agenda","catalogo","cpk","operacao","vendas","uso","equipe","central","mais","promos","avisos","tabelas","bandas","regras"].includes(v)||(v==="appcli"&&!a))$("hBack").hidden=true}scrollTo(0,0);({appcli:vAppCli,hoje:vHoje,agenda:vAgenda,clientes:vClientes,mais:vMais,ficha:vFicha,editar:vEditar,equipe:vEquipe,importar:vImportar,importarv:vImportarV,vendas:vVendas,central:vCentral,painel:vPainel,cotar:vCotar,uso:vUso,catalogo:vCatalogo,catitem:vCatItem,cpk:vCpk,operacao:vOperacao,promos:vPromos,promoed:vPromoEd,avisos:vAvisos,avisoed:vAvisoEd,tabelas:vTabelas,bandas:vBandas,regras:vRegras}[v])(a);if(troca){const el=$("v");el.classList.remove("ent");void el.offsetWidth;el.classList.add("ent")}uso("tela",null)}
 function fechaAbre(){const a=$("abre");if(!a)return;a.classList.add("sai");setTimeout(()=>a.remove(),240)}
-function abrirApp(){fechaAbre();$("auth").hidden=true;$("app").hidden=false;$("net").hidden=DEMO||navigator.onLine;netTxt();$("demoBar").hidden=!DEMO;
+function abrirApp(){fechaAbre();setTimeout(pfInicio,900);$("auth").hidden=true;$("app").hidden=false;$("net").hidden=DEMO||navigator.onLine;netTxt();$("demoBar").hidden=!DEMO;
  vcMostrar();if(vcColeta()){vcTelaColeta();return}
- if(OPPAP()){opInicio();return}
- if(OPER()){ULT_USO=Date.now();vigia();ir("central");return}
+ if(OPPAP()){opInicio();ofereceTour();return}
+ if(OPER()){ULT_USO=Date.now();vigia();ir("central");ofereceTour();return}
  avSino();avCarrega();ir("hoje");if(EU&&VE()&&(EU.papel==="gestor"||EU.papel==="supervisor"||pcTela()))ir("painel");else ofereceTour();
  carregarClientes().then(()=>{if(ST.v==="hoje"||ST.v==="clientes")ir(ST.v,ST.a,true)});enviarFila();
  if(!DEMO)setTimeout(()=>{if(navigator.onLine){cqLibs().catch(()=>{});cqVendedorRede().catch(()=>{});cqTabelas().catch(()=>{});catGuardaFotos()}},2500)}
@@ -2330,10 +2331,10 @@ function opPinta(){const ab=opAbas();const naConf=OP.aba==="conferidos"&&ab.some
  const nConf=OP.ped.filter(p=>p.status==="Coletado"&&p.qtd_recebida==null).length,nSol=OP.ped.filter(p=>p.status==="Solicitado").length;
  const badge=k=>k==="pedidos"&&nSol?` (${nSol})`:k==="receber"&&nConf?` (${nConf})`:"";
  const corpo=OP.aba==="rota"?opRota():OP.aba==="dia"?opDia():OP.aba==="pedidos"?opLista():opConf(OP.aba==="conferidos");
- V(opTopo()+nvHtml()+(ab.length>1?`<div class="chips op-ab">${ab.map(([k,t])=>`<button data-ab="${k}" class="${OP.aba===k||(k==="receber"&&naConf&&ab.length>2)?"on":""}">${esc(t)}${badge(k)}</button>`).join("")}</div>`:"")+corpo+
+ V(opTopo()+nvHtml()+pfFaixa()+(ab.length>1?`<div class="chips op-ab">${ab.map(([k,t])=>`<button data-ab="${k}" class="${OP.aba===k||(k==="receber"&&naConf&&ab.length>2)?"on":""}">${esc(t)}${badge(k)}</button>`).join("")}</div>`:"")+corpo+
   (OP.em?`<p class="hint" style="text-align:center">Atualizado às ${new Date(OP.em).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})}</p>`:`<p class="hint" style="text-align:center">Lista guardada no aparelho</p>`)+
   (OPPAP()?`<p class="hint" style="text-align:center;margin-top:12px">Assistente Comercial Alta Performance · ${VERSAO}</p>`:""));
- opLigaTopo();nvLiga();
+ opLigaTopo();nvLiga();if($("avF")){$("avF").onclick=pfLiga;$("avN").onclick=()=>{LS.set("ac_avn",hojeISO());opPinta()}}
  $("v").querySelectorAll("[data-ab]").forEach(b=>b.onclick=()=>{OP.aba=b.dataset.ab;opPinta()});
  $("v").querySelectorAll("[data-dia]").forEach(b=>b.onclick=()=>{OP.dia=b.dataset.dia;OP.so=null;opPinta()});
  $("v").querySelectorAll("[data-fi]").forEach(b=>b.onclick=()=>{OP.filtro=b.dataset.fi;opPinta()});
@@ -2623,11 +2624,12 @@ function opDetalhe(id){const p=opP(id);if(!p)return;const l=p.locais||{},i=COL_S
  const fi=$("oFi");if(fi)fi.onclick=()=>{history.back();setTimeout(()=>{ST.fTab="coletas";ir("ficha",p.empresa_id)},120)}}
 function opConta(){abrirSheet(`<h2>${esc(EU.nome||"Minha conta")}</h2><p class="hint" style="margin-top:-6px;word-break:break-all">${esc(EU.email||"")} · ${esc(OPNOME[EU.papel]||EU.papel)}</p>
  <label>Aparência</label><div class="chips" id="oTema">${[["auto","Automático"],["claro","Claro"],["escuro","Escuro"]].map(([k,t])=>`<button data-t="${k}" class="${temaAtual()===k?"on":""}">${t}</button>`).join("")}</div>
+ <label>Aviso com o app fechado</label><div id="avA"></div>
  <label>Som dos avisos</label><div class="chips" id="oSom">${[[1,"Ligado"],[0,"Desligado"]].map(([k,t])=>`<button data-s="${k}" class="${(LS.get("ac_som")!==0)===!!k?"on":""}">${t}</button>`).join("")}</div>
  ${EU.ver_como?`<button class="b w" id="oVc" style="margin-top:8px">🎭 Trocar de perfil (modo teste)</button>`:""}
  <button class="b w" id="oSair" style="margin-top:12px;color:var(--rd)">Sair da conta</button><button class="b w" id="oFe" style="margin-top:8px">Fechar</button>`);
- $("oFe").onclick=()=>history.back();$("oSair").onclick=()=>{fecharSheet();sair()};const vc=$("oVc");if(vc)vc.onclick=()=>{fecharSheet();vcEscolher()};
- $("oSom").querySelectorAll("button").forEach(b=>b.onclick=()=>{LS.set("ac_som",+b.dataset.s);if(+b.dataset.s)Lanca.som("aviso");$("oSom").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b))});
+ pfPinta();$("oFe").onclick=()=>history.back();$("oSair").onclick=()=>{fecharSheet();sair()};const vc=$("oVc");if(vc)vc.onclick=()=>{fecharSheet();vcEscolher()};
+ $("oSom").querySelectorAll("button").forEach(b=>b.onclick=()=>{LS.set("ac_som",+b.dataset.s);if(+b.dataset.s)tocaPedido();$("oSom").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b))});
  $("oTema").querySelectorAll("button").forEach(b=>b.onclick=()=>{try{localStorage.setItem("ac_tema",b.dataset.t)}catch(x){}temaAplica(b.dataset.t);$("oTema").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b))})}
 setInterval(()=>{if(ST.v==="operacao"&&!document.hidden&&navigator.onLine&&$("sheet").hidden)opCarrega(true).then(()=>{if(ST.v==="operacao"&&$("sheet").hidden)opPinta()}).catch(()=>{})},90000);
 // ---- v22.24: aviso de pedido novo, alterado e cancelado (com o app aberto): faixa, som e vibração, conferindo a cada 45 s e ao voltar para o app
@@ -2657,13 +2659,52 @@ async function nvTique(){const pap=nvPap();if(!pap||NV.oc||!navigator.onLine||(!
    if($("sheet").hidden){if(ST.v==="operacao"){await opCarrega(true).catch(()=>{});if(ST.v==="operacao"&&$("sheet").hidden)opPinta()}}else{OP.em=0;toast(nov.length===1?`${nov[0].t}: nº ${nov[0].num} · ${nov[0].d}`:nov.length+" novidades nas coletas",5000)}}
   else if(NV.L.length&&NV.n<5&&NV.L.some(x=>x.k!=="alt")){NV.n++;nvToca()}
  }catch(e){}finally{NV.oc=false}}
-function nvToca(){document.title=(NV.L.length?"("+NV.L.length+") ":"")+NV.tit;if(LS.get("ac_som")!==0)Lanca.som("aviso")}
+function nvToca(){document.title=(NV.L.length?"("+NV.L.length+") ":"")+NV.tit;if(LS.get("ac_som")===0)return;tocaPedido();clearInterval(NV.rep);let n=0;
+ if(nvPap()==="log"&&NV.L.some(x=>x.k!=="ent"))NV.rep=setInterval(()=>{if(++n>9||!NV.L.length||LS.get("ac_som")===0||!EU)clearInterval(NV.rep);else tocaPedido()},5000)}
+let PF_SOM=null;
+function tocaPedido(mudo){try{PF_SOM=PF_SOM||new(window.AudioContext||window.webkitAudioContext)();if(PF_SOM.state==="suspended")PF_SOM.resume();if(mudo)return;
+ const x=PF_SOM,c=x.createDynamicsCompressor(),v=x.createGain(),t=x.currentTime+.05;c.threshold.value=-18;c.ratio.value=8;v.gain.value=1.02;c.connect(v);v.connect(x.destination);
+ const nota=(w,f0,f1,a,l,k)=>{const o=x.createOscillator(),g=x.createGain();o.type=w;o.frequency.setValueAtTime(f0,t+a);o.frequency.exponentialRampToValueAtTime(f1,t+a+l*.8);g.gain.setValueAtTime(.0001,t+a);g.gain.exponentialRampToValueAtTime(k,t+a+.006);g.gain.setValueAtTime(k,t+a+l*.55);g.gain.exponentialRampToValueAtTime(.0001,t+a+l);o.connect(g);g.connect(c);o.start(t+a);o.stop(t+a+l+.02)};
+ for(const a of[0,.15]){nota("square",1250,820,a,.07,.5);nota("triangle",2500,1500,a,.05,.6)}nota("triangle",1150,3100,.32,.3,.9);nota("square",1150,3100,.32,.3,.22)}catch(e){}
+ try{if(navigator.vibrate)navigator.vibrate([300,100,300,100,500])}catch(e){}}
 const nvHtml=()=>!NV.L.length||!nvPap()?"":`<section class="nvb" role="alert"><h3>${ico("sino")} ${NV.L.length===1?esc(NV.L[0].t):NV.L.length+" novidades"}</h3>${NV.L.slice(0,4).map((x,i)=>`<button type="button" class="nvl" data-nv="${i}"><b>${NV.L.length>1?esc(x.t)+" · ":""}nº ${esc(x.num)}</b><small>${esc(x.d)}</small></button>`).join("")}${NV.L.length>4?`<div style="padding:6px 0">e mais ${NV.L.length-4}</div>`:""}<button type="button" class="nvk" id="nvOk">Entendi</button></section>`;
 function nvLiga(){const b=$("nvOk");if(!b)return;b.onclick=()=>{NV.L=[];document.title=NV.tit;opPinta()};
  $("v").querySelectorAll("[data-nv]").forEach(e=>e.onclick=()=>{const x=NV.L.splice(+e.dataset.nv,1)[0];document.title=(NV.L.length?"("+NV.L.length+") ":"")+NV.tit;opPinta();if(opP(x.id))opDetalhe(x.id);else toast(`O pedido nº ${x.num} não está mais aberto`)})}
 setInterval(()=>{if(!DEMO)nvTique()},45000);
 // o navegador só deixa tocar som depois do primeiro toque na tela
-addEventListener("pointerdown",()=>{if(nvPap()||(EU&&EU.gestor))Lanca.som("mudo")},{once:true});
+addEventListener("pointerdown",()=>{if(nvPap()||(EU&&EU.gestor)){Lanca.som("mudo");tocaPedido(true)}},{once:true});
+// ---- v22.29: aviso no celular com o app fechado. O servidor (função avisar) manda; aqui a pessoa liga, desliga e testa.
+const PFN={on:false,sub:null,pronto:false};
+const pfCargo=()=>OPPAP()||!!(EU&&EU.gestor&&!SUP());
+const pfSabe=()=>"serviceWorker"in navigator&&"PushManager"in window&&"Notification"in window;
+const pfB=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+const PF_CAMINHO="No Chrome: 3 pontinhos › Configurações › Configurações do site › Notificações. Procure publicacao.denilson-prosseguir.workers.dev e toque em Permitir.";
+async function pfApi(b){return http(CFG.url+"/functions/v1/avisar",{method:"POST",headers:hdr(await token()),body:JSON.stringify(b)})}
+const pfLigar=()=>pfApi({acao:"ligar",endpoint:PFN.sub.endpoint,p256dh:pfB(PFN.sub.getKey("p256dh")),auth:pfB(PFN.sub.getKey("auth")),aparelho:(navigator.userAgent.match(/\(([^)]*)\)/)||[])[1]||""});
+async function pfInicio(){PFN.on=false;PFN.pronto=false;if(!EU||!pfCargo())return;
+ if(!DEMO&&pfSabe()&&Notification.permission==="granted")try{const g=await navigator.serviceWorker.getRegistration("/assistente/");PFN.sub=g?await g.pushManager.getSubscription():null;
+  if(PFN.sub&&LS.get("ac_av")===EU.id){PFN.on=true;pfLigar().catch(()=>{})}}catch(e){}
+ PFN.pronto=true;if(ST.v==="operacao"&&$("sheet").hidden&&OP.ok)opPinta();pfPinta();const p=new URLSearchParams(location.search).get("pedido");if(p){history.replaceState(history.state,"",location.pathname);pfAbre(p)}}
+async function pfLiga(){
+ if(DEMO)return toast("Na demonstração não chega aviso. No app de verdade, o celular pede a sua permissão aqui.",5000);
+ const aj=(t,x)=>{abrirSheet(`<h2>${t}</h2><p>${esc(x)}</p><button class="b p w" id="oFe">Entendi</button>`);$("oFe").onclick=()=>history.back()};
+ if(/iPhone|iPad/.test(navigator.userAgent)&&!instalado())return aj("Instale o app primeiro","No iPhone o aviso só funciona com o app instalado: botão Compartilhar › Adicionar à Tela de Início. Depois abra pelo ícone e ative aqui.");
+ if(!pfSabe())return aj("Este navegador não recebe avisos","Abra o Assistente no Chrome e tente de novo.");
+ try{const p=await Notification.requestPermission();if(p==="denied")return aj("As notificações estão bloqueadas",PF_CAMINHO+" Depois volte aqui e ative.");
+  if(p!=="granted")return aj("Falta permitir","Toque em Ativar de novo e escolha Permitir. Se nada aparecer: configurações do celular › Aplicativos › Chrome › Notificações › Ligar.");
+  await navigator.serviceWorker.register("/assistente/sw.js",{scope:"/assistente/"});const g=await navigator.serviceWorker.ready,{chave}=await pfApi({acao:"chave"});
+  PFN.sub=await g.pushManager.getSubscription();if(PFN.sub&&pfB(PFN.sub.options.applicationServerKey)!==chave){await PFN.sub.unsubscribe();PFN.sub=null}
+  if(!PFN.sub)PFN.sub=await g.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:Uint8Array.from(atob(chave.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0))});
+  await pfLigar();PFN.on=true;LS.set("ac_av",EU.id);toast("Avisos ligados neste celular")
+ }catch(e){toast(e.net?"Sem internet. Tente de novo.":"Não consegui ligar os avisos agora. Tente de novo.",5000)}
+ pfPinta();if(ST.v==="operacao"&&$("sheet").hidden)opPinta()}
+async function pfDesliga(){try{await pfApi({acao:"desligar",endpoint:PFN.sub.endpoint});PFN.on=false;LS.del("ac_av");toast("Avisos desligados neste celular")}catch(e){toast(errTxt(e))}pfPinta()}
+function pfPinta(){const d=$("avA");if(!d)return;d.innerHTML=PFN.on?`<p class="hint" style="margin:0 0 8px">Ligados neste celular.</p><div class="row"><button class="b" id="avT">Testar</button><button class="b" id="avD">Desligar</button></div>`:`<button class="b p w" id="avL">${ico("sino")} Ativar avisos neste celular</button>`;
+ if(PFN.on){$("avD").onclick=pfDesliga;$("avT").onclick=async()=>{$("avT").disabled=true;try{await pfApi({acao:"testar",endpoint:PFN.sub.endpoint,espera:20});toast("Feche o app agora. O aviso chega em 20 segundos.",8000)}catch(e){toast(errTxt(e),5000)}if($("avT"))$("avT").disabled=false}}else $("avL").onclick=pfLiga}
+const pfFaixa=()=>PFN.pronto&&!PFN.on&&OPPAP()&&LS.get("ac_avn")!==hojeISO()?`<div class="card avf">${ico("sino")}<span><b>Receba o aviso com o app fechado</b><button class="lk" id="avN" style="min-height:44px;padding:0;margin:0;width:auto;text-align:start">Agora não</button></span><button class="b p" id="avF">Ativar</button></div>`:"";
+// tocou no aviso: abre o pedido
+async function pfAbre(id){if(!pfCargo()||DEMO)return;if(!$("sheet").hidden)fecharSheet();if(ST.v!=="operacao")ir("operacao");try{await opCarrega(true);opPinta();if(opP(id))opDetalhe(id);else toast("Esse pedido não está mais na sua lista")}catch(e){toast(errTxt(e))}}
+if("serviceWorker"in navigator)navigator.serviceWorker.addEventListener("message",ev=>{const m=ev.data||{};if(m.tipo==="aviso"){if(nvPap())nvTique();else if(pfCargo()){if(LS.get("ac_som")!==0)tocaPedido();toast(m.titulo+" · "+m.texto,8000)}}if(m.tipo==="abre"&&m.id)pfAbre(m.id)});
 document.addEventListener("visibilitychange",()=>{if(document.hidden||DEMO||!EU||!nvPap())return;if(Date.now()-NV.em>10000)nvTique();if(ST.v==="operacao"&&$("sheet").hidden&&Date.now()-OP.em>15000)opCarrega(true).then(()=>{if(ST.v==="operacao"&&$("sheet").hidden)opPinta()}).catch(()=>{})});
 // gerente e administrador com o app aberto e parado: confere pedidos de acesso novos a cada minuto
 function nvAcesso(){if(DEMO||!EU||!EU.gestor)return;const L=PEND.eq.concat(PEND.cl),k="ac_nvac:"+EU.id,vis=LS.get(k);LS.set(k,L.map(p=>p.id));if(!vis)return;const n=L.filter(p=>!vis.includes(p.id));if(!n.length)return;
@@ -3193,12 +3234,13 @@ function vMais(){
  <h3>Aparência</h3><div class="tema" id="mTema">${[["auto","Automático"],["claro","Claro"],["escuro","Escuro"]].map(([k,t])=>`<button class="b${temaAtual()===k?" p":""}" data-t="${k}">${t}</button>`).join("")}</div><p class="hint" style="margin-top:4px">Escuro ajuda à noite no carro. Automático segue o celular.</p>
  <h3>Meu telefone</h3><div class="card" id="mTelC"><div style="display:flex;align-items:center;gap:10px"><div style="flex:1;min-width:0"><b id="mTelV" style="font:700 20px var(--fn)">…</b><div class="hint" style="margin:2px 0 0">Sai na sua assinatura das cotações, fichas técnicas, CPK e resumos.</div></div><button class="b" id="mTelE" style="min-width:96px">Corrigir</button></div></div>
  ${innerWidth>=700?`<h3>Tela no computador</h3><div class="tema" id="mTela">${[["auto","Automático"],["pc","Computador"],["cel","Celular"]].map(([k,t])=>`<button class="b${PN.modo===k?" p":""}" data-t="${k}">${t}</button>`).join("")}</div><p class="hint" style="margin-top:4px">Automático: tela grande abre a versão computador, com o menu ao lado; tela pequena abre a de celular.</p>`:""}
+ ${pfCargo()?`<h3>Aviso da coleta com o app fechado</h3><div id="avA"></div>`:""}
  <h3>Ajuda</h3><button class="b w" id="mAj">❓ Me mostra como</button>
  ${(EU.pode_ver_como||(EU.ver_como&&EU.pode_ver_como!==false))&&!EU.ver_como?`<h3>Modo teste</h3><button class="b w" id="mVc">🎭 Ver como outro perfil</button><p class="hint">Troque de perfil para testar o fluxo completo: cliente, logística, motorista, recebimento, vendedor, supervisor, gestor e operador.</p>`:""}
  ${instalado()?"":`<h3>Instalar no celular</h3><p class="hint">No Chrome do Android: menu ⋮ › "Adicionar à tela inicial". O app abre em tela cheia, com o ícone da Alta Performance.</p>`}
  <button class="b w rd" id="mSair" style="margin-top:16px">Sair</button>
  <p class="hint" style="text-align:center;margin-top:16px">Assistente Comercial Alta Performance · ${VERSAO}</p>`);
- $("mAtual").onclick=async()=>{$("mAtual").disabled=true;EQUIPE=null;await enviarFila();await carregarClientes();try{EU=await rpc("ac_eu");LS.set("ac_eu",EU)}catch(e){}toast(CLI.length+" clientes atualizados");vMais()};
+ pfPinta();$("mAtual").onclick=async()=>{$("mAtual").disabled=true;EQUIPE=null;await enviarFila();await carregarClientes();try{EU=await rpc("ac_eu");LS.set("ac_eu",EU)}catch(e){}toast(CLI.length+" clientes atualizados");vMais()};
 
  if($("mVc"))$("mVc").onclick=vcEscolher;
  $("mAj").onclick=ajuda;
@@ -4999,14 +5041,65 @@ const GUIAS=[
  {k:"usoapp",tl:"uso",g:1,t:"Ver como a equipe usa o app",p:[
   {go:()=>{if(ST.v!=="uso")ir("uso")},sel:"#uPes",txt:"Quem usou o app, quantos dias, e quantas vezes desistiu de uma tela no meio."},
   {sel:"#uJan",txt:"As telas onde mais gente desiste sem salvar. É ali que precisa melhorar a tela ou o guia."},
-  {sel:"#uGui",txt:"Quantas vezes cada guia foi aberto e em que passo a pessoa parou.",fim:1}]}];
-const guiasPara=()=>GUIAS.filter(g=>(!g.g||VE())&&!(SUP()&&["coleta","freq","novo"].includes(g.k)));
+  {sel:"#uGui",txt:"Quantas vezes cada guia foi aberto e em que passo a pessoa parou.",fim:1}]},
+ // r = cargos que veem o guia. Nenhum passo grava: param antes do botão que confirma.
+ {k:"mRota",r:["motorista"],tl:"operacao",t:"Conhecer a minha rota",p:[
+  {go:()=>opAba("dia"),sel:"[data-dia].on",txt:"Aqui você escolhe o dia. O que atrasou aparece primeiro, em vermelho."},
+  {sel:"[data-so=col]",txt:"Toque em Coletar, Entregar ou Tarefas para ver só aquele tipo. Toque de novo para ver tudo."},
+  {sel:".op-ct",txt:"Fale com o responsável do local: ligação ou WhatsApp."},
+  {sel:".op-nav",txt:"Abra o caminho no Waze ou no Google Maps."},
+  {sel:"#hAj",txt:"Ficou com dúvida? Toque neste ❓, sempre com o caminhão parado.",fim:1}]},
+ {k:"mColeta",r:["motorista"],tl:"operacao",t:"Coletar pneus",p:[
+  {go:()=>opAba("dia"),sel:"[data-op=coletar]",tap:1,txt:"Chegou no cliente? Toque em Coletei para lançar os pneus."},
+  {sel:"#lzF",txt:"Lance um pneu de cada vez: marca, modelo, medida, número de fogo e DOT. Se não der para ler, use Pneu sem número ou Ilegível."},
+  {sel:"#lzAdd",txt:"Depois de cada pneu, toque em Adicionar. O contador no alto mostra quantos faltam."},
+  {sel:"#oCf",txt:"Com todos lançados, toque aqui e confira a lista antes de finalizar. Sem sinal, os pneus ficam guardados no celular."},
+  {sel:"#oNao",txt:"Local fechado ou ninguém para entregar os pneus? Toque aqui e escolha o motivo.",fim:1}]},
+ {k:"mEntrega",r:["motorista"],tl:"operacao",t:"Entregar pneus",p:[
+  {go:()=>opAba("dia"),sel:"[data-op=naoEnt]",txt:"Não conseguiu entregar? Toque aqui, escolha o motivo e o novo dia. Se foi engano, dá para desfazer no mesmo dia."},
+  {sel:"[data-op=avancar]",tap:1,txt:"Com os pneus entregues, toque em Entreguei."},
+  {sel:"#oRl,#oRep",txt:"Se algum pneu voltou sem recapagem, marque qual e o motivo. O cliente vê no app dele."},
+  {sel:"#oOk",txt:"Confira e toque em Confirmar entrega.",fim:1}]},
+ {k:"lTela",r:["logistica"],tl:"operacao",t:"Conhecer a tela da logística",p:[
+  {go:()=>opAba("dia"),sel:".op-ab [data-ab=dia]",txt:"Coletas e entregas: o que o caminhão tem para fazer em cada dia."},
+  {sel:".op-ab [data-ab=pedidos]",txt:"Pedidos: todos os pedidos, com busca. O número mostra quantos faltam confirmar."},
+  {sel:".op-ab [data-ab=receber]",txt:"Conferência: os pneus que chegaram e precisam ser contados."},
+  {sel:'[data-op=tarefa][data-id=""]',txt:"Outro serviço para o motorista, como levar um pneu novo? Crie uma tarefa avulsa aqui.",fim:1}]},
+ {k:"lPedido",r:["logistica"],tl:"operacao",t:"Confirmar um pedido novo",p:[
+  {go:()=>opAba("pedidos","confirmar"),sel:"[data-fi=confirmar]",txt:"Pedido novo aparece aqui, em A confirmar."},
+  {sel:"[data-op=bandas]",txt:"Escolha a medida e a banda exatas. Pode ficar para depois da coleta, mas antes da entrega."},
+  {sel:"[data-op=avancar]",txt:"Toque em Confirmar. A coleta entra na rota do motorista e o cliente vê no app dele."},
+  {sel:".op-p",txt:"Precisa remarcar ou cancelar? Toque no pedido para abrir. O cliente vê o motivo.",fim:1}]},
+ {k:"lSaida",r:["logistica"],tl:"operacao",t:"Mandar os pneus para entrega",p:[
+  {go:()=>opAba("receber"),sel:"[data-op=receber]",txt:"Primeiro, alguém confere a chegada. Sem isso, o pedido não sai para entrega."},
+  {go:()=>opAba("pedidos","andamento"),sel:"[data-op=avancar]",txt:"Conferido e com a banda definida, toque em Saiu p/ entrega. O pedido vai para a rota do motorista."},
+  {sel:"[data-fi=atrasados]",txt:"Confira os Atrasados todo dia. Entrega que não deu certo volta com o motivo e o novo dia.",fim:1}]},
+ {k:"rConf",r:["recebimento"],tl:"operacao",t:"Conferir os pneus que chegaram",p:[
+  {go:()=>opAba("receber"),sel:"[data-ab=receber]",txt:"Aqui ficam os pedidos que o motorista já coletou e ninguém conferiu."},
+  {sel:"[data-op=receber]",tap:1,txt:"Conte os pneus e toque em Conferir chegada."},
+  {sel:"#oQ",txt:"Escreva quantos pneus chegaram de verdade."},
+  {sel:"#oOb",txt:"Se a quantidade for diferente da coletada, escreva o motivo. É obrigatório."},
+  {sel:"#oFg",txt:"Confira os números de fogo e o DOT. Corrija ou complete o que faltar."},
+  {sel:"#oOk",txt:"Toque aqui para gravar. Só depois disso os pneus podem sair para entrega.",fim:1}]},
+ {k:"rVer",r:["recebimento"],tl:"operacao",t:"Ver o que já foi conferido",p:[
+  {go:()=>opAba("receber"),sel:"[data-ab=conferidos]",tap:1,txt:"Toque em Conferidos para ver os últimos 7 dias."},
+  {sel:".op-p",txt:"Toque em um pedido para ver os pneus e a observação.",fim:1}]},
+ {k:"oEnvia",r:["operador"],tl:"central",t:"Enviar uma planilha",p:[
+  {go:()=>{if(ST.v!=="central"||!$("cHoje"))ir("central")},sel:"#cHoje",txt:"Aqui aparece o que falta enviar hoje. O estoque é todo dia; vendas, toda semana."},
+  {sel:"#cHoje [data-t=estoque],.op-card [data-t=estoque],[data-t=estoque]",tap:1,txt:"Toque no tipo do arquivo. Neste exemplo, Estoque."},
+  {sel:"#cSlot",txt:"Escolha o arquivo no computador, do jeito que a empresa manda. O app confere e mostra o resultado antes de gravar."},
+  {sel:"#cFil",txt:"Depois, acompanhe aqui: aguardando organizar ou já no app."},
+  {sel:"#cSair",txt:"Vai sair da sala? Toque em Sair, para ninguém usar a sua conta.",fim:1}]}];
+// deixa a tela da coleta na aba certa, sem gravar nada
+function opAba(ab,fi){if(ST.v!=="operacao")return ir("operacao");const toca=q=>{const b=$("v").querySelector(q);if(b&&!b.classList.contains("on"))b.click()};toca(`[data-ab=${ab}]`);if(fi)toca(`[data-fi=${fi}]`)}
+const guiaCargo=()=>OPPAP()||OPER()?EU.papel:OPMEX()&&ST.v==="operacao"?"logistica":"";
+const guiasPara=()=>GUIAS.filter(g=>g.r?g.r.includes(guiaCargo()):!OPPAP()&&!OPER()&&(!g.g||VE())&&!(SUP()&&["coleta","freq","novo"].includes(g.k)));
 
 function ajuda(){if(GU){guiaSai();return}
  const tl=ST.v,aqui=guiasPara().filter(g=>g.tl===tl||(tl==="hoje"&&g.k==="inicio")),outras=guiasPara().filter(g=>!aqui.includes(g));
  const li=g=>`<div class="li" data-g="${g.k}"><span style="font-size:20px">👉</span><div class="m"><b>${esc(g.t)}</b></div><div class="r">›</div></div>`;
  abrirSheet(`<h2>❓ Me mostra como</h2><p class="hint" style="margin-top:0">Escolha o que você quer fazer. Eu destaco cada botão na tela e sigo junto com você.</p>
- ${aqui.length?`<h3>Nesta tela</h3><div class="ls">${aqui.map(li).join("")}</div>`:""}<h3>Outras</h3><div class="ls">${outras.map(li).join("")}</div>
+ ${aqui.length?`<h3>Nesta tela</h3><div class="ls">${aqui.map(li).join("")}</div>`:""}${outras.length?`<h3>Outras</h3><div class="ls">${outras.map(li).join("")}</div>`:""}
  <label class="sw"><input type="checkbox" id="gVoz"${LS.get("ac_guia_voz")?" checked":""}> 🔊 Ler as dicas em voz alta</label>`);
  $("gVoz").onchange=e=>LS.set("ac_guia_voz",e.target.checked?1:0);
  $("sheetIn").querySelectorAll("[data-g]").forEach(e=>e.onclick=()=>{if(JAN)JAN.ok=true;const g=GUIAS.find(x=>x.k===e.dataset.g);history.back();setTimeout(()=>guiaIni(g),120)})}
@@ -5030,8 +5123,8 @@ function guiaPos(){if(!GU||GU.i<0)return;const s=GU.g.p[GU.i],ring=$("gRing"),ba
  let el=s.sel?[...document.querySelectorAll(s.sel)].find(vis):null;
  if(el&&!GU.rolou){GU.rolou=true;try{el.scrollIntoView({block:"center",behavior:"smooth"})}catch(e){}}
  GU.el=el;
- if(!el){ring.style.display="none";const perdido=Date.now()-GU.t0>5000;
-  bal.className="meio";$("gTx").textContent=perdido?"Não achei esse botão nesta tela. Toque em Próximo para pular ou em Sair.":s.txt;if(perdido)$("gProx").hidden=false;
+ if(!el){ring.style.display="none";const perdido=Date.now()-GU.t0>(GU.g.r?1200:5000);
+  bal.className="meio";$("gTx").textContent=!perdido?s.txt:GU.g.r?s.txt+" (Aparece aqui quando houver o que fazer.)":"Não achei esse botão nesta tela. Toque em Próximo para pular ou em Sair.";if(perdido)$("gProx").hidden=false;
   bal.style.top="";bal.style.left="";return}
  const r=el.getBoundingClientRect(),pd=6,W=innerWidth,H=innerHeight;
  Object.assign(ring.style,{display:"block",top:(r.top-pd)+"px",left:(r.left-pd)+"px",width:(r.width+pd*2)+"px",height:(r.height+pd*2)+"px"});
@@ -5050,11 +5143,11 @@ function guiaSai(){if(!GU)return;uso("guia_sai",GU.k,{passo:String(GU.i+1),seg:M
 function guiaOk(){if(!GU)return;uso("guia_ok",GU.k,{seg:Math.round((Date.now()-GU.em)/1000)});const t=GU.g.t;guiaFim();LS.set("ac_tour_ok",1);toast("✓ Pronto: "+t+". Quando precisar, toque no ❓.")}
 $("hAj").onclick=ajuda;
 function ofereceTour(){if(LS.get("ac_tour_ok")||LS.get("ac_tour_nao")||GU)return;
- setTimeout(()=>{if(GU||ST.v!=="hoje"||!$("sheet").hidden)return;
+ setTimeout(()=>{if(GU||!["hoje","operacao","central"].includes(ST.v)||!$("sheet").hidden)return;
   const d=document.createElement("div");d.id="gOferta";d.innerHTML=`<b>Novo por aqui?</b><br>Eu mostro, na própria tela, onde fica cada coisa. Leva 1 minuto.<div class="row" style="margin-top:10px"><button class="b" id="gONao" style="min-height:38px;font-size:16px">Agora não</button><button class="b p" id="gOSim" style="min-height:38px;font-size:16px">Mostrar</button></div>`;
   document.body.appendChild(d);
   $("gONao").onclick=()=>{LS.set("ac_tour_nao",1);d.remove();uso("guia_recusa","inicio");toast("Quando quiser, toque no ❓ lá em cima.")};
-  $("gOSim").onclick=()=>{d.remove();guiaIni(GUIAS[0])}},1500)}
+  $("gOSim").onclick=()=>{d.remove();guiaIni(guiasPara()[0])}},1500)}
 
 // ----- tela do gestor: uso do app -----
 const UF={dias:7,vend:""};
