@@ -1,6 +1,6 @@
 /* FalaGrana — service worker (funciona offline) */
-const CACHE = 'falagrana-v2.0.3';
-const ARQUIVOS = ['./', 'styles.css', 'app.js', 'parser.js', 'categorias.js', 'config.js', 'dados.js', 'microfone.js', 'comissoes.js', 'importar.js', 'faturas.js', 'cartoes.js', 'instalar.js', 'manifest.webmanifest', 'og-imagem.png',
+const CACHE = 'falagrana-v2.1.0';
+const ARQUIVOS = ['./', 'styles.css', 'app.js', 'parser.js', 'categorias.js', 'config.js', 'dados.js', 'microfone.js', 'comissoes.js', 'importar.js', 'nuvem.js', 'faturas.js', 'cartoes.js', 'instalar.js', 'manifest.webmanifest', 'og-imagem.png',
   'fonts/inter-Regular.woff', 'fonts/inter-SemiBold.woff', 'fonts/inter-ExtraBold.woff',
   'icons/icon-32.png', 'icons/icon-96.png', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-192.png', 'icons/maskable-512.png'];
 const doApp = (r, o) => caches.open(CACHE).then((c) => c.match(r, o));
