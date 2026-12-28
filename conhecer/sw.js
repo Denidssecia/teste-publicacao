@@ -1,8 +1,8 @@
-/* Service worker do CONHECER v10: guarda o app no celular para abrir mesmo sem internet. */
-const CACHE = 'conhecer-v10';
+/* Service worker do CONHECER v11: guarda o app no celular para abrir mesmo sem internet. */
+const CACHE = 'conhecer-v11';
 const BASE = [
   './', 'index.html', 'manifest.webmanifest', 'config.js', 'conteudo.js', 'pdf.js', 'app.js',
-  'login.js?v=11', 'loja.js?v=1', 'login.css', 'gamificacao.css', 'vendor/supabase.js?v=2.49.4',
+  'login.js?v=12', 'loja.js?v=1', 'login.css', 'gamificacao.css', 'vendor/supabase.js?v=2.49.4',
   'icon.svg', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'privacidade.html'
 ];
 self.addEventListener('install', e => {

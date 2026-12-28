@@ -24,5 +24,5 @@ window.GOOGLE_ATIVO = false;
 /* Carrega o login (Supabase) e o visual do login/painel antes do app. */
 document.write('<link rel="stylesheet" href="login.css">');
 document.write('<script src="vendor/supabase.js?v=2.49.4"><\/script>');
-document.write('<script src="login.js?v=11"><\/script>');
+document.write('<script src="login.js?v=12"><\/script>');
 document.write('<script src="loja.js?v=1"><\/script>');
