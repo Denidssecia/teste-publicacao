@@ -25,7 +25,7 @@
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
   const conferir = window.FGDados(padrao, PG, uid);
   const COPIA = 'falagrana:copia';
-  let db, avisoInicio = '';
+  let db, avisoInicio = '', NV = null, gravado = '';
   const lerChave = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   const guardar = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
   const bruto = lerChave(CHAVE);
@@ -42,7 +42,17 @@
     if (c && (c.palavras || []).join('|') === p.palavras.map((w) => P.norm(w)).join('|')) c.palavras = p.palavras.slice();
   });
   copiar();
-  const salvar = () => { try { localStorage.setItem(CHAVE, JSON.stringify(db)); } catch (e) { toast('<b>Não consegui salvar</b>Memória do aparelho cheia?', [], 4000, true); } };
+  const gravar = () => { try { gravado = JSON.stringify(db); localStorage.setItem(CHAVE, gravado); } catch (e) { toast('<b>Não consegui salvar</b>Memória do aparelho cheia?', [], 4000, true); } };
+  const salvar = () => { gravar(); if (NV) NV.mudou(); };
+  // o app aberto em duas janelas do mesmo aparelho: vale o que foi gravado por último
+  function relerSeMudou() {
+    const t = lerChave(CHAVE);
+    if (!t || !gravado || t === gravado) return;
+    try { db = conferir(JSON.parse(t)); gravado = t; } catch (e) { return; }
+    if (NV) NV.recarregar();
+    render();
+  }
+  window.addEventListener('storage', (e) => { if (e.key === CHAVE) relerSeMudou(); });
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 
   const cat = (id) => db.categorias.find((c) => c.id === id) || db.categorias.find((c) => c.id === 'outros-d') || { nome: 'Outros', emoji: '📦', cor: '#94A3B8' };
@@ -99,7 +109,7 @@
     if (noAtual) sel = { y: n.getFullYear(), m: n.getMonth() };
     render();
   }
-  document.addEventListener('visibilitychange', () => { if (document.hidden) copiar(); else conferirDia(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) copiar(); else { relerSeMudou(); conferirDia(); } });
   setInterval(conferirDia, 60000);
 
   // ---------- tema ----------
@@ -920,7 +930,7 @@
       const cru = JSON.parse(await f.text());
       const novo = conferir(cru);
       const fora = cru.lancamentos.length - novo.lancamentos.length;
-      const ok = await dialogo({ t: 'Restaurar backup?', p: `${novo.lancamentos.length} lançamentos.${fora ? ` ${fora} com defeito ficam de fora.` : ''} Os dados atuais serão substituídos.`, sim: 'Restaurar' });
+      const ok = await dialogo({ t: 'Restaurar backup?', p: `${novo.lancamentos.length} lançamentos.${fora ? ` ${fora} com defeito ficam de fora.` : ''} Os dados atuais serão substituídos${NV.logado() ? ' em todos os seus aparelhos' : ''}.`, sim: 'Restaurar' });
       if (!ok) return;
       const antes = db;
       const trocar = (d) => { db = d; salvar(); aplicarTema(); aplicarPrivado(); render(); };
@@ -929,7 +939,7 @@
     } catch (err) { toast('<b>Arquivo inválido</b>Escolha um backup do FalaGrana.', [], 3500, true); }
   };
   $('#aj-apagar').onclick = async () => {
-    const ok = await dialogo({ t: 'Apagar tudo?', p: 'Todos os lançamentos serão apagados deste aparelho. Faça um backup antes, se quiser guardar.', sim: 'Apagar', perigo: true });
+    const ok = await dialogo({ t: 'Apagar tudo?', p: `Todos os lançamentos serão apagados ${NV.logado() ? 'da sua conta, em todos os aparelhos' : 'deste aparelho'}. Faça um backup antes, se quiser guardar.`, sim: 'Apagar', perigo: true });
     if (!ok) return;
     const antes = db.lancamentos;
     db.lancamentos = []; salvar(); render();
@@ -945,7 +955,7 @@
   try { if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js', { scope: './' }).catch(() => {}); } catch (e) {}
 
   // ---------- boas-vindas e início ----------
-  $('#bv-ok').onclick = () => { db.nome = $('#bv-nome').value.trim(); db.perfilEm = Date.now(); db.bvVisto = true; salvar(); $('#boasvindas').classList.add('hidden'); render(); vibrar(); };
+  $('#bv-ok').onclick = () => { db.nome = $('#bv-nome').value.trim(); db.perfilEm = Date.now(); db.bvVisto = true; salvar(); $('#boasvindas').classList.add('hidden'); render(); vibrar(); if (!NV.logado()) NV.abrir('criar'); };
   if (!db.bvVisto) $('#boasvindas').classList.remove('hidden');
 
   const CT = window.FGCartoes({ $, esc, brl, toast, dialogo, vibrar, falar, valorFalado, fmtInput, parseValor, uid, criar, salvar, remover, ordenar, htmlLanc, abrirCamada, fecharCamada, fecharTudo, estadoVoz, falaVoz, mostrarResposta, lerChave, guardar,
@@ -954,6 +964,14 @@
   const CM = window.FGComissoes({ $, esc, brl, toast, dialogo, vibrar, falar, valorFalado, uid, criar, salvar, fecharCamada, estadoVoz, falaVoz, mostrarResposta, processar,
     db: () => db, hoje: hojeISO, render: () => render() });
   aplicarPrivado();
+  gravar();
+  const mostrarTudo = () => { aplicarTema(); aplicarPrivado(); render(); };
+  NV = window.FGNuvem({ $, esc, toast, dialogo, conferir, lerChave, guardar, abrirCamada, fecharCamada, semDados: !!avisoInicio || !bruto,
+    db: () => db, trocar: (d) => { db = d; gravar(); render(); },
+    ocupado: () => camadas.length > 0 || $('#dialog').classList.contains('on') || ($('#toast').classList.contains('on') && !!$('#toast-acoes').children.length),
+    aoEntrar: () => { db.bvVisto = true; gravar(); $('#boasvindas').classList.add('hidden'); render(); },
+    esvaziar: () => { const cfg = db.cfg; db = padrao(); db.cfg = cfg; db.bvVisto = true; gravar(); try { localStorage.removeItem(COPIA); } catch (e) {} mostrarTudo(); } });
+  if (NV.logado() && !db.bvVisto) { db.bvVisto = true; gravar(); $('#boasvindas').classList.add('hidden'); }
   $('#priv-vozh').classList.toggle('hidden', !(window.FG_CONFIG || {}).vozHumanaUrl);
   $('#aj-exemplo').classList.toggle('hidden', !NO_CLAUDE); // dados de exemplo só na prévia
   render();
@@ -963,7 +981,7 @@
     const dias = db.ultimoBackup ? (Date.now() - db.ultimoBackup) / 864e5 : 999;
     let avisado = ''; try { avisado = localStorage.getItem('falagrana:lembrete') || ''; } catch (e) {}
     if (!avisoInicio && CT.avisarVencimento()) return;
-    if (db.bvVisto && db.lancamentos.length >= 15 && dias > 15 && avisado !== hojeISO()) {
+    if (!NV.logado() && db.bvVisto && db.lancamentos.length >= 15 && dias > 15 && avisado !== hojeISO()) {
       try { localStorage.setItem('falagrana:lembrete', hojeISO()); } catch (e) {}
       toast('<b>Hora do backup</b>' + (db.ultimoBackup ? 'O último foi há ' + Math.floor(dias) + ' dias.' : 'Você ainda não fez nenhum.'), [{ label: 'Fazer agora', fn: () => $('#aj-backup').click() }], 8000);
     }
