@@ -175,6 +175,34 @@
     return null;
   }
 
+  // ---------- cartões cadastrados ----------
+  // troca "no cartão do Inter" por uma marca (cartrefa, cartrefb…), para o nome não atrapalhar valor nem descrição
+  const GENERICO = new Set(['cartao', 'credito', 'banco', 'visa', 'master', 'mastercard', 'elo', 'black', 'gold', 'platinum', 'do', 'da', 'de', 'meu']);
+  const MARCA = /\bcartref([a-z])\b/;
+  function marcarCartoes(frase, cartoes) {
+    const termos = [], ditos = [];
+    (cartoes || []).forEach((c, i) => {
+      const n = norm(c.nome).replace(/\s+/g, ' ').trim();
+      if (n) termos.push({ i, k: n });
+      n.split(' ').forEach((w) => { if (w.length > 1 && w !== n && !GENERICO.has(w) && !/^\d+$/.test(w) && cartoes.filter((x) => norm(x.nome).split(/\s+/).includes(w)).length === 1) termos.push({ i, k: w }); });
+    });
+    termos.sort((a, b) => b.k.length - a.k.length);
+    let f = frase.normalize('NFC');
+    termos.forEach(({ i, k }) => {
+      const re = new RegExp('(?:\\b(?:n[oa]|d[oa]|com o|com|pel[oa]|em|de)\\s+)?(?:\\b(?:cartao\\s+(?:de\\s+credito\\s+)?(?:d[oa]\\s+)?|credito\\s+(?:d[oa]\\s+)?))?(?:^|\\b)' + k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![\\w])');
+      const m = re.exec(norm(f));
+      if (!m || i > 25) return;
+      ditos.push({ marca: 'cartref' + String.fromCharCode(97 + i), original: f.slice(m.index, m.index + m[0].length) });
+      f = f.slice(0, m.index) + ' cartref' + String.fromCharCode(97 + i) + ' ' + f.slice(m.index + m[0].length);
+    });
+    return { frase: f.replace(/\s+/g, ' ').trim(), ditos };
+  }
+  // "quanto está a fatura do Inter?", "qual o limite?", "quando vence?"
+  function detectarCartao(t) {
+    if (!/\b(fatura|limite)\b/.test(t) || !/\b(quanto|qual|quando|como|que dia|ver|mostra|mostre)\b/.test(t) || /\b(paguei|pagar|quitei)\s+(?:a|minha)?\s*fatura\b.*\d/.test(t)) return null;
+    return /\blimite\b/.test(t) ? 'limite' : 'fatura';
+  }
+
   // dinheiro que só muda de lugar: pagar fatura, sacar, guardar na poupança
   function ehTransferencia(t) {
     if (/\bfatura\b/.test(t)) return true;
@@ -276,7 +304,7 @@
       const n = norm(p);
       if (/^\s*\d{1,2}\s*centavos?/.test(n)) return false;
       const semParc = n.replace(/\b\d{1,2}\s*(?:x|vezes|parcelas|prestacoes)\b/g, ' ').replace(/\bdia \d{1,2}\b/g, ' ');
-      return extrairValor(semParc) != null && (limparDescricao(p) !== '' || !!acharCategoria(n, categorias));
+      return extrairValor(semParc) != null && (limparDescricao(p.replace(/cartref[a-z]/gi, ' ')) !== '' || !!acharCategoria(n, categorias));
     };
     const juntas = [];
     let temp = '';
@@ -289,6 +317,14 @@
   }
 
   function montar(frase, categorias, hoje, geral) {
+    // o nome dito é de cartão só quando a compra pode ser no crédito; senão ele volta para a descrição
+    const m = MARCA.exec(norm(frase)), bruto = norm(frase).replace(MARCA, ' ');
+    const pgDito = extrairPagamento(bruto);
+    const ehFatura = /\bfatura\b/.test(bruto);
+    const receita = RE_RECEITA.test(bruto) && !/\b(estorno|reembolso|estornou|estornaram)\b/.test(bruto);
+    let cartao = m && (ehFatura || (!receita && (!pgDito || pgDito === 'credito') && !/\b(transferi|transferencia|guardei|saquei)\b/.test(bruto))) ? geral.idCartao(m[1]) : null;
+    if (!m && geral.cartao && !receita && (!pgDito || pgDito === 'credito')) cartao = geral.cartao;
+    if (m) frase = frase.replace(/\s*cartref[a-z]\s*/i, cartao ? ' ' : ' ' + geral.original(m[0]) + ' ').trim();
     const t = norm(frase).replace(/\s+/g, ' ').trim();
     const parc = extrairParcelas(t);
     let tipo = RE_RECEITA.test(t) ? 'receita' : RE_GASTO.test(t) ? 'despesa' : geral.tipo;
@@ -298,27 +334,36 @@
     const temData = /\b(ontem|anteontem|amanha|dia \d|domingo|segunda|terca|quarta|quinta|sexta|sabado)\b|\d\/\d/.test(t);
     let pagamento = extrairPagamento(t) || geral.pagamento;
     if (/\bfatura\b/.test(t) && /\bcartao\b/.test(t) && pagamento === 'credito') pagamento = null; // "fatura do cartão" não é a forma de pagar
-    if (parc && !pagamento) pagamento = 'credito';
+    if ((parc || (cartao && !ehFatura)) && !pagamento) pagamento = 'credito';
     return {
       tipo, valor: parc ? parc.total : extrairValor(t), categoria: categoria ? categoria.id : null, pagamento,
       data: temData ? extrairData(t, hoje) : geral.data,
       descricao: limparDescricao(parc && parc.parcela ? frase.replace(/\b(?:em\s+)?\d{1,2}\s*(?:x|vezes|parcelas|presta[cç][oõ]es).*?\d+(?:[.,]\d+)*(?:\s*reais)?/i, ' ') : frase),
+      cartao, fatura: ehFatura,
       parcelas: parc ? parc.n : 1, valorParcela: parc ? parc.parcela : null, duvida: !!(parc && parc.duvida) || (!parc && /\d\s*(?:reais|real)\s+e\s+\d{2}\s+(?!centavo|reais|n[oa]\s+(?:pix|debito|credito|cartao|dinheiro))\D/.test(t)), // "30 reais e 50 na farmácia"
     };
   }
 
-  function interpretar(original, categorias, hoje) {
+  function interpretar(original, categorias, hoje, cartoes) {
     hoje = hoje || new Date();
+    cartoes = cartoes || [];
+    const mc = marcarCartoes(String(original || ''), cartoes);
+    const idCartao = (letra) => (cartoes[letra.charCodeAt(0) - 97] || {}).id || null;
+    const original0 = (marca) => (mc.ditos.find((d) => d.marca === marca) || {}).original || '';
     // mesma frase, com números em dígitos e acentos preservados
-    let frase = String(original || '').replace(/[!?]/g, ' ').replace(/\s+/g, ' ').trim();
+    let frase = mc.frase.replace(/[!?]/g, ' ').replace(/\s+/g, ' ').trim();
     frase = extensoParaDigitos(frase)
       .replace(/(\d+(?:[.,]\d+)?)\s*mil\b(?:\s*e\s*(\d{1,3})\b(?!\s*(?:x\b|vezes|parcelas|centavos)))?/gi, (m, x, y) => String(Math.round(parseFloat(x.replace(',', '.')) * 1000) + (y ? +y : 0)));
     if (/\bmil e \d{3}\b/i.test(original)) frase = frase.replace(/\b(\d{1,3})000 e (\d{3})\b/, (m, x, y) => String(+x * 1000 + +y));
     const t = norm(frase).replace(/;/g, ' ').replace(/,(?!\d)/g, ' ').replace(/\s+/g, ' ').trim();
+    const mk = MARCA.exec(t);
+    const pergunta = detectarCartao(t);
+    if (pergunta) return { tipo: 'cartao', pergunta, cartao: mk ? idCartao(mk[1]) : null };
     const consulta = detectarConsulta(t);
     if (consulta) {
       consulta.categoria = acharCategoria(t, categorias, consulta.alvo === 'receita' ? 'receita' : 'despesa');
       consulta.pagamento = extrairPagamento(t);
+      consulta.cartao = mk ? idCartao(mk[1]) : null;
       return { tipo: 'consulta', consulta };
     }
     const corr = detectarCorrecao(t);
@@ -326,13 +371,16 @@
       const cat = acharCategoria(corr, categorias);
       const pg = extrairPagamento(corr);
       const v = extrairValor(corr);
-      if (cat || pg || v != null) return { tipo: 'correcao', categoria: cat, pagamento: pg, valor: v };
+      const ct = mk ? idCartao(mk[1]) : null;
+      if (cat || pg || ct || v != null) return { tipo: 'correcao', categoria: cat, pagamento: ct ? 'credito' : pg, valor: v, cartao: ct };
     }
-    const geral = { tipo: RE_RECEITA.test(t) && !RE_GASTO.test(t) ? 'receita' : 'despesa', pagamento: null, data: extrairData(t, hoje) };
+    const geral = { tipo: RE_RECEITA.test(t) && !RE_GASTO.test(t) ? 'receita' : 'despesa', pagamento: null, data: extrairData(t, hoje), idCartao, original: original0, cartao: null };
     const partes = separar(frase, categorias);
     if (partes.length > 1) {
       const pgs = [...new Set(partes.map((p) => extrairPagamento(norm(p))).filter(Boolean))];
       if (pgs.length === 1) geral.pagamento = pgs[0];
+      // "50 no mercado e 30 na farmácia no Inter": o cartão dito no fim vale para tudo
+      if (mc.ditos.length === 1 && MARCA.test(norm(partes[partes.length - 1]))) geral.cartao = idCartao(MARCA.exec(norm(partes[partes.length - 1]))[1]);
       return { tipo: 'varios', lancamentos: partes.map((p) => montar(p, categorias, hoje, geral)) };
     }
     return { tipo: 'lancamento', lancamento: montar(frase, categorias, hoje, geral) };
@@ -348,7 +396,7 @@
     });
   }
 
-  const api = { interpretar, dividirParcelas, extrairValor, extensoParaDigitos, norm, extrairData, iso, PAGAMENTOS };
+  const api = { interpretar, acharCategoria, dividirParcelas, extrairValor, extensoParaDigitos, norm, extrairData, iso, PAGAMENTOS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.FGParser = api;
 })(this);
