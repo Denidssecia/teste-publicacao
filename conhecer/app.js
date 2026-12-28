@@ -638,19 +638,21 @@
 
   function iniciaNuvem() {
     var C = window.SUPABASE || {};
-    if (!window.supabase || !C.url) { view = cadOk() ? 'trilha' : 'abertura'; return render(); }
+    /* Sem conta não há conteúdo. S._uid só existe em celular que já entrou com conta confirmada: esse continua abrindo sem internet. */
+    function semSessao(semRede) { view = semRede && S._uid && cadOk() ? 'trilha' : 'login'; render(); }
+    if (!window.supabase || !C.url) return semSessao(true);
     NUV.sb = window.supabase.createClient(C.url, C.chave, { auth: { flowType: 'implicit', persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
     view = 'carregando'; render();
     var feito = false;
-    function segue(sess) {
+    function segue(sess, semRede) {
       if (feito) return; feito = true;
-      if (sess && sess.user) posLogin(sess.user); else { view = 'login'; render(); }
+      if (sess && sess.user) posLogin(sess.user); else semSessao(semRede);
     }
     NUV.sb.auth.onAuthStateChange(function (ev, sess) {
       if (ev === 'SIGNED_IN' && sess && sess.user && !NUV.user) { feito = true; posLogin(sess.user); }
     });
-    NUV.sb.auth.getSession().then(function (r) { segue(r.data && r.data.session); }).catch(function () { segue(null); });
-    setTimeout(function () { if (!feito) { feito = true; view = cadOk() ? 'trilha' : 'login'; render(); } }, 8000);
+    NUV.sb.auth.getSession().then(function (r) { segue(r.data && r.data.session, !!r.error && navigator.onLine === false); }).catch(function () { segue(null, true); });
+    setTimeout(function () { segue(null, true); }, 8000);
   }
 
   function posLogin(user) {
@@ -658,20 +660,7 @@
     var md = user.user_metadata || {}, nomeG = md.full_name || md.name || '';
     /* celular usado antes por outra pessoa: começa limpo */
     if (S._uid && S._uid !== user.id) { S = vazio(); }
-    NUV.sb.rpc('conhecer_entrar', { p_convite: convite() || null, p_nome: S.cad.nome || nomeG || null }).then(function (r) {
-      if (r.error) throw r.error;
-      NUV.perfil = r.data; try { localStorage.removeItem(CONV_KEY); } catch (e) {}
-      return NUV.sb.from('conhecer_progresso').select('estado,etapas,atualizado_em').eq('user_id', user.id).maybeSingle();
-    }).then(function (r) {
-      var nv = r && r.data;
-      if (nv && nv.estado && nv.estado.cad) {
-        var tNuvem = new Date(nv.atualizado_em).getTime(), local = cadOk() ? feitas() : -1;
-        if (!cadOk() || nv.etapas > local || (nv.etapas === local && tNuvem > (S._t || 0))) {
-          var z = S.zoom; S = vazio(); for (var k in nv.estado) S[k] = nv.estado[k]; if (z) S.zoom = z;
-        }
-      }
-      fim(true);
-    }).catch(function () { fim(false); });
+    sincroniza(user, nomeG).then(function () { fim(true); }).catch(function () { fim(false); });
     function fim(online) {
       if (!S.cad.nome && nomeG) S.cad.nome = nomeG;
       S._uid = user.id; save();
@@ -679,6 +668,27 @@
       aplicaZoom(); migra();
       view = cadOk() ? 'trilha' : 'abertura'; render();
     }
+  }
+  /* Cria o perfil (é ele que faz a pessoa aparecer no painel) e junta o progresso da nuvem com o do celular. Devolve true se trouxe o da nuvem. */
+  function sincroniza(user, nome) {
+    var perfil;
+    return NUV.sb.rpc('conhecer_entrar', { p_convite: convite() || null, p_nome: S.cad.nome || nome || null }).then(function (r) {
+      if (r.error) throw r.error;
+      perfil = r.data; try { localStorage.removeItem(CONV_KEY); } catch (e) {}
+      return NUV.sb.from('conhecer_progresso').select('estado,etapas,atualizado_em').eq('user_id', user.id).maybeSingle();
+    }).then(function (r) {
+      if (r.error) throw r.error;
+      NUV.perfil = perfil;
+      var nv = r.data;
+      if (nv && nv.estado && nv.estado.cad) {
+        var tNuvem = new Date(nv.atualizado_em).getTime(), local = cadOk() ? feitas() : -1;
+        if (!cadOk() || nv.etapas > local || (nv.etapas === local && tNuvem > (S._t || 0))) {
+          var z = S.zoom; S = vazio(); for (var k in nv.estado) S[k] = nv.estado[k]; if (z) S.zoom = z;
+          return true;
+        }
+      }
+      return false;
+    });
   }
 
   function agendaNuvem() {
@@ -688,6 +698,14 @@
   function enviaNuvem() {
     if (!NUV.sb || !NUV.user || !S.cad.nome) return;
     clearTimeout(NUV.timer); NUV.timer = null;
+    /* entrou com a internet falhando: cria o perfil e junta os dados antes de gravar, para não passar por cima da nuvem */
+    if (!NUV.perfil) {
+      sincroniza(NUV.user).then(function (trouxe) {
+        S._uid = NUV.user.id; save();
+        if (trouxe && (view === 'trilha' || view === 'abertura')) { view = cadOk() ? 'trilha' : 'abertura'; render(); }
+      }).catch(function () {});
+      return;
+    }
     var r = resumo(), est = JSON.parse(JSON.stringify(S)); delete est.zoom;
     NUV.sb.from('conhecer_progresso').upsert({ user_id: NUV.user.id, estado: est, etapas: r.etapas, licao_atual: r.licao_atual, pontos: r.pontos, pedras: r.pedras, atualizado_em: new Date().toISOString() }).then(function () {});
     if (NUV.perfil && S.cad.nome && NUV.perfil.nome !== S.cad.nome) { NUV.perfil.nome = S.cad.nome; NUV.sb.rpc('conhecer_salvar_nome', { p_nome: S.cad.nome }).then(function () {}); }
@@ -701,7 +719,7 @@
     renderTop(false);
     var h = '<section class="card hero"><div class="cruz">✝</div><h1>CONHECER</h1><p class="sub">Consolidação · ' + esc(IGREJA) + '</p>' +
       '<p>“Conheçamos e prossigamos em conhecer o Senhor!” <b>Oséias 6:3</b></p>' +
-      '<p>Entre para guardar o seu progresso e o seu líder poder acompanhar a sua caminhada.</p></section><section class="card">';
+      '<p>' + (cadOk() ? 'O que você já fez está guardado neste celular. Entre ou crie a sua conta para continuar de onde parou.' : 'Entre para guardar o seu progresso e o seu líder poder acompanhar a sua caminhada.') + '</p></section><section class="card">';
     if (convite()) h += '<p class="convite-ok">✅ Você chegou pelo convite do seu líder. Depois de entrar, vocês ficam ligados.</p>';
     if (loginEtapa === 'enviado') {
       h += '<h2>Confira seu e-mail</h2><p>Enviamos um link de acesso para <b>' + esc(loginEmail) + '</b>. Abra o e-mail e toque no link.</p>' +

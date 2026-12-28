@@ -1,4 +1,4 @@
-/* CONHECER v10 · Login com e-mail e senha (substitui o login por link/Google na tela de entrada). */
+/* CONHECER v11 · Login com e-mail e senha (substitui o login por link/Google na tela de entrada). */
 (function () {
   var C = window.SUPABASE || {}, sb = null, etapa = 'entrar', email = '', aviso = '';
   function cli() { if (!sb && window.supabase && C.url) sb = window.supabase.createClient(C.url, C.chave, { auth: { flowType: 'implicit', persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } }); return sb; }
@@ -6,9 +6,9 @@
   function urlApp() { return location.origin + location.pathname.replace(/index\.html$/, ''); }
   function nomeSalvo() { try { var k = Object.keys(localStorage).filter(function (x) { return /conhecer/i.test(x); }); for (var i = 0; i < k.length; i++) { var o = JSON.parse(localStorage.getItem(k[i]) || 'null'); if (o && o.cad && o.cad.nome) return o.cad.nome; } } catch (e) {} return ''; }
   function html() {
-    if (etapa === 'confirmar') return '<h2>Confirme seu e-mail</h2><p>Enviamos uma mensagem para <b>' + esc(email) + '</b>. Abra o e-mail e toque em <b>Confirmar</b>.</p>' +
+    if (etapa === 'confirmar') return '<h2>Confirme seu e-mail</h2><p>Enviamos uma mensagem para <b>' + esc(email) + '</b>. Abra o e-mail e toque em <b>Confirmar</b>. As lições abrem depois disso.</p>' +
       '<p class="mut">Se depois do toque abrir uma página com erro, pode fechar: a sua conta já ficou confirmada. Volte aqui e entre com o seu e-mail e senha.</p>' +
-      '<p class="mut">Não chegou? Olhe a caixa de spam ou promoções.</p><p class="msg" id="lxmsg">' + esc(aviso) + '</p>' +
+      '<p class="mut">Não chegou? Olhe o spam e as promoções e espere uns minutos antes de pedir outro. Se pedir, só o mais novo vale.</p><p class="msg" id="lxmsg">' + esc(aviso) + '</p>' +
       '<button class="btn" data-lx="modo" data-m="entrar">Já confirmei · Entrar</button><button class="btn ghost" data-lx="reenviar">Enviar o e-mail de novo</button>';
     if (etapa === 'recuperar') return '<h2>Esqueci a senha</h2><p class="mut">Digite o e-mail da sua conta. Vamos mandar um link para você criar uma senha nova.</p>' +
       '<div class="f"><label for="lemail">E-mail</label><input id="lemail" type="email" autocomplete="email" placeholder="seu@email.com" value="' + esc(email) + '"></div>' +
@@ -38,6 +38,8 @@
   function val(id) { var el = document.getElementById(id); return el ? el.value : ''; }
   function ok(em) { return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em); }
   function pronto() { aviso = ''; msg('Entrando…'); location.reload(); }
+  /* O Supabase tem dois limites: alguns segundos entre pedidos da mesma pessoa, e poucos e-mails por hora para todo mundo. */
+  function limite(m) { return /seconds/i.test(m) ? 'Espere um minuto antes de pedir de novo.' : /rate|limit/i.test(m) ? 'O limite de e-mails desta hora acabou. Tente de novo daqui a uma hora.' : ''; }
   function entrar() {
     email = val('lemail').trim().toLowerCase(); var s = val('lsenha');
     if (!ok(email)) return msg('Digite um e-mail válido.'); if (!s) return msg('Digite a sua senha.');
@@ -61,7 +63,7 @@
       if (r.error) {
         var m = r.error.message || '';
         if (/registered|exists/i.test(m)) { etapa = 'entrar'; aviso = 'Este e-mail já tem conta. Entre com a sua senha.'; return desenha(); }
-        if (/rate|seconds|limit/i.test(m)) return msg('Muitas tentativas seguidas. Espere um minuto e tente de novo.');
+        if (limite(m)) return msg(limite(m));
         if (/password/i.test(m)) return msg('Escolha uma senha mais forte (mínimo 6 caracteres).');
         return msg('Não foi possível criar agora. Confira a internet e tente de novo.');
       }
@@ -75,7 +77,7 @@
     if (!email || !cli()) { etapa = 'entrar'; return desenha(); }
     msg('Enviando…');
     sb.auth.resend({ type: 'signup', email: email, options: { emailRedirectTo: urlApp() } }).then(function (r) {
-      msg(r.error ? (/rate|seconds|limit/i.test(r.error.message || '') ? 'Espere um minuto antes de pedir de novo.' : 'Não foi possível reenviar agora.') : 'Enviado de novo. Confira o e-mail (e o spam).');
+      msg(r.error ? (limite(r.error.message || '') || 'Não foi possível reenviar agora.') : 'Enviado de novo. Toque no link do e-mail mais novo: o anterior não vale mais.');
     });
   }
   function recuperar() {
@@ -84,7 +86,7 @@
     if (!cli()) return msg('Sem conexão agora. Tente de novo.');
     msg('Enviando…');
     sb.auth.resetPasswordForEmail(email, { redirectTo: urlApp() }).then(function (r) {
-      if (r.error) return msg(/rate|seconds|limit/i.test(r.error.message || '') ? 'Muitos pedidos seguidos. Espere alguns minutos e tente de novo.' : 'Não foi possível enviar agora. Tente de novo.');
+      if (r.error) return msg(limite(r.error.message || '') || 'Não foi possível enviar agora. Tente de novo.');
       etapa = 'entrar'; aviso = 'Se este e-mail tiver conta, o link chega em instantes. Abra o e-mail, toque no link e crie a senha nova. Olhe também o spam.'; desenha();
     });
   }
