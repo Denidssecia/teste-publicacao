@@ -135,6 +135,7 @@ table.pv{width:100%;border-collapse:collapse;font-size:13px}table.pv td,table.pv
 .ctAb{position:absolute;top:10px;left:10px;display:flex;gap:6px;flex-wrap:wrap}.ctAb button{border:0;border-radius:8px;padding:8px 12px;min-height:44px;background:#eef4fa;color:#0f3d5e;font:600 16px var(--fn)}.ctAb button.on{background:#0f3d5e;color:#fff}
 .ctPr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}.ctPr button{border:1px solid var(--bd);border-radius:10px;padding:8px 10px;background:var(--card);color:var(--tx);text-align:left}
 .ctPr button.on{border-color:var(--or);box-shadow:inset 0 0 0 1px var(--or)}.ctPr button:disabled{opacity:.5}.ctPr span{display:block;font-size:15px;color:var(--mu)}.ctPr b{font:700 22px var(--fn);white-space:nowrap}.ctPr small{display:block;color:var(--ok);font-size:12px}
+.vs{display:flex;align-items:center;gap:10px;min-height:48px;margin:4px 0 0;font-size:16px;color:var(--tx);cursor:pointer;width:fit-content}.vs input{width:24px;height:24px;min-height:0;margin:0;padding:0;flex:none;accent-color:var(--az)}
 .sw{display:flex;align-items:center;gap:8px;margin:8px 0}.sw input{width:22px;height:22px}
 .dt{display:flex;flex-wrap:wrap;gap:4px;margin:5px 0 2px;white-space:normal}.dt .pill{font-size:14px;text-decoration:none;color:var(--tx)}.dt .rs{background:var(--az);color:#fff}.dt .ob{background:#fdecea;color:#8a1c14}
 .ths{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;white-space:normal}.th{width:72px;height:72px;object-fit:cover;border-radius:10px;border:1px solid var(--bd);background:var(--cl2);cursor:pointer}
@@ -686,7 +687,8 @@ button.apsel{cursor:pointer;font:inherit;border:1px solid var(--bd)}button.apsel
  <h1>Assistente Comercial</h1><p class="s">ALTA PERFORMANCE</p>
  <div id="auLogin">
   <label for="aEmail">E-mail</label><input id="aEmail" type="email" autocomplete="username" inputmode="email">
-  <label for="aSenha">Senha</label><input id="aSenha" type="password" autocomplete="current-password">
+  <label for="aSenha">Senha</label><input id="aSenha" autocapitalize="none" autocorrect="off" spellcheck="false" type="password" autocomplete="current-password">
+  <label class="vs"><input type="checkbox" data-ver="aSenha">Mostrar senha</label>
   <button class="b p w" id="aEntrar" style="margin-top:16px">Entrar</button>
   <button class="lk" id="aEsq">Esqueci minha senha</button>
   <button class="lk" id="aVaiCad">Primeiro acesso? Criar conta</button>
@@ -699,15 +701,17 @@ button.apsel{cursor:pointer;font:inherit;border:1px solid var(--bd)}button.apsel
  </div>
  <div id="auNova" hidden>
   <p style="margin-top:0">Crie a sua senha nova.</p>
-  <label for="nSenha">Senha nova (mínimo 8, com letras e números)</label><input id="nSenha" type="password" autocomplete="new-password">
-  <label for="nSenha2">Repita a senha nova</label><input id="nSenha2" type="password" autocomplete="new-password">
+  <label for="nSenha">Senha nova (mínimo 8, com letras e números)</label><input id="nSenha" autocapitalize="none" autocorrect="off" spellcheck="false" type="password" autocomplete="new-password">
+  <label for="nSenha2">Repita a senha nova</label><input id="nSenha2" autocapitalize="none" autocorrect="off" spellcheck="false" type="password" autocomplete="new-password">
+  <label class="vs"><input type="checkbox" data-ver="nSenha nSenha2">Mostrar senha</label>
   <button class="b p w" id="nSalvar" style="margin-top:16px">Salvar e entrar</button>
  </div>
  <div id="auCad" hidden>
   <label for="cNome">Nome completo</label><input id="cNome" autocomplete="name">
   <label for="cTel">Celular (WhatsApp)</label><input id="cTel" inputmode="tel" autocomplete="tel">
   <label for="cEmail">E-mail</label><input id="cEmail" type="email" autocomplete="username" inputmode="email">
-  <label for="cSenha">Senha (mínimo 8, com letras e números)</label><input id="cSenha" type="password" autocomplete="new-password">
+  <label for="cSenha">Senha (mínimo 8, com letras e números)</label><input id="cSenha" autocapitalize="none" autocorrect="off" spellcheck="false" type="password" autocomplete="new-password">
+  <label class="vs"><input type="checkbox" data-ver="cSenha">Mostrar senha</label>
   <button class="b p w" id="cCriar" style="margin-top:16px">Criar conta</button>
   <button class="lk" id="cVolta">Já tenho conta. Entrar</button>
  </div>
@@ -734,7 +738,7 @@ button.apsel{cursor:pointer;font:inherit;border:1px solid var(--bd)}button.apsel
 <script>
 (function(){
 "use strict";
-const VERSAO="Fase 9 · v22.26 · Entrega e conferência";
+const VERSAO="Fase 9 · v22.27 · Mostrar senha";
 const CFG={url:"https://iexsmqkxozajtpqtgxsv.supabase.co",key:"sb_publishable_lIoIaY1dZAtVWh08TBVbBw_fAwgYCKE"};
 const $=id=>document.getElementById(id);
 const temaAtual=()=>{try{return localStorage.getItem("ac_tema")||"auto"}catch(e){return "auto"}};const temaAplica=t=>{t=t||temaAtual();if(t==="auto")document.documentElement.removeAttribute("data-tema");else document.documentElement.setAttribute("data-tema",t)};temaAplica();
@@ -807,9 +811,10 @@ addEventListener("online",()=>{$("net").hidden=true;enviarFila()});
 addEventListener("offline",()=>{$("net").hidden=false});
 
 // ---------- acesso ----------
-function authView(v){fechaAbre();$("app").hidden=true;$("auth").hidden=false;["auLogin","auCad","auWait","auEsq","auNova"].forEach(id=>$(id).hidden=id!==v);amsg("")}
+function authView(v){fechaAbre();$("app").hidden=true;$("auth").hidden=false;["auLogin","auCad","auWait","auEsq","auNova"].forEach(id=>$(id).hidden=id!==v);document.querySelectorAll("[data-ver]").forEach(c=>{if(c.checked)c.click()});amsg("")}
 function amsg(t){$("aMsg").hidden=!t;$("aMsg").textContent=t||""}
 $("aVaiCad").onclick=()=>authView("auCad");$("cVolta").onclick=()=>authView("auLogin");
+document.addEventListener("change",e=>{const v=e.target.dataset&&e.target.dataset.ver;if(v)v.split(" ").forEach(i=>document.getElementById(i).type=e.target.checked?"text":"password")});
 $("aEntrar").onclick=async()=>{const em=$("aEmail").value.trim(),pw=$("aSenha").value;if(!em||!pw)return amsg("Informe e-mail e senha.");
  $("aEntrar").disabled=true;amsg("");
  try{saveSess(await http(CFG.url+"/auth/v1/token?grant_type=password",{method:"POST",headers:hdr(),body:JSON.stringify({email:em,password:pw})}));await depoisDoLogin()}

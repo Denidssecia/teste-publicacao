@@ -12,6 +12,7 @@ section{background:#fff;border-radius:14px;padding:18px;min-width:0}h2{margin:0 
 p{margin:0}.s{color:#4b6374;font-size:16px}
 label{display:block;margin-top:14px;font-weight:600;font-size:16px}
 input{width:100%;margin-top:4px;padding:13px 14px;border:1px solid #9fb3c1;border-radius:10px;font:17px/1.5 system-ui,sans-serif;color:inherit;background:#fff}
+.vs{display:flex;align-items:center;gap:10px;min-height:48px;margin:4px 0 0;font-weight:400;width:fit-content}.vs input{width:24px;height:24px;margin:0;flex:none}
 button{font:700 18px system-ui,sans-serif;border:0;border-radius:12px;min-height:56px;width:100%;margin-top:16px;padding:0 18px;background:#f5a300;color:#12293a}
 button:active{transform:scale(.98)}button:disabled{opacity:.55}
 button.t{background:none;color:#0f3d5e;text-decoration:underline;margin:0;min-height:48px;font-weight:600;font-size:16px}
@@ -26,7 +27,7 @@ ol{margin:10px 0 0;padding-left:22px}li{margin:6px 0}
 <section class="ok" id="chegou" role="status" hidden><h2 id="chT"></h2><p id="chS"></p></section>
 <section id="login"><h2>1. Entrar</h2><p class="s">Use o mesmo e-mail e senha do Assistente.</p>
 <form id="f"><label for="em">E-mail</label><input id="em" type="email" autocomplete="username" autocapitalize="none" required>
-<label for="pw">Senha</label><input id="pw" type="password" autocomplete="current-password" required><button id="ent">Entrar</button></form></section>
+<label for="pw">Senha</label><input id="pw" type="password" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="current-password" required><label class="vs"><input type="checkbox" data-ver="pw">Mostrar senha</label><button id="ent">Entrar</button></form></section>
 <section id="ativar" hidden><h2>2. Ativar avisos</h2><p class="s">O celular vai perguntar se pode mostrar notificações. Toque em <b>Permitir</b>.</p><button id="bAt">Ativar avisos neste celular</button></section>
 <section id="teste" hidden><h2>3. Receber com tudo fechado</h2><div id="antes"><p class="s">Depois de tocar no botão, você tem 20 segundos para fechar o app e bloquear a tela.</p><button id="bTe">Enviar aviso em 20 segundos</button></div>
 <div id="agora" hidden><p id="conta" role="timer">20</p><ol><li>Feche esta tela e tire dos apps recentes.</li><li>Bloqueie o celular e espere o aviso.</li><li>Toque no aviso para voltar aqui.</li></ol></div></section>
@@ -39,8 +40,8 @@ const URLB="https://iexsmqkxozajtpqtgxsv.supabase.co",PUB="sb_publishable_lIoIaY
 // login próprio desta página: não encosta na sessão do Assistente
 let S=null,sub=null;try{S=JSON.parse(localStorage.getItem("ta_s"))}catch(e){}
 const MSG={rede:"Sem internet. Tente de novo.",senha:"E-mail ou senha incorretos.",login:"Seu login venceu. Entre de novo.",acesso:"Seu cadastro não está ativo.",muitas:"Muitas tentativas. Aguarde um minuto.",
- negado:"As notificações estão bloqueadas neste celular. Toque no cadeado ao lado do endereço, abra Permissões, libere Notificações e volte aqui.",
- dispensado:"Você ainda não permitiu as notificações. Toque de novo e escolha Permitir.",
+ negado:"As notificações estão bloqueadas. No Chrome: 3 pontinhos › Configurações › Configurações do site › Notificações. Procure publicacao.denilson-prosseguir.workers.dev, toque em Permitir e volte aqui.",
+ dispensado:"O celular não perguntou ou a pergunta foi fechada. Toque de novo e escolha Permitir. Se nada aparecer: configurações do celular › Aplicativos › Chrome › Notificações › Ligar.",
  iphone:"No iPhone, primeiro instale: botão Compartilhar, “Adicionar à Tela de Início”. Depois abra pelo ícone.",semsuporte:"Este navegador não recebe avisos. Abra este endereço no Chrome."};
 const erro=c=>{$("er").textContent=c?MSG[c]||"Não consegui agora. Tente de novo.":"";$("er").hidden=!c};
 const grava=j=>{S={a:j.access_token,r:j.refresh_token,f:Date.now()+(j.expires_in||3600)*1e3,e:(j.user&&j.user.email)||(S&&S.e)||""};try{localStorage.setItem("ta_s",JSON.stringify(S))}catch(e){}};
@@ -54,6 +55,7 @@ async function api(corpo){if(!S)throw new Error("login");if(S.f-60e3<Date.now())
 const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
 const de64=s=>Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0));
 let ligado=false;
+document.addEventListener("change",e=>{const v=e.target.dataset&&e.target.dataset.ver;if(v)v.split(" ").forEach(i=>document.getElementById(i).type=e.target.checked?"text":"password")});
 function tela(){$("login").hidden=!!S;$("ativar").hidden=!S||ligado;$("teste").hidden=!S||!ligado;$("sair").hidden=!S;$("quem").textContent=S?S.e:"Entre para testar"}
 const falhou=e=>{if(e.message==="login"){esquece();tela()}if(e.message==="desligado"){ligado=false;tela()}erro(e.message)};
 $("f").onsubmit=async ev=>{ev.preventDefault();erro();$("ent").disabled=true;try{await auth("password",{email:$("em").value.trim(),password:$("pw").value});$("pw").value="";await confere()}catch(e){falhou(e)}finally{$("ent").disabled=false;tela()}};

@@ -643,6 +643,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--azul2);outline-o
 @media (max-width:340px){.botao-p{gap:6px}.botao-p b{font-size:18px}}
 @media (max-height:480px){.tour-bal{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 16px;padding:10px 14px}.tour-n{grid-column:1/-1}.tour-bal h2{grid-column:1;font-size:21px;margin:0}.tour-bal p{grid-column:1;font-size:15px;line-height:1.3}.tour-bt{grid-column:2;grid-row:2/4;align-self:end;margin:0;flex-wrap:nowrap}}
 .larga [aria-invalid=true]:focus{outline-color:var(--vermelho)}
+.check.vs{align-items:center;min-height:48px;margin-top:4px;font-size:16px;width:fit-content}.check.vs input{margin:0}
 .check .link{text-align:start;display:inline}
 .toast{width:max-content}
 .topo .tit>span{display:block;overflow:hidden;text-overflow:ellipsis}

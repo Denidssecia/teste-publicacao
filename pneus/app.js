@@ -281,13 +281,16 @@
 
   // ------------------------------------------------------------ login, cadastro, termo
   const cabLogin = () => `<div class="cab"><img src="logo-branco.png" alt="Alta Performance"><div>Meus Pneus · Recapagem</div></div>`;
-  function telaLogin(erro, email) {
+  // caixinha "Mostrar senha": troca os pontinhos pela senha
+  const verSenha = (ids, on) => `<label class="check vs"><input type="checkbox" data-ver="${ids}" ${on ? "checked" : ""}><span>Mostrar senha</span></label>`;
+  document.addEventListener("change",e=>{const v=e.target.dataset&&e.target.dataset.ver;if(v)v.split(" ").forEach(i=>document.getElementById(i).type=e.target.checked?"text":"password")});
+  function telaLogin(erro, email, senha, ver) { // com erro, a senha digitada continua no campo para a pessoa conferir
     Guia.fim(); fecharModal(); window.scrollTo(0, 0);
     $app.innerHTML = `<div class="login lg2">${cabLogin()}
       <form class="caixa" id="f-login" autocomplete="on">
         <h2>Entrar</h2><div class="sub">Coleta, recapagem e controle dos pneus da sua frota</div>
         <label for="l-email">E-mail</label><input id="l-email" type="email" inputmode="email" autocomplete="username" required value="${esc(email || "")}">
-        <label for="l-senha">Senha</label><input id="l-senha" type="password" autocomplete="current-password" required>
+        <label for="l-senha">Senha</label><input id="l-senha" autocapitalize="none" autocorrect="off" spellcheck="false" type="${ver ? "text" : "password"}" autocomplete="current-password" required value="${esc(senha || "")}">${verSenha("l-senha", ver)}
         ${erro ? `<div class="erro">${esc(erro)}</div>` : ""}
         <button class="btn cheio" style="margin-top:16px" type="submit">Entrar</button>
         <button type="button" class="btn sec cheio" style="margin-top:10px" data-acao="cadastro">Cadastrar minha empresa</button>
@@ -297,9 +300,9 @@
       <section class="apres"><h2>Primeira vez aqui?</h2><p>Veja o que sua empresa ganha e como começar.</p>${Guia.ganhos()}<h3>Como começar</h3>${Guia.acesso(0)}</section></div>`;
     document.getElementById("f-login").onsubmit = async (ev) => {
       ev.preventDefault();
-      const em = document.getElementById("l-email").value.trim(), se = document.getElementById("l-senha").value;
+      const em = document.getElementById("l-email").value.trim(), se = document.getElementById("l-senha").value, vis = ev.target.querySelector("[data-ver]").checked;
       const b = ev.target.querySelector("button[type=submit]"); b.disabled = true; b.textContent = "Entrando…";
-      try { if (!API || API.demo) API = window.API_REAL; if (!API) throw new Error("Failed to fetch"); await API.entrar(em, se); await entrar(); } catch (e) { telaLogin(erroTxt(e), em); }
+      try { if (!API || API.demo) API = window.API_REAL; if (!API) throw new Error("Failed to fetch"); await API.entrar(em, se); await entrar(); } catch (e) { telaLogin(erroTxt(e), em, se, vis); }
     };
   }
 
@@ -315,17 +318,17 @@
       } catch (e) { telaEsqueci(em, erroTxt(e)); }
     };
   }
-  function telaNovaSenha(erro) {
+  function telaNovaSenha(erro, s1, s2, ver) {
     $app.innerHTML = `<div class="login">${cabLogin()}<form class="caixa" id="f-nova"><h2>Senha nova</h2>
-      <label for="n-1">Senha nova (mínimo 8, com letras e números)</label><input id="n-1" type="password" autocomplete="new-password" required>
-      <label for="n-2">Repita a senha</label><input id="n-2" type="password" autocomplete="new-password" required>
+      <label for="n-1">Senha nova (mínimo 8, com letras e números)</label><input id="n-1" autocapitalize="none" autocorrect="off" spellcheck="false" type="${ver ? "text" : "password"}" autocomplete="new-password" required value="${esc(s1 || "")}">
+      <label for="n-2">Repita a senha</label><input id="n-2" autocapitalize="none" autocorrect="off" spellcheck="false" type="${ver ? "text" : "password"}" autocomplete="new-password" required value="${esc(s2 || "")}">${verSenha("n-1 n-2", ver)}
       ${erro ? `<div class="erro">${esc(erro)}</div>` : ""}<button class="btn cheio" style="margin-top:16px" type="submit">Salvar e entrar</button></form></div>`;
     document.getElementById("f-nova").onsubmit = async (ev) => {
-      ev.preventDefault(); const a = document.getElementById("n-1").value, b = document.getElementById("n-2").value;
-      if (a.length < 8 || !/[a-z]/i.test(a) || !/\d/.test(a)) return telaNovaSenha("A senha precisa ter pelo menos 8 caracteres, com letras e números.");
-      if (a !== b) return telaNovaSenha("As duas senhas não estão iguais.");
+      ev.preventDefault(); const a = document.getElementById("n-1").value, b = document.getElementById("n-2").value, vis = ev.target.querySelector("[data-ver]").checked;
+      if (a.length < 8 || !/[a-z]/i.test(a) || !/\d/.test(a)) return telaNovaSenha("A senha precisa ter pelo menos 8 caracteres, com letras e números.", a, b, vis);
+      if (a !== b) return telaNovaSenha("As duas senhas não estão iguais.", a, b, vis);
       ev.target.querySelector("[type=submit]").disabled = true;
-      try { await API.novaSenha(a); window.LINK_SENHA = ""; history.replaceState(null, "", location.pathname); toast("Senha nova salva."); await entrar(); } catch (e) { telaNovaSenha(erroTxt(e)); }
+      try { await API.novaSenha(a); window.LINK_SENHA = ""; history.replaceState(null, "", location.pathname); toast("Senha nova salva."); await entrar(); } catch (e) { telaNovaSenha(erroTxt(e), a, b, vis); }
     };
   }
 
@@ -366,7 +369,7 @@
         <label>Sua função *</label>${opc("func", FUNCOES, d.funcao)}
         ${campo("telefone", "Seu WhatsApp *", "tel", 'inputmode="tel" maxlength="20" autocomplete="tel" required')}
         ${campo("email", "E-mail *", "email", 'autocomplete="username" required')}
-        ${campo("senha", "Crie uma senha (mínimo 8, com letras e números) *", "password", 'autocomplete="new-password" minlength="8" required')}
+        ${campo("senha", "Crie uma senha (mínimo 8, com letras e números) *", "password", 'autocomplete="new-password" autocapitalize="none" spellcheck="false" minlength="8" required')}${verSenha("c-senha")}
         </section></div><label class="check"><input type="checkbox" id="c-termo" ${d.termoOk ? "checked" : ""}><span>Li e aceito o <button type="button" class="link" style="padding:0;min-height:0" data-acao="ver-termo">termo de uso e de compartilhamento de dados</button></span></label>
         <div class="erro" id="c-erro" role="alert" ${erro ? "" : "hidden"}>${esc(erro || "")}</div>
         <button class="btn cheio" style="margin-top:16px" type="submit">Enviar cadastro</button>
