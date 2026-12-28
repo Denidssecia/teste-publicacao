@@ -115,6 +115,8 @@
       <button class="inst-x" id="inst-fechar" aria-label="Agora não"><svg width="16" height="16"><use href="#i-x"/></svg></button>
     </div>
 
+    <div class="ct-tira" id="inicio-cartoes" aria-label="Cartões"></div>
+
     <div class="sec sec-cats">
       <div class="sec-titulo"><h2>Para onde foi o dinheiro</h2><a href="#" data-ir="relatorios">Relatório</a></div>
       <div class="card" id="inicio-cats"></div>
@@ -140,6 +142,7 @@
   <!-- RELATÓRIOS -->
   <section class="view" id="v-relatorios">
     <div class="kpis" id="kpis"></div>
+    <div class="sec hidden" id="rel-vendas-sec"><div class="sec-titulo"><h2>Vendas e comissões</h2><span class="vd-sub" id="rel-vendas-per"></span></div><div class="card" id="rel-vendas"></div></div>
     <div class="sec" id="insight-sec"><div class="card insight" id="insight"></div></div>
     <div class="sec">
       <div class="sec-titulo"><h2>Despesas por categoria</h2></div>
@@ -172,6 +175,10 @@
       </div>
     </div>
     <div class="sec">
+      <div class="sec-titulo"><h2>Cartões de crédito</h2><a href="#" data-cartao-novo>+ Novo</a></div>
+      <div class="card grupo-aj" style="margin:0" id="aj-cartoes"></div>
+    </div>
+    <div class="sec">
       <div class="sec-titulo"><h2>Categorias</h2><a href="#" id="nova-cat">+ Nova</a></div>
       <div class="card grupo-aj" style="margin:0" id="aj-cats"></div>
     </div>
@@ -182,8 +189,13 @@
       </div>
     </div>
     <div class="sec">
+      <div class="sec-titulo"><h2>Comissões sobre vendas</h2><a href="#" id="com-nova">+ Regra</a></div>
+      <div class="card grupo-aj" style="margin:0" id="aj-comissoes"></div>
+    </div>
+    <div class="sec">
       <div class="sec-titulo"><h2>Seus dados</h2></div>
       <div class="card grupo-aj" style="margin:0">
+        <button class="aj" id="aj-importar"><div class="ico" style="background:#FEF3C7">🏦</div><div class="meio"><div class="t1">Importar extrato do banco</div><div class="t2">Arquivo OFX ou CSV do Inter, Bradesco, Itaú e outros</div></div><svg class="chev" width="18" height="18"><use href="#i-right"/></svg></button>
         <button class="aj" id="aj-csv"><div class="ico" style="background:#DCFCE7">📊</div><div class="meio"><div class="t1">Exportar planilha</div><div class="t2">Arquivo .csv que abre no Excel e no Google Sheets</div></div><svg class="chev" width="18" height="18"><use href="#i-right"/></svg></button>
         <button class="aj" id="aj-backup"><div class="ico" style="background:#E0E7FF">💾</div><div class="meio"><div class="t1">Fazer backup</div><div class="t2" id="aj-backup-t2">Salva uma cópia de tudo</div></div><svg class="chev" width="18" height="18"><use href="#i-right"/></svg></button>
         <button class="aj" id="aj-restaurar"><div class="ico" style="background:#FCE7F3">♻️</div><div class="meio"><div class="t1">Restaurar backup</div><div class="t2">Recupera de um arquivo de backup</div></div><svg class="chev" width="18" height="18"><use href="#i-right"/></svg></button>
@@ -192,8 +204,15 @@
         <button class="aj" id="aj-apagar"><div class="ico" style="background:var(--red-soft)">🗑️</div><div class="meio"><div class="t1" style="color:var(--red)">Apagar todos os lançamentos</div></div></button>
       </div>
       <input type="file" id="file-restaurar" accept=".json,application/json" class="hidden">
+      <input type="file" id="file-importar" accept=".ofx,.csv,.txt,text/csv,application/x-ofx" class="hidden">
     </div>
-    <div class="rodape">FalaGrana · versão 1.7.1 · desenvolvido por <b>DMX</b><br>Seus lançamentos ficam guardados neste aparelho.</div>
+    <div class="sec">
+      <div class="sec-titulo"><h2>Ajuda</h2></div>
+      <div class="card grupo-aj" style="margin:0">
+        <button class="aj" id="aj-ajuda"><div class="ico" style="background:#DBEAFE">❓</div><div class="meio"><div class="t1">Central de ajuda</div><div class="t2">Passo a passo de cada função do app</div></div><svg class="chev" width="18" height="18"><use href="#i-right"/></svg></button>
+      </div>
+    </div>
+    <div class="rodape">FalaGrana · versão 2.0.3 · desenvolvido por <b>DMX</b><br>Seus lançamentos ficam guardados neste aparelho.</div>
   </section>
 </div>
 
@@ -209,6 +228,12 @@
 <!-- lugar do botão de som do Claude; fora da prévia fica escondido -->
 <div id="som-claude" class="hidden" aria-hidden="true"></div>
 
+<!-- TELA do cartão -->
+<div id="tela-cartao" role="dialog" aria-labelledby="ct-titulo">
+  <div class="ct-topo"><button class="icon-btn" id="ct-voltar" aria-label="Voltar"><svg><use href="#i-left"/></svg></button><h1 id="ct-titulo"></h1><button class="link" id="ct-editar">Editar</button></div>
+  <div id="ct-corpo"></div>
+</div>
+
 <!-- VOZ -->
 <div id="voz">
   <div class="top">
@@ -221,7 +246,7 @@
     <div id="voz-resposta"></div>
     <button class="orb" id="voz-orb" aria-label="Falar novamente"><span class="onda"></span><span class="onda"></span><span class="onda"></span><span class="nucleo"><svg><use href="#i-mic"/></svg></span></button>
     <div class="exemplos" id="voz-exemplos">
-      <span>"Diesel 250 no pix"</span><span>"Recebi 3 mil de comissão"</span><span>"Quanto gastei esse mês?"</span><span>"Geladeira em 10 vezes de 320"</span><span>"50 no mercado e 30 na farmácia"</span><span>"Era alimentação"</span>
+      <span>"Diesel 250 no pix"</span><span>"Recebi 3 mil de comissão"</span><span>"Quanto gastei esse mês?"</span><span>"Geladeira em 10 vezes de 320"</span><span>"50 no mercado e 30 na farmácia"</span><span>"Quanto está a fatura?"</span>
     </div>
   </div>
   <form class="digitar" id="voz-form">
@@ -243,12 +268,29 @@
   <div class="campo" id="sh-campo-parc"><label for="sh-parc">Parcelas</label><div class="parc"><button type="button" id="sh-parc-menos" aria-label="Menos uma parcela">−</button><input type="text" inputmode="numeric" id="sh-parc" value="1" maxlength="2"><button type="button" id="sh-parc-mais" aria-label="Mais uma parcela">+</button><span id="sh-parc-dica"></span></div></div>
   <div class="campo" id="sh-campo-cat"><label>Categoria</label><div class="grade-cat" id="sh-cats"></div></div>
   <div class="campo"><label>Forma de pagamento</label><div class="chips-pg" id="sh-pg"></div></div>
+  <div class="campo hidden" id="sh-campo-cartao"><label>Qual cartão</label><div class="chips-pg" id="sh-cartoes"></div></div>
   <div class="campo"><label for="sh-desc">Descrição</label><input type="text" id="sh-desc" placeholder="Ex.: Diesel no posto"></div>
   <div class="campo"><label for="sh-data">Data</label><input type="date" id="sh-data"></div>
   <div class="btns">
     <button class="btn perigo hidden" id="sh-excluir" aria-label="Excluir"><svg width="22" height="22"><use href="#i-trash"/></svg></button>
     <button class="btn pri" id="sh-salvar"><svg width="20" height="20"><use href="#i-check"/></svg>Salvar</button>
   </div>
+</div>
+
+<!-- SHEET cartão -->
+<div class="sheet" id="sheet-cartao" role="dialog" aria-labelledby="fc-titulo">
+  <div class="alca"></div>
+  <h3 id="fc-titulo">Novo cartão</h3>
+  <div class="campo"><label for="fc-nome">Apelido do cartão</label><input type="text" id="fc-nome" placeholder="Ex.: Inter" maxlength="24" autocomplete="off"></div>
+  <div class="campo"><label for="fc-limite">Limite (R$)</label><input type="text" id="fc-limite" inputmode="decimal" placeholder="Ex.: 5.000,00" autocomplete="off"></div>
+  <div class="fc-dias"><div class="campo"><label for="fc-fecha">Fecha no dia</label><input type="text" id="fc-fecha" inputmode="numeric" placeholder="Ex.: 3" maxlength="2" autocomplete="off"></div><div class="campo"><label for="fc-vence">Vence no dia</label><input type="text" id="fc-vence" inputmode="numeric" placeholder="Ex.: 10" maxlength="2" autocomplete="off"></div></div>
+  <div class="nota" id="fc-exemplo"></div>
+  <div class="campo" id="fc-campo-inicial"><label for="fc-inicial">Já gastou nesta fatura? (opcional)</label><input type="text" id="fc-inicial" inputmode="decimal" placeholder="Valor que ainda não está no app" autocomplete="off"></div>
+  <label class="fc-check hidden" id="fc-campo-soltas"><input type="checkbox" id="fc-soltas"><span id="fc-soltas-t"></span></label>
+  <div class="campo"><label>Cor</label><div id="fc-cores"></div></div>
+  <div class="nota erro hidden" id="fc-erro" role="alert"></div>
+  <div class="btns"><button class="btn perigo hidden" id="fc-excluir" aria-label="Excluir cartão"><svg width="22" height="22"><use href="#i-trash"/></svg></button><button class="btn pri" id="fc-salvar">Salvar cartão</button></div>
+  <p class="fc-seg">Não pedimos número, senha nem código do cartão.</p>
 </div>
 
 <!-- SHEET categoria -->
@@ -275,6 +317,75 @@
     <p id="priv-vozh"><b>Voz natural:</b> vem desligada. Se você ligar, o texto da resposta, com valores e categorias, vai para a ElevenLabs.</p>
     <p><b>Backup e planilha:</b> o arquivo vai só para onde você mandar. Ele não tem senha, então guarde em lugar seguro.</p>
     <p><b>Atenção:</b> limpar os dados do navegador ou trocar de celular apaga os lançamentos. Faça backup.</p>
+  </div>
+</div>
+
+<!-- SHEET importar extrato -->
+<div class="sheet" id="sheet-imp" role="dialog" aria-labelledby="imp-titulo">
+  <div class="alca"></div>
+  <h3 id="imp-titulo">Importar extrato</h3>
+  <p class="imp-info" id="imp-info"></p>
+  <div class="campo"><label>Esse arquivo é de</label><div class="chips-pg" id="imp-destino"></div></div>
+  <p class="imp-resumo" id="imp-resumo"></p>
+  <div class="card imp-lista" id="imp-lista"></div>
+  <div class="btns"><button class="btn pri" id="imp-ok">Importar</button></div>
+  <p class="imp-rodape">Desmarque o que não quiser. Depois dá para corrigir a categoria no Extrato. <a href="#" id="imp-como">Como baixar o arquivo do banco?</a></p>
+</div>
+
+<!-- SHEET ajuda -->
+<div class="sheet" id="sheet-ajuda" role="dialog" aria-label="Central de ajuda">
+  <div class="alca"></div>
+  <h3>❓ Central de ajuda</h3>
+  <div class="ajuda">
+    <details data-topico="importar">
+      <summary>🏦 Importar o extrato do banco</summary>
+      <p>Em vez de lançar um por um, você baixa o extrato no app ou no site do banco e o FalaGrana lança tudo de uma vez, já com categoria.</p>
+      <ol>
+        <li>Baixe o extrato no banco em <b>OFX</b> (melhor) ou <b>CSV</b>. PDF ainda não funciona.</li>
+        <li>No FalaGrana, vá em <b>Ajustes › Importar extrato do banco</b> e escolha o arquivo baixado (normalmente fica em Downloads).</li>
+        <li>Confira a lista, desmarque o que não quiser e toque em <b>Importar</b>.</li>
+      </ol>
+      <h4>Banco Inter (pelo app)</h4>
+      <ol><li>Abra o Super App Inter e toque em <b>Ver extrato</b>.</li><li>Toque em <b>Exportar</b>, escolha o período e o formato <b>OFX</b> (ou CSV).</li><li>Salve o arquivo no celular.</li></ol>
+      <h4>Bradesco (pelo site)</h4>
+      <ol><li>No Chrome, entre no internet banking do Bradesco. No celular, use ⋮ › <b>Versão para computador</b>; se não abrir, faça pelo computador.</li><li>Vá em <b>Saldos e Extratos › Extrato Mensal / Por Período</b>, escolha o período e toque em <b>Buscar</b>.</li><li>Toque em <b>Salvar como arquivo</b> e escolha <b>OFX (Money 2000 em diante)</b>.</li></ol>
+      <h4>Itaú (pelo site)</h4>
+      <ol><li>Entre no site do Itaú e vá em <b>Conta corrente › Consultar extrato por período</b>.</li><li>Salve em <b>OFX</b>. No app do Itaú o extrato sai em PDF, que ainda não dá para importar.</li></ol>
+      <h4>Fatura do cartão</h4>
+      <p>Se o banco deixar baixar a fatura em CSV ou OFX, importe e, em <b>Esse arquivo é de</b>, escolha o cartão. As compras caem na fatura certa.</p>
+      <h4>Pode importar sem medo</h4>
+      <ul>
+        <li>O que já foi importado não entra de novo.</li>
+        <li>Gasto que você já falou por voz, com o mesmo valor e data próxima, vem desmarcado.</li>
+        <li>Pagamento de fatura, aplicação e resgate entram como transferência e não contam como gasto.</li>
+        <li>Errou? Toque em <b>Desfazer</b> logo depois de importar.</li>
+      </ul>
+      <button class="btn pri" id="ajuda-importar">Importar agora</button>
+    </details>
+    <details data-topico="voz">
+      <summary>🎙️ Lançar por voz</summary>
+      <p>Toque no microfone e fale como fala com alguém:</p>
+      <ul><li>"Gastei 80 de diesel no pix"</li><li>"Almoço 35 no débito ontem"</li><li>"Comprei pneu de 1.200 em 3 vezes no Inter"</li><li>"Recebi 2 mil de comissão"</li></ul>
+      <p>Errou a categoria? Fale logo depois: "era alimentação". Para perguntar: "quanto gastei esse mês?" ou "quanto gastei de diesel?".</p>
+    </details>
+    <details data-topico="cartoes">
+      <summary>💳 Cartões e faturas</summary>
+      <p>Em <b>Ajustes › Cartões de crédito</b>, cadastre o cartão com o dia que fecha e o dia que vence. O app põe cada compra na fatura certa e avisa perto do vencimento.</p>
+      <p>Pergunte "quanto está a fatura do Inter?". Ao pagar, fale "paguei a fatura do Inter": isso não conta como gasto de novo.</p>
+    </details>
+    <details data-topico="vendas">
+      <summary>🤝 Vendas e comissões</summary>
+      <p>Fale "venda hoje para a Transportes Silva de 115 mil" ou "80 mil de pneu e 35 mil de recapagem para a Expresso Rio". O app guarda a venda e prevê a comissão no dia do pagamento.</p>
+      <p>Percentuais, palavras, fechamento do mês de vendas e dia útil do pagamento ficam em <b>Ajustes › Comissões sobre vendas</b>.</p>
+    </details>
+    <details data-topico="backup">
+      <summary>💾 Backup e troca de celular</summary>
+      <p>Seus dados ficam só neste celular. Em <b>Ajustes › Fazer backup</b>, salve o arquivo no Drive ou mande para o seu e-mail. No celular novo, instale o app e use <b>Restaurar backup</b>.</p>
+    </details>
+    <details data-topico="instalar">
+      <summary>📲 Instalar no celular</summary>
+      <p>Abra o link no Chrome e toque em <b>Instalar</b>. Se veio pelo WhatsApp, use ⋮ › <b>Abrir no Chrome</b> primeiro. No iPhone: Safari › Compartilhar › <b>Adicionar à Tela de Início</b>.</p>
+    </details>
   </div>
 </div>
 
@@ -308,6 +419,11 @@
 <script src="parser.js"></script>
 <script src="dados.js"></script>
 <script src="microfone.js"></script>
+<script src="faturas.js"></script>
+<script src="cartoes.js"></script>
+<script src="instalar.js"></script>
+<script src="comissoes.js"></script>
+<script src="importar.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
