@@ -4,6 +4,7 @@
   const $ = (s, el = document) => el.querySelector(s);
   const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
   const P = window.FGParser;
+  const VERSAO = '2.1.1';
   const CHAVE = 'falagrana:v1';
   const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
   const MESES_C = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
@@ -213,7 +214,7 @@
     $('#mes-prox').disabled = !podeAvancar();
     const h = agora.getHours();
     const saud = h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
-    $('#ola').textContent = saud + (db.nome ? ', ' + db.nome : '') + ' 👋';
+    $('#ola').textContent = viewAtual === 'ajustes' ? 'Versão ' + VERSAO : saud + (db.nome ? ', ' + db.nome : '') + ' 👋';
     document.title = 'FalaGrana';
   }
 
@@ -342,6 +343,7 @@
     $$('#seg-tema button').forEach((b) => b.classList.toggle('on', b.dataset.v === db.cfg.tema));
     $('#sw-revisar').classList.toggle('on', !!db.cfg.revisar);
     $('#sw-falar').classList.toggle('on', !!db.cfg.falar);
+    $('#sw-ouvir').classList.toggle('on', pelaNuvem());
     $('#sw-vozh').classList.toggle('on', db.cfg.vozHumana === true);
     $('#aj-vozh').classList.toggle('hidden', NO_CLAUDE || !(window.FG_CONFIG || {}).vozHumanaUrl);
     CT.pintarAjustes();
@@ -617,6 +619,9 @@
   // ---------- voz ----------
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   let rec = null, ouvindo = false, vozAberta = false;
+  // ouvir pela nuvem: para celular em que o serviço de voz do Android não responde. Vale só para este aparelho
+  const K_OUVIR = 'falagrana:ouvir', pelaNuvem = () => !SR || lerChave(K_OUVIR) === 'nuvem';
+  let grav = null, vezVoz = 0, semFala = 0, vigiaVoz = 0;
   const elVoz = $('#voz');
   function estadoVoz(t) { $('#voz-estado').textContent = t; }
   function falaVoz(t, dica) { const f = $('#voz-fala'); f.textContent = t; f.classList.toggle('dica', !!dica); }
@@ -631,7 +636,7 @@
     falaVoz('Fale o gasto, a receita ou uma pergunta', true);
     elVoz.classList.add('on');
     abrirCamada(fecharVozUI);
-    if (capDict || SR) ouvir(); else { estadoVoz('Digite abaixo'); falaVoz('Este navegador não tem reconhecimento de voz. Use o microfone do teclado ou digite.', true); }
+    ouvir();
   }
   function ajudaMic() {
     estadoVoz('Microfone bloqueado'); falaVoz('', true);
@@ -674,15 +679,17 @@
       });
       return;
     }
-    if (!SR) return;
     pararOuvir();
+    if (pelaNuvem()) { ouvirNuvem(); return; }
     try { speechSynthesis.cancel(); } catch (e) {}
     try { if (audioAtual) audioAtual.pause(); } catch (e) {}
     rec = new SR();
     rec.lang = 'pt-BR'; rec.interimResults = true; rec.continuous = false; rec.maxAlternatives = 1;
-    let final = '';
-    rec.onstart = () => { ouvindo = true; elVoz.classList.add('ouvindo'); estadoVoz('Ouvindo…'); };
+    let final = '', comecou = 0, erro = '';
+    clearTimeout(vigiaVoz); vigiaVoz = setTimeout(() => { if (!comecou) falhouVoz('sem resposta'); }, 5000);
+    rec.onstart = () => { comecou = Date.now(); clearTimeout(vigiaVoz); vigiaVoz = setTimeout(() => falhouVoz('sem retorno'), 12000); ouvindo = true; elVoz.classList.add('ouvindo'); estadoVoz('Ouvindo…'); };
     rec.onresult = (ev) => {
+      clearTimeout(vigiaVoz); semFala = 0;
       let interim = '';
       for (let i = ev.resultIndex; i < ev.results.length; i++) {
         const t = ev.results[i][0].transcript;
@@ -692,23 +699,67 @@
       $('#voz-exemplos').classList.add('hidden');
     };
     rec.onerror = (ev) => {
-      if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') ajudaMic();
-      else if (ev.error === 'no-speech') { estadoVoz('Não ouvi nada'); falaVoz('Toque no microfone e fale de novo', true); }
-      else if (ev.error === 'network') { estadoVoz('Sem internet'); falaVoz('O reconhecimento de voz precisa de internet. Digite abaixo que eu anoto.', true); }
-      else if (ev.error !== 'aborted') { estadoVoz('Tente de novo'); }
+      erro = ev.error; clearTimeout(vigiaVoz);
+      if (erro === 'not-allowed') window.FGMic.permissao().then((p) => { if (!vozAberta) return; if (p === 'granted') falhouVoz(erro); else ajudaMic(); });
+      else if (erro === 'no-speech' && ++semFala < 2) { estadoVoz('Não ouvi nada'); falaVoz('Toque no microfone e fale de novo', true); }
+      else if (erro === 'network' && !navigator.onLine) { estadoVoz('Sem internet'); falaVoz('O reconhecimento de voz precisa de internet. Digite abaixo que eu anoto.', true); }
+      else if (erro !== 'aborted') falhouVoz(erro);
     };
     rec.onend = () => {
-      ouvindo = false; elVoz.classList.remove('ouvindo');
+      clearTimeout(vigiaVoz); ouvindo = false; elVoz.classList.remove('ouvindo');
       if (final.trim() && vozAberta) processar(final.trim(), 'voz');
+      else if (vozAberta && !erro && Date.now() - comecou < 1500) falhouVoz('parou sozinho');
       else if (vozAberta && $('#voz-estado').textContent === 'Ouvindo…') estadoVoz('Toque para falar');
     };
     try { rec.start(); } catch (e) { estadoVoz('Toque para falar'); }
   }
-  function pararOuvir() { if (capDict && ouvindo) { dictFinal = ''; capDict.stop().catch(() => {}); } if (rec) { try { rec.onend = null; rec.abort(); } catch (e) {} rec = null; } ouvindo = false; elVoz.classList.remove('ouvindo'); }
+  // o celular não ouviu: tenta pela nuvem e, se der certo, passa a usar sempre neste aparelho
+  function falhouVoz(motivo) {
+    if (!vozAberta || grav) return;
+    pararOuvir(); semFala = 0;
+    $('#voz-exemplos').classList.add('hidden');
+    ouvirNuvem(motivo);
+  }
+  function avisoVoz(titulo, texto) { ouvindo = false; elVoz.classList.remove('ouvindo'); estadoVoz(titulo); falaVoz(texto, true); }
+  async function ouvirNuvem(motivo) {
+    const vez = ++vezVoz, vale = () => vez === vezVoz && vozAberta;
+    if (!navigator.onLine) return avisoVoz('Sem internet', 'Para entender a voz é preciso internet. Digite abaixo que eu anoto.');
+    if (!NV.logado()) {
+      avisoVoz(motivo ? 'A voz deste celular falhou' : 'Entre na conta para falar', 'Entrando na sua conta, o FalaGrana ouve sem depender do celular.' + (motivo ? ` (motivo: ${motivo})` : ''));
+      $('#voz-resposta').innerHTML = '<button class="btn pri" id="voz-entrar">Entrar na conta</button>';
+      $('#voz-entrar').onclick = () => { fecharCamada(); setTimeout(() => NV.abrir('entrar'), 300); };
+      return;
+    }
+    estadoVoz('Abrindo o microfone…'); falaVoz(motivo ? 'A voz deste celular não respondeu. Vou ouvir de outro jeito…' : 'Só um instante…', true);
+    try {
+      const g = await window.FGMic.gravar();
+      if (!vale()) return g.cancelar();
+      grav = g; ouvindo = true; elVoz.classList.add('ouvindo'); estadoVoz('Ouvindo…'); falaVoz('Pode falar. Quando terminar, eu anoto.', true); vibrar();
+      const audio = await g.audio;
+      if (!vale()) return;
+      grav = null; ouvindo = false; elVoz.classList.remove('ouvindo'); estadoVoz('Entendendo…'); falaVoz('…', true);
+      const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 25000);
+      let r, j;
+      try { r = await fetch('api/ouvir', { method: 'POST', headers: { Authorization: 'Bearer ' + await NV.token(), 'Content-Type': 'text/plain' }, body: audio, signal: ctl.signal }); j = await r.json(); } finally { clearTimeout(to); }
+      if (!vale()) return;
+      if (!r.ok) throw new Error(j.codigo || 'falha');
+      if (!j.texto) return avisoVoz('Não ouvi nada', 'Toque no microfone e fale de novo');
+      if (motivo) guardar(K_OUVIR, 'nuvem');
+      $('#voz-exemplos').classList.add('hidden'); falaVoz(j.texto); processar(j.texto, 'voz');
+    } catch (e) {
+      grav = null;
+      if (!vale()) return;
+      const c = e.sessao ? 'sem_login' : e.name === 'Error' ? e.message : e.name;
+      if (c === 'NotAllowedError') { ouvindo = false; elVoz.classList.remove('ouvindo'); return ajudaMic(); }
+      const T = { NotFoundError: ['Sem microfone', 'Não achei microfone neste aparelho.'], NotReadableError: ['Microfone ocupado', 'Outro app está usando o microfone. Feche-o, ou desligue o "Ok Google", e tente de novo.'], mudo: ['Não entrou som', 'O microfone abriu, mas veio mudo. Confira em Configurações › Privacidade se o acesso ao microfone está ligado.'], limite: ['Limite de hoje', 'O limite diário de voz acabou. Digite abaixo que eu anoto.'], sem_login: ['Entre de novo', 'Sua entrada venceu. Toque na nuvem, entre e tente outra vez.'] }[c];
+      avisoVoz(T ? T[0] : 'Não deu certo', T ? T[1] : `Tente de novo ou digite abaixo. (motivo: ${c})`);
+    }
+  }
+  function pararOuvir() { clearTimeout(vigiaVoz); vezVoz++; if (grav) { grav.cancelar(); grav = null; } if (capDict && ouvindo) { dictFinal = ''; capDict.stop().catch(() => {}); } if (rec) { try { rec.onend = null; rec.abort(); } catch (e) {} rec = null; } ouvindo = false; elVoz.classList.remove('ouvindo'); }
 
   $('#fab').onclick = abrirVoz;
     $('#voz-fechar').onclick = () => fecharCamada();
-  $('#voz-orb').onclick = () => { vibrar(); if (ouvindo) { if (capDict) capDict.stop().catch(() => {}); else try { rec.stop(); } catch (e) {} } else { $('#voz-resposta').innerHTML = ''; falaVoz('Pode falar…', true); ouvir(); } };
+  $('#voz-orb').onclick = () => { vibrar(); if (ouvindo) { if (grav) grav.terminar(); else if (capDict) capDict.stop().catch(() => {}); else try { rec.stop(); } catch (e) {} } else { $('#voz-resposta').innerHTML = ''; falaVoz('Pode falar…', true); ouvir(); } };
   $('#voz-manual').onclick = () => { pararOuvir(); abrirSheet(null, { trocar: true }); vozAberta = false; elVoz.classList.remove('on'); };
   $('#voz-form').onsubmit = (e) => {
     e.preventDefault();
@@ -850,6 +901,7 @@
     abrirCamada(() => { $('#sheet-priv').classList.remove('on'); $('#scrim').classList.remove('on'); });
     $('#scrim').classList.add('on'); $('#sheet-priv').classList.add('on');
   };
+  $('#aj-ouvir').onclick = () => { guardar(K_OUVIR, pelaNuvem() ? '' : 'nuvem'); renderAjustes(); vibrar(); };
   $('#aj-falar').onclick = () => { db.cfg.falar = !db.cfg.falar; salvar(); renderAjustes(); vibrar(); if (db.cfg.falar) falar('Pronto, vou responder em voz alta.'); };
 
   // categorias
@@ -964,6 +1016,7 @@
   const CM = window.FGComissoes({ $, esc, brl, toast, dialogo, vibrar, falar, valorFalado, uid, criar, salvar, fecharCamada, estadoVoz, falaVoz, mostrarResposta, processar,
     db: () => db, hoje: hojeISO, render: () => render() });
   aplicarPrivado();
+  $('#versao').textContent = VERSAO;
   gravar();
   const mostrarTudo = () => { aplicarTema(); aplicarPrivado(); render(); };
   NV = window.FGNuvem({ $, esc, toast, dialogo, conferir, lerChave, guardar, abrirCamada, fecharCamada, semDados: !!avisoInicio || !bruto,
