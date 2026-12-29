@@ -682,3 +682,12 @@ details.diag summary { cursor: pointer; color: var(--brand); font-weight: 600; }
   #v-inicio .sec { margin-top: 10px; }
   .hero { padding-top: 12px; padding-bottom: 12px; }
 }
+
+/* lançar sem falar */
+.hero .lancar { position: absolute; top: 8px; right: 12px; z-index: 2; display: flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px 0 10px; border-radius: 17px; background: #fff; color: #065F46; font-weight: 700; font-size: 15px; }
+.hero .lancar::before { content: ''; position: absolute; inset: -8px -12px; }
+.hero .lancar:active { transform: scale(.96); }
+.btn.lancar-x { margin: 12px 20px 0; width: calc(100% - 40px); height: 48px; }
+#sh-venda { height: 48px; font-size: 15px; margin-bottom: 8px; }
+.fala-orig span { min-width: 0; overflow-wrap: anywhere; }
+.nota.vd-virou { margin: 12px; }
