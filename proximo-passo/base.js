@@ -459,7 +459,7 @@ function threadHTML(me) {
 const compose = () => st.ver ? '' : `<form class="compose" data-sub="msg"><button type="button" class="ib" style="background:var(--paper);color:var(--mut)" aria-label="Anexar foto ou arquivo" data-act="msg-anexo">${I('clip')}</button><input type="text" id="msg-in" maxlength="4000" placeholder="Escreva uma mensagem" aria-label="Mensagem" autocomplete="off" enterkeyhint="send" value="${esc(st.txt?.[M] || '')}">${GRAVA ? `<button type="button" class="ib" style="background:var(--paper);color:var(--night3)" aria-label="Gravar áudio" data-act="msg-audio">${I('mic')}</button>` : ''}<button class="btn dark sm" aria-label="Enviar">${I('send', 's')}</button></form>`;
 const icsTxt = s => String(s).replace(/([,;\\])/g, '\\$1').replace(/\n/g, '\\n');
 const utc = d => new Date(d).toISOString().replace(/[-:]|\.\d{3}/g, '');
-const baixa = (nome, txt, tipo) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: tipo })); a.download = nome; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
+const baixa = (nome, txt, tipo) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: tipo })); a.download = nome; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); };
 const copia = async t => { try { await navigator.clipboard.writeText(t); return true; } catch (_) { return false; } };
 /* pergunta de confirmação na própria tela */
 function confirma(t, x, sim, { bad = true, digita } = {}) {

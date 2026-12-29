@@ -1,19 +1,23 @@
 /* Próximo Passo: abre na hora, direto do aparelho, e recebe avisos. Só guarda arquivos do app, nunca dados da mentoria. */
-const V = 'proximo-passo-1.4.1';
+const V = 'proximo-passo-1.4.2';
 const BASE = {
-  './': '4cb9233be5b57d0c79105f58852d87e5cd07ea32cf343a126ed314175f26a150',
+  './': '0828ac5b2c7e4c7d39b052ae0339cac4f3eb44fac19eefc3a0c196d95119fa30',
   'app.css': 'bde04887220e09c0cfd8014dce5ebd6134856e3174d9d79707b78e9c89e2f9af',
-  'config.js': 'fec904f6db5b27be11e33ec2b621f517deb87073dbbdd788efe11b403064057b',
-  'base.js': 'bc8d553d3494f31e9b21208d28628a4ae8a98df5d0e096805b6543a7527bb30b',
-  'textos.js': '9c52316549e7492761b7efa6d26969396d0b456fc1b88fc6c3d27b73e09abda6',
-  'mentorado.js': '17943e34593719c1adffb9013416f75a588400c3d9bd9be530faa9188d5de1aa',
-  'mentor.js': 'a1ddb9e5e9216705ad1c4c270ed5242d438a89ef52a1b7ee07ae0856f5cb7b1e',
+  'config.js': '40193f50adc286d7bae27971b200c2a5d6e47779e9dcb86bc824520e4bf64c28',
+  'base.js': '58afaa46f880251338204f07d416f94fca152c9727e771b4166b1e1940e9d8d3',
+  'textos.js': '17c5b29b269ff37605e445d11ab3782063bf07cc7324956b6888b9effe0ae49c',
+  'mentorado.js': '5cc8322b0ae42090d350fb5c12d4b7a2c2cc7baf787e43d3c344670b13362a9f',
+  'mentor.js': '77da497d88f4262b5c30c007996c45efc4de01cb7b1372a4800fb4f6d13ab0ce',
+  'pdf.js': 'a8f741cbc55dafe5d4c6c148890412f1b3b2e1aab52f29543112948d40adfabe',
   'app.js': '9a19cddb77a05265d1ceef1eb511fb1448aaa215a1e4aa8d531504858e5bdef0',
   'vendor/supabase.js': '4ec3b7e87b1e41c3b11e62ff3a5a066bb8f35cc18a9f06ea97e03ed58952b782',
   'manifest.webmanifest': 'd5a44cddd169045536564245545267a164d505683d1917afca2765e53edaf6e0',
   'fontes/bodoni.woff2': 'c032219ef636f7b4932f7d1dc91bdab602c970f090770b546bea4effaab3463c',
   'fontes/bodoni-i.woff2': 'b737328c13b92784ee78d99e62e3bcc38eeef0f2dba41d107637b3acea46781f',
   'fontes/manrope.woff2': '8c2def024c1bf31aacf3624ae3c4d701269b4ec3dc765c04830839f0d36b2d9e',
+  'fontes/pdf-titulo.ttf': 'ab7097ee897958edd7f5894f5e091e4510bd8e49b472fee6daff44df79480e6c',
+  'fontes/pdf-texto.ttf': '4271a293df51721e4618d23c3afddb2fdf95c38c08987a63db1e8bc25313ab2e',
+  'fontes/pdf-forte.ttf': '2c87cce8b537046a1e97eb83f4416cd7d915eeeff702b3d95147c53fce0f8398',
   'icon.svg': 'a978b55b714ad3df2a4f1bc5cb6ac1ea9adf502b464edaf61cc87fdfe650c4e3',
   'icon-192.png': '60c7acb5b6e2ae95726ac79fe65d1669b9db7c5398e050f0b1a54e44ef6f6e5b',
   'icon-512.png': 'b24140e91319a3e53ee4ce120dfe5c58d961af56cdbfa09416e8833cc51510b9'
