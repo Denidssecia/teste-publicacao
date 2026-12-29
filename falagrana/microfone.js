@@ -47,5 +47,40 @@ window.FGMic = (function () {
       };
     }
   }
-  return { mostrar, esquecer: () => { aoLiberar = null; } };
+  // grava a fala e para sozinho quando a pessoa termina; devolve o áudio em base64
+  async function gravar() {
+    const st = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+    let mr, cx = null, timer = 0, vivo = true, pico = 0, ouviu = false;
+    const partes = [];
+    try { mr = new MediaRecorder(st, { audioBitsPerSecond: 32000 }); } catch (e) { parar(st); throw e; }
+    const fim = () => { if (vivo) { vivo = false; clearInterval(timer); try { mr.stop(); } catch (e) {} } };
+    const audio = new Promise((res, rej) => {
+      mr.ondataavailable = (e) => { if (e.data && e.data.size) partes.push(e.data); };
+      mr.onerror = () => rej(new Error('gravacao'));
+      mr.onstop = () => {
+        parar(st); if (cx) cx.close().catch(() => {});
+        if (ouviu && pico < 0.008) return rej(new Error('mudo'));
+        const fr = new FileReader();
+        fr.onload = () => res(String(fr.result).split(',').pop()); fr.onerror = () => rej(new Error('gravacao'));
+        fr.readAsDataURL(new Blob(partes, { type: mr.mimeType }));
+      };
+    });
+    mr.start(500);
+    const t0 = Date.now(); let falou = 0, chao = 1;
+    try {
+      cx = new (window.AudioContext || window.webkitAudioContext)(); cx.resume().catch(() => {});
+      const an = cx.createAnalyser(), b = new Uint8Array(an.fftSize); cx.createMediaStreamSource(st).connect(an);
+      timer = setInterval(() => {
+        an.getByteTimeDomainData(b);
+        let s = 0; for (const v of b) s += (v - 128) * (v - 128);
+        const n = Math.sqrt(s / b.length) / 128, t = Date.now();
+        if (cx.state === 'running') ouviu = true;
+        pico = Math.max(pico, n); chao = Math.min(chao * 1.01, Math.max(n, 0.004)); // ruído de fundo, como o do motor
+        if (n > Math.max(0.02, chao * 2.5)) falou = t;
+        if ((falou && t - falou > 1600) || t - t0 > (falou ? 20000 : 9000)) fim();
+      }, 100);
+    } catch (e) { timer = setInterval(() => { if (Date.now() - t0 > 9000) fim(); }, 200); }
+    return { audio, terminar: fim, cancelar: () => { audio.catch(() => {}); fim(); } };
+  }
+  return { mostrar, gravar, permissao: vigiar, esquecer: () => { aoLiberar = null; } };
 })();
