@@ -180,6 +180,7 @@
           <div class="seg" id="seg-tema"><button data-v="auto">Auto</button><button data-v="light">Claro</button><button data-v="dark">Escuro</button></div></div>
         <button class="aj" id="aj-revisar"><div class="ico" style="background:#FEF3C7">📝</div><div class="meio"><div class="t1">Revisar antes de salvar</div><div class="t2">Desligado: anota direto e mostra "Desfazer"</div></div><div class="switch" id="sw-revisar"></div></button>
         <button class="aj" id="aj-vozh"><div class="ico" style="background:#E0E7FF">🗣️</div><div class="meio"><div class="t1">Voz natural</div><div class="t2">Ligada, envia o texto da resposta para a ElevenLabs</div></div><div class="switch" id="sw-vozh"></div></button>
+        <button class="aj" id="aj-ouvir"><div class="ico" style="background:#FFE4E6">👂</div><div class="meio"><div class="t1">Ouvir pela nuvem</div><div class="t2">Ligue se o microfone não funciona neste aparelho. Precisa da conta</div></div><div class="switch" id="sw-ouvir"></div></button>
         <button class="aj" id="aj-falar"><div class="ico" style="background:#D1FAE5">🔊</div><div class="meio"><div class="t1">Responder em voz alta</div><div class="t2">Lê a confirmação e as consultas</div></div><div class="switch" id="sw-falar"></div></button>
       </div>
     </div>
@@ -221,7 +222,7 @@
         <button class="aj" id="aj-ajuda"><div class="ico" style="background:#DBEAFE">❓</div><div class="meio"><div class="t1">Central de ajuda</div><div class="t2">Passo a passo de cada função do app</div></div><svg class="chev" width="18" height="18"><use href="#i-right"/></svg></button>
       </div>
     </div>
-    <div class="rodape">FalaGrana · versão 2.1.0 · desenvolvido por <b>DMX</b><br><span id="rodape-dados"></span></div>
+    <div class="rodape">FalaGrana · versão <span id="versao"></span> · desenvolvido por <b>DMX</b><br><span id="rodape-dados"></span></div>
   </section>
 </div>
 
@@ -324,6 +325,7 @@
     <p><b>Sem conta:</b> seus lançamentos, categorias e nome ficam só neste aparelho.</p>
     <p><b>Com conta:</b> uma cópia fica no banco de dados do app (Supabase, em São Paulo), ligada ao seu e-mail. Outro usuário não consegue ver. A DMX, que administra o banco, tem acesso técnico a ele e não usa nem vende seus dados.</p>
     <p><b>Quando você fala:</b> o serviço de voz do celular ou do navegador transforma a fala em texto e pode usar a internet para isso. Se preferir, digite.</p>
+    <p><b>Ouvir pela nuvem:</b> se a voz do aparelho falhar, ou se você ligar essa opção, o áudio da fala vai para o servidor do app (Cloudflare) só para virar texto e não fica guardado.</p>
     <p id="priv-vozh"><b>Voz natural:</b> vem desligada. Se você ligar, o texto da resposta, com valores e categorias, vai para a ElevenLabs.</p>
     <p><b>Backup e planilha:</b> o arquivo vai só para onde você mandar. Ele não tem senha, então guarde em lugar seguro.</p>
     <p><b>Atenção:</b> sem conta, limpar os dados do navegador ou trocar de celular apaga os lançamentos. Entre na sua conta ou faça backup.</p>
