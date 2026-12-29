@@ -25,7 +25,7 @@ function rota() {
   }
   return [s, a];
 }
-S.sem = () => `<div class="ob">${LOGO()}<div class="ob-in" style="margin-top:12vh"><h1 style="font-size:42px">Esta conta não tem acesso à mentoria.</h1><p class="lead">Se você recebeu um convite, abra o link que chegou no seu WhatsApp. Se sua mentoria foi encerrada, fale com o seu mentor.</p><button class="btn gold" data-act="sair" style="justify-self:start">Entrar com outra conta</button></div></div>`;
+S.sem = () => `<div class="ob">${TOPO()}<div class="ob-in" style="margin-top:12vh"><h1 style="font-size:42px">Esta conta não tem acesso à mentoria.</h1><p class="lead">Se você recebeu um convite, abra o link que chegou no seu WhatsApp. Se sua mentoria foi encerrada, fale com o seu mentor.</p><button class="btn gold" data-act="sair" style="justify-self:start">Entrar com outra conta</button></div></div>`;
 function render(fica) {
   const [s, a] = rota(), y = scrollY, chave = s + '/' + a.join('/'), nova = chave !== ultR; if (REC && nova) REC.para();
   if (nova && s === 'm-enviar' && a.some(Boolean)) st.env = null;
@@ -38,7 +38,7 @@ function render(fica) {
   if (nova) { document.title = 'Próximo Passo · Mentoria e Performance'; const h = $('main h1, main h2, .ob h1'); if (h && st.andou) { h.tabIndex = -1; h.style.outline = 'none'; h.focus({ preventScroll: true }); } st.andou = true; }
   if (s === 'e-conversa' || (s === 'm-conversas' && mt(a[0]))) { if (nova) fundo(); lidas(); }
 }
-const fundo = () => scrollTo(0, document.body.scrollHeight);
+const fundo = () => scrollTo(0, document.documentElement.scrollHeight);
 function lidas() {
   if (st.ver || document.hidden) return; const de = U.papel === 'mentor' ? 'mentorado' : 'mentor', l = T('mensagens').filter(x => x.de === de && !x.lida_em); if (!l.length) return;
   l.forEach(x => x.lida_em = new Date().toISOString()); sb.rpc('pp_marcar_lidas', { p_mentorado: M }).then(() => {}, () => {});
@@ -202,7 +202,7 @@ async function atualiza(forca) {
       const na = a !== (D.avisos.at(-1)?.id || 0), nm = m !== (D.mensagens.at(-1)?.id || 0), off = st.offline;
       if (na || nm || forca || off) {
         await carrega(...(na || forca || off ? [] : ['mensagens'])); if (off && F) sincF().catch(() => {});
-        const th = $('#th'); if (th) { if (nm) { const perto = innerHeight + scrollY > document.body.scrollHeight - 200; th.innerHTML = threadHTML(st.ver ? 'mentorado' : U.papel); if (perto) fundo(); lidas(); listaConv(); } faixa(); } else if (!quieto()) render(true); else faixa();
+        const th = $('#th'); if (th) { if (nm) { const perto = innerHeight + scrollY > document.documentElement.scrollHeight - 200; th.innerHTML = threadHTML(st.ver ? 'mentorado' : U.papel); if (perto) fundo(); lidas(); listaConv(); } faixa(); } else if (!quieto()) render(true); else faixa();
       }
     }
   } catch (e) { if (forca) toast(esc(msgErro(e))); if (semRede(e) && !st.offline) { st.offline = true; faixa(); } }
@@ -260,7 +260,7 @@ async function sincroniza() {
     } catch (e) { erro = e; }
     clearTimeout(t1); clearTimeout(t2);
   }
-  if (erro) $('#root').innerHTML = `<div class="ob">${LOGO()}<div class="ob-in" style="margin-top:14vh"><h1 style="font-size:42px">Não consegui abrir seus dados.</h1><p class="lead">${esc(msgErro(erro))}</p><button class="btn gold" id="de-novo" style="justify-self:start">Tentar de novo</button></div></div>`, $('#de-novo').onclick = () => location.reload(); else if (!pronto) render();
+  if (erro) $('#root').innerHTML = `<div class="ob">${TOPO()}<div class="ob-in" style="margin-top:14vh"><h1 style="font-size:42px">Não consegui abrir seus dados.</h1><p class="lead">${esc(msgErro(erro))}</p><button class="btn gold" id="de-novo" style="justify-self:start">Tentar de novo</button></div></div>`, $('#de-novo').onclick = () => location.reload(); else if (!pronto) render();
   const esc0 = le('escolha'); guarda('escolha');
   if (esc0 && Date.now() - esc0.em < 600000 && U) { guarda('fechou', 1); janela('O celular fechou o app', `Ao abrir a galeria, o Android fechou o Próximo Passo e o arquivo não chegou. ${CAMERA ? 'Tente de novo e use a câmera do próprio app. Para uma foto que já existe, ' : 'Para enviar, '}${VIA_ENVIAR}.`, 'Entendi'); }
   if (location.hash === '#recebido') history.replaceState(null, '', location.pathname);

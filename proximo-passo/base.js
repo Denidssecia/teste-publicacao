@@ -13,6 +13,17 @@ let tt; function toast(h) { const t = $('#toast'); t.innerHTML = h; t.classList.
 /* ---------- memória do aparelho ---------- */
 const guarda = (k, v) => { try { v === undefined ? localStorage.removeItem('pp-' + k) : localStorage.setItem('pp-' + k, JSON.stringify(v)); return true; } catch (_) { return false; } };
 const le = k => { try { return JSON.parse(localStorage.getItem('pp-' + k)); } catch (_) { return null; } };
+/* tamanho da letra: guardado no aparelho, vale antes e depois do login */
+const LETRAS = [.9, 1, 1.1, 1.2, 1.3];
+const letra = () => LETRAS.includes(le('letra')) ? le('letra') : 1;
+function poeLetra() {
+  const z = letra(); document.body.style.zoom = z; document.body.classList.toggle('grande', z > 1.1); document.documentElement.style.setProperty('--z', z);
+  document.querySelectorAll('.letra').forEach(d => { d.querySelector('[data-d="-1"]').disabled = z === LETRAS[0]; d.querySelector('[data-d="1"]').disabled = z === LETRAS.at(-1); d.querySelector('output').textContent = Math.round(z * 100) + '%'; });
+}
+const LETRA = () => { const z = letra(); return `<div class="letra" role="group" aria-label="Tamanho da letra"><button type="button" data-act="letra" data-d="-1" aria-label="Diminuir a letra" ${z === LETRAS[0] ? 'disabled' : ''}>A−</button><output aria-live="polite">${Math.round(z * 100)}%</output><button type="button" data-act="letra" data-d="1" aria-label="Aumentar a letra" ${z === LETRAS.at(-1) ? 'disabled' : ''}>A+</button></div>`; };
+const cartaoLetra = () => `<div class="card rowx"><h3>Tamanho da letra</h3><div class="sp">${LETRA()}</div></div>`;
+const TOPO = (sub = '') => `<div class="topo">${LOGO(sub)}${LETRA()}</div>`;
+poeLetra();
 const banco = modo => new Promise((ok, no) => { const r = indexedDB.open('proximo-passo', 1); r.onupgradeneeded = () => r.result.createObjectStore('audios'); r.onerror = () => no(r.error); r.onsuccess = () => ok(r.result.transaction('audios', modo).objectStore('audios')); });
 const idb = async (modo, f) => { const s = await banco(modo); return new Promise((ok, no) => { const r = f(s); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }); };
 
@@ -416,7 +427,7 @@ function route(f, { lt = false, draw = false, tip = 'você está aqui', labels =
   return `<div class="rt ${lt ? 'lt' : ''}" data-frac="${f}" data-tip="${esc(tip)}"><svg viewBox="0 0 1000 150" aria-hidden="true"><path class="base" d=""/><path class="run ${draw ? 'draw' : ''}" d=""/><g class="mk"></g></svg>${labels ? `<div class="rt-l"><div><b>A · hoje</b>${esc(e[0]?.[0] || '')}</div><div><b>B${b ? ' · ' + b : ''}</b>${esc(e[1]?.[0] || '')}</div><div><b>C${z ? ' · ' + z : ''}</b>${esc(e[2]?.[0] || '')}</div></div>` : ''}</div>`;
 }
 function drawRoutes() {
-  const mob = innerWidth < 700;
+  const mob = innerWidth / letra() < 700;
   $$('.rt').forEach(r => {
     const svg = $('svg', r), [b, p] = $$('path', svg), g = $('.mk', svg);
     const d = mob ? 'M12 150 C 120 50, 200 200, 300 110 S 500 30, 588 70' : 'M12 110 C 200 30, 330 140, 500 80 S 820 20, 988 60';
