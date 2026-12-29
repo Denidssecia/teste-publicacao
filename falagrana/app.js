@@ -4,7 +4,15 @@
   const $ = (s, el = document) => el.querySelector(s);
   const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
   const P = window.FGParser;
-  const VERSAO = '2.2.0';
+  const VERSAO = '2.2.1';
+  // página de uma versão com código de outra (publicação ainda se espalhando): espera e recarrega em vez de travar
+  if (document.documentElement.dataset.versao !== VERSAO) {
+    let n = 0; try { n = +sessionStorage.getItem('falagrana:recarga') || 0; sessionStorage.setItem('falagrana:recarga', n + 1); } catch (e) { n = 9; }
+    const s = document.querySelector('#splash .slogan'); if (s) s.textContent = n < 8 ? 'Atualizando…' : 'Atualização em andamento. Feche e abra em alguns minutos.';
+    if (n < 8) setTimeout(() => location.reload(), 1500 + n * 1000);
+    return;
+  }
+  try { sessionStorage.removeItem('falagrana:recarga'); } catch (e) {}
   const CHAVE = 'falagrana:v1';
   const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
   const MESES_C = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
@@ -1007,7 +1015,11 @@
   };
   const { ehIOS, ehWebViewApp } = window.FGInstalar({ $, esc, toast, vibrar, abrirCamada, fecharCamada, NO_CLAUDE, noInicio: () => viewAtual === 'inicio' && renderInicio() });
 
-  try { if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js', { scope: './' }).catch(() => {}); } catch (e) {}
+  try { if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    const tinha = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.register('sw.js', { scope: './', updateViaCache: 'none' }).catch(() => {});
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (tinha) toast('<b>Versão nova pronta</b>', [{ label: 'Atualizar', fn: () => location.reload() }], 15000); });
+  } } catch (e) {}
 
   // ---------- boas-vindas e início ----------
   $('#bv-ok').onclick = () => { db.nome = $('#bv-nome').value.trim(); db.perfilEm = Date.now(); db.bvVisto = true; salvar(); $('#boasvindas').classList.add('hidden'); render(); vibrar(); if (!NV.logado()) NV.abrir('criar'); };
