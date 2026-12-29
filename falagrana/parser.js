@@ -65,8 +65,20 @@
       else { flush(); out.push(tk); }
     }
     flush();
-    return out.join(' ');
+    return juntarMil(out.join(' '));
   }
+  // "92 mil 799" e "92 mil e 799" são um número só
+  const juntarMil = (t) => t.replace(/(^|[^\d.,])(\d{1,4}000) (e )?(\d{1,3})(?![\d.,]*\d)(?!\s*(?:mil|centavo|x|vezes|parcela|prestac))(\s*(?:reais|real)\b|\s*$)?/gi,
+    (m, a, x, e, y, fim) => (e || fim !== undefined || y.length === 3 ? a + (+x + +y) + (fim || '') : m));
+  // "897 reais e 12 centavos", "897 e 12", "897 vírgula 12" viram "897,12": centavo nunca é outro valor
+  function juntarCentavos(t) {
+    const N = '(\\d{1,3}(?:\\.\\d{3})+|\\d+)', c = (m, x, y) => x + ',' + y.padStart(2, '0') + ' reais';
+    return t.replace(new RegExp(N + '\\s+v[ií]rgula\\s+(\\d{1,2})(?!\\d)(?:\\s*(?:reais|real)\\b)?', 'gi'), (m, x, y) => x + ',' + (y.length === 1 ? y + '0' : y) + ' reais')
+      .replace(new RegExp(N + '(?:\\s*(?:reais|real))?\\s*(?:e|com)\\s*(\\d{1,2})\\s*centavos?', 'gi'), c)
+      .replace(new RegExp(N + '\\s*(?:reais|real)\\s+e\\s+(\\d{2})\\b(?!\\s*(?:reais|real|mil|x\\b|vezes|parcela|de\\b|em\\b|no\\b|na\\b)|[.,/]\\d)', 'gi'), c);
+  }
+  // "dia 23 de 12 de 26" vira "23/12/26", para o mês e o ano não serem lidos como valor
+  const juntarData = (t) => t.replace(/\bdia (\d{1,2}) d[eo] (0?[1-9]|1[0-2])(?: d[eo] (\d{4}|\d{2}))?(?![\d.,]*\d)(?!\s*(?:reais|real|mil|centavo))/gi, (m, d, x, y) => d + '/' + x + (y ? '/' + y : ''));
 
   // Converte "1.250,90" | "80,5" | "80.50" | "80" em número
   function numBR(s) {
@@ -80,7 +92,7 @@
 
   function extrairValor(t) {
     // t já normalizado e com dígitos
-    let s = t.replace(/\bdia \d{1,2}\b/g, ' ').replace(/\b\d{1,2}\/\d{1,2}(\/\d{2,4})?\b/g, ' ');
+    let s = juntarCentavos(juntarData(t)).replace(/\b(janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro) de \d{4}\b/g, '$1').replace(/\bdia \d{1,2}\b/g, ' ').replace(/\b\d{1,2}\/\d{1,2}(\/\d{2,4})?\b/g, ' ');
     s = s.replace(/r\s?\$\s*/g, 'r$');
     // "15 e 40" e "132 e 50" são reais e centavos
     s = s.replace(/(^|[^\d.,])(\d{1,4}) e (\d{2})(?= *(?:reais|real|$|[^\d.,\s]| [^\d]))(?! *(?:centavo|x\b|vezes|parcela|mil\b))/g, '$1$2,$3');
@@ -110,6 +122,7 @@
   const diaValido = (y, m, dia) => new Date(y, m, Math.min(dia, new Date(y, m + 1, 0).getDate()));
 
   function extrairData(t, hoje) {
+    t = juntarData(t);
     const d = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate());
     const futuro = RE_FUTURO.test(t);
     if (/\banteontem\b/.test(t)) { d.setDate(d.getDate() - 2); return iso(d); }
@@ -249,6 +262,7 @@
   const PREP = new Set(['de', 'do', 'da', 'dos', 'das', 'com', 'no', 'na', 'nos', 'nas', 'em', 'por', 'pra', 'para', 'e', 'o', 'a', 'um', 'uma', 'à', 'a', 'pelo', 'pela', 'dia', 'agora']);
   function limparDescricao(original) {
     let raw = (original || '').replace(/\b(?:em\s+)?\d{1,2}\s*(?:x|vezes|parcelas|presta[cç][oõ]es)(?:\s+(?:sem juros|iguais))*\b/gi, ' ').replace(/\b(?:n[ao]\s+)?(?:domingo|segunda|ter[cç]a|quarta|quinta|sexta|s[aá]bado)(?:-feira| feira)?(?!\s*(?:m[aã]o|via))(?=\s|$)(?:\s+(?:passad[ao]|que vem))?/gi, ' ').replace(/R\s?\$\s*/gi, ' ').replace(/[!?;]/g, ' ');
+    raw = juntarData(raw);
     raw = raw.replace(/\bdia\s+\d{1,2}(\s+de\s+[a-zç]+)?/gi, ' ').replace(/\b\d{1,2}\/\d{1,2}(\/\d{2,4})?\b/g, ' ');
     raw = raw.replace(/\b(no|na|em|com|pelo|pela)\s+(cart[aã]o\s+de\s+)?(pix|d[eé]bito|cr[eé]dito|cart[aã]o|dinheiro|boleto|esp[eé]cie|transfer[eê]ncia)\b/gi, ' ');
     const toks = raw.split(/\s+/).filter(Boolean);
@@ -396,7 +410,7 @@
     });
   }
 
-  const api = { interpretar, acharCategoria, dividirParcelas, extrairValor, extensoParaDigitos, norm, extrairData, iso, PAGAMENTOS };
+  const api = { interpretar, acharCategoria, dividirParcelas, extrairValor, extensoParaDigitos, juntarCentavos, juntarData, norm, extrairData, iso, PAGAMENTOS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.FGParser = api;
 })(this);
