@@ -392,3 +392,14 @@ button.card{font:inherit;color:inherit}
 @media(max-width:1300px){.grande .conv:not(:has(.conv-l)){grid-template-columns:minmax(0,1fr)}}
 @media(min-width:960px){.conv:has(.conv-l){grid-template-columns:minmax(200px,320px) minmax(0,1fr);gap:20px;max-width:none}}
 @media(min-width:960px) and (max-width:1300px){.grande .conv:has(.conv-l){grid-template-columns:200px minmax(0,1fr)}}
+/* respostas do Ponto de Partida ao lado do caminho */
+.pr{padding:13px 0;border-bottom:1px solid var(--line);display:grid;gap:6px}.pr>b{font-weight:600;line-height:1.35}.pr ul{margin:0;padding-left:18px}
+.pr .nao{font-size:13.5px;color:var(--mut)}.pr .branco{justify-self:start;font-size:13.5px;font-weight:600;color:#8a4a12;background:#fbf1e6;border-radius:999px;padding:3px 11px}
+.pb{border-top:1px solid var(--line)}.pb summary{display:flex;align-items:center;gap:10px;min-height:50px;cursor:pointer;list-style:none}.pb summary::-webkit-details-marker{display:none}
+.pb summary b{font:500 19px/1.2 var(--serif)}.pb summary span{margin-left:auto;font-size:13px;color:var(--mut);white-space:nowrap}.pb summary::after{content:"";width:8px;height:8px;border:solid var(--mut);border-width:0 2px 2px 0;transform:rotate(45deg);margin:-4px 4px 0 2px;flex:none}.pb[open] summary::after{transform:rotate(-135deg);margin-top:4px}
+.pb .pr:last-child{border:0}.pb .row{padding:9px 0}
+.cam2{display:grid;gap:20px;grid-template-columns:minmax(0,1fr);align-items:start}.pp-lado{display:grid;gap:8px}
+.pp-pilula{position:sticky;bottom:96px;justify-self:end;z-index:20}.pp-pilula .btn{box-shadow:0 12px 26px -10px rgba(14,27,46,.6)}
+@media(min-width:960px){.pp-pilula{bottom:24px}}
+@media(min-width:1200px){.cam2.lado{grid-template-columns:minmax(0,1fr) 390px}.lado .pp-lado{order:2;position:sticky;top:20px;max-height:calc(100vh / var(--z,1) - 40px);overflow:auto}.lado .pp-pilula{display:none}.lado .g3{grid-template-columns:repeat(2,minmax(0,1fr))}.lado .g3>:first-child{grid-column:1/-1}}
+.pr .aud{min-width:0}

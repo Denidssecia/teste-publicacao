@@ -78,10 +78,20 @@ S['m-convite'] = id => {
 };
 const zapNum = t => { const n = String(t || '').replace(/\D/g, ''); return n.length >= 10 && n.length <= 11 ? '55' + n : n.length > 11 ? n : ''; };
 /* ---------- ficha ---------- */
-function pontoResumo(p) {
-  if (!p) return '<p class="mut">Ainda não começou.</p>'; const r = p.respostas, a = p.audios;
-  return window.PPQ.map((B, k) => B.mapa ? '' : B.items.map((it, i) => { const key = k + '_' + i, tk = it.open ? key : key + '_t', v = it.open ? r[key] : [(r[key] || []).join(' · '), r[tk]].filter(Boolean).join('\n'); return v || a[tk] ? `<div class="q" style="padding:12px 0;border-bottom:1px solid var(--line)"><b>${esc(it.p)}</b>${v ? `<p class="pre">${esc(v)}</p>` : ''}${a[tk] ? player(a[tk].path, a[tk].dur) : ''}</div>` : ''; }).join('')).join('') || '<p class="mut">Nenhuma pergunta respondida até agora.</p>';
+/* cada pergunta do Ponto de Partida com o que a pessoa marcou, escreveu, gravou, não marcou ou deixou em branco */
+function pontoPergs(p, k) {
+  const B = window.PPQ[k], r = p.respostas || {}, a = p.audios || {}, vazio = `<p class="branco">${p.concluido_em ? 'Deixou em branco' : 'Ainda não respondeu'}</p>`, item = (t, h) => ({ ok: !!h, h: `<div class="pr"><b>${esc(t)}</b>${h || vazio}</div>` });
+  const livre = key => (r[key] ? `<p class="pre">${esc(r[key])}</p>` : '') + (a[key] ? player(a[key].path, a[key].dur) : '');
+  if (B.mapa) { const m = AREAS_M.filter(x => r.mapa?.[x]), t = livre('mapa_t'); return [item('Em cada área, isso hoje te dá força ou te trava?', m.length ? mapaLista(r.mapa) : ''), item('Se alguma área trava, o que está acontecendo? (opcional)', t)]; }
+  return B.items.map((it, i) => {
+    const key = k + '_' + i; if (it.open) return item(it.p, livre(key));
+    const v = r[key] || [], t = livre(key + '_t'), nao = it.o.filter(o => !v.includes(o));
+    return item(it.p, v.length || t ? `${v.length ? `<ul>${v.map(o => `<li>${esc(o)}</li>`).join('')}</ul>` : ''}${t}${nao.length ? `<p class="nao">Não marcou: ${nao.map(esc).join(' · ')}</p>` : ''}` : '');
+  });
 }
+const pontoBlocos = (p, aberto) => window.PPQ.map((B, k) => { const q = pontoPergs(p, k), n = q.filter(x => x.ok).length; return `<details class="pb" ${aberto(k) ? 'open' : ''}><summary><b>${esc(B.t)}</b><span>${n} de ${q.length}</span></summary>${q.map(x => x.h).join('')}</details>`; }).join('');
+const pontoResumo = p => p ? window.PPQ.map((B, k) => B.mapa ? '' : pontoPergs(p, k).map(x => x.h).join('')).join('') : '<p class="mut">Ainda não começou.</p>';
+const ladoALado = () => innerWidth / letra() >= 1200;
 const FT = [['geral', 'Visão geral'], ['pp', 'Ponto de Partida'], ['cam', 'Caminho'], ['atv', 'Dinâmicas e respostas'], ['enc', 'Encontros'], ['rel', 'Relatos'], ['evo', 'Evolução'], ['hist', 'Histórico']];
 S['m-ficha'] = (id, t = 'geral') => {
   const m = mt(id), c = cam(), p = T('ponto')[0], sts = m.arquivado ? 'Encerrado' : `Mentorado desde ${br(m.inicio)}`, nt = T('notas_privadas').find(n => !n.encontro_id)?.texto;
@@ -100,17 +110,16 @@ S['m-ficha'] = (id, t = 'geral') => {
 };
 /* ---------- caminho ---------- */
 S['m-caminho'] = id => {
-  const m = mt(id), c = cam()?.conteudo || st.mod || {}, p = T('ponto')[0]?.respostas || {}, mods = D.modelos.filter(x => x.tipo === 'Caminho' && !x.arquivado), auto = D.modelos.filter(x => x.tipo === 'Autoavaliação' && !x.arquivado), et = c.etapas || [];
-  const dica = [p['1_1'], (p['3_2'] || []).join(', '), p['0_1']].filter(Boolean);
+  const m = mt(id), c = cam()?.conteudo || st.mod || {}, p = T('ponto')[0], mods = D.modelos.filter(x => x.tipo === 'Caminho' && !x.arquivado), auto = D.modelos.filter(x => x.tipo === 'Autoavaliação' && !x.arquivado), et = c.etapas || [];
   return shellM('m-caminho', `${back('m-ficha/' + id, 'Ficha de ' + esc(nomeDe(m)))}${H1('Montar o caminho')}<p class="mut">Nada vira meta sem a sua revisão. Cada envio cria uma versão nova, com data e aceite.</p>
   ${mods.length && !cam() ? `<div class="card rowx"><span style="flex:1 1 220px">Começar de um modelo da biblioteca. Você ajusta tudo antes de enviar.</span>${mods.map(x => btnA('usa-caminho', esc(x.titulo), 'soft sm', `data-id="${x.id}" data-m="${id}"`)).join('')}</div>` : ''}
-  ${dica.length ? `<div class="card"><p class="k">Do Ponto de Partida</p>${dica.map(x => `<p class="pre" style="margin-top:6px">${fala(x)}</p>`).join('')}</div>` : ''}
+  <div class="cam2 ${ladoALado() ? 'lado' : ''}"><aside class="card pp-lado"><h3>O que ${esc(nomeDe(m))} respondeu</h3><p class="mut sm">${p?.concluido_em ? 'Ponto de Partida concluído em ' + brA(p.concluido_em) + '.' : p ? 'Ponto de Partida ainda em andamento.' : 'O Ponto de Partida ainda não começou. As respostas vão aparecer aqui.'}</p>${p ? pontoBlocos(p, k => ladoALado() || !k) : ''}</aside>
   <form class="stack" data-sub="caminho" data-rasc="cam-${id}" data-id="${id}"><div class="card stack">${campo('Mensagem de abertura', 'msg', (c.msg || []).join('\n'), { area: 6, max: 6000, d: 'Um parágrafo por linha.' })}<div class="g2">${campo('Foco: de', 'foco_de', m.foco_de || c.foco_de, { area: 2, max: 1000 })}${campo('Foco: para', 'foco_para', m.foco_para || c.foco_para, { area: 2, max: 1000 })}</div></div>
   <div class="g3"><div class="card stack">${campo('A · Onde está hoje', 'A', c.A, { area: 6, req: 1 })}</div>${['B', 'C'].map(k => `<div class="card stack">${campo(k === 'B' ? 'B · Primeiro marco' : 'C · Onde quer chegar', k + 't', c[k]?.t, { max: 300, ph: 'Resumo em uma frase' })}${campo('O que marca a chegada', k + 'i', (c[k]?.itens || []).join('\n'), { area: 5, req: 1, d: 'Um item por linha.' })}${campo('Prazo', k + 'd', c[k]?.data, { t: 'date' })}</div>`).join('')}</div>
   <label class="check"><input type="checkbox" name="confirmar" ${c.confirmar ? 'checked' : ''}> Avisar que as datas ainda serão confirmadas</label>
   <div class="card stack"><p class="k">Etapas</p>${[0, 1, 2].map(i => `<div class="g2">${campo('Etapa ' + (i + 1), 'e' + i, et[i]?.[0], { max: 80 })}${campo('O que acontece nela', 'd' + i, et[i]?.[1], { max: 300 })}</div>`).join('')}</div>
   <div class="g2"><div class="card stack">${campo('Competências prioritárias', 'comp', (comps().length ? comps().map(x => x.nome) : c.comp || []).join('\n'), { area: 5, req: 1, d: 'Uma por linha. São elas que entram na autoavaliação mensal.' })}${auto.length ? `<div class="chips">${auto.map(x => btnA('puxa-comp', 'Usar: ' + esc(x.titulo), 'soft sm', `data-id="${x.id}" style="white-space:normal;text-align:left"`)).join('')}</div>` : ''}</div><div class="card stack">${campo('Indicadores', 'ind', (c.ind || []).join('\n'), { area: 5, d: 'Um por linha.' })}</div></div>
-  <div class="rowx">${btnA('previa-cam', I('eye', 's') + ' Ver como ' + esc(nomeDe(m)) + ' vai ver', 'soft', `data-id="${id}"`)}<button class="btn gold">Enviar ${cam() ? 'versão ' + (cam().versao + 1) : 'caminho'}</button></div></form>`);
+  <div class="rowx">${btnA('previa-cam', I('eye', 's') + ' Ver como ' + esc(nomeDe(m)) + ' vai ver', 'soft', `data-id="${id}"`)}<button class="btn gold">Enviar ${cam() ? 'versão ' + (cam().versao + 1) : 'caminho'}</button></div>${p ? `<div class="pp-pilula">${btnA('ver-ponto', I('eye', 's') + ' Respostas', 'dark sm', `data-id="${id}"`)}</div>` : ''}</form></div>`);
 };
 const leCaminho = f => { const v = FORM(f); return { v, c: { msg: linhas(v.msg), A: v.A, B: { t: v.Bt, itens: linhas(v.Bi), data: v.Bd || null }, C: { t: v.Ct, itens: linhas(v.Ci), data: v.Cd || null }, etapas: [0, 1, 2].filter(i => v['e' + i]).map(i => [v['e' + i], v['d' + i]]), ind: linhas(v.ind), confirmar: v.confirmar } }; };
 /* ---------- biblioteca ---------- */
@@ -208,6 +217,7 @@ Object.assign(A, {
   'apaga-conq': async el => { if (!await confirma('Apagar esta conquista?', 'Ela sai do mural do mentorado.', 'Apagar')) return; um(await tab('conquistas').delete().eq('id', el.dataset.id).select('id')); await carrega('conquistas'); render(true); },
   'usa-caminho': el => { const c = pega('modelos', el.dataset.id).conteudo; st.mod = JSON.parse(JSON.stringify(c).replaceAll('{nome}', nomeDe(mt(el.dataset.m)).replace(/["\\]/g, ''))); limpaForm('cam-' + el.dataset.m); render(true); toast('Modelo carregado. Revise antes de enviar.'); },
   'puxa-comp': el => { const t = $('[name=comp]'); t.value = [...new Set([...linhas(t.value), ...(pega('modelos', el.dataset.id).conteudo.perg || [])])].join('\n'); t.dispatchEvent(new Event('input', { bubbles: true })); },
+  'ver-ponto': el => { const m = mt(el.dataset.id); st.prev = { t: 'O que ' + esc(nomeDe(m)) + ' respondeu', h: `<div class="card" style="padding:4px 18px">${pontoBlocos(T('ponto', m.id)[0], () => true)}</div>` }; renderLayer(); },
   'previa-cam': el => { const { c } = leCaminho(el.closest('form')); st.prev = `<div class="ob" style="border-radius:20px;padding:24px 18px"><div class="ob-wide" style="margin:0 auto">${caminhoView({ versao: (cam()?.versao || 0) + 1, conteudo: c }, nomeDe(mt(el.dataset.id)), true)}</div></div>`; renderLayer(); },
   bcat: el => { st.bcat = el.dataset.v; render(true); },
   'novo-mod': () => { st.ed = null; go('m-editor/novo'); },

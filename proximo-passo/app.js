@@ -50,9 +50,10 @@ const abre = () => $$('[data-abre]').forEach(c => $('#' + c.dataset.abre)?.class
 function renderLayer() {
   const l = $('#layer'), sh = (t, b) => `<div class="sheet" data-act="fechar"><div class="in" role="dialog" aria-modal="true" aria-label="${t}" data-stop><div class="rowx" style="margin-bottom:12px"><h2 style="font-size:28px">${t}</h2><button class="ib cl sp" data-act="fechar" aria-label="Fechar">${I('x')}</button></div>${b}</div></div>`;
   if (st.avisos) l.innerHTML = sh('Avisos', `<div class="card" style="padding:6px 20px">${D.avisos.slice(-40).reverse().map(a => `<button class="row" data-act="ir-aviso" data-r="${esc(a.rota)}"><div><b>${esc(a.titulo)}</b><small>${esc(a.texto)}</small></div><span class="end">${a.lido_em ? '' : '<span class="pill new">novo</span> '}${quando(a.criado_em)}</span></button>`).join('') || '<p class="mut" style="padding:14px 0">Nenhum aviso por aqui.</p>'}</div>`);
-  else if (st.prev) l.innerHTML = sh('Prévia', st.prev);
+  else if (st.prev) l.innerHTML = st.prev.t ? sh(st.prev.t, st.prev.h) : sh('Prévia', st.prev);
   else if (st.ag) { const e = pega('encontros', st.ag), f = +dt(e.quando) + e.duracao * 6e4; l.innerHTML = sh('Pôr na agenda', `<div class="stack"><a class="btn dark full" target="_blank" rel="noopener noreferrer" data-act="fechar-link" href="https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent('Mentoria: encontro ' + e.numero)}&dates=${utc(e.quando)}/${utc(f)}&details=${encodeURIComponent(e.titulo + (e.link ? '\n' + e.link : ''))}">Google Agenda</a>${btnA('ics', 'Agenda do iPhone ou Outlook', 'soft full')}</div>`); }
   else l.innerHTML = '';
+  if (AU && !AU.el.isConnected) { AU.a.pause(); AU = null; }
   document.body.style.overflow = l.innerHTML ? 'hidden' : ''; if (l.innerHTML) { drawRoutes(); $('.ib.cl', l)?.focus(); }
 }
 /* ---------- quem entrou ---------- */
