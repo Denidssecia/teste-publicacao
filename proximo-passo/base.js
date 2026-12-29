@@ -427,7 +427,7 @@ function drawRoutes() {
   });
 }
 const mapaLista = a => AREAS_M.map(x => `<div class="row"><b>${x}</b><span class="end">${a?.[x] === 'trava' ? '<span class="pill bad">trava</span>' : a?.[x] === 'força' ? '<span class="pill ok">dá força</span>' : '<span class="pill">não respondeu</span>'}</span></div>`).join('');
-const devolutiva = v => { const d = v.dados || {}; return `<div class="card" style="box-shadow:inset 0 0 0 1px var(--brass)"><div class="rowx"><p class="k">Devolutiva de ${esc(MN())} · ${br(v.criado_em)}</p><span class="sp" style="font:500 34px var(--serif)">${v.nota}<span class="mut" style="font-size:18px">/5</span></span></div>
+const devolutiva = v => { const d = v.dados || {}; return `<div class="card" style="box-shadow:inset 0 0 0 1px var(--brass)"><div class="rowx"><p class="k">Retorno de ${esc(MN())} · ${br(v.criado_em)}</p><span class="sp" style="font:500 34px var(--serif)">${v.nota}<span class="mut" style="font-size:18px">/5</span></span></div>
   <div class="g2" style="margin-top:10px">${[['crit', 'Critério observado'], ['evid', 'Evidência'], ['bem', 'O que você fez bem'], ['dev', 'O que precisa desenvolver'], ['ori', 'Orientação'], ['prox', 'Próxima ação']].filter(([k]) => d[k]).map(([k, t]) => `<div><b class="sm">${t}</b><p class="pre">${esc(d[k])}</p></div>`).join('')}</div>
   ${d.msg ? `<p style="margin-top:14px;font:italic 500 19px var(--serif)">${fala(d.msg)}</p>` : ''}</div>`; };
 function evolucao(dele) {
