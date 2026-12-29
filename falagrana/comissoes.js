@@ -49,8 +49,10 @@ window.FGComissoes = function (A) {
 
   // ---------- entender a frase ----------
   function preparar(texto) {
-    const f = P.extensoParaDigitos(String(texto || '').replace(/[!?]/g, ' ').replace(/\s+/g, ' ').trim());
-    return f.replace(/(\d+(?:[.,]\d+)?)\s*mil\b(?:\s*e\s*(\d{1,3})\b)?/gi, (m, x, y) => String(Math.round(parseFloat(x.replace(',', '.')) * 1000) + (y ? +y : 0)));
+    const f = P.juntarData(P.extensoParaDigitos(String(texto || '').replace(/[!?]/g, ' ').replace(/\s+/g, ' ').trim()));
+    const m = f.replace(/(\d+(?:[.,]\d+)?)\s*mil\b(?:\s*e\s*(\d{1,3})\b)?/gi, (m, x, y) => String(Math.round(parseFloat(x.replace(',', '.')) * 1000) + (y ? +y : 0)));
+    // centavos ficam colados no valor: "897 reais e 12 centavos" é uma venda de 897,12, não duas
+    return P.juntarCentavos(m).replace(/(\d{1,3}(?:\.\d{3})+|\d+) e (\d{2})(?=\s*(?:reais|real|para|pra|pro|no dia|em \d|hoje|ontem|anteontem)\b|\s*[,;.]?\s*$)/gi, '$1,$2');
   }
   const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   // regra pela palavra dita; sem palavra, vale a primeira (Produtos)
@@ -107,31 +109,65 @@ window.FGComissoes = function (A) {
     return true;
   }
 
-  function registrar(v, origem, fala) {
-    const its = v.itens.map((i) => ({ regra: i.regra.id, nome: i.regra.nome, pct: i.regra.pct, valor: r2(i.valor) }));
-    const total = r2(its.reduce((a, i) => a + i.valor, 0));
-    const com = r2(its.reduce((a, i) => a + (i.valor * i.pct) / 100, 0));
-    const paga = diaPagamento(v.data);
-    const salvarVenda = () => {
-      const venda = { id: A.uid(), data: v.data, cliente: v.cliente, itens: its };
-      if (com > 0) {
-        const desc = 'Comissão' + (v.cliente ? ' · ' + v.cliente : '') + ' (' + its.map((i) => pct(i.pct) + ' de ' + brl(i.valor)).join(' + ') + ')';
-        const [l] = A.criar({ tipo: 'receita', categoria: 'comissao', valor: com, data: paga, descricao: desc, origem, fala });
-        l.venda = venda.id; venda.comissao = l.id;
-      }
-      vendas().push(venda); A.salvar(); A.render(); vibrar([10, 40, 18]);
-      toast(`<b>Venda de ${brl(total)} anotada</b>${v.cliente ? esc(v.cliente) + ' · ' : ''}comissão de ${brl(com)} prevista para ${ddmm(paga)}`, [{ label: 'Desfazer', fn: () => apagar(venda.id, 'Venda desfeita') }], 9000);
-      falar(`Venda de ${valorFalado(total)} anotada${v.cliente ? ' para ' + v.cliente : ''}. Comissão de ${valorFalado(com)}, prevista para ${+paga.slice(8)} de ${MES[+paga.slice(5, 7) - 1]}.`);
-    };
-    A.fecharCamada();
-    setTimeout(async () => {
-      if (A.db().cfg.revisar) {
-        const ok = await dialogo({ t: 'Anotar esta venda?', p: `${its.map((i) => `${brl(i.valor)} em ${i.nome} (${pct(i.pct)})`).join('; ')}${v.cliente ? ', para ' + v.cliente : ''}. Comissão de ${brl(com)} em ${ddmm(paga)}.`, sim: 'Anotar' });
-        if (!ok) return;
-      }
-      salvarVenda();
-    }, 150);
+  // conta única da comissão: a ficha, o aviso, a voz e o que fica gravado usam sempre este resultado
+  function calcular(v) {
+    const its = v.itens.map((i) => ({ regra: i.regra, nome: i.nome, pct: i.pct, valor: r2(i.valor) }));
+    return { itens: its, total: r2(its.reduce((a, i) => a + i.valor, 0)), com: r2(its.reduce((a, i) => a + (i.valor * i.pct) / 100, 0)), paga: diaPagamento(v.data) };
   }
+  const descricao = (v, its) => 'Comissão' + (v.cliente ? ' · ' + v.cliente : '') + ' (' + its.map((i) => pct(i.pct) + ' de ' + brl(i.valor)).join(' + ') + ')';
+  function gravar(v, origem, fala) {
+    const x = calcular(v), venda = { id: A.uid(), data: v.data, cliente: v.cliente, itens: x.itens };
+    if (x.com > 0) {
+      const [l] = A.criar({ tipo: 'receita', categoria: 'comissao', valor: x.com, data: x.paga, descricao: descricao(v, x.itens), origem, fala });
+      l.venda = venda.id; venda.comissao = l.id;
+    }
+    vendas().push(venda); A.salvar(); A.render(); vibrar([10, 40, 18]);
+    toast(`<b>Venda de ${brl(x.total)} anotada</b>${v.cliente ? esc(v.cliente) + ' · ' : ''}comissão ${brl(x.com)} em ${ddmm(x.paga)}`, [{ label: 'Corrigir', fn: () => abrirVenda(venda) }, { label: 'Desfazer', fn: () => apagar(venda.id, 'Venda desfeita') }], 9000);
+    if (origem === 'voz' || origem === 'texto') falar(`Venda de ${valorFalado(x.total)} anotada${v.cliente ? ' para ' + v.cliente : ''}. Comissão de ${valorFalado(x.com)}, prevista para ${+x.paga.slice(8)} de ${MES[+x.paga.slice(5, 7) - 1]}.`);
+  }
+  function registrar(v, origem, fala) {
+    const venda = { data: v.data, cliente: v.cliente, itens: v.itens.map((i) => ({ regra: i.regra.id, nome: i.regra.nome, pct: i.regra.pct, valor: i.valor })) };
+    A.fecharCamada();
+    setTimeout(() => { if (A.db().cfg.revisar) abrirVenda(venda, { origem, fala }); else gravar(venda, origem, fala); }, 200);
+  }
+
+  // ---------- ficha da venda: digitar, conferir a que foi falada ou corrigir a que já existe ----------
+  let fv = null;
+  function abrirVenda(v, o = {}) {
+    const id = v && v.id;
+    fv = { id, origem: o.origem || 'manual', fala: o.fala || '', linhas: cfg().regras.map((r) => ({ regra: r.id, nome: r.nome, pct: r.pct, valor: 0 })) };
+    (v ? v.itens : []).forEach((i) => { const l = fv.linhas.find((x) => x.regra === i.regra); if (l) { l.valor = r2(l.valor + i.valor); l.pct = i.pct; } else fv.linhas.push(Object.assign({}, i)); });
+    $('#fv-titulo').textContent = id ? 'Corrigir venda' : v ? 'Confira a venda' : 'Nova venda';
+    $('#fv-fala').classList.toggle('hidden', !fv.fala); $('#fv-fala span').textContent = '"' + fv.fala + '"';
+    $('#fv-cliente').value = v ? v.cliente || '' : ''; $('#fv-data').value = v ? v.data : A.hoje();
+    $('#fv-linhas').innerHTML = fv.linhas.map((l, i) => `<div class="campo"><label for="fv-v${i}">${esc(l.nome)} · ${pct(l.pct)} (R$)</label><input type="text" id="fv-v${i}" inputmode="decimal" autocomplete="off" placeholder="0,00" value="${A.fmtInput(l.valor)}"></div>`).join('');
+    $('#fv-excluir').classList.toggle('hidden', !id); $('#fv-erro').classList.add('hidden');
+    contaVenda();
+    A.abrirCamada(() => { $('#sheet-venda').classList.remove('on'); $('#scrim').classList.remove('on'); document.activeElement && document.activeElement.blur(); });
+    $('#scrim').classList.add('on'); $('#sheet-venda').classList.add('on'); $('#sheet-venda').scrollTop = 0;
+  }
+  function lerVenda() {
+    const its = fv.linhas.map((l, i) => Object.assign({}, l, { valor: A.parseValor($('#fv-v' + i).value) || 0 })).filter((l) => l.valor > 0);
+    return { data: $('#fv-data').value || A.hoje(), cliente: $('#fv-cliente').value.trim().slice(0, 60), itens: its };
+  }
+  function contaVenda() {
+    const x = calcular(lerVenda());
+    $('#fv-conta').innerHTML = x.total ? `Venda de <b>${brl(x.total)}</b><br>Comissão de <b>${brl(x.com)}</b>, prevista para ${ddmm(x.paga)}` : 'Coloque o valor vendido para ver a comissão.';
+  }
+  $('#sheet-venda').addEventListener('input', contaVenda);
+  $('#fv-salvar').addEventListener('click', () => {
+    const v = lerVenda(), id = fv.id, o = fv;
+    if (!v.itens.length) { $('#fv-erro').classList.remove('hidden'); $('#fv-v0').focus(); return; }
+    A.fecharCamada();
+    if (!id) return gravar(v, o.origem, o.fala || undefined);
+    const antiga = vendas().find((x) => x.id === id); if (!antiga) return;
+    const x = calcular(v), l = A.db().lancamentos.find((k) => k.id === antiga.comissao);
+    Object.assign(antiga, { data: v.data, cliente: v.cliente, itens: x.itens });
+    if (l) Object.assign(l, { valor: x.com, data: x.paga, descricao: descricao(v, x.itens), atualizadoEm: Date.now() });
+    A.salvar(); A.render(); vibrar();
+    toast(`<b>Venda corrigida: ${brl(x.total)}</b>comissão de ${brl(x.com)} em ${ddmm(x.paga)}`, [], 5000);
+  });
+  $('#fv-excluir').addEventListener('click', () => { const id = fv.id; A.fecharCamada(); apagar(id, 'Venda excluída'); });
 
   function apagar(id, msg) {
     const db = A.db(), v = db.vendas.find((x) => x.id === id);
@@ -168,12 +204,14 @@ window.FGComissoes = function (A) {
     const vs = vendas().filter((v) => mesFat(v.data) === mes).sort((a, b) => b.data.localeCompare(a.data));
     $('#rel-vendas-per').textContent = periodo(mes);
     $('#rel-vendas-sec').classList.toggle('hidden', !cfg().ativo && !vs.length);
-    if (!vs.length) { $('#rel-vendas').innerHTML = '<div class="vazio" style="padding:20px">Nenhuma venda anotada neste mês.<br>Fale: "venda de 50 mil para a empresa X".</div>'; return; }
+    // depois do fechamento, a venda de hoje já é do mês seguinte: avisa para ninguém achar que ela sumiu
+    const prox = mesFat(A.hoje()), virou = mes === A.hoje().slice(0, 7) && prox > mes ? `<div class="nota vd-virou">As vendas de hoje já contam para <b>${MES[+prox.slice(5) - 1]}</b> (${periodo(prox)}). Toque na seta ao lado do mês para ver.</div>` : '';
+    if (!vs.length) { $('#rel-vendas').innerHTML = virou + '<div class="vazio" style="padding:20px">Nenhuma venda anotada neste período.<br>Fale: "venda de 50 mil para a empresa X".</div>'; return; }
     const por = {};
     vs.forEach((v) => v.itens.forEach((i) => { const k = i.nome + '|' + i.pct; por[k] = por[k] || { nome: i.nome, pct: i.pct, v: 0 }; por[k].v += i.valor; }));
     const total = Object.values(por).reduce((a, x) => a + x.v, 0), com = Object.values(por).reduce((a, x) => a + (x.v * x.pct) / 100, 0);
     const linha = (ico, nome, sub, v, s, attr = '') => `<div class="pg-row"${attr}><div class="cat-ico" style="background:var(--surface-2)">${ico}</div><div class="nome">${nome}<div class="vd-sub">${sub}</div></div><div class="dir" style="text-align:right"><div class="tnum valor-sens" style="font-weight:700">${v}</div><div class="tnum vd-sub">${s}</div></div></div>`;
-    $('#rel-vendas').innerHTML =
+    $('#rel-vendas').innerHTML = virou +
       linha('📈', '<b>Faturamento</b>', `${vs.length} venda${vs.length > 1 ? 's' : ''}`, brl(total), 'comissão ' + brl(r2(com))) +
       Object.values(por).map((x) => linha('🏷️', esc(x.nome), pct(x.pct), brl(x.v), brl(r2((x.v * x.pct) / 100)))).join('') +
       vs.map((v) => {
@@ -181,14 +219,9 @@ window.FGComissoes = function (A) {
         return linha('🤝', esc(v.cliente || 'Venda'), ddmm(v.data), brl(v.itens.reduce((a, i) => a + i.valor, 0)), l ? 'comissão ' + ddmm(l.data) : 'sem comissão', ` data-venda="${esc(v.id)}" role="button" tabindex="0"`);
       }).join('');
   }
-  document.addEventListener('click', async (e) => {
-    const b = e.target.closest('[data-venda]');
-    if (!b) return;
-    const v = vendas().find((x) => x.id === b.dataset.venda);
-    if (!v) return;
-    vibrar();
-    const ok = await dialogo({ t: 'Excluir esta venda?', p: `${v.cliente || 'Venda'} · ${ddmm(v.data)}. A comissão prevista dela também sai. Dá para desfazer.`, sim: 'Excluir', perigo: true });
-    if (ok) apagar(v.id, 'Venda excluída');
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-venda]'), v = b && vendas().find((x) => x.id === b.dataset.venda);
+    if (v) { vibrar(); abrirVenda(v); }
   });
 
   // ---------- ajustes ----------
@@ -268,5 +301,5 @@ window.FGComissoes = function (A) {
   });
   $('#com-nova').addEventListener('click', (e) => { e.preventDefault(); editarRegra(null); });
 
-  return { tratar, pintarRelatorio, pintarAjustes, diaPagamento, itens, cliente, preparar };
+  return { abrirVenda, tratar, pintarRelatorio, pintarAjustes, diaPagamento, itens, cliente, preparar };
 };
