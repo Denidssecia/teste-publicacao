@@ -3,6 +3,7 @@
 // Registros com chave iniciada por "g" (preços, notas, compras, limite) só saem e só entram para quem vê os gastos.
 import { chaves, aceito, avisa } from './aviso.js';
 import { sermaoIA } from './sermao-ia.js';
+import { falagranaVoz } from './falagrana-voz.js';
 const BASE = '/nossas-compras/', API = BASE + 'api/';
 const DIA = 864e5, MAX_OPS = 400, MAX_REC = 8000, MAX_CORPO = 6e5, MAX_AUDIO = 2.8e6;
 const UN = ['un', 'kg', 'g', 'L', 'dz', 'pct', 'cx', 'lata', 'gf'];
@@ -241,6 +242,7 @@ async function audio(req, u, env) {
 export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
+    if (url.pathname === '/falagrana/api/ouvir') return falagranaVoz(req, env, conta, corpo);
     if (url.pathname === '/sermao/api/ia') return sermaoIA(req, env, conta, corpo);
     if (!url.pathname.startsWith(BASE)) return env.ASSETS.fetch(req);
     if (url.pathname === BASE + 'compartilhar') return new Response(null, { status: 303, headers: { location: BASE + '?compartilhado=erro' } });
