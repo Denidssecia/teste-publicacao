@@ -193,6 +193,15 @@ window.FGComissoes = function (A) {
 
   // ---------- ajustes ----------
   // regra mudou: as comissões que ainda não caíram passam para a data nova
+  // aceita "26 a 25", "do dia 26 ao dia 25" ou só o último dia, "25"; 0 é o mês do calendário e -1 não deu para entender
+  function lerFechamento(t) {
+    const n = (t.match(/\d+/g) || []).map(Number);
+    if (!n.length) return t.trim() ? -1 : 0;
+    const [ini, fim] = n.length === 1 ? [n[0] + 1, n[0]] : n;
+    if (n.length > 2) return -1;
+    if (fim >= 30 && fim <= 31 && (n.length === 1 || ini === 1)) return 0;
+    return ini === fim + 1 && fim >= 1 && fim <= 28 ? fim : -1;
+  }
   function recalcular() {
     const h = A.hoje(), db = A.db();
     let n = 0;
@@ -204,13 +213,14 @@ window.FGComissoes = function (A) {
     });
     A.salvar(); pintarAjustes(); A.render();
     if (n) toast(`<b>${n} ${n > 1 ? 'comissões remarcadas' : 'comissão remarcada'}</b>As previstas seguem a regra nova.`, [], 5000);
+    return n;
   }
   function pintarAjustes() {
     const c = cfg();
     $('#aj-comissoes').innerHTML =
       `<button class="aj" id="com-ativo"><div class="ico" style="background:#DCFCE7">📈</div><div class="meio"><div class="t1">Prever comissão das vendas</div><div class="t2">Fale: "venda de 115 mil para a empresa X"</div></div><div class="switch ${c.ativo ? 'on' : ''}"></div></button>` +
       c.regras.map((r) => `<button class="aj" data-regra="${esc(r.id)}"><div class="ico" style="background:var(--surface-2)">🏷️</div><div class="meio"><div class="t1">${esc(r.nome)} · ${pct(r.pct)}</div><div class="t2">${r.palavras.slice(0, 5).map(esc).join(', ')}${r.palavras.length > 5 ? '…' : ''}</div></div><svg class="chev" width="18" height="18"><use href="#i-right"/></svg></button>`).join('') +
-      `<button class="aj" id="com-fecha"><div class="ico" style="background:#EDE9FE">🗂️</div><div class="meio"><div class="t1">${c.fecha ? 'Mês de vendas fecha no dia ' + c.fecha : 'Mês de vendas: do dia 1º ao último dia'}</div><div class="t2">${c.fecha ? `Vendas do dia ${c.fecha + 1} em diante contam para o mês seguinte` : 'Toque para mudar o dia de fechamento'}</div></div><svg class="chev" width="18" height="18"><use href="#i-right"/></svg></button>` +
+      `<button class="aj" id="com-fecha"><div class="ico" style="background:#EDE9FE">🗂️</div><div class="meio"><div class="t1">${c.fecha ? `Mês de vendas: do dia ${c.fecha + 1} ao dia ${c.fecha}` : 'Mês de vendas: do dia 1º ao último dia'}</div><div class="t2">${c.fecha ? `Vendas do dia ${c.fecha + 1} em diante contam para o mês seguinte` : 'Toque para mudar o dia de fechamento'}</div></div><svg class="chev" width="18" height="18"><use href="#i-right"/></svg></button>` +
       `<button class="aj" id="com-dia"><div class="ico" style="background:#E0F2FE">📅</div><div class="meio"><div class="t1">Pagamento no ${c.diaUtil}º dia útil</div><div class="t2">Do mês seguinte ao fechamento · feriados nacionais não contam</div></div><svg class="chev" width="18" height="18"><use href="#i-right"/></svg></button>` +
       `<button class="aj" id="com-sab"><div class="ico" style="background:#FEF3C7">🗓️</div><div class="meio"><div class="t1">Sábado conta como dia útil</div></div><div class="switch ${c.sabado ? 'on' : ''}"></div></button>`;
   }
@@ -240,11 +250,13 @@ window.FGComissoes = function (A) {
     if (b.id === 'com-ativo') { c.ativo = !c.ativo; c.perguntado = true; A.salvar(); pintarAjustes(); return; }
     if (b.id === 'com-sab') { c.sabado = !c.sabado; recalcular(); return; }
     if (b.id === 'com-fecha') {
-      const v = await dialogo({ t: 'Fechamento do mês de vendas', p: 'Em que dia o mês de vendas fecha? Ex.: 25 (de 26 de um mês a 25 do outro). Deixe vazio para usar o mês do calendário.', input: c.fecha ? String(c.fecha) : '', sim: 'Salvar' });
+      const v = await dialogo({ t: 'Mês de vendas', p: 'De que dia a que dia? Ex.: 26 a 25. Deixe vazio para usar do dia 1º ao último dia do mês.', input: c.fecha ? `${c.fecha + 1} a ${c.fecha}` : '', sim: 'Salvar' });
       if (v == null) return;
-      const n = parseInt(v, 10);
-      if (v.trim() && !(n >= 1 && n <= 28)) { toast('<b>Dia inválido</b>Use um dia de 1 a 28.', [], 3500, true); return; }
-      c.fecha = v.trim() ? n : 0; recalcular(); return;
+      const n = lerFechamento(v);
+      if (n < 0) { toast('<b>Não entendi o período</b>Ele precisa fechar um mês inteiro. Ex.: 26 a 25.', [], 5000, true); return; }
+      c.fecha = n;
+      if (!recalcular()) toast('<b>Mês de vendas salvo</b>' + (n ? `Do dia ${n + 1} ao dia ${n} do mês seguinte` : 'Do dia 1º ao último dia do mês'), [], 5000);
+      return;
     }
     if (b.id === 'com-dia') {
       const v = await dialogo({ t: 'Dia útil do pagamento', p: 'Em qual dia útil do mês seguinte a comissão cai? As vendas já anotadas não mudam.', input: String(c.diaUtil), sim: 'Salvar' });
