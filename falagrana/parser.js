@@ -265,7 +265,7 @@
     while (kept.length && isP(kept[kept.length - 1])) kept.pop();
     const res = [];
     kept.forEach((w) => { if (!(isP(w) && res.length && isP(res[res.length - 1]))) res.push(w); });
-    const s = res.join(' ').replace(/[.,:]+$/, '').trim();
+    const s = res.join(' ').replace(/[.,:\s]+$/, '');
     return s ? s.charAt(0).toUpperCase() + s.slice(1) : '';
   }
 
