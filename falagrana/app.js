@@ -4,7 +4,7 @@
   const $ = (s, el = document) => el.querySelector(s);
   const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
   const P = window.FGParser;
-  const VERSAO = '2.1.1';
+  const VERSAO = '2.2.0';
   const CHAVE = 'falagrana:v1';
   const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
   const MESES_C = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
@@ -551,6 +551,7 @@
     $('#sh-titulo').textContent = sh.id ? 'Editar lançamento' : (opts.titulo || 'Novo lançamento');
     $('#sh-fala').classList.toggle('hidden', !sh.fala);
     $('#sh-fala span').textContent = sh.fala ? '"' + sh.fala + '"' : '';
+    $('#sh-venda').classList.toggle('hidden', !!sh.id || !!sh.valor || !db.comissao.ativo);
     $('#sh-valor').value = fmtInput(sh.valor);
     $('#sh-desc').value = sh.descricao || '';
     $('#sh-data').value = sh.data;
@@ -758,6 +759,8 @@
   function pararOuvir() { clearTimeout(vigiaVoz); vezVoz++; if (grav) { grav.cancelar(); grav = null; } if (capDict && ouvindo) { dictFinal = ''; capDict.stop().catch(() => {}); } if (rec) { try { rec.onend = null; rec.abort(); } catch (e) {} rec = null; } ouvindo = false; elVoz.classList.remove('ouvindo'); }
 
   $('#fab').onclick = abrirVoz;
+  document.addEventListener('click', (e) => { if (e.target.closest('[data-lancar]')) { vibrar(); abrirSheet(null); } });
+  $('#sh-venda').onclick = () => { fecharCamada(); setTimeout(() => CM.abrirVenda(null), 150); };
     $('#voz-fechar').onclick = () => fecharCamada();
   $('#voz-orb').onclick = () => { vibrar(); if (ouvindo) { if (grav) grav.terminar(); else if (capDict) capDict.stop().catch(() => {}); else try { rec.stop(); } catch (e) {} } else { $('#voz-resposta').innerHTML = ''; falaVoz('Pode falar…', true); ouvir(); } };
   $('#voz-manual').onclick = () => { pararOuvir(); abrirSheet(null, { trocar: true }); vozAberta = false; elVoz.classList.remove('on'); };
@@ -1013,7 +1016,7 @@
   const CT = window.FGCartoes({ $, esc, brl, toast, dialogo, vibrar, falar, valorFalado, fmtInput, parseValor, uid, criar, salvar, remover, ordenar, htmlLanc, abrirCamada, fecharCamada, fecharTudo, estadoVoz, falaVoz, mostrarResposta, lerChave, guardar,
     db: () => db, hoje: hojeISO, norm: P.norm, render: () => render(), fichaAberta: () => $('#sheet').classList.contains('on'), escolherNaFicha: (id) => { sh.cartao = id; pintarSheet(); } });
   const IM = window.FGImportar({ $, esc, brl, toast, vibrar, criar, salvar, remover, abrirCamada, fecharCamada, cat, db: () => db, render: () => render() });
-  const CM = window.FGComissoes({ $, esc, brl, toast, dialogo, vibrar, falar, valorFalado, uid, criar, salvar, fecharCamada, estadoVoz, falaVoz, mostrarResposta, processar,
+  const CM = window.FGComissoes({ $, esc, brl, toast, dialogo, vibrar, falar, valorFalado, fmtInput, parseValor, uid, criar, salvar, abrirCamada, fecharCamada, estadoVoz, falaVoz, mostrarResposta, processar,
     db: () => db, hoje: hojeISO, render: () => render() });
   aplicarPrivado();
   $('#versao').textContent = VERSAO;
