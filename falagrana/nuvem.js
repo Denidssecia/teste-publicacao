@@ -284,5 +284,5 @@ window.FGNuvem = function (A) {
   window.addEventListener('online', () => agendar(500));
   document.addEventListener('visibilitychange', () => { if (!document.hidden || (nv && timer)) agendar(document.hidden ? 0 : 300); });
   setInterval(() => { if (!document.hidden) agendar(0); }, 60000);
-  return { mudou: () => agendar(1500), abrir, logado: () => !!sessao, recarregar: () => { sessao = ler(K_SESSAO); nv = ler(K_NUVEM); pintar(sessao ? 'ok' : ''); } };
+  return { token, mudou: () => agendar(1500), abrir, logado: () => !!sessao, recarregar: () => { sessao = ler(K_SESSAO); nv = ler(K_NUVEM); pintar(sessao ? 'ok' : ''); } };
 };
