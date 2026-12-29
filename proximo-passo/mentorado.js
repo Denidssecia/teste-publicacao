@@ -46,11 +46,11 @@ function abrePonto() {
   abreF('ponto', { r: p?.respostas || {}, au: p?.audios || {} }, async f => { ok(await sb.rpc('pp_salvar_ponto', { p_respostas: f.r, p_audios: f.au, p_bloco: st.pp || 0 })); });
 }
 function qc(it, key) {
-  if (it.open) return q(it.p, key);
+  const t = `${numP(...key.split('_').map(Number))}. ${it.p}`; if (it.open) return q(t, key);
   const v = F.r[key] || [];
-  return `<fieldset class="q"><legend style="padding:0;font-weight:600">${esc(it.p)}</legend><span class="mut sm">Pode marcar mais de uma.</span><div style="display:grid;gap:2px">${it.o.map(o => `<label class="check"><input type="checkbox" data-ck="${key}" value="${esc(o)}" ${v.includes(o) ? 'checked' : ''}> ${esc(o)}</label>`).join('')}</div>${it.me === false ? '' : q('Me conta (opcional)', key + '_t', { ph: 'Só se quiser' })}</fieldset>`;
+  return `<fieldset class="q"><legend style="padding:0;font-weight:600">${esc(t)}</legend><span class="mut sm">Pode marcar mais de uma.</span><div style="display:grid;gap:2px">${it.o.map(o => `<label class="check"><input type="checkbox" data-ck="${key}" value="${esc(o)}" ${v.includes(o) ? 'checked' : ''}> ${esc(o)}</label>`).join('')}</div>${it.me === false ? '' : q('Me conta (opcional)', key + '_t', { ph: 'Só se quiser' })}</fieldset>`;
 }
-const mapaHTML = () => `<p class="mut">Em cada área, isso hoje te dá força ou te trava?</p><div class="card" style="padding:8px 18px">${AREAS_M.map((a, i) => `<div class="row" style="flex-wrap:wrap" role="radiogroup" aria-label="${a}"><b style="min-width:9em">${a}</b><div class="rowx sp">${['força', 'trava'].map(o => `<label class="check"><input type="radio" name="m${i}" data-mapa="${a}" value="${o}" ${F.r.mapa?.[a] === o ? 'checked' : ''}> ${o === 'força' ? 'Me dá força' : 'Me trava'}</label>`).join('')}</div></div>`).join('')}</div>${q('Se alguma área trava, me conta o que está acontecendo (opcional)', 'mapa_t', { rows: 3, ph: 'Só se quiser' })}`;
+const mapaHTML = () => `<p class="q"><b>${numP(st.pp, 0)}. Em cada área, isso hoje te dá força ou te trava?</b></p><div class="card" style="padding:8px 18px">${AREAS_M.map((a, i) => `<div class="row" style="flex-wrap:wrap" role="radiogroup" aria-label="${a}"><b style="min-width:9em">${a}</b><div class="rowx sp">${['força', 'trava'].map(o => `<label class="check"><input type="radio" name="m${i}" data-mapa="${a}" value="${o}" ${F.r.mapa?.[a] === o ? 'checked' : ''}> ${o === 'força' ? 'Me dá força' : 'Me trava'}</label>`).join('')}</div></div>`).join('')}</div>${q(numP(st.pp, 1) + '. Se alguma área trava, me conta o que está acontecendo (opcional)', 'mapa_t', { rows: 3, ph: 'Só se quiser' })}`;
 S['e-ponto'] = () => {
   if (ponto()?.concluido_em) return S['e-painel']();
   abrePonto(); if (st.pp == null) st.pp = Math.min(ponto()?.bloco || 0, PP_N - 1);

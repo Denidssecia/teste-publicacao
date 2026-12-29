@@ -19,3 +19,5 @@ const TIPOS=['Desafio','Autoavaliação','Roteiro de encontro','Material','Mensa
 const CATS=['Vendas','Liderança','Comunicação','Produtividade','Desenvolvimento profissional','Planejamento','Gestão de equipes','Tomada de decisão','Vida pessoal'];
 const REG=[['ass','Assuntos tratados'],['desc','Principais descobertas'],['ori','Orientações'],['dec','Decisões'],['dif','Dificuldades'],['prox','Próximos passos']];
 const PP_N=window.PPQ.length;
+/* número da pergunta: sequência única, a mesma na tela do mentorado e nas do mentor (o mapa conta como duas) */
+const numP=(k,i)=>window.PPQ.slice(0,k).reduce((s,B)=>s+(B.mapa?2:B.items.length),1)+i;
