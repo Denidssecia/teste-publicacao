@@ -435,7 +435,7 @@ const vazio = (t, x, b = '') => `<div class="card vazio"><h3>${t}</h3><p>${x}</p
 const ck = o => `<span class="ck ${o ? '' : 'w'}">${o ? CHECKI : ALERTI}</span>`;
 const btnGo = (go, t, c = 'dark sm') => `<button type="button" class="btn ${c}" data-go="${go}">${t}</button>`;
 const btnA = (act, t, c = 'dark sm', d = '') => `<button type="button" class="btn ${c}" data-act="${act}" ${d}>${t}</button>`;
-const campo = (l, n, v = '', o = {}) => `<label class="f">${l}${o.area ? `<textarea name="${n}" rows="${o.area}" maxlength="${o.max || 3000}" placeholder="${esc(o.ph || '')}">${esc(v)}</textarea>` : `<input type="${o.t || 'text'}" name="${n}" value="${esc(v)}" maxlength="${o.max || 200}" placeholder="${esc(o.ph || '')}" ${o.req ? 'required' : ''} ${o.x || ''}>`}${o.d ? `<span>${o.d}</span>` : ''}</label>`;
+const campo = (l, n, v = '', o = {}) => `<label class="f">${l}${o.area ? `<textarea name="${n}" rows="${o.area}" maxlength="${o.max || 3000}" placeholder="${esc(o.ph || '')}" ${o.req ? 'required' : ''}>${esc(v)}</textarea>` : `<input type="${o.t || 'text'}" name="${n}" value="${esc(v)}" maxlength="${o.max || 200}" placeholder="${esc(o.ph || '')}" ${o.req ? 'required' : ''} ${o.x || ''}>`}${o.d ? `<span>${o.d}</span>` : ''}</label>`;
 const sel = (l, n, ops, v, d = '') => `<label class="f">${l}<select name="${n}">${ops.map(o => { const [a, b] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(a)}" ${String(a) === String(v) ? 'selected' : ''}>${esc(b)}</option>`; }).join('')}</select>${d ? `<span>${d}</span>` : ''}</label>`;
 const linhas = t => String(t || '').split('\n').map(x => x.trim()).filter(Boolean);
 const fala = t => `“${esc(t)}”`;

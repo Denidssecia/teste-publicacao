@@ -14,6 +14,7 @@ function rota() {
     if (s === 'm-avaliar') { const at = pega('atividades', a[0]); if (at) M = st.mid = at.mentorado_id; }
     else if (mt(a[0])) M = st.mid = a[0];
     else if (PEDE_ID.includes(s)) return ['m-mentorados', []];
+    if (s === 'm-ficha' && !cam(a[0]) && (a[1] || abaFicha(mt(a[0]))) === 'cam') return ['m-caminho', [a[0]]]; // sem caminho enviado, a aba é a própria montagem
     return [s, a];
   }
   M = st.ver || U.eu.id; const m = mt();
@@ -29,10 +30,10 @@ S.sem = () => `<div class="ob">${TOPO()}<div class="ob-in" style="margin-top:12v
 function render(fica) {
   const [s, a] = rota(), y = scrollY, chave = s + '/' + a.join('/'), nova = chave !== ultR; if (REC && nova) REC.para();
   if (nova && s === 'm-enviar' && a.some(Boolean)) st.env = null;
-  if (nova && s !== SCR && s !== 'm-caminho') st.mod = null; if (nova && F && !st.ver) sincF().catch(() => {});
+  if (nova) st.camP = false; if (nova && s !== SCR && s !== 'm-caminho') st.mod = null; if (nova && F && !st.ver) sincF().catch(() => {});
   if (nova && AU) { AU.a.pause(); AU = null; }
   SCR = s; ultR = chave; const aberto = $$('details[open]').length && !nova ? $$('details').map(d => d.open) : null;
-  $('#root').innerHTML = S[s](...a); document.body.classList.toggle('ver', !!st.ver); faixa(); restaura(); abre(); drawRoutes();
+  $('#root').innerHTML = S[s](...a); document.body.classList.toggle('ver', !!st.ver); faixa(); restaura(); abre(); if (s === 'm-caminho') modoCam(st.camP); drawRoutes(); const ab = $('.tabs .on'); if (ab) ab.parentNode.scrollLeft = ab.offsetLeft - ab.parentNode.offsetLeft - 32;
   if (aberto) $$('details').forEach((d, i) => { if (aberto[i]) d.open = true; });
   if (fica) scrollTo(0, y); else if (nova && !st.troca) scrollTo(0, 0); st.troca = false;
   if (nova) { document.title = 'Próximo Passo · Mentoria e Performance'; const h = $('main h1, main h2, .ob h1'); if (h && st.andou) { h.tabIndex = -1; h.style.outline = 'none'; h.focus({ preventScroll: true }); } st.andou = true; }
