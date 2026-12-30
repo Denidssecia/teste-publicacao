@@ -4,7 +4,7 @@
   const $ = (s, el = document) => el.querySelector(s);
   const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
   const P = window.FGParser;
-  const VERSAO = '2.4.0';
+  const VERSAO = '2.4.1';
   // página de uma versão com código de outra (publicação ainda se espalhando): espera e recarrega em vez de travar
   if (document.documentElement.dataset.versao !== VERSAO) {
     let n = 0; try { n = +sessionStorage.getItem('falagrana:recarga') || 0; sessionStorage.setItem('falagrana:recarga', n + 1); } catch (e) { n = 9; }
@@ -1095,12 +1095,13 @@
   const IM = window.FGImportar({ $, esc, brl, toast, vibrar, criar, salvar, remover, abrirCamada, fecharCamada, cat, db: () => db, render: () => render() });
   const CM = window.FGComissoes({ $, esc, brl, toast, dialogo, vibrar, falar, valorFalado, fmtInput, parseValor, uid, criar, salvar, abrirCamada, fecharCamada, estadoVoz, falaVoz, mostrarResposta, processar,
     db: () => db, hoje: hojeISO, render: () => render() });
+  CM.limpar();
   aplicarPrivado();
   $('#versao').textContent = VERSAO;
   gravar();
   const mostrarTudo = () => { aplicarTema(); aplicarPrivado(); render(); };
   NV = window.FGNuvem({ $, esc, toast, dialogo, conferir, lerChave, guardar, abrirCamada, fecharCamada, semDados: !!avisoInicio || !bruto,
-    db: () => db, trocar: (d) => { db = d; CO.estender(); gravar(); render(); },
+    db: () => db, trocar: (d) => { db = d; CO.estender(); CM.limpar(); gravar(); render(); },
     ocupado: () => camadas.length > 0 || $('#dialog').classList.contains('on') || ($('#toast').classList.contains('on') && !!$('#toast-acoes').children.length),
     aoEntrar: () => { db.bvVisto = true; gravar(); $('#boasvindas').classList.add('hidden'); render(); },
     esvaziar: () => { const cfg = db.cfg; db = padrao(); db.cfg = cfg; db.bvVisto = true; gravar(); try { localStorage.removeItem(COPIA); } catch (e) {} mostrarTudo(); } });

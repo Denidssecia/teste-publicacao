@@ -1,16 +1,16 @@
 /* FalaGrana — service worker (funciona offline) */
-const CACHE = 'falagrana-v2.4.0';
+const CACHE = 'falagrana-v2.4.1';
 // a página é conferida pela versão escrita nela; os outros arquivos, pelo começo do SHA-256 (gerado por script a cada publicação)
 const ARQUIVOS = {
-  './': 'data-versao="2.4.0"',
+  './': 'data-versao="2.4.1"',
   'styles.css': '7190907764aa4320',
-  'app.js': '25806087dfc63065',
-  'parser.js': 'a9f7f2be83070b61',
+  'app.js': 'e9b005408fbabb8b',
+  'parser.js': 'aa2892926f1d9e94',
   'categorias.js': '8c5bfd6cd7c42139',
   'config.js': 'dab17fe109f13927',
   'dados.js': '60107ab1c2de44a2',
   'microfone.js': 'db3ecd6b18b2c064',
-  'comissoes.js': '178c90f9506f6294',
+  'comissoes.js': 'eddaa5397b433b27',
   'contas.js': 'bba70527d65904e1',
   'importar.js': '0ade8375ee5cfef1',
   'nuvem.js': '508cdef3f29c845c',

@@ -144,15 +144,16 @@
       if (!m[3] && !futuro) r = passado ? (r > d ? diaValido(y - 1, +m[2] - 1, +m[1]) : r) : perto(+m[2] - 1, +m[1]);
       return iso(r);
     }
-    m = t.match(/\bdia (\d{1,2})(?: de (\w+))?/);
+    m = t.match(/\bdia (\d{1,2})(?: de (\w+))?(?: de (20\d\d)\b)?/);
     if (m && +m[1] >= 1 && +m[1] <= 31) {
       const dia = +m[1];
       let mes = d.getMonth(), ano = d.getFullYear();
       if (m[2] && MESES.indexOf(m[2]) >= 0) {
         mes = MESES.indexOf(m[2]);
         const r = diaValido(ano, mes, dia);
-        if (futuro && r < d) ano++;
-        if (!futuro) ano = passado ? (r > d ? ano - 1 : ano) : perto(mes, dia).getFullYear();
+        if (m[3]) ano = +m[3]; // ano dito vale sempre
+        else if (futuro && r < d) ano++;
+        else if (!futuro) ano = passado ? (r > d ? ano - 1 : ano) : perto(mes, dia).getFullYear();
       } else if (/\b(mes que vem|proximo mes)\b/.test(t)) mes++;
       else if (futuro && dia < d.getDate()) mes++;
       else if (!futuro && dia > d.getDate()) mes--;
