@@ -59,30 +59,40 @@ window.FGComissoes = function (A) {
   }
   const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   // regra pela palavra dita; sem palavra, vale a primeira (Produtos)
-  function regraDe(t) { return regraDita(t) || cfg().regras[0]; }
+  function regraDe(t) { const r = regraDita(t); return Object.assign({ dita: !!r }, r || cfg().regras[0]); }
+  // jeitos de dizer serviço, inclusive como o microfone costuma escrever errado ("recapágio", "recapeamento")
+  const RE_SERVICO = /\b(?:servic\w*|servisso\w*|re ?cap\w*|recalp\w*|recauch\w*|ressol\w*|vulcaniz\w*|cambagem|mao de obra)\b/;
   function regraDita(t) {
-    let best = null;
-    cfg().regras.forEach((r) => [r.nome].concat(r.palavras).forEach((w) => {
-      const k = P.norm(w).trim();
-      const m = k && new RegExp('\\b' + escRe(k) + '\\b').exec(t);
-      if (m && (!best || m.index < best.i)) best = { r, i: m.index };
-    }));
-    return best && best.r;
+    t = t.replace(/\bnao (?:e|eh|foi|era|sao) (?:(?:um|uma|venda|de|do) )*[a-z]+/g, ' '); // "serviço, não é produto"
+    const ach = [], rs = cfg().regras;
+    rs.forEach((r) => {
+      let i = Infinity;
+      [r.nome].concat(r.palavras).forEach((w) => { const k = P.norm(w).trim(), m = k && new RegExp('\\b' + escRe(k) + '\\b').exec(t); if (m) i = Math.min(i, m.index); });
+      const s = r.id === 'servicos' && RE_SERVICO.exec(t); if (s) i = Math.min(i, s.index);
+      if (i < Infinity) ach.push({ r, i });
+    });
+    if (!ach.length) return null;
+    ach.sort((a, b) => a.i - b.i);
+    // "pneu recapado" é serviço; "pneus e serviços" num valor só fica com o que foi dito primeiro
+    const outra = ach.find((x) => x.r !== rs[0]);
+    return outra && !/\b(?:pneus?|produtos?)(?: novos?)? e \w/.test(t) ? outra.r : ach[0].r;
   }
+  const RE_DIA = /(?:\b(?:n?o|do|at[eé](?: o)?|em)\s+)?\bdia\s+\d{1,2}(?:\/\d{1,2}(?:\/\d{2,4})?)?(?:\s+de\s+(?:janeiro|fevereiro|mar[cç]o|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro))?(?:\s+de\s+(?:20)?\d\d\b(?![.,]\d))?/gi;
   function cliente(f) {
+    f = f.replace(RE_DIA, ' , '); // "25 de dezembro" não é nome de empresa
     const tipos = cfg().regras.flatMap((r) => [r.nome].concat(r.palavras)).filter(Boolean).map(escRe).join('|');
     const fim = '(?=\\s+(?:no valor|valor|de\\s+r?\\$?\\s*\\d|r\\$|\\d|hoje|ontem|anteontem|na data|dia\\s+\\d|em\\s+\\d|sendo|com\\s+\\d|(?:de|em)\\s+(?:' + tipos + ')\\b)|[,;.]|$)';
     const m = new RegExp('\\b(?:para|pra|pro|ao)\\s+(?:a\\s+|o\\s+)?(?:empresa\\s+|cliente\\s+|firma\\s+)?(.+?)' + fim, 'i').exec(f)
       || new RegExp('\\b(?:empresa|cliente)\\s+(.+?)' + fim, 'i').exec(f)
       || new RegExp('\\d(?:\\s*(?:reais|real))?\\s+d[aoe]\\s+(?!(?:dia|m[eê]s|semana|valor|ano|' + tipos + ')\\b)(?=\\p{L})(.+?)' + fim, 'iu').exec(f); // "84.095 da empresa X"
-    if (!m) return '';
+    if (!m || /^(?:[aeo]|de|da|do)?$/i.test(m[1].trim())) return '';
     return m[1].replace(/\s+(?:de|do|da|no|na|e)$/i, '').trim().replace(/(^|\s)(\p{L})/gu, (x, s, l) => s + l.toUpperCase()).slice(0, 60);
   }
   // "80 mil de pneu e 35 mil de recapagem" vira dois itens; o tipo é procurado no trecho de cada valor
-  function itens(f) {
-    const out = [];
+  function itens(f, nome) {
+    const out = [], semNome = nome ? P.norm(f).replace(P.norm(nome), ' ') : P.norm(f); // "Rio Pneus" não faz a venda virar produto
     let temp = '';
-    P.norm(f).split(/\s+(?:e|mais)\s+|;|,(?!\d)/).filter(Boolean).forEach((p) => {
+    semNome.split(/\s+(?:e|mais)\s+|;|,(?!\d)/).filter(Boolean).forEach((p) => {
       temp = temp ? temp + ' e ' + p : p;
       const v = P.extrairValor(temp);
       if (v) { out.push({ valor: v, t: temp }); temp = ''; }
@@ -99,10 +109,11 @@ window.FGComissoes = function (A) {
       if (RE_VENDA.test(t) || (/\b(compr(?:ou|aram|ando|ar|am)|clientes?)\b/.test(t) && !/\b(gastei|paguei|recebi|eu compr\w+)\b/.test(t))) return responderVendas(t, f), true;
       return false;
     }
+    if (c.ativo && !pergunta && corrigirTipo(t)) return true;
     if (!RE_VENDA.test(t) || pergunta) return false;
-    const its = itens(f);
+    const nome = cliente(f), its = itens(f, nome);
     if (!its.length) { if (!c.ativo) return false; A.estadoVoz('Faltou o valor'); A.falaVoz('Não entendi o valor da venda. Fale de novo com o valor.', true); falar('Não entendi o valor da venda.'); return true; }
-    const venda = { data: P.extrairData(t, new Date()), cliente: cliente(f), itens: its };
+    const venda = { data: P.extrairData(t + ' vendi', new Date()), cliente: nome, itens: its }; // venda já aconteceu: a data nunca vai para a frente
     if (c.ativo) { registrar(venda, origem, texto); return true; }
     if (c.perguntado) return false;
     A.fecharCamada();
@@ -113,6 +124,24 @@ window.FGComissoes = function (A) {
     }, 150);
     return true;
   }
+
+  // "era serviço" troca o tipo da última venda anotada
+  function corrigirTipo(t) {
+    if (P.extrairValor(t) || t.split(' ').length > 9 || !/^(?:nao\b|era\b|e\b|foi\b|isso e\b|corrig\w+)/.test(t)) return false;
+    const r = regraDita(t), v = vendas()[vendas().length - 1];
+    if (!r || !v) return false;
+    A.fecharCamada(); setTimeout(() => { mudarTipo(v, r); falar(`Corrigido. Venda de ${r.nome.toLowerCase()}, comissão de ${valorFalado(calcular(v).com)}.`); }, 200);
+    return true;
+  }
+  function mudarTipo(v, r) { corrigir(v, { data: v.data, cliente: v.cliente, itens: [{ regra: r.id, nome: r.nome, pct: r.pct, valor: soma(v) }] }); }
+  function corrigir(antiga, v) {
+    const x = calcular(v), l = A.db().lancamentos.find((k) => k.id === antiga.comissao);
+    Object.assign(antiga, { data: v.data, cliente: v.cliente, itens: x.itens });
+    if (l) Object.assign(l, { valor: x.com, data: x.paga, descricao: descricao(v, x.itens), atualizadoEm: Date.now() });
+    A.salvar(); A.render(); vibrar();
+    toast(`<b>Venda corrigida: ${brl(x.total)}</b>${tipos(x.itens)} · comissão ${brl(x.com)} em ${ddmm(x.paga)}`, [], 5000);
+  }
+  const tipos = (its) => its.map((i) => `${i.nome} ${pct(i.pct)}`).join(' + ');
 
   // conta única da comissão: a ficha, o aviso, a voz e o que fica gravado usam sempre este resultado
   function calcular(v) {
@@ -140,11 +169,13 @@ window.FGComissoes = function (A) {
       l.venda = venda.id; venda.comissao = l.id;
     }
     vendas().push(venda); A.salvar(); A.render(); vibrar([10, 40, 18]);
-    toast(`<b>Venda de ${brl(x.total)} anotada</b>${v.cliente ? esc(v.cliente) + ' · ' : ''}comissão ${brl(x.com)} em ${ddmm(x.paga)}`, [{ label: 'Corrigir', fn: () => abrirVenda(venda) }, { label: 'Desfazer', fn: () => apagar(venda.id, 'Venda desfeita') }], 9000);
-    if (porVoz) falar(`Venda de ${valorFalado(x.total)} anotada${v.cliente ? ' para ' + v.cliente : ''}. Comissão de ${valorFalado(x.com)}, prevista para ${+x.paga.slice(8)} de ${MES[+x.paga.slice(5, 7) - 1]}.`);
+    // sem dizer o tipo, vale a primeira regra: oferece a troca com um toque
+    const outra = v.semTipo && x.itens.length === 1 && cfg().regras[1];
+    toast(`<b>Venda de ${brl(x.total)} anotada</b>${v.cliente ? esc(v.cliente) + ' · ' : ''}${tipos(x.itens)} · comissão ${brl(x.com)} em ${ddmm(x.paga)}`, [outra ? { label: 'É ' + outra.nome.toLowerCase().replace(/s$/, ''), fn: () => mudarTipo(venda, outra) } : { label: 'Corrigir', fn: () => abrirVenda(venda) }, { label: 'Desfazer', fn: () => apagar(venda.id, 'Venda desfeita') }], 9000);
+    if (porVoz) falar(`Venda de ${x.itens.map((i) => i.nome.toLowerCase()).join(' e ')}, ${valorFalado(x.total)}, anotada${v.cliente ? ' para ' + v.cliente : ''}. Comissão de ${valorFalado(x.com)}, prevista para ${+x.paga.slice(8)} de ${MES[+x.paga.slice(5, 7) - 1]}.`);
   }
   function registrar(v, origem, fala) {
-    const venda = { data: v.data, cliente: v.cliente, itens: v.itens.map((i) => ({ regra: i.regra.id, nome: i.regra.nome, pct: i.regra.pct, valor: i.valor })) };
+    const venda = { data: v.data, cliente: v.cliente, semTipo: v.itens.some((i) => !i.regra.dita), itens: v.itens.map((i) => ({ regra: i.regra.id, nome: i.regra.nome, pct: i.regra.pct, valor: i.valor })) };
     A.fecharCamada();
     setTimeout(() => { if (A.db().cfg.revisar) abrirVenda(venda, { origem, fala }); else gravar(venda, origem, fala); }, 200);
   }
@@ -179,11 +210,7 @@ window.FGComissoes = function (A) {
     A.fecharCamada();
     if (!id) return gravar(v, o.origem, o.fala || undefined);
     const antiga = vendas().find((x) => x.id === id); if (!antiga) return;
-    const x = calcular(v), l = A.db().lancamentos.find((k) => k.id === antiga.comissao);
-    Object.assign(antiga, { data: v.data, cliente: v.cliente, itens: x.itens });
-    if (l) Object.assign(l, { valor: x.com, data: x.paga, descricao: descricao(v, x.itens), atualizadoEm: Date.now() });
-    A.salvar(); A.render(); vibrar();
-    toast(`<b>Venda corrigida: ${brl(x.total)}</b>comissão de ${brl(x.com)} em ${ddmm(x.paga)}`, [], 5000);
+    corrigir(antiga, v);
   });
   $('#fv-excluir').addEventListener('click', () => { const id = fv.id; A.fecharCamada(); apagar(id, 'Venda excluída'); });
 
@@ -195,6 +222,13 @@ window.FGComissoes = function (A) {
     if (l) db.lancamentos = db.lancamentos.filter((x) => x.id !== l.id);
     A.salvar(); A.render();
     toast(`<b>${msg}</b>`, [{ label: 'Desfazer', fn: () => { const d = A.db(); d.vendas.push(v); if (l) d.lancamentos.push(l); A.salvar(); A.render(); } }], 6000);
+  }
+
+  // comissão cuja venda já foi excluída em outro aparelho não pode continuar somando
+  function limpar() {
+    const db = A.db(), ids = new Set(db.vendas.map((v) => v.id)), n = db.lancamentos.length;
+    db.lancamentos = db.lancamentos.filter((l) => !l.venda || ids.has(l.venda) || Date.now() - (l.atualizadoEm || 0) < 6e5);
+    return n - db.lancamentos.length;
   }
 
   // ---------- consultas ----------
@@ -358,5 +392,5 @@ window.FGComissoes = function (A) {
   });
   $('#com-nova').addEventListener('click', (e) => { e.preventDefault(); editarRegra(null); });
 
-  return { abrirVenda, tratar, pintarRelatorio, pintarAjustes, diaPagamento, itens, cliente, preparar };
+  return { abrirVenda, limpar, tratar, pintarRelatorio, pintarAjustes, diaPagamento, itens, cliente, preparar };
 };
