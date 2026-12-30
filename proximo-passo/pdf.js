@@ -50,9 +50,10 @@ function novoPdf(fontes, titulo) {
   };
 }
 /* a folha: respostas, caminho e quadros para escrever à mão. Preto no branco, com o dourado só na linha A, B e C. */
-async function folhaPdf(m, p, cam, situacao) {
+/* parte 'respostas': o Ponto de Partida. parte 'plano': da mensagem de abertura aos quadros de acompanhamento */
+async function folhaPdf(parte, m, p, cam, situacao) {
   const fontes = Object.fromEntries(await Promise.all(Object.entries(PDF_ARQ).map(async ([k, u]) => { const r = await fetch(u); if (!r.ok) throw new Error('faltou ' + u); return [k, new Uint8Array(await r.arrayBuffer())]; })));
-  const X = 48, L = 499, FIM = 782, MUT = '#5C6779', nome = m.nome, d = novoPdf(fontes, 'Acompanhamento de ' + nome); let y;
+  const X = 48, L = 499, FIM = 782, MUT = '#5C6779', nome = m.nome, d = novoPdf(fontes, (parte === 'plano' ? 'Planejamento de ' : 'Respostas de ') + nome); let y;
   const nova = () => { d.pagina(); y = 56; };
   /* um grupo não se parte entre páginas, a não ser que não caiba em uma inteira */
   const poe = g => { const h = g.reduce((s, o) => s + o[0], 0); if (y + h > FIM && y > 60 && h < 700) nova(); for (const [a, f] of g) { if (y + a > FIM) nova(); f?.(y); y += a; } };
@@ -73,9 +74,10 @@ async function folhaPdf(m, p, cam, situacao) {
   const reserva = h => { if (y + h > FIM) nova(); };
   const completa = (r, n) => [...r, ...Array.from({ length: Math.max(n - r.length, r.length ? 3 : 0) }, () => [])];
 
-  /* capa curta e Ponto de Partida */
-  nova(); y = 48; poe([...par('Próximo Passo', { f: 'B', s: 10, h: MUT }), [6], ...par(nome, { f: 'T', s: 28, e: 34 }), ...par(`Folha de acompanhamento da mentoria, gerada em ${brA(hoje())}`, { s: 10.5, h: MUT }), [16]]);
+  /* capa curta */
+  nova(); y = 48; poe([...par('Próximo Passo', { f: 'B', s: 10, h: MUT }), [6], ...par(nome, { f: 'T', s: 28, e: 34 }), ...par(`${parte === 'plano' ? 'Planejamento da mentoria' : 'Respostas do Ponto de Partida'}. Gerado em ${brA(hoje())}`, { s: 10.5, h: MUT }), [16]]);
   poe([[30, Y => { const xs = [X + 8, X + L / 2, X + L - 8]; d.linha(xs[0], Y + 10, xs[2], Y + 10, '#B08A3E', 1.6); ['A', 'B', 'C'].forEach((k, i) => { d.bola(xs[i], Y + 10, 9, '#B08A3E', '#FFFFFF'); d.txt(xs[i] - pdfLarg(k, 'B', 10) / 2, Y + 13.6, k, 'B', 10); }); }], [8]]);
+  if (parte === 'respostas') {
   poe([...par('Ponto de Partida', { f: 'T', s: 21, e: 28 }), ...par(p?.concluido_em ? `Concluído em ${brA(p.concluido_em)}. Os quadros marcados são as escolhas de ${nomeDe(m)}.` : p ? 'Ainda em andamento. Estas são as respostas até agora.' : 'Ainda não começou. As perguntas estão aqui para você conduzir a conversa.', { s: 9.5, h: MUT }), [6]]);
   const r = p?.respostas || {}, au = p?.audios || {};
   const livre = k => [...(r[k] ? par(r[k], { x: X + 6 }) : []), ...(au[k] ? par(`Respondeu em áudio, ${seg(au[k].dur)}. Ouça no aplicativo.`, { f: 'B', s: 9.5, x: X + 6 }) : [])];
@@ -87,16 +89,18 @@ async function folhaPdf(m, p, cam, situacao) {
     poe([...sub(B.t), ...qs[0]]); qs.slice(1).forEach(poe); if (p) poe([...par('Minhas anotações', { s: 9, h: MUT }), ...pauta(2)]); esp(8);
   });
 
-  /* caminho */
+  } else {
+  /* planejamento, na ordem em que o mentorado lê */
   const c = cam || {}, prazo = k => c[k]?.data ? brA(c[k].data) : '____ /____ /______', lista = its => (its?.length ? its : ['', '', '']).flatMap(t => t ? pdfQuebra(t, 'R', 10.5, L - 22).map((v, i) => [i ? 15 : 18, Y => { if (!i) caixa(X + 6, Y, 0); d.txt(X + 22, Y + 10.8, v); }]) : [[23, Y => { caixa(X + 6, Y + 6, 0); d.linha(X + 22, Y + 19, X + L, Y + 19, '#B4BCC9', .5); }]]);
   const campoP = (t, v, n = 2) => poe([...par(t, { f: 'B', s: 11 }), [2], ...(v ? par(v, { x: X + 6 }) : pauta(n)), [10]]);
-  secao('O caminho', situacao);
+  poe([...par('O caminho', { f: 'T', s: 21, e: 28 }), ...par(situacao, { s: 9.5, h: MUT }), [6]]);
+  if (c.msg?.length) { const [a, ...z] = c.msg; poe([...sub('Mensagem de abertura'), ...par(a), [6]]); z.forEach(t => poe([...par(t), [6]])); esp(8); }
   const foco = c.v || m; campoP('De', foco.foco_de); campoP('Para', foco.foco_para);
   poe([...sub('A · Onde está hoje'), ...(c.A ? par(c.A) : pauta(3)), [8]]);
   for (const [k, t] of [['B', 'B · Primeiro marco'], ['C', 'C · Onde quer chegar']]) { poe([...sub(t), ...(c[k]?.t ? par(c[k].t, { f: 'B', s: 11 }) : pauta(1)), [4], ...par('Prazo: ' + prazo(k)), [6], ...par('O que marca a chegada', { s: 9.5, h: MUT }), ...lista(c[k]?.itens)]); esp(8); }
   if (c.etapas?.length) { poe([...sub('Etapas'), ...c.etapas.slice(0, 1).flatMap(e => [...par('1. ' + e[0], { f: 'B' }), ...par(e[1] || '', { x: X + 12 }), [5]])]); c.etapas.slice(1).forEach((e, i) => poe([...par(`${i + 2}. ${e[0]}`, { f: 'B' }), ...par(e[1] || '', { x: X + 12 }), [5]])); }
   if (c.comp?.length) poe([...sub('Competências em desenvolvimento'), ...lista(c.comp)]);
-  if (c.msg?.length) { esp(8); const [a, ...z] = c.msg; poe([...sub('Mensagem de abertura'), ...par(a), [6]]); z.forEach(t => poe([...par(t), [6]])); }
+  if (c.ind?.length) { esp(8); poe([...sub('Indicadores'), ...lista(c.ind)]); }
 
   /* acompanhamento à mão */
   secao('Acompanhamento', 'O que já está no aplicativo vem preenchido. O resto é para escrever à mão.');
@@ -105,9 +109,10 @@ async function folhaPdf(m, p, cam, situacao) {
   esp(14); reserva(142); poe(sub('Exercícios e desafios'));
   const sit = { enviada: 'Enviado', entregue: 'Entregue', avaliada: 'Feito', refazer: 'Refazer' };
   tabela([['Exercício', 190], ['Prazo', 66], ['Situação', 62], ['Retorno: como foi na prática', 181]], completa(T('atividades', m.id).map(a => [a.titulo, brA(a.prazo), sit[a.status] || '', '']), 8), 44);
-  esp(14); reserva(190); poe([...sub('Indicadores'), ...par('Anote a data no alto de cada coluna e o número ou a situação na linha.', { s: 9.5, h: MUT }), [6]]);
+  esp(14); reserva(190); poe([...sub('Indicadores ao longo do tempo'), ...par('Anote a data no alto de cada coluna e o número ou a situação na linha.', { s: 9.5, h: MUT }), [6]]);
   tabela([['Indicador', 199], ['Hoje', 60], ...Array.from({ length: 4 }, () => ['__ /__', 60])], completa((c.ind || []).map(t => [t]), 6), 32);
   esp(14); poe([...sub('Anotações'), ...pauta(4)]); while (y + 23 < FIM) poe(pauta(1));
-  for (let i = 0, n = d.pag; i < n; i++) { d.naPagina(i); d.txt(X, 812, pdfQuebra(`Mentoria de ${nome}. Uso pessoal do mentor: contém respostas particulares.`, 'R', 8, L - 60)[0], 'R', 8, MUT); const t = pdfTxt(`${i + 1} de ${n}`); d.txt(X + L - pdfLarg(t, 'R', 8), 812, t, 'R', 8, MUT); }
+  }
+  for (let i = 0, n = d.pag; i < n; i++) { d.naPagina(i); d.txt(X, 812, pdfQuebra(`Mentoria de ${nome}. Uso pessoal do mentor${parte === 'plano' ? '' : ': contém respostas particulares'}.`, 'R', 8, L - 60)[0], 'R', 8, MUT); const t = pdfTxt(`${i + 1} de ${n}`); d.txt(X + L - pdfLarg(t, 'R', 8), 812, t, 'R', 8, MUT); }
   return d.fecha();
 }

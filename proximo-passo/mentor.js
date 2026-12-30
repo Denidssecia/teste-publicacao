@@ -112,7 +112,7 @@ S['m-ficha'] = (id, t = 'geral') => {
 /* ---------- caminho ---------- */
 S['m-caminho'] = id => {
   const m = mt(id), c = cam()?.conteudo || st.mod || {}, p = T('ponto')[0], mods = D.modelos.filter(x => x.tipo === 'Caminho' && !x.arquivado), auto = D.modelos.filter(x => x.tipo === 'Autoavaliação' && !x.arquivado), et = c.etapas || [];
-  return shellM('m-caminho', `${back('m-ficha/' + id, 'Ficha de ' + esc(nomeDe(m)))}${H1('Montar o caminho')}<p class="mut">Nada vira meta sem a sua revisão. Cada envio cria uma versão nova, com data e aceite.</p>
+  return shellM('m-caminho', `${back('m-ficha/' + id, 'Ficha de ' + esc(nomeDe(m)))}${H1('Montar o caminho')}<p class="mut">Nada vira meta sem a sua revisão. Cada envio cria uma versão nova, com data e aceite.</p><div id="rasc-st" aria-live="polite">${estadoRasc(id)}</div>
   ${mods.length && !cam() ? `<div class="card rowx"><span style="flex:1 1 220px">Começar de um modelo da biblioteca. Você ajusta tudo antes de enviar.</span>${mods.map(x => btnA('usa-caminho', esc(x.titulo), 'soft sm', `data-id="${x.id}" data-m="${id}"`)).join('')}</div>` : ''}
   <div class="cam2 ${ladoALado() ? 'lado' : ''}"><aside class="card pp-lado"><h3>O que ${esc(nomeDe(m))} respondeu</h3><p class="mut sm">${p?.concluido_em ? 'Ponto de Partida concluído em ' + brA(p.concluido_em) + '.' : p ? 'Ponto de Partida ainda em andamento.' : 'O Ponto de Partida ainda não começou. As respostas vão aparecer aqui.'}</p>${p ? pontoBlocos(p, k => ladoALado() || !k) : ''}</aside>
   <form class="stack" data-sub="caminho" data-rasc="cam-${id}" data-id="${id}"><div class="card stack">${campo('Mensagem de abertura', 'msg', (c.msg || []).join('\n'), { area: 6, max: 6000, d: 'Um parágrafo por linha.' })}<div class="g2">${campo('Foco: de', 'foco_de', m.foco_de || c.foco_de, { area: 2, max: 1000 })}${campo('Foco: para', 'foco_para', m.foco_para || c.foco_para, { area: 2, max: 1000 })}</div></div>
@@ -122,6 +122,65 @@ S['m-caminho'] = id => {
   <div class="g2"><div class="card stack">${campo('Competências prioritárias', 'comp', (comps().length ? comps().map(x => x.nome) : c.comp || []).join('\n'), { area: 5, req: 1, d: 'Uma por linha. São elas que entram na autoavaliação mensal.' })}${auto.length ? `<div class="chips">${auto.map(x => btnA('puxa-comp', 'Usar: ' + esc(x.titulo), 'soft sm', `data-id="${x.id}" style="white-space:normal;text-align:left"`)).join('')}</div>` : ''}</div><div class="card stack">${campo('Indicadores', 'ind', (c.ind || []).join('\n'), { area: 5, d: 'Um por linha.' })}</div></div>
   <div class="rowx">${btnA('previa-cam', I('eye', 's') + ' Ver como ' + esc(nomeDe(m)) + ' vai ver', 'soft', `data-id="${id}"`)}${btnA('pdf', I('doc', 's') + ' PDF para imprimir', 'soft', `data-id="${id}"`)}<button class="btn gold">Enviar ${cam() ? 'versão ' + (cam().versao + 1) : 'caminho'}</button></div>${p ? `<div class="pp-pilula">${btnA('ver-ponto', I('eye', 's') + ' Respostas', 'dark sm', `data-id="${id}"`)}</div>` : ''}</form></div>`);
 };
+/* Rascunho do caminho: grava na hora no aparelho e logo depois no banco, para continuar em outro celular ou no computador.
+   form:cam-ID é o texto; form:cams-ID diz qual gravação do banco este aparelho conhece (rev) e se há mudança que ainda não subiu (sujo). */
+const metaR = id => le('form:cams-' + id) || { rev: 0, sujo: le('form:cam-' + id) ? 1 : 0 };
+const chaveR = v => JSON.stringify(Object.keys(v || {}).sort().map(k => [k, v[k]]));
+const diaHora = v => { const d = dt(v); return `${quando(v)} às ${d.getHours()}h${d2(d.getMinutes())}`; };
+let filaR = Promise.resolve(), espR = null;
+const semR = {};
+function estadoRasc(id) {
+  const m = metaR(id), r = (D.rascunhos || []).find(x => x.mentorado_id === id);
+  const t = m.briga ? 'Há dois rascunhos diferentes deste caminho, um neste aparelho e outro no banco.' : m.sujo ? semR[id] ? 'Rascunho guardado só neste aparelho. Ele sobe para o banco quando a internet voltar.' : 'Guardando o rascunho…' : m.rev ? `Rascunho guardado no banco, ${diaHora(m.em)}. Dá para continuar em outro aparelho.` : '';
+  return t ? `<div class="rowx"><p class="mut sm" style="flex:1 1 220px">${t}</p>${m.briga ? btnA('escolhe-rasc', 'Escolher', 'soft sm', `data-id="${id}"`) : r?.outro && !m.sujo ? btnA('troca-rasc', 'Usar o outro rascunho', 'soft sm', `data-id="${id}"`) : ''}</div>` : '';
+}
+const formR = id => $(`form[data-rasc="cam-${id}"]`);
+const mostraR = id => { const e = $('#rasc-st'); if (e && formR(id)) e.innerHTML = estadoRasc(id); };
+function mexeuRasc(id) { guarda('form:cams-' + id, { ...metaR(id), sujo: Date.now() }); mostraR(id); clearTimeout(espR); espR = setTimeout(() => sincRasc(id).catch(() => {}), 1500); }
+function pegaRasc(r) { const id = r.mentorado_id; guarda('form:cam-' + id, r.conteudo); guarda('form:cams-' + id, { rev: r.rev, em: r.atualizado_em, sujo: 0 }); if (formR(id)) restaura(); mostraR(id); }
+/* devolve 'trocou' se o texto da tela mudou, 'briga' se os dois lados têm versões diferentes */
+function sincRasc(id, usa) {
+  const vai = async () => {
+    if (U?.papel !== 'mentor' || st.ver) return 'igual';
+    const T0 = () => sb.from('pp_rascunhos'), ap = MOVEL ? 'celular' : 'computador';
+    for (let i = 0; i < 4; i++) {
+      const r = ok(await T0().select('*').eq('mentorado_id', id).maybeSingle()), loc = le('form:cam-' + id), m = metaR(id); let q;
+      semR[id] = false; D.rascunhos = (D.rascunhos || []).filter(x => x.mentorado_id !== id).concat(r || []);
+      if (!m.sujo) { if (r && r.rev !== m.rev) { pegaRasc(r); return 'trocou'; } mostraR(id); return 'igual'; }
+      if (!r) q = T0().insert({ mentorado_id: id, conteudo: loc, aparelho: ap });
+      else if (chaveR(r.conteudo) === chaveR(loc)) { guarda('form:cams-' + id, { rev: r.rev, em: r.atualizado_em, sujo: 0 }); mostraR(id); return 'igual'; }
+      else if (r.rev === m.rev || (m.foi && chaveR(r.conteudo) === m.foi)) q = T0().update({ conteudo: loc, aparelho: ap }).eq('mentorado_id', id).eq('rev', r.rev);
+      else if (usa === 'aqui') q = T0().update({ conteudo: loc, outro: r.conteudo, aparelho: ap }).eq('mentorado_id', id).eq('rev', r.rev);
+      else if (usa === 'banco') q = T0().update({ conteudo: r.conteudo, outro: loc }).eq('mentorado_id', id).eq('rev', r.rev);
+      else { guarda('form:cams-' + id, { ...m, briga: 1 }); mostraR(id); return 'briga'; }
+      if (metaR(id).sujo === m.sujo) guarda('form:cams-' + id, { ...m, foi: chaveR(loc) }); // se a resposta se perder no caminho, reconhece a própria gravação depois
+      const w = await espera(25000, q.select('*')); if (w.error && w.error.code !== '23505') throw w.error;
+      const n = w.data?.[0]; if (!n) continue;
+      D.rascunhos = D.rascunhos.filter(x => x.mentorado_id !== id).concat(n);
+      if (usa === 'banco') { pegaRasc(n); return 'trocou'; }
+      const mudou = metaR(id).sujo !== m.sujo; guarda('form:cams-' + id, { rev: n.rev, em: n.atualizado_em, sujo: mudou ? metaR(id).sujo : 0 }); mostraR(id);
+      if (!mudou) return 'igual';
+    }
+    return 'igual';
+  };
+  const p = filaR.then(vai).catch(e => { semR[id] = true; mostraR(id); throw e; }); filaR = p.catch(() => {}); return p;
+}
+async function escolheRasc(id) {
+  if ($('#modal').innerHTML) return; const r = D.rascunhos.find(x => x.mentorado_id === id), s = metaR(id).sujo; if (!r) return;
+  const q = await confirma('Qual rascunho você quer usar?', `O deste aparelho ${s > 1 ? 'foi alterado ' + diaHora(new Date(s).toISOString()) : 'ainda não tinha ido para o banco'}. O outro foi guardado ${diaHora(r.atualizado_em)}, pelo ${r.aparelho || 'outro aparelho'}. O que você não usar continua guardado, e dá para trocar depois.`, 'O deste aparelho', { bad: false, nao: 'O outro' });
+  if (q !== null) await sincRasc(id, q ? 'aqui' : 'banco');
+}
+const abreRasc = id => sincRasc(id).then(r => r === 'briga' && SCR === 'm-caminho' ? escolheRasc(id) : 0).catch(() => {});
+/* o que chegou do banco junto com os outros dados */
+function baixaRasc() {
+  if (U?.papel !== 'mentor') return;
+  for (const { id } of D.mentorados) {
+    const m = metaR(id), r = D.rascunhos.find(x => x.mentorado_id === id), c = cam(id);
+    if (m.sujo) sincRasc(id).catch(() => {}); else if (r && r.rev > m.rev) pegaRasc(r);
+    else if (!r && m.rev && c && dt(c.enviado_em) > dt(m.em)) { limpaForm('cam-' + id); limpaForm('cams-' + id); } // já foi enviado por outro aparelho
+  }
+}
+const rascPend = async () => { if (U?.papel !== 'mentor') return false; for (const { id } of D.mentorados) if (metaR(id).sujo) await sincRasc(id).catch(() => {}); return D.mentorados.some(x => metaR(x.id).sujo); };
 const leCaminho = f => deCaminho(FORM(f));
 const deCaminho = v => { return { v, c: { msg: linhas(v.msg), A: v.A, B: { t: v.Bt, itens: linhas(v.Bi), data: v.Bd || null }, C: { t: v.Ct, itens: linhas(v.Ci), data: v.Cd || null }, etapas: [0, 1, 2].filter(i => v['e' + i]).map(i => [v['e' + i], v['d' + i]]), ind: linhas(v.ind), confirmar: v.confirmar } }; };
 /* ---------- biblioteca ---------- */
@@ -220,13 +279,17 @@ Object.assign(A, {
   /* na tela do caminho vale o que está escrito nela, mesmo sem enviar; na ficha, o rascunho guardado, se ainda não houve envio */
   pdf: async el => { const m = mt(el.dataset.id), c = cam(), f = el.closest('form'), rasc = le('form:cam-' + m.id), v = f ? FORM(f) : !c && rasc; if (el.disabled) return; el.disabled = true;
     try {
-      const x = v ? deCaminho(v).c : c?.conteudo, blob = await folhaPdf(m, T('ponto', m.id)[0], x && { ...x, v: v || null, comp: v ? linhas(v.comp) : comps().map(q => q.nome) }, v && (!c || rasc) ? `Rascunho de ${brA(hoje())}. Ainda não foi enviado para ${nomeDe(m)}.` : c ? `Versão ${c.versao}, enviada em ${brA(c.enviado_em)}.` : 'Ainda não montado. Use os espaços para desenhar à mão.');
-      const nome = `acompanhamento-${m.nome.normalize('NFD').replace(/[^A-Za-z0-9 ]/g, '').trim().replace(/ +/g, '-').toLowerCase() || 'mentorado'}-${iso(new Date())}.pdf`, arq = new File([blob], nome, { type: 'application/pdf' }); st.pdf = arq;
-      st.prev = { t: 'PDF para imprimir', h: `<div class="card stack"><p>A folha de ${esc(nomeDe(m))} está pronta: as respostas, o caminho e os quadros para você preencher à mão.</p>${btnA('pdf-baixa', 'Baixar PDF', 'gold full')}${navigator.canShare?.({ files: [arq] }) ? btnA('pdf-envia', I('send', 's') + ' Compartilhar', 'soft full') : ''}<p class="mut sm">${MOVEL ? 'Depois de baixar, abra o arquivo e escolha imprimir. Se a impressora estiver no computador, compartilhe com você mesmo.' : 'Depois de baixar, abra o arquivo e escolha imprimir, em folha A4.'} São respostas pessoais: guarde o papel com cuidado.</p></div>` }; renderLayer();
+      const x = v ? deCaminho(v).c : c?.conteudo, p = T('ponto', m.id)[0], quem = m.nome.normalize('NFD').replace(/[^A-Za-z0-9 ]/g, '').trim().replace(/ +/g, '-').toLowerCase() || 'mentorado', faz = async (parte, nome, ...r) => new File([await folhaPdf(parte, m, p, ...r)], `${nome}-${quem}-${iso(new Date())}.pdf`, { type: 'application/pdf' });
+      st.pdf = { respostas: await faz('respostas', 'respostas'), plano: await faz('plano', 'planejamento', x && { ...x, v: v || null, comp: v ? linhas(v.comp) : comps().map(q => q.nome) }, v && (!c || rasc) ? `Rascunho de ${brA(hoje())}. Ainda não foi enviado para ${nomeDe(m)}.` : c ? `Versão ${c.versao}, enviada em ${brA(c.enviado_em)}.` : 'Ainda não montado. Use os espaços para desenhar à mão.') };
+      const item = (k, t, d) => `<div class="card stack"><h3>${t}</h3><p>${d}</p><div class="rowx">${btnA('pdf-baixa', 'Baixar PDF', 'gold', `data-k-pdf="${k}"`)}${navigator.canShare?.({ files: [st.pdf[k]] }) ? btnA('pdf-envia', I('send', 's') + ' Compartilhar', 'soft', `data-k-pdf="${k}"`) : ''}</div></div>`;
+      st.prev = { t: 'PDF para imprimir', h: `<div class="stack">${item('respostas', 'Respostas', `As 16 perguntas do Ponto de Partida e o que ${esc(nomeDe(m))} respondeu, com espaço para suas anotações.`)}${item('plano', 'Planejamento', x ? 'Da mensagem de abertura aos indicadores, com os quadros para anotar encontros e exercícios.' : 'O caminho ainda não foi montado, então ele sai em branco, para preencher à mão.')}<p class="mut sm">${MOVEL ? 'Depois de baixar, abra o arquivo e escolha imprimir. Se a impressora estiver no computador, compartilhe com você mesmo.' : 'Depois de baixar, abra o arquivo e escolha imprimir, em folha A4.'} São informações pessoais: guarde o papel com cuidado.</p></div>` }; renderLayer();
     } finally { el.disabled = false; } },
-  'pdf-baixa': () => { baixa(st.pdf.name, st.pdf, 'application/pdf'); toast('PDF baixado'); },
-  'pdf-envia': async () => { try { await navigator.share({ files: [st.pdf], title: 'Folha de acompanhamento' }); } catch (e) { if (e.name !== 'AbortError') throw new Aviso('O celular não abriu o compartilhamento. Use Baixar PDF.'); } },
-  'usa-caminho': async el => { if (le('form:cam-' + el.dataset.m) && !await confirma('Trocar pelo modelo?', 'O que você já escreveu neste caminho será substituído.', 'Trocar')) return; const c = pega('modelos', el.dataset.id).conteudo; st.mod = JSON.parse(JSON.stringify(c).replaceAll('{nome}', nomeDe(mt(el.dataset.m)).replace(/["\\]/g, ''))); limpaForm('cam-' + el.dataset.m); render(true); toast('Modelo carregado. Revise antes de enviar.'); },
+  'pdf-baixa': el => { const a = st.pdf[el.dataset.kPdf]; baixa(a.name, a, 'application/pdf'); toast('PDF baixado'); },
+  'pdf-envia': async el => { const a = st.pdf[el.dataset.kPdf]; try { await navigator.share({ files: [a], title: a.name.startsWith('plan') ? 'Planejamento' : 'Respostas' }); } catch (e) { if (e.name !== 'AbortError') throw new Aviso('O celular não abriu o compartilhamento. Use Baixar PDF.'); } },
+  'escolhe-rasc': el => escolheRasc(el.dataset.id),
+  'troca-rasc': async el => { const id = el.dataset.id; await sincRasc(id); const r = D.rascunhos.find(x => x.mentorado_id === id); if (!r?.outro || metaR(id).sujo) return;
+    pegaRasc(um(await tab('rascunhos').update({ conteudo: r.outro, outro: r.conteudo }).eq('mentorado_id', id).eq('rev', r.rev).select('*'))); D.rascunhos = D.rascunhos.filter(x => x !== r); await sincRasc(id); toast('Rascunho trocado. O outro continua guardado.'); },
+  'usa-caminho': async el => { if (le('form:cam-' + el.dataset.m) && !await confirma('Trocar pelo modelo?', 'O que você já escreveu neste caminho será substituído.', 'Trocar')) return; const c = pega('modelos', el.dataset.id).conteudo; st.mod = JSON.parse(JSON.stringify(c).replaceAll('{nome}', nomeDe(mt(el.dataset.m)).replace(/["\\]/g, ''))); limpaForm('cam-' + el.dataset.m); render(true); const f = $('form[data-sub=caminho]'); if (f) { guarda('form:cam-' + el.dataset.m, FORM(f)); mexeuRasc(el.dataset.m); } toast('Modelo carregado. Revise antes de enviar.'); },
   'puxa-comp': el => { const t = $('[name=comp]'); t.value = [...new Set([...linhas(t.value), ...(pega('modelos', el.dataset.id).conteudo.perg || [])])].join('\n'); t.dispatchEvent(new Event('input', { bubbles: true })); },
   'ver-ponto': el => { const m = mt(el.dataset.id); st.prev = { t: 'O que ' + esc(nomeDe(m)) + ' respondeu', h: `<div class="card" style="padding:4px 18px">${pontoBlocos(T('ponto', m.id)[0], () => true)}</div>` }; renderLayer(); },
   'previa-cam': el => { const { c } = leCaminho(el.closest('form')); st.prev = `<div class="ob" style="border-radius:20px;padding:24px 18px"><div class="ob-wide" style="margin:0 auto">${caminhoView({ versao: (cam()?.versao || 0) + 1, conteudo: c }, nomeDe(mt(el.dataset.id)), true)}</div></div>`; renderLayer(); },

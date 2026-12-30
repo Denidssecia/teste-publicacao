@@ -54,8 +54,8 @@ const sb = supabase.createClient(PP.url, PP.chave, { auth: { storageKey: 'pp-aut
 const st = { ver: null, mid: null, links: {}, avisos: false, prev: null, offline: false, bcat: 'Todos', bq: '', env: null, ed: null, instalar: null };
 let U = null, D = {}, M = null, F = null, SCR = '';
 const TAB = { mentores: 'id', mentorados: 'id', ponto: 'mentorado_id', mapas: 'criado_em', caminhos: 'versao', competencias: 'ordem', modelos: 'criado_em', atividades: 'enviada_em', respostas: 'atividade_id', avaliacoes: 'criado_em', notas_comp: 'criado_em', conquistas: 'criado_em', resultados: 'criado_em', encontros: 'quando', tarefas: 'prazo', relatos: 'semana', mensagens: 'id', avisos: 'id', historico: 'id' };
-const TAB_M = { ...TAB, notas_privadas: 'atualizado_em', convites: 'criado_em' };
-const PKS = { ponto: 'mentorado_id', respostas: 'atividade_id' };
+const TAB_M = { ...TAB, notas_privadas: 'atualizado_em', convites: 'criado_em', rascunhos: 'atualizado_em' };
+const PKS = { rascunhos: 'mentorado_id', ponto: 'mentorado_id', respostas: 'atividade_id' };
 const semRede = e => !navigator.onLine || e?.name === 'AuthRetryableFetchError' || /fetch|network|load failed|timeout|timed out/i.test(e?.message || '');
 class Aviso extends Error {}
 function msgErro(e) {
@@ -94,7 +94,7 @@ async function carrega(...ts) {
   ts.forEach((t, i) => { if (n > (APL[t] || 0)) { APL[t] = n; D[t] = r[i]; } });
   if (U.papel === 'mentor') U.mentor = D.mentores.find(m => m.id === U.id) || U.mentor;
   else { U.eu = D.mentorados[0] || U.eu; U.mentor = D.mentores[0] || U.mentor; }
-  st.offline = false; guarda('foto:' + U.id, { U: { ...U }, D }); await perfil();
+  st.offline = false; guarda('foto:' + U.id, { U: { ...U }, D }); if (ts.includes('rascunhos')) baixaRasc(); await perfil();
 }
 const T = (t, m = M) => (D[t] || []).filter(x => x.mentorado_id === m);
 const pega = (t, id) => (D[t] || []).find(x => x.id === id);
@@ -462,10 +462,10 @@ const utc = d => new Date(d).toISOString().replace(/[-:]|\.\d{3}/g, '');
 const baixa = (nome, txt, tipo) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: tipo })); a.download = nome; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); };
 const copia = async t => { try { await navigator.clipboard.writeText(t); return true; } catch (_) { return false; } };
 /* pergunta de confirmação na própria tela */
-function confirma(t, x, sim, { bad = true, digita } = {}) {
+function confirma(t, x, sim, { bad = true, digita, nao } = {}) {
   return new Promise(r => { const foco = document.activeElement, m = $('#modal');
-    m.innerHTML = `<div class="modal"><div class="in" role="dialog" aria-modal="true" aria-label="${esc(t)}"><h2>${esc(t)}</h2><p class="mut">${esc(x)}</p>${digita ? `<label class="f">Para confirmar, escreva ${esc(digita)}<input type="text" id="md-t" autocomplete="off"></label>` : ''}<div class="rowx"><button type="button" class="btn soft" id="md-n">Cancelar</button><button type="button" class="btn ${bad ? 'bad' : 'gold'} sp" id="md-s" ${digita ? 'disabled' : ''}>${esc(sim)}</button></div></div></div>`;
-    const fim = v => { m.innerHTML = ''; document.removeEventListener('keydown', tecla); foco?.focus?.(); r(v); }, tecla = e => { if (e.key === 'Escape') fim(false); };
+    m.innerHTML = `<div class="modal"><div class="in" role="dialog" aria-modal="true" aria-label="${esc(t)}"><h2>${esc(t)}</h2><p class="mut">${esc(x)}</p>${digita ? `<label class="f">Para confirmar, escreva ${esc(digita)}<input type="text" id="md-t" autocomplete="off"></label>` : ''}<div class="rowx"><button type="button" class="btn soft" id="md-n">${esc(nao || 'Cancelar')}</button><button type="button" class="btn ${bad ? 'bad' : 'gold'} sp" id="md-s" ${digita ? 'disabled' : ''}>${esc(sim)}</button></div></div></div>`;
+    const fim = v => { m.innerHTML = ''; document.removeEventListener('keydown', tecla); foco?.focus?.(); r(v); }, tecla = e => { if (e.key === 'Escape') fim(nao ? null : false); };
     document.addEventListener('keydown', tecla); $('#md-n').onclick = () => fim(false); $('#md-s').onclick = () => fim(true);
     if (digita) $('#md-t').oninput = e => $('#md-s').disabled = e.target.value.trim().toLowerCase() !== digita.toLowerCase(); (digita ? $('#md-t') : $('#md-n')).focus(); });
 }

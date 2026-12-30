@@ -36,6 +36,7 @@ function render(fica) {
   if (aberto) $$('details').forEach((d, i) => { if (aberto[i]) d.open = true; });
   if (fica) scrollTo(0, y); else if (nova && !st.troca) scrollTo(0, 0); st.troca = false;
   if (nova) { document.title = 'Próximo Passo · Mentoria e Performance'; const h = $('main h1, main h2, .ob h1'); if (h && st.andou) { h.tabIndex = -1; h.style.outline = 'none'; h.focus({ preventScroll: true }); } st.andou = true; }
+  if (nova && s === 'm-caminho') abreRasc(a[0]);
   if (s === 'e-conversa' || (s === 'm-conversas' && mt(a[0]))) { if (nova) fundo(); lidas(); }
 }
 const fundo = () => scrollTo(0, document.documentElement.scrollHeight);
@@ -106,9 +107,10 @@ const SUB = {
     limpaForm(f.dataset.rasc); await carrega('mentorados', 'notas_privadas', 'convites'); go('m-ficha/' + m.id); toast(id ? 'Salvo' : 'Cadastro salvo'); },
   comenta: async (f, v) => { await rpc('comentar_relato', { p_id: f.dataset.id, p_texto: v.texto }, 1); limpaForm(f.dataset.rasc); await carrega('relatos'); render(true); toast('Comentário enviado'); },
   caminho: async f => { const id = f.dataset.id, { v, c } = leCaminho(f), cp = [...new Set(linhas(v.comp))]; if (c.B.data && c.C.data && c.C.data <= c.B.data) throw new Aviso('O prazo de C precisa ser depois do prazo de B.');
+    clearTimeout(espR); const rs = await sincRasc(id); if (rs === 'briga') return escolheRasc(id); if (rs === 'trocou') throw new Aviso('Entrou na tela o rascunho guardado em outro aparelho. Confira antes de enviar.');
     if (!await confirma(cam(id) ? `Enviar a versão ${cam(id).versao + 1}?` : 'Enviar o caminho?', `${nomeDe(mt(id))} recebe um aviso e pode aceitar ou pedir para conversar.`, 'Enviar', { bad: false })) return;
     const ve = await rpc('enviar_caminho', { p_mentorado: id, p_conteudo: c, p_competencias: cp }, 1), old = mt(id).marcos || [], mk = ['B', 'C'].flatMap(m => c[m].itens.map(t => ({ m, t, ok: old.find(x => x.m === m && x.t === t)?.ok || null })));
-    um(await tab('mentorados').update({ marcos: mk, foco_de: v.foco_de, foco_para: v.foco_para }).eq('id', id).select('id')); limpaForm(f.dataset.rasc); st.mod = null; await carrega('mentorados', 'caminhos', 'competencias', 'historico'); go(`m-ficha/${id}/cam`); toast(`Versão ${ve} enviada`); },
+    um(await tab('mentorados').update({ marcos: mk, foco_de: v.foco_de, foco_para: v.foco_para }).eq('id', id).select('id')); limpaForm(f.dataset.rasc); limpaForm('cams-' + id); st.mod = null; await carrega('mentorados', 'caminhos', 'competencias', 'historico', 'rascunhos'); go(`m-ficha/${id}/cam`); toast(`Versão ${ve} enviada`); },
   modelo: async (f, v, b) => { leEd(); const e = st.ed, c = { ...e.c }; if (c.perg) c.perg = c.perg.map(x => x.trim()).filter(Boolean); if (['Desafio', 'Autoavaliação', 'Roteiro de encontro'].includes(e.tipo) && !c.perg?.length) throw new Aviso('Adicione pelo menos um item na lista.');
     const d = { titulo: e.titulo, categoria: e.categoria, conteudo: c }, r = um(e.id ? await tab('modelos').update(d).eq('id', e.id).select('id,versao') : await tab('modelos').insert({ ...d, tipo: e.tipo, mentor_id: U.id }).select('id,versao')); guarda('ed:' + (e.id || 'novo')); st.ed = null; await carrega('modelos'); if (b?.name === 'envia') go('m-enviar//' + r.id); else { st.bcat = 'Todos'; go('m-biblioteca'); } toast(`Versão ${r.versao} salva`); },
   avaliar: async (f, v) => { if (!v.nota) throw new Aviso('Escolha a nota de 1 a 5.'); if (v.temcomp && !v.nivel) throw new Aviso('Escolha o nível da competência.'); if (v.temconq && !v.conq) throw new Aviso('Dê um nome para a conquista.'); if (v.temres && !v.res) throw new Aviso('Descreva a evidência do resultado.');
@@ -132,7 +134,7 @@ Object.assign(A, {
   fechar: (el, ev) => { if (el.classList.contains('sheet') && ev.target.closest('[data-stop]')) return; st.avisos = false; st.prev = st.ag = null; renderLayer(); },
   'fechar-link': () => { setTimeout(() => { st.ag = null; renderLayer(); }, 100); },
   tenta: () => atualiza(true),
-  sair: async () => { const falta = F?.sujo || (await idb('readonly', s => s.count()).catch(() => 0)); if (falta && !await confirma('Sair agora?', 'Há rascunhos neste aparelho que ainda não foram enviados. Eles serão apagados.', 'Sair mesmo assim')) return; await limpaAparelho(); location.hash = 'entrar'; render(); },
+  sair: async () => { const falta = F?.sujo || await rascPend() || (await idb('readonly', s => s.count()).catch(() => 0)); if (falta && !await confirma('Sair agora?', 'Há rascunhos neste aparelho que ainda não foram enviados. Eles serão apagados.', 'Sair mesmo assim')) return; await limpaAparelho(); location.hash = 'entrar'; render(); },
   instalar: async () => { const e = st.instalar; if (!e) return; e.prompt(); await e.userChoice; st.instalar = null; render(true); },
   push: async () => { if (await Notification.requestPermission() !== 'granted') { render(true); throw new Aviso('Avisos não liberados. Você pode mudar nas permissões do navegador.'); }
     const r = await navigator.serviceWorker.ready, { chave } = await servico('chave'), b = Uint8Array.from(atob(chave.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
@@ -161,7 +163,7 @@ document.addEventListener('input', ev => {
   if (t.id === 'msg-in') (st.txt ||= {})[M] = t.value;
   if (t.id === 'bq') { st.bq = t.value; $('#lib').innerHTML = libHTML(); }
   if (t.id === 'busca') busca(t.value.trim().toLowerCase());
-  if (f && t.type !== 'password') guarda('form:' + f.dataset.rasc, FORM(f));
+  if (f && t.type !== 'password') { guarda('form:' + f.dataset.rasc, FORM(f)); if (f.dataset.sub === 'caminho') mexeuRasc(f.dataset.id); }
   if (t.closest('#fed') && t.name !== 'tipo') leEd();
 });
 document.addEventListener('change', ev => {
@@ -209,8 +211,8 @@ async function atualiza(forca) {
   } catch (e) { if (forca) toast(esc(msgErro(e))); if (semRede(e) && !st.offline) { st.offline = true; faixa(); } }
   poll = setTimeout(atualiza, /conversa/.test(SCR) ? 8000 : 20000);
 }
-document.addEventListener('visibilitychange', () => { if (document.hidden) { if (F) sincF().catch(() => {}); } else atualiza(); });
-addEventListener('online', () => { if (F) sincF().catch(() => {}); audiosPendentes(); atualiza(true); });
+document.addEventListener('visibilitychange', () => { const c = SCR === 'm-caminho' && $('form[data-sub=caminho]')?.dataset.id; if (document.hidden) { if (F) sincF().catch(() => {}); if (c && metaR(c).sujo) sincRasc(c).catch(() => {}); } else { atualiza(); if (c) abreRasc(c); } });
+addEventListener('online', () => { rascPend(); if (F) sincF().catch(() => {}); audiosPendentes(); atualiza(true); });
 addEventListener('offline', () => { st.offline = true; faixa(); });
 navigator.serviceWorker?.addEventListener('message', e => { if (typeof e.data?.rota === 'string' && e.data.rota) atualiza(true).then(() => go(e.data.rota)); });
 
