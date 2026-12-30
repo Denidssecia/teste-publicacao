@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt-BR" data-versao="2.2.1">
+<html lang="pt-BR" data-versao="2.4.0">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -88,7 +88,7 @@
 <div id="app">
   <header class="topbar">
     <div class="titulo">
-      <div class="ola" id="ola">Olá</div>
+      <div class="ola-l"><div class="ola" id="ola">Olá</div><button id="btn-ajuda">❔ Ajuda</button></div>
       <h1 id="titulo" class="hidden">Ajustes</h1>
       <div class="mes-linha" id="mes-switch">
         <button id="mes-ant" aria-label="Mês anterior"><svg width="20" height="20"><use href="#i-left"/></svg></button>
@@ -169,6 +169,12 @@
   <!-- AJUSTES -->
   <section class="view" id="v-ajustes">
     <div class="sec" style="margin-top:16px">
+      <div class="sec-titulo"><h2>Ajuda</h2></div>
+      <div class="card grupo-aj" style="margin:0">
+        <button class="aj" id="aj-ajuda"><div class="ico" style="background:#DBEAFE">❓</div><div class="meio"><div class="t1">Central de ajuda</div><div class="t2">O que falar, o que perguntar e o passo a passo</div></div><svg class="chev" width="18" height="18"><use href="#i-right"/></svg></button>
+      </div>
+    </div>
+    <div class="sec" style="margin-top:16px">
       <div class="sec-titulo"><h2>Conta e nuvem</h2></div>
       <div class="card grupo-aj" style="margin:0">
         <button class="aj" id="aj-conta"><div class="ico" style="background:#D1FAE5">☁️</div><div class="meio"><div class="t1" id="aj-conta-t1"></div><div class="t2" id="aj-conta-t2"></div></div><svg class="chev" width="18" height="18"><use href="#i-right"/></svg></button>
@@ -218,12 +224,6 @@
       <input type="file" id="file-restaurar" accept=".json,application/json" class="hidden">
       <input type="file" id="file-importar" accept=".ofx,.csv,.txt,text/csv,application/x-ofx" class="hidden">
     </div>
-    <div class="sec">
-      <div class="sec-titulo"><h2>Ajuda</h2></div>
-      <div class="card grupo-aj" style="margin:0">
-        <button class="aj" id="aj-ajuda"><div class="ico" style="background:#DBEAFE">❓</div><div class="meio"><div class="t1">Central de ajuda</div><div class="t2">Passo a passo de cada função do app</div></div><svg class="chev" width="18" height="18"><use href="#i-right"/></svg></button>
-      </div>
-    </div>
     <div class="rodape">FalaGrana · versão <span id="versao"></span> · desenvolvido por <b>DMX</b><br><span id="rodape-dados"></span></div>
   </section>
 </div>
@@ -241,9 +241,16 @@
 <div id="som-claude" class="hidden" aria-hidden="true"></div>
 
 <!-- TELA do cartão -->
-<div id="tela-cartao" role="dialog" aria-labelledby="ct-titulo">
+<div id="tela-cartao" class="tela" role="dialog" aria-labelledby="ct-titulo">
   <div class="ct-topo"><button class="icon-btn" id="ct-voltar" aria-label="Voltar"><svg><use href="#i-left"/></svg></button><h1 id="ct-titulo"></h1><button class="link" id="ct-editar">Editar</button></div>
   <div id="ct-corpo"></div>
+</div>
+
+<!-- TELA contas -->
+<div id="tela-contas" class="tela" role="dialog" aria-labelledby="cta-titulo">
+  <div class="ct-topo"><button class="icon-btn" id="cta-voltar" aria-label="Voltar"><svg><use href="#i-left"/></svg></button><h1 id="cta-titulo">Contas</h1><button class="link" id="cta-nova">+ Nova</button></div>
+  <div class="tipo-seg" id="cta-aba"><button class="d" data-v="despesa">A pagar</button><button class="r" data-v="receita">A receber</button></div>
+  <div id="cta-corpo"></div>
 </div>
 
 <!-- VOZ -->
@@ -258,8 +265,9 @@
     <div id="voz-resposta"></div>
     <button class="orb" id="voz-orb" aria-label="Falar novamente"><span class="onda"></span><span class="onda"></span><span class="onda"></span><span class="nucleo"><svg><use href="#i-mic"/></svg></span></button>
     <div class="exemplos" id="voz-exemplos">
-      <span>"Diesel 250 no pix"</span><span>"Recebi 3 mil de comissão"</span><span>"Quanto gastei esse mês?"</span><span>"Geladeira em 10 vezes de 320"</span><span>"50 no mercado e 30 na farmácia"</span><span>"Quanto está a fatura?"</span>
+      <span>"Diesel 250 no pix"</span><span>"Recebi 3 mil de comissão"</span><span>"Quanto gastei esse mês?"</span><span>"Geladeira em 10 vezes de 320"</span><span>"50 no mercado e 30 na farmácia"</span><span>"O que ainda não foi pago?"</span>
     </div>
+    <button type="button" id="voz-ajuda">Ver tudo que posso falar</button>
   </div>
   <form class="digitar" id="voz-form">
     <input type="text" id="voz-texto" aria-label="Digite o lançamento" placeholder="Ou digite aqui…" autocomplete="off" enterkeyhint="send">
@@ -284,6 +292,8 @@
   <div class="campo hidden" id="sh-campo-cartao"><label>Qual cartão</label><div class="chips-pg" id="sh-cartoes"></div></div>
   <div class="campo"><label for="sh-desc">Descrição</label><input type="text" id="sh-desc" placeholder="Ex.: Diesel no posto"></div>
   <div class="campo"><label for="sh-data">Data</label><input type="date" id="sh-data"></div>
+  <label class="fc-check" id="sh-c-aberto"><input type="checkbox" id="sh-aberto"><span></span></label>
+  <label class="fc-check" id="sh-c-repete"><input type="checkbox" id="sh-repete"><span>Repete todo mês</span></label>
   <div class="btns">
     <button class="btn perigo hidden" id="sh-excluir" aria-label="Excluir"><svg width="22" height="22"><use href="#i-trash"/></svg></button>
     <button class="btn pri" id="sh-salvar"><svg width="20" height="20"><use href="#i-check"/></svg>Salvar</button>
@@ -364,7 +374,51 @@
 <div class="sheet" id="sheet-ajuda" role="dialog" aria-label="Central de ajuda">
   <div class="alca"></div>
   <h3>❓ Central de ajuda</h3>
+  <div class="campo"><input type="text" id="ajuda-busca" aria-label="Buscar na ajuda" placeholder="Buscar: conta, comissão, backup…"></div>
+  <div class="nota hidden" id="ajuda-nada">Não achei esse assunto. Tente outra palavra.</div>
   <div class="ajuda">
+    <details data-topico="comeco">
+      <summary>🚀 Comece por aqui</summary>
+      <ol>
+        <li><b>Gastou ou recebeu?</b> Toque no microfone e fale: "gastei 80 de diesel no pix".</li>
+        <li><b>Vendeu?</b> Fale: "venda de 50 mil para a Transportes Silva". A comissão já fica prevista.</li>
+        <li><b>Tem conta para pagar?</b> Fale: "vou pagar 350 de internet no dia 5 de janeiro".</li>
+        <li><b>Pagou?</b> Fale "paguei a internet" ou toque em <b>Paguei</b>.</li>
+        <li><b>Quer saber?</b> Pergunte: "o que ainda não foi pago?".</li>
+      </ol>
+      <p>Se anotar errado, toque em <b>Desfazer</b> ou no lançamento, no Extrato.</p>
+    </details>
+    <details data-topico="perguntas">
+      <summary>💬 O que posso perguntar</summary>
+      <p>Toque em uma pergunta para ver a resposta com os seus dados.</p>
+      <h4>Contas</h4>
+      <div class="perg"><button data-perg>O que ainda não foi pago?</button><button data-perg>Quais contas estão vencidas?</button><button data-perg>Quanto tenho que pagar no mês que vem?</button><button data-perg>Quanto vou receber no mês que vem?</button><button data-perg>Quanto vai sobrar no mês que vem?</button></div>
+      <h4>Gastos</h4>
+      <div class="perg"><button data-perg>Para onde está indo meu dinheiro?</button><button data-perg>Quanto gastei este mês?</button><button data-perg>Quanto gastei de diesel?</button><button data-perg>Gastei mais que no mês passado?</button></div>
+      <h4>Vendas</h4>
+      <div class="perg"><button data-perg>Qual cliente comprou mais?</button><button data-perg>Quem está há mais tempo sem comprar?</button><button data-perg>Quanto vendi este mês?</button><button data-perg>Quanto vendi de recapagem?</button><button data-perg>Vendi mais que no mês passado?</button><button data-perg>Quanto vou receber de comissão?</button></div>
+      <p>Troque o mês, o dia ou a empresa: "quanto vendi em dezembro?", "quanto tenho que pagar no dia 5?", "quais vendas da empresa X?".</p>
+    </details>
+    <details data-topico="contas">
+      <summary>📅 Contas a pagar e a receber</summary>
+      <p>Tudo que vence depois de hoje fica <b>em aberto</b> até você confirmar. Se passar do dia, aparece como vencida. O app não dá baixa sozinho.</p>
+      <h4>Para anotar</h4>
+      <ul><li>"Vou pagar 1.200 de aluguel no dia 7 de janeiro"</li><li>"Dívida de 900 com João para o dia 5 de fevereiro"</li><li>"Desconto de 300 no salário no dia 7 de janeiro"</li><li>"Vou receber 3 mil de salário no dia 7 de janeiro"</li></ul>
+      <p>Sem falar: toque em <b>+ Lançar</b>, escolha a data e deixe marcado <b>Ainda não paguei</b>.</p>
+      <h4>Para confirmar</h4>
+      <ul><li>No <b>Início</b>, toque em <b>Contas a pagar</b> e depois em <b>Paguei</b>.</li><li>Ou fale "paguei a internet". Se o valor mudou, fale o novo: "paguei 215 de luz".</li><li>Comissões do mesmo dia são confirmadas juntas, em <b>A receber</b>.</li></ul>
+      <p>O aviso de conta vencendo aparece quando você abre o app, uma vez por dia. O saldo do mês já conta o que está previsto.</p>
+      <button class="btn pri" id="ajuda-contas">Abrir contas</button>
+    </details>
+    <details data-topico="repete">
+      <summary>🔁 Contas que se repetem todo mês</summary>
+      <p>Fale "internet de 150 todo mês no dia 10" ou marque <b>Repete todo mês</b> ao lançar. O app deixa sempre os próximos 12 meses prontos.</p>
+      <p>Mudou o valor ou acabou? Toque na conta. O app pergunta se vale só para esta ou também para as próximas.</p>
+    </details>
+    <details data-topico="repetido">
+      <summary>⚠️ Aviso de lançamento repetido</summary>
+      <p>Se você anotar uma venda com a mesma empresa e o mesmo valor em até 31 dias, o app pergunta antes de gravar. O mesmo vale para gasto ou receita igual no mesmo dia.</p>
+    </details>
     <details data-topico="importar">
       <summary>🏦 Importar o extrato do banco</summary>
       <p>Em vez de lançar um por um, você baixa o extrato no app ou no site do banco e o FalaGrana lança tudo de uma vez, já com categoria.</p>
@@ -486,6 +540,7 @@
 <script src="cartoes.js"></script>
 <script src="instalar.js"></script>
 <script src="comissoes.js"></script>
+<script src="contas.js"></script>
 <script src="importar.js"></script>
 <script src="nuvem.js"></script>
 <script src="app.js"></script>
