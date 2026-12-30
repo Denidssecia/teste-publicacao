@@ -104,7 +104,7 @@ async function folhaPdf(parte, m, p, cam, situacao) {
 
   /* acompanhamento à mão */
   secao('Acompanhamento', 'O que já está no aplicativo vem preenchido. O resto é para escrever à mão.');
-  poe(sub('Encontros'));
+  poe([...sub('Encontros'), ...par('Um por semana, de 60 a 90 minutos, conforme a agenda dos dois.', { s: 9.5, h: MUT }), [6]]);
   tabela([['Nº', 30], ['Data', 66], ['O que tratamos', 215], ['O que combinamos', 188]], completa(T('encontros', m.id).filter(e => e.status !== 'cancelado').map(e => [String(e.numero), brA(e.quando), e.titulo, e.registro?.prox || '']), 6), 58);
   esp(14); reserva(142); poe(sub('Exercícios e desafios'));
   const sit = { enviada: 'Enviado', entregue: 'Entregue', avaliada: 'Feito', refazer: 'Refazer' };

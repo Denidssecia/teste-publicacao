@@ -25,6 +25,12 @@ function situacao(m) {
   return at ? ['com atraso', 'bad', 'm-ficha/' + m.id] : ['em dia', 'ok', 'm-ficha/' + m.id];
 }
 const pill = ([t, c]) => `<span class="pill ${c}">${t}</span>`;
+/* último sinal de vida no app; null quando a vez é do mentor, e aí o silêncio não é da pessoa */
+function semSinal(m) {
+  const id = m.id, pt = T('ponto', id)[0], c = cam(id); if (!m.user_id || entregues(id).length || semResposta(id) || (pt?.concluido_em && !c) || c?.resposta === 'conversar') return null;
+  const s = [m.criado_em, ...T('convites', id).map(x => x.usado_em), pt?.atualizado_em, pt?.concluido_em, c?.enviado_em, c?.respondido_em, ...T('atividades', id).flatMap(a => [a.enviada_em, a.vista_em, a.entregue_em]), ...T('respostas', id).map(x => x.atualizado_em), ...T('relatos', id).map(x => x.enviado_em), ...T('mensagens', id).filter(x => x.de === 'mentorado').map(x => x.criado_em), ...T('tarefas', id).filter(x => x.responsavel === 'mentorado').map(x => x.feita_em), ...T('encontros', id).filter(x => x.status === 'realizado').map(x => x.quando)].filter(Boolean).map(x => dt(x).getTime());
+  return s.length ? -dias(new Date(Math.max(...s)).toISOString()) : null;
+}
 S['m-hoje'] = () => {
   const it = [], add = (p, m, sub, h, b) => it.push({ p, m, sub, h, b });
   for (const m of ativos()) {
@@ -32,6 +38,9 @@ S['m-hoje'] = () => {
     const c = cam(m.id), pt = T('ponto', m.id)[0];
     if (c?.resposta === 'conversar') add(2, m, 'quer conversar sobre o caminho', 'Pediu para conversar antes de aceitar.', ['Abrir conversa', 'm-conversas/' + m.id]);
     else if (semResposta(m.id)) { const u = ultima(m.id); add(2, m, 'mensagem sem resposta', u.texto ? esc(u.texto.slice(0, 90)) + (u.texto.length > 90 ? '…' : '') : u.audio ? 'Mandou um áudio.' : 'Mandou um arquivo.', ['Responder', 'm-conversas/' + m.id]); }
+    const at = pend(m.id).filter(a => dias(a.prazo) < 0), ss = semSinal(m), fala2 = ['Mandar mensagem', 'm-conversas/' + m.id];
+    if (at.length) { const n = -dias(at[0].prazo); add(2.2, m, `prazo vencido há ${n} ${n === 1 ? 'dia' : 'dias'}`, `Não entregou ${fala(at[0].titulo)}${at.length > 1 ? ` e mais ${at.length - 1}` : ''}.${ss >= 7 ? ` Sem sinal no app há ${ss} dias.` : ''}`, fala2); }
+    else if (ss >= 7) add(2.4, m, `sem sinal há ${ss} dias`, !T('ponto', m.id)[0]?.concluido_em ? 'Parou no Ponto de Partida.' : !c?.resposta ? 'Recebeu o caminho e ainda não respondeu.' : 'Vale uma mensagem curta para saber como está.', fala2);
     T('encontros', m.id).filter(e => e.status === 'agendado').forEach(e => { const n = dias(e.quando); if (dt(e.quando) < Date.now() - 3e6) add(2.5, m, 'encontro ' + quando(e.quando), `Registre o Encontro ${e.numero} enquanto está fresco.`, ['Registrar encontro', `m-encontro/${m.id}/${e.id}`]); else if (n <= 2) add(3, m, `encontro ${quando(e.quando)}, ${hora(e.quando)}`, `Prepare-se para o Encontro ${e.numero} com o resumo do que aconteceu.`, ['Preparar encontro', 'm-preparar/' + m.id]); });
     if (pt?.concluido_em && !c) add(3.5, m, 'terminou o Ponto de Partida', 'Monte o caminho de A até C.', ['Montar caminho', 'm-caminho/' + m.id]);
     T('tarefas', m.id).filter(t => !t.feita_em && dias(t.prazo) < 0).forEach(t => add(4, m, `combinado ${t.responsavel === 'mentor' ? 'seu' : 'dele(a)'} vencido em ${br(t.prazo)}`.replace('dele(a) ', ''), esc(t.titulo), ['Ver combinados', `m-ficha/${m.id}/enc`]));
@@ -246,7 +255,7 @@ S['m-encontro'] = (id, eid) => {
 S['m-preparar'] = id => {
   const m = mt(id), e = proximo(), ue = T('encontros').filter(x => x.status === 'realizado').at(-1), dsd = ue?.quando || '0', ur = T('relatos').at(-1), ab = T('tarefas').filter(t => !t.feita_em), rt = pega('modelos', e?.roteiro_id);
   const fez = [...avaliadas().filter(a => D.avaliacoes.some(v => v.atividade_id === a.id && v.criado_em > dsd)).map(a => `${a.titulo} · nota ${avalDe(a.id)?.nota}`), ...entregues().map(a => `${a.titulo} · entregue em ${br(a.entregue_em)}`), ...T('tarefas').filter(t => t.feita_em > dsd && t.responsavel === 'mentorado').map(t => t.titulo)];
-  const dif = [ur?.respostas?.[2] && `Relato de ${semanaTxt(ur.semana)}: ${fala(ur.respostas[2])}`, ue?.registro?.dif && `Encontro ${ue.numero}: ${fala(ue.registro.dif)}`, ur?.respostas?.[6] && `Quer conversar sobre: ${fala(ur.respostas[6])}`].filter(Boolean), fr = comps().map(c => [c.nome, nota(c.id, 'mentor') || nota(c.id, 'auto')]).filter(x => x[1] && x[1] <= 2).sort((a, b) => a[1] - b[1]);
+  const dif = [ur?.respostas?.[1] && `Relato de ${semanaTxt(ur.semana)}: ${fala(ur.respostas[1])}`, ue?.registro?.dif && `Encontro ${ue.numero}: ${fala(ue.registro.dif)}`, ur?.respostas?.[2] && `Quer conversar sobre: ${fala(ur.respostas[2])}`].filter(Boolean), fr = comps().map(c => [c.nome, nota(c.id, 'mentor') || nota(c.id, 'auto')]).filter(x => x[1] && x[1] <= 2).sort((a, b) => a[1] - b[1]);
   const ret = [ue && [ue.registro?.ass, ue.registro?.dec].some(Boolean) && `Último encontro: ${[ue.registro.ass, ue.registro.dec].filter(Boolean).join(' ')}`, ur?.compromisso && `Compromisso do relato: ${fala(ur.compromisso)}`, semResposta(id) && `Mensagem sem resposta: ${fala(ultima(id).texto || 'áudio')}`, rt && `Roteiro: ${rt.titulo}`].filter(Boolean);
   const ul = (a, v) => a.length ? `<ul>${a.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : `<p class="mut">${v}</p>`, ps = T('notas_privadas').filter(n => n.encontro_id === ue?.id && n.texto)[0]?.texto;
   return shellM('m-preparar', `${back('m-ficha/' + id, 'Ficha de ' + esc(nomeDe(m)))}<div><p class="k">${esc(nomeDe(m))}${e ? ` · Encontro ${e.numero} · ${diaS(e.quando)}, ${br(e.quando)} às ${hora(e.quando)}` : ' · nenhum encontro marcado'}</p>${H1('Preparação para seu encontro')}</div><p class="mut">Montado a partir dos registros${ue ? ` desde o encontro ${ue.numero}` : ''}, sem inteligência artificial. O julgamento é seu.</p>

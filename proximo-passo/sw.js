@@ -1,14 +1,14 @@
 /* Próximo Passo: abre na hora, direto do aparelho, e recebe avisos. Só guarda arquivos do app, nunca dados da mentoria. */
-const V = 'proximo-passo-1.4.4';
+const V = 'proximo-passo-1.5.0';
 const BASE = {
   './': '0828ac5b2c7e4c7d39b052ae0339cac4f3eb44fac19eefc3a0c196d95119fa30',
   'app.css': 'bde04887220e09c0cfd8014dce5ebd6134856e3174d9d79707b78e9c89e2f9af',
-  'config.js': 'db7ff1bef1c9043bfc07712ea551270b5d7a79a32c0b478ef6649c7ae675f776',
+  'config.js': '2139fe212a2fa76cfed9e303d21ec560228e3517c413a55adef3a6358c6b46a2',
   'base.js': '16aa008ddc6f85c97ea7b0e02e939818a0f0846c822b032ccf0bacc8ff06faa2',
-  'textos.js': '17c5b29b269ff37605e445d11ab3782063bf07cc7324956b6888b9effe0ae49c',
-  'mentorado.js': 'ddd4c751b87758591e8ca8dff372ae163c6b9f66383039dcbe460629bf660c97',
-  'mentor.js': '5bbc80c24668d3f2952005cb4b4a130c973f6717a1664c7a461542f2bc7b4e81',
-  'pdf.js': '9e4b8d4e4b495236f098eae648fb5eae51c7e7b293a11afb738baff98accc6ff',
+  'textos.js': '0c6cb6ed85c8908828ca059229526986bbe9dc93ba0fb55df30f57c250cc9238',
+  'mentorado.js': '267d10095a0e1a37fc97a29daaca4918e2e5d2f548c365b606ece9a2fb73b2a3',
+  'mentor.js': '759f93d10b0843d75e5d6e4c61daa26b90c70157e81b9d08a8cf3a2c054e1f97',
+  'pdf.js': 'be3324ffb0c45ab38d8432211903538e799786ea281481b79cabb3d0d52be2c5',
   'app.js': '52a7bef6fff153f324a882084a5f06b789d07d5ce3639868b37d83e82999c326',
   'vendor/supabase.js': '4ec3b7e87b1e41c3b11e62ff3a5a066bb8f35cc18a9f06ea97e03ed58952b782',
   'manifest.webmanifest': 'd5a44cddd169045536564245545267a164d505683d1917afca2765e53edaf6e0',
