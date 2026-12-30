@@ -12,7 +12,10 @@ window.FGComissoes = function (A) {
   const pct = (v) => v.toLocaleString('pt-BR', { maximumFractionDigits: 2 }) + '%';
   const r2 = (v) => Math.round(v * 100) / 100;
   const RE_VENDA = /\b(vendi|vendemos|venda|vendas|faturei|faturamos|faturamento)\b/;
-  const RE_QUANTO = /\b(quanto|qual|total)\b/;
+  const RE_QUANTO = /\b(quant[oa]s?|qual|quais|quem|mostr[ae]|list[ae]|(?:tem|teve|existe) (?:alguma |uma )?vendas?|ranking|melhor(?:es)? clientes?|compar\w*|(?:mais|menos) (?:do )?que|ja (?:\w+ )?(?:lancei|lancad[ao]s?|anotei|anotad[ao]s?|registrei|registrad[ao]s?))\b/;
+  // pergunta nunca vira venda: "a venda da empresa X já foi lançada?"; "total" só é pergunta quando não há valor na frase
+  const ehPergunta = (t, texto) => RE_QUANTO.test(t) || /\?\s*$/.test(texto) || (/\btotal\b/.test(t) && !P.extrairValor(t));
+  const soma = (v) => r2(v.itens.reduce((a, i) => a + i.valor, 0));
 
   // ---------- dia do pagamento ----------
   function pascoa(y) {
@@ -56,20 +59,22 @@ window.FGComissoes = function (A) {
   }
   const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   // regra pela palavra dita; sem palavra, vale a primeira (Produtos)
-  function regraDe(t) {
+  function regraDe(t) { return regraDita(t) || cfg().regras[0]; }
+  function regraDita(t) {
     let best = null;
     cfg().regras.forEach((r) => [r.nome].concat(r.palavras).forEach((w) => {
       const k = P.norm(w).trim();
       const m = k && new RegExp('\\b' + escRe(k) + '\\b').exec(t);
       if (m && (!best || m.index < best.i)) best = { r, i: m.index };
     }));
-    return best ? best.r : cfg().regras[0];
+    return best && best.r;
   }
   function cliente(f) {
     const tipos = cfg().regras.flatMap((r) => [r.nome].concat(r.palavras)).filter(Boolean).map(escRe).join('|');
     const fim = '(?=\\s+(?:no valor|valor|de\\s+r?\\$?\\s*\\d|r\\$|\\d|hoje|ontem|anteontem|na data|dia\\s+\\d|em\\s+\\d|sendo|com\\s+\\d|(?:de|em)\\s+(?:' + tipos + ')\\b)|[,;.]|$)';
     const m = new RegExp('\\b(?:para|pra|pro|ao)\\s+(?:a\\s+|o\\s+)?(?:empresa\\s+|cliente\\s+|firma\\s+)?(.+?)' + fim, 'i').exec(f)
-      || new RegExp('\\b(?:empresa|cliente)\\s+(.+?)' + fim, 'i').exec(f);
+      || new RegExp('\\b(?:empresa|cliente)\\s+(.+?)' + fim, 'i').exec(f)
+      || new RegExp('\\d(?:\\s*(?:reais|real))?\\s+d[aoe]\\s+(?!(?:dia|m[eê]s|semana|valor|ano|' + tipos + ')\\b)(?=\\p{L})(.+?)' + fim, 'iu').exec(f); // "84.095 da empresa X"
     if (!m) return '';
     return m[1].replace(/\s+(?:de|do|da|no|na|e)$/i, '').trim().replace(/(^|\s)(\p{L})/gu, (x, s, l) => s + l.toUpperCase()).slice(0, 60);
   }
@@ -89,12 +94,12 @@ window.FGComissoes = function (A) {
   // ---------- voz ----------
   function tratar(texto, origem) {
     const c = cfg(), f = preparar(texto), t = P.norm(f);
-    if (c.ativo && RE_QUANTO.test(t)) {
-      if (/\b(vendi|vendemos|vendas?|faturei|faturamos|faturamento)\b/.test(t)) return responderVendas(t), true;
-      if (/\bcomiss/.test(t) && /\b(receber|vou|prevista|previsto|previstas|tenho|falta)\b/.test(t)) return responderComissao(), true;
+    const pergunta = ehPergunta(t, texto);
+    if (c.ativo && pergunta) {
+      if (RE_VENDA.test(t) || (/\b(compr(?:ou|aram|ando|ar|am)|clientes?)\b/.test(t) && !/\b(gastei|paguei|recebi|eu compr\w+)\b/.test(t))) return responderVendas(t, f), true;
       return false;
     }
-    if (!RE_VENDA.test(t) || RE_QUANTO.test(t)) return false;
+    if (!RE_VENDA.test(t) || pergunta) return false;
     const its = itens(f);
     if (!its.length) { if (!c.ativo) return false; A.estadoVoz('Faltou o valor'); A.falaVoz('Não entendi o valor da venda. Fale de novo com o valor.', true); falar('Não entendi o valor da venda.'); return true; }
     const venda = { data: P.extrairData(t, new Date()), cliente: cliente(f), itens: its };
@@ -115,15 +120,28 @@ window.FGComissoes = function (A) {
     return { itens: its, total: r2(its.reduce((a, i) => a + i.valor, 0)), com: r2(its.reduce((a, i) => a + (i.valor * i.pct) / 100, 0)), paga: diaPagamento(v.data) };
   }
   const descricao = (v, its) => 'Comissão' + (v.cliente ? ' · ' + v.cliente : '') + ' (' + its.map((i) => pct(i.pct) + ' de ' + brl(i.valor)).join(' + ') + ')';
-  function gravar(v, origem, fala) {
-    const x = calcular(v), venda = { id: A.uid(), data: v.data, cliente: v.cliente, itens: x.itens };
+  // mesma empresa e mesmo valor em até 31 dias; sem o nome da empresa, só no mesmo dia
+  function repetida(v, total) {
+    const n = P.norm(v.cliente).trim(), dias = (a, b) => Math.abs(new Date(a) - new Date(b)) / 864e5;
+    return vendas().filter((o) => { const k = P.norm(o.cliente).trim(); return soma(o) === total && (o.data === v.data ? !n || !k || n === k : n && n === k && dias(o.data, v.data) <= 31); })
+      .sort((a, b) => dias(a.data, v.data) - dias(b.data, v.data))[0];
+  }
+  async function gravar(v, origem, fala) {
+    const x = calcular(v), ja = repetida(v, x.total), porVoz = origem === 'voz' || origem === 'texto';
+    if (ja) {
+      if (porVoz) falar(`Atenção. Já existe uma venda de ${valorFalado(x.total)}${ja.cliente ? ' para ' + ja.cliente : ''}, do dia ${+ja.data.slice(8)} de ${MES[+ja.data.slice(5, 7) - 1]}. Quer anotar de novo?`);
+      vibrar(40);
+      const sim = await dialogo({ t: 'Essa venda já está anotada', p: `${brl(x.total)}${ja.cliente ? ' · ' + ja.cliente : ''}, venda de ${ddmm(ja.data)}. Se for outra venda igual, anote de novo.`, sim: 'Anotar de novo', nao: 'Não anotar' });
+      if (!sim) { toast('<b>Não anotei de novo</b>A venda que já existia continua igual.', [{ label: 'Ver venda', fn: () => abrirVenda(ja) }], 6000); return; }
+    }
+    const venda = { id: A.uid(), data: v.data, cliente: v.cliente, itens: x.itens };
     if (x.com > 0) {
       const [l] = A.criar({ tipo: 'receita', categoria: 'comissao', valor: x.com, data: x.paga, descricao: descricao(v, x.itens), origem, fala });
       l.venda = venda.id; venda.comissao = l.id;
     }
     vendas().push(venda); A.salvar(); A.render(); vibrar([10, 40, 18]);
     toast(`<b>Venda de ${brl(x.total)} anotada</b>${v.cliente ? esc(v.cliente) + ' · ' : ''}comissão ${brl(x.com)} em ${ddmm(x.paga)}`, [{ label: 'Corrigir', fn: () => abrirVenda(venda) }, { label: 'Desfazer', fn: () => apagar(venda.id, 'Venda desfeita') }], 9000);
-    if (origem === 'voz' || origem === 'texto') falar(`Venda de ${valorFalado(x.total)} anotada${v.cliente ? ' para ' + v.cliente : ''}. Comissão de ${valorFalado(x.com)}, prevista para ${+x.paga.slice(8)} de ${MES[+x.paga.slice(5, 7) - 1]}.`);
+    if (porVoz) falar(`Venda de ${valorFalado(x.total)} anotada${v.cliente ? ' para ' + v.cliente : ''}. Comissão de ${valorFalado(x.com)}, prevista para ${+x.paga.slice(8)} de ${MES[+x.paga.slice(5, 7) - 1]}.`);
   }
   function registrar(v, origem, fala) {
     const venda = { data: v.data, cliente: v.cliente, itens: v.itens.map((i) => ({ regra: i.regra.id, nome: i.regra.nome, pct: i.regra.pct, valor: i.valor })) };
@@ -180,25 +198,64 @@ window.FGComissoes = function (A) {
   }
 
   // ---------- consultas ----------
-  function responderVendas(t) {
-    const passado = /\bmes passado\b|\bultimo mes\b/.test(t), [y, m] = mesFat(A.hoje()).split('-').map(Number);
-    const d = new Date(y, m - 1 - (passado ? 1 : 0), 1), mes = P.iso(d).slice(0, 7);
-    const vs = vendas().filter((v) => mesFat(v.data) === mes);
-    const total = r2(vs.reduce((a, v) => a + v.itens.reduce((b, i) => b + i.valor, 0), 0));
-    const com = r2(vs.reduce((a, v) => a + v.itens.reduce((b, i) => b + (i.valor * i.pct) / 100, 0), 0));
-    const nome = (passado ? 'em ' : 'no mês de ') + MES[d.getMonth()];
-    A.mostrarResposta('Vendas · ' + nome, total, vs.length ? `${vs.length} venda${vs.length > 1 ? 's' : ''} · comissão ${brl(com)}` : 'Nenhuma venda anotada',
-      vs.length ? `Você vendeu ${valorFalado(total)} ${nome}. A comissão é de ${valorFalado(com)}.` : `Não há vendas anotadas ${nome}.`);
+  const SOLTAS = new Set(['para', 'pra', 'com', 'das', 'dos', 'empresa', 'cliente', 'venda', 'vendas', 'transportes', 'transporte', 'transportadora', 'ltda', 'mes', 'hoje', 'ontem', 'semana', 'ano', 'dia']);
+  // empresa citada na pergunta: a que tiver mais palavras do nome na frase
+  function clienteDito(t) {
+    let best = null, pts = 0;
+    [...new Set(vendas().map((v) => v.cliente).filter(Boolean))].forEach((c) => {
+      const n = P.norm(c).split(/[^a-z0-9]+/).filter((w) => w.length > 2 && !SOLTAS.has(w) && new RegExp('\\b' + w + '\\b').test(t)).length;
+      if (n > pts) { best = c; pts = n; }
+    });
+    return best;
   }
-  function responderComissao() {
-    const h = A.hoje(), ls = A.db().lancamentos.filter((l) => l.venda && l.data > h).sort((a, b) => a.data.localeCompare(b.data));
-    const tudo = r2(ls.reduce((a, l) => a + l.valor, 0));
-    if (!ls.length) return A.mostrarResposta('Comissões a receber', 0, 'Nenhuma comissão prevista', 'Não há comissão prevista.');
-    const prox = ls[0].data, noDia = r2(ls.filter((l) => l.data === prox).reduce((a, l) => a + l.valor, 0));
-    A.mostrarResposta('Comissões a receber', tudo, `Próximo pagamento ${ddmm(prox)}: ${brl(noDia)}`,
-      `Você tem ${valorFalado(tudo)} de comissão a receber. No dia ${+prox.slice(8)} de ${MES[+prox.slice(5, 7) - 1]}, ${valorFalado(noDia)}.`);
+  // mês de vendas atual contra o anterior, até o mesmo número de dias
+  function compararVendas() {
+    const h = A.hoje(), fch = cfg().fecha, [y, m] = mesFat(h).split('-').map(Number), ini = (n) => (fch ? new Date(y, m - 2 + n, fch + 1) : new Date(y, m - 1 + n, 1));
+    const dias = Math.round((new Date(h + 'T00:00') - ini(0)) / 864e5), g = (n) => { const a = ini(n), b = ini(n); b.setDate(b.getDate() + dias); const de = P.iso(a), ate = P.iso(b), fim = P.iso(ini(n + 1)); return { ate, v: r2(vendas().filter((v) => v.data >= de && v.data <= ate && v.data < fim).reduce((s, v) => s + soma(v), 0)) }; };
+    const x = g(0), a = g(-1), dif = r2(Math.abs(x.v - a.v)), na = MES[+P.iso(new Date(y, m - 2, 1)).slice(5, 7) - 1];
+    A.mostrarResposta(`Vendas · ${dias + 1}º dia do mês de ${MES[m - 1]} (${periodo(mesFat(h)) || 'mês do calendário'})`, x.v, `Em ${na}, até ${ddmm(a.ate)}: ${brl(a.v)}<br>${dif ? `${brl(dif)} ${x.v > a.v ? 'a mais' : 'a menos'}` : 'Igual'}`,
+      `Você vendeu ${valorFalado(x.v)} no mês de ${MES[m - 1]} até agora. Em ${na}, no mesmo ponto do mês, eram ${valorFalado(a.v)}. ${dif ? `São ${valorFalado(dif)} ${x.v > a.v ? 'a mais' : 'a menos'}.` : 'Está igual.'}`);
   }
-
+  function responderVendas(t, f) {
+    const h = A.hoje(), mesAtual = mesFat(h), [y, m] = mesAtual.split('-').map(Number), valor = P.extrairValor(t.replace(/\b(?:de |em )?20\d\d\b/g, ' '));
+    const NM = MES.map(P.norm), nm = NM.findIndex((x) => new RegExp('\\b' + x + '\\b').test(t)), temDia = /\bdia \d|\d\/\d/.test(t);
+    const conhecido = clienteDito(t), dito = conhecido || cliente(f), empresa = dito && !NM.concat('hoje', 'ontem').some((x) => new RegExp('\\b' + x + '\\b').test(P.norm(dito))) && !/\b(mes|semana|ano)\b/.test(P.norm(dito)) ? dito : '';
+    const alvo = valor >= 100 ? valor : 0;
+    const parado = /\bsem comprar\b|\bpar(?:ou|aram|ad[oa]s?) (?:de comprar)?|\bnao (?:compr\w+)\b|\bsumi\w+/.test(t), rank = !empresa && (/\bmais compr\w+\b|\bcompr\w+ mais\b|\branking\b|\bmelhor(?:es)? clientes?\b|\bmaior(?:es)? (?:clientes?|comprador\w*)\b/.test(t));
+    if (!parado && !rank && /\bcompar\w*|\b(?:mais|menos) (?:do )?que\b/.test(t)) return compararVendas();
+    const regra = P.norm(empresa) && regraDita(P.norm(empresa)) ? null : regraDita(t); // "quanto vendi de recapagem"
+    let cabe, nome, faixa = '';
+    const doMes = (k) => { cabe = (v) => mesFat(v.data) === k; nome = 'no mês de ' + MES[+k.slice(5) - 1]; faixa = periodo(k); };
+    const noDia = (d, n) => { cabe = (v) => v.data === d; nome = n; };
+    if (/\bhoje\b/.test(t)) noDia(h, 'hoje');
+    else if (/\bontem\b|\banteontem\b/.test(t) || temDia) { const d = P.extrairData(t, new Date()); noDia(d, 'em ' + ddmm(d)); }
+    else if (/\bsemana\b/.test(t)) { const d = new Date(); d.setDate(d.getDate() - 6); const de = P.iso(d); cabe = (v) => v.data >= de && v.data <= h; nome = 'nos últimos 7 dias'; }
+    else if (/\bmes passado\b|\bultimo mes\b/.test(t)) doMes(P.iso(new Date(y, m - 2, 1)).slice(0, 7));
+    else if (nm >= 0) doMes((nm + 1 > m ? y - 1 : y) + '-' + String(nm + 1).padStart(2, '0')); // "dezembro", perguntado em janeiro, é o que passou
+    else if (/\bano\b/.test(t)) { cabe = (v) => v.data.slice(0, 4) === h.slice(0, 4); nome = 'este ano'; }
+    else if ((empresa || alvo || rank || parado) && !/\bmes\b/.test(t)) { cabe = () => true; nome = 'até hoje'; }
+    else doMes(mesAtual);
+    let vs = vendas().map((v) => (regra ? Object.assign({}, v, { itens: v.itens.filter((i) => i.regra === regra.id) }) : v)).filter((v) => v.itens.length && cabe(v) && (!empresa || v.cliente === empresa) && (!alvo || Math.abs(soma(v) - alvo) < 0.01)).sort((a, b) => b.data.localeCompare(a.data));
+    let titulo = 'Vendas' + (regra ? ' de ' + regra.nome.toLowerCase() : '') + (empresa ? ' · ' + empresa : '') + ' · ' + nome;
+    if (!vs.length) return A.mostrarResposta(titulo + (faixa ? ' (' + faixa + ')' : ''), 0, 'Nenhuma venda anotada', `Não há venda anotada${alvo ? ' de ' + valorFalado(alvo) : ''}${empresa ? ' para ' + empresa : ''} ${nome}.`);
+    let abre = '';
+    if (rank || parado) {
+      const por = {}, dias = (d) => Math.round((new Date(h) - new Date(d)) / 864e5), faz = (n) => (n < 1 ? 'hoje' : n === 1 ? 'ontem' : `há ${n} dias`);
+      vs.forEach((v) => { if (!v.cliente) return; const k = P.norm(v.cliente), c = por[k] = por[k] || { nome: v.cliente, v: 0, n: 0, ult: '' }; c.v += soma(v); c.n++; if (v.data > c.ult) c.ult = v.data; });
+      const cs = Object.values(por).sort(parado ? (a, b) => a.ult.localeCompare(b.ult) : (a, b) => b.v - a.v);
+      if (cs.length) {
+        const tit = (parado ? 'Há mais tempo sem comprar' : 'Quem mais comprou · ' + nome) + (faixa ? ' (' + faixa + ')' : '');
+        return A.mostrarResposta(tit, cs[0].nome, cs.slice(0, 5).map((c, i) => `${i ? '<br>' : ''}${i + 1}. ${esc(c.nome)} · ${parado ? faz(dias(c.ult)) + ' (' + ddmm(c.ult) + ')' : brl(r2(c.v)) + ` · ${c.n} venda${c.n > 1 ? 's' : ''}`}`).join(''),
+          cs.slice(0, 3).map((c, i) => `${i ? ['', 'Depois', 'Em terceiro'][i] + ', ' : parado ? 'Quem está há mais tempo sem comprar é ' : 'Quem mais comprou foi '}${c.nome}, ${parado ? 'última compra ' + faz(dias(c.ult)) : valorFalado(r2(c.v))}`).join('. ') + '.');
+      }
+    } else if (/\bmaior\b/.test(t)) { vs = [vs.slice().sort((a, b) => soma(b) - soma(a))[0]]; titulo = 'Maior venda · ' + nome; abre = 'A maior foi esta. '; }
+    const total = r2(vs.reduce((a, v) => a + soma(v), 0)), com = r2(vs.reduce((a, v) => a + v.itens.reduce((b, i) => b + (i.valor * i.pct) / 100, 0), 0)), n = vs.length;
+    const lista = vs.slice(0, 4).map((v) => `<br>${ddmm(v.data)} · ${esc(v.cliente || 'Sem empresa')} · ${brl(soma(v))}`).join('') + (n > 4 ? `<br>e mais ${n - 4} em Relatórios` : '');
+    const quando = (v) => `${+v.data.slice(8)} de ${MES[+v.data.slice(5, 7) - 1]}`;
+    A.mostrarResposta(titulo + (faixa ? ' (' + faixa + ')' : ''), total, `${n} venda${n > 1 ? 's' : ''} · comissão ${brl(com)}${lista}`,
+      n === 1 ? `${abre}Há uma venda de ${valorFalado(total)}${vs[0].cliente ? ' para ' + vs[0].cliente : ''}, do dia ${quando(vs[0])}. A comissão é de ${valorFalado(com)}.`
+        : `${abre}São ${n} vendas${empresa ? ' para ' + empresa : ''} ${nome}, no total de ${valorFalado(total)}. A comissão é de ${valorFalado(com)}.`);
+  }
   // ---------- relatório ----------
   function pintarRelatorio(mes) {
     const vs = vendas().filter((v) => mesFat(v.data) === mes).sort((a, b) => b.data.localeCompare(a.data));
