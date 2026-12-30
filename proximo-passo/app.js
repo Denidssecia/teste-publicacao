@@ -72,7 +72,7 @@ async function entra(sess) {
     }
     guarda('uid', u.id); guarda('email', u.email);
     if (U.papel === 'mentorado') audiosPendentes();
-  } catch (e) { if (!antes || !semRede(e)) throw e; U = antes.U; D = antes.D; U.fotoUrl = U.videoUrl = null; st.offline = true; }
+  } catch (e) { if (!antes || !semRede(e)) throw e; const a = le('foto:' + u.id) || antes; U = a.U; D = a.D; U.fotoUrl = U.videoUrl = null; st.offline = true; }
   if (TEMPUSH && Notification.permission === 'granted') navigator.serviceWorker.ready.then(r => r.pushManager.getSubscription()).then(s => { if (!!s !== !!st.push) { st.push = !!s; quieto() || render(true); } }).catch(() => {});
 }
 async function senhaEntra(email, senha) {

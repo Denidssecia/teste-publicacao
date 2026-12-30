@@ -43,7 +43,8 @@ S['e-como'] = () => `<div class="ob">${TOPO()}<div class="ob-in"><h1 style="font
 const ponto = () => T('ponto')[0];
 function abrePonto() {
   const p = ponto();
-  abreF('ponto', { r: p?.respostas || {}, au: p?.audios || {} }, async f => { ok(await sb.rpc('pp_salvar_ponto', { p_respostas: f.r, p_audios: f.au, p_bloco: st.pp || 0 })); });
+  abreF('ponto', { r: p?.respostas || {}, au: p?.audios || {} }, async f => { const bloco = st.pp || 0, eu = E().id; ok(await sb.rpc('pp_salvar_ponto', { p_respostas: f.r, p_audios: f.au, p_bloco: bloco })); poeD('ponto', { mentorado_id: eu, respostas: f.r, audios: f.au, bloco }, x => x.mentorado_id === eu); },
+    async () => { const x = ok(await sb.from('pp_ponto').select('respostas,audios').eq('mentorado_id', E().id).maybeSingle()); return { r: x?.respostas || {}, au: x?.audios || {} }; });
 }
 function qc(it, key) {
   const t = `${numP(...key.split('_').map(Number))}. ${it.p}`; if (it.open) return q(t, key);
@@ -135,7 +136,8 @@ function respostasHTML(perg, r) {
 }
 function desafioView(a, preview) {
   const s = a.conteudo, aberto = ['enviada', 'refazer'].includes(a.status), vs = preview ? [] : D.avaliacoes.filter(v => v.atividade_id === a.id).reverse(), or = [a.foco, a.orientacao].filter(Boolean).join('\n');
-  if (aberto && !preview) { const r = respDe(a.id); abreF('atv-' + a.id, { r: r?.respostas || {}, au: r?.audios || {}, anx: r?.anexos || [] }, async f => { ok(await sb.rpc('pp_salvar_resposta', { p_id: a.id, p_respostas: f.r, p_audios: f.au, p_anexos: f.anx })); }); }
+  if (aberto && !preview) { const r = respDe(a.id); abreF('atv-' + a.id, { r: r?.respostas || {}, au: r?.audios || {}, anx: r?.anexos || [] }, async f => { ok(await sb.rpc('pp_salvar_resposta', { p_id: a.id, p_respostas: f.r, p_audios: f.au, p_anexos: f.anx })); poeD('respostas', { atividade_id: a.id, mentorado_id: a.mentorado_id, respostas: f.r, audios: f.au, anexos: f.anx }, x => x.atividade_id === a.id); },
+    async () => { const x = ok(await sb.from('pp_respostas').select('respostas,audios,anexos').eq('atividade_id', a.id).maybeSingle()); return { r: x?.respostas || {}, au: x?.audios || {}, anx: x?.anexos || [] }; }); }
   return `<div class="stack"><div><p class="k">Desafio · prazo ${br(a.prazo)}${preview ? ' · prévia' : ''}</p><h1 style="font-size:clamp(30px,5vw,44px);margin-top:6px">${esc(a.titulo)}</h1></div>
   ${a.status === 'refazer' ? vs.map(devolutiva).join('') : ''}
   ${s.obj || s.ctx ? `<div class="g2">${s.obj ? `<div class="card"><p class="k">Objetivo</p><p class="pre" style="margin-top:6px">${esc(s.obj)}</p></div>` : ''}${s.ctx ? `<div class="card"><p class="k">Por que isso importa</p><p class="pre" style="margin-top:6px">${esc(s.ctx)}</p></div>` : ''}</div>` : ''}
@@ -152,7 +154,8 @@ S['e-desafio'] = id => {
 };
 S['e-relato'] = sem => {
   const s = sem || segunda(), r = T('relatos').find(x => x.semana === s), trava = r?.comentado_em || st.ver, ant = T('relatos').filter(x => x.semana !== s).reverse(), passada = mais(segunda(), -7);
-  if (!trava) abreF('relato-' + s, { r: r ? { ...r.respostas, c: r.compromisso } : {}, au: r?.audios || {} });
+  const doRel = x => ({ r: x ? { ...x.respostas, c: x.compromisso } : {}, au: x?.audios || {} });
+  if (!trava) abreF('relato-' + s, doRel(r), null, async () => doRel(ok(await sb.from('pp_relatos').select('respostas,audios,compromisso').eq('mentorado_id', E().id).eq('semana', s).maybeSingle())));
   const dele = x => `<div class="card"><div class="rowx"><b>${semanaTxt(x.semana)}</b><span class="pill ${x.comentado_em ? 'ok' : ''} sp">${x.comentado_em ? 'comentado' : 'enviado'}</span></div><details ${x.semana === s ? 'open' : ''}><summary class="sm" style="cursor:pointer;min-height:40px;display:flex;align-items:center">Ver respostas</summary><div class="stack">${respostasHTML(RELATO_Q, x)}</div></details>${x.compromisso ? `<p class="sm" style="margin-top:8px"><b>Compromisso:</b> ${esc(x.compromisso)}</p>` : ''}${x.comentario ? `<p class="pre" style="margin-top:10px;font:italic 500 18px var(--serif)">${esc(MN())}: ${fala(x.comentario)}</p>` : ''}</div>`;
   return shellE('e-painel', '', `${back('e-painel', 'Início')}<p class="k">Semana de ${semanaTxt(s)}</p><h2 style="font-size:36px">Relato semanal</h2>${!sem && !T('relatos').some(x => x.semana === passada) && dias(E().inicio) <= -7 && !st.ver ? `<button class="btn soft sm" style="justify-self:start" data-go="e-relato/${passada}">Preencher o da semana passada</button>` : ''}
   ${trava ? (r ? dele(r) : '<p class="mut">Ainda não enviado.</p>') : `<div class="card stack">${RELATO_Q.map((x, i) => q(x, String(i))).join('')}<label class="q"><b>Meu compromisso para a próxima semana</b><input type="text" data-k="c" maxlength="900" placeholder="Uma frase, com prazo" value="${esc(F.r.c || '')}"></label><div class="rowx"><button class="btn gold" data-act="relato" data-s="${s}">${r ? 'Enviar de novo' : 'Enviar relato'}</button>${SALVO()}</div></div>`}
@@ -161,8 +164,8 @@ S['e-relato'] = sem => {
 const escala = (n, v) => `<div class="scale" role="radiogroup">${[1, 2, 3, 4, 5].map(i => `<label title="${ESC[i]}"><input type="radio" name="${n}" value="${i}" data-esc="${n}" ${+v === i ? 'checked' : ''} aria-label="${i}: ${ESC[i]}">${i}</label>`).join('')}</div><p class="scale-l" id="sl-${n}">${v ? ESC[v] : '1 = ainda não sei fazer · 5 = faço com segurança e demonstro resultados'}</p>`;
 S['e-auto'] = () => {
   const cs = comps(), mes = mesAuto(); if (!cs.length) return shellE('e-evolucao', '', back('e-painel', 'Início') + vazio('Ainda não há competências', 'Elas chegam junto com o seu caminho.'));
-  const base = { r: {}, au: {} }; cs.forEach(c => { const n = D.notas_comp.find(x => x.competencia_id === c.id && x.origem === 'auto' && x.periodo === mes); if (n) { base.r['n' + c.id] = n.valor; base.r['e' + c.id] = n.exemplo; base.r['p' + c.id] = n.melhoria; if (n.audio) base.au['e' + c.id] = { path: n.audio, dur: 0 }; } });
-  abreF('auto-' + mes, base);
+  const doAuto = L => { const base = { r: {}, au: {} }; cs.forEach(c => { const n = L.find(x => x.competencia_id === c.id && x.origem === 'auto' && x.periodo === mes); if (n) { base.r['n' + c.id] = n.valor; base.r['e' + c.id] = n.exemplo; base.r['p' + c.id] = n.melhoria; if (n.audio) base.au['e' + c.id] = { path: n.audio, dur: 0 }; } }); return base; };
+  abreF('auto-' + mes, doAuto(D.notas_comp), null, async () => doAuto(ok(await sb.from('pp_notas_comp').select('*').eq('mentorado_id', E().id).eq('periodo', mes))));
   return shellE('e-evolucao', '', `${back('e-painel', 'Início')}<p class="k">Mensal · ${MESES[new Date().getMonth()]}</p><h2 style="font-size:36px">Autoavaliação</h2><p class="mut">Para cada competência, uma nota, um exemplo real e o que quer melhorar.</p>${cs.map(c => `<div class="card stack"><h3>${esc(c.nome)}</h3>${escala('n' + c.id, F.r['n' + c.id])}${q('Um exemplo real', 'e' + c.id)}${q('Próxima melhoria', 'p' + c.id, { rows: 1, nomic: 1, ph: 'O que você quer melhorar' })}</div>`).join('')}<div class="rowx"><button class="btn gold" data-act="auto">Enviar autoavaliação</button>${SALVO()}</div>`);
 };
 S['e-mapa'] = () => { abreF('mapa', { r: {}, au: {} }); return shellE('e-evolucao', '', `${back('e-painel', 'Início')}<h2 style="font-size:36px">O que pesa hoje</h2>${mapaHTML()}<button class="btn gold" style="justify-self:start" data-act="mapa">Enviar</button>`); };
@@ -192,30 +195,30 @@ Object.assign(A, {
     if (n < PP_N) { st.pp = Math.max(0, n); F.sujo = true; agenda(); render(); return; }
     if (await audiosPendentes()) throw new Aviso('Um áudio ainda não subiu. Espere a internet melhorar e toque de novo.');
     if (!await confirma('Concluir o Ponto de Partida?', `Suas respostas vão para ${MN()} e não mudam mais.`, 'Concluir', { bad: false })) return;
-    clearTimeout(tf); await rpc('salvar_ponto', { p_respostas: F.r, p_audios: F.au, p_bloco: st.pp, p_concluir: true }, 1); limpaF(); await carrega('ponto', 'mapas', 'historico'); go('e-painel'); toast(`Ponto de Partida enviado para ${esc(MN())}`);
+    await prontoF(); await rpc('salvar_ponto', { p_respostas: F.r, p_audios: F.au, p_bloco: st.pp, p_concluir: true }, 1); limpaF(); await carrega('ponto', 'mapas', 'historico'); go('e-painel'); toast(`Ponto de Partida enviado para ${esc(MN())}`);
   },
   'pp-depois': async () => { if (REC) await REC.para(); F.sujo = true; await sincF().catch(() => {}); await carrega('ponto').catch(() => {}); go('e-painel'); toast('Tudo salvo. Você continua de onde parou.'); },
   ouvir: () => { const B = window.PPQ[st.pp], u = new SpeechSynthesisUtterance(B.t + '. ' + (B.mapa ? 'Em cada área, isso hoje te dá força ou te trava? ' + AREAS_M.join(', ') : B.items.map(x => x.p + (x.o ? ' ' + x.o.join('. ') : '')).join(' '))); u.lang = 'pt-BR'; speechSynthesis.cancel(); speechSynthesis.speak(u); },
   mic: el => { bloqueia(); const k = el.dataset.k, f = F, m = el.dataset.m; if (window.speechSynthesis) speechSynthesis.cancel(); const de = el.innerHTML;
     return gravar(k + m, m, {
       pinta: t => { const b = $(`.mic[data-k="${k}"][data-m="${m}"]`); if (!b) return; b.classList.toggle('rec', !!t); b.innerHTML = t ? '<i></i> ' + t : de; },
-      texto: t => { f.r[k] = [f.r[k], t].filter(Boolean).join(' '); const a = $(`textarea[data-k="${k}"]`); if (a) a.value = f.r[k]; if (f === F) mudou(); },
-      fim: async (b, s, tipo) => { toast('Guardando seu áudio…'); f.au[k] = { path: await mandaAudio(b, tipo, U.eu.id), dur: s }; if (f === F) mudou(); const x = $(`[data-au="${k}"]`); if (x) x.innerHTML = auHTML(k); toast(f.r[k] ? 'Áudio guardado. Você pode corrigir o texto.' : 'Áudio guardado'); } }); },
+      texto: t => { const g = vivo(f); g.r[k] = [g.r[k], t].filter(Boolean).join(' '); const a = g === F && $(`textarea[data-k="${k}"]`); if (a) a.value = g.r[k]; mudou(g); },
+      fim: async (b, s, tipo) => { toast('Guardando seu áudio…'); const au = { path: await mandaAudio(b, tipo, U.eu.id), dur: s }, g = vivo(f); g.au[k] = au; mudou(g); const x = g === F && $(`[data-au="${k}"]`); if (x) x.innerHTML = auHTML(k); toast(g.r[k] ? 'Áudio guardado. Você pode corrigir o texto.' : 'Áudio guardado'); } }); },
   'tira-audio': el => { delete F.au[el.dataset.k]; $(`[data-au="${el.dataset.k}"]`).innerHTML = ''; mudou(); },
   tocar: el => tocar(el),
   'abrir-arq': async el => { const u = await link('pp-arquivos', el.dataset.p), a = document.createElement('a'); a.href = u; a.target = '_blank'; a.rel = 'noopener'; a.click(); },
   caminho: async el => { const v = el.dataset.v; await rpc('responder_caminho', { p_id: el.dataset.id, p_resposta: v }, 1); await carrega('caminhos', 'mensagens', 'historico'); go(v === 'aceito' ? 'e-painel' : 'e-conversa'); toast(v === 'aceito' ? `Aceite registrado: ${brA(hoje())}, versão ${cam().versao}` : `Mensagem enviada para ${esc(MN())}`); },
   anexo: async el => { const f = F, t = el.dataset.t; bloqueia(); if (f.anx.length >= 10) throw new Aviso('O limite é de 10 anexos.'); let x;
     if (t === 'link') { const u = prompt2(); x = await u; } else x = await anexa(U.eu.id, t === 'foto');
-    if (x) { f.anx.push(x); mudou(); $('#anx').innerHTML = f.anx.map((a, i) => anexo(a, ['tira-anexo', i])).join(''); } },
+    if (x) { const g = vivo(f); g.anx.push(x); mudou(g); if (g === F && $('#anx')) $('#anx').innerHTML = g.anx.map((a, i) => anexo(a, ['tira-anexo', i])).join(''); } },
   'tira-anexo': el => { F.anx.splice(+el.dataset.i, 1); mudou(); $('#anx').innerHTML = F.anx.map((a, i) => anexo(a, ['tira-anexo', i])).join(''); },
   entregar: async el => { if (REC) await REC.para(); if (!Object.values(F.r).some(v => String(v).trim()) && !Object.keys(F.au).length && !F.anx.length) throw new Aviso('Responda pelo menos uma pergunta, por texto ou falando.');
     if (await audiosPendentes()) throw new Aviso('Um áudio ainda não subiu. Espere a internet melhorar e toque de novo.');
-    clearTimeout(tf); await rpc('salvar_resposta', { p_id: el.dataset.id, p_respostas: F.r, p_audios: F.au, p_anexos: F.anx, p_enviar: true }, 1); limpaF(); await carrega('atividades', 'respostas', 'historico'); render(); scrollTo(0, 0); toast(`Enviado para ${esc(MN())}`); },
-  relato: async el => { if (REC) await REC.para(); const { c = '', ...r } = F.r; if (![...Object.values(r), c].some(v => v.trim()) && !Object.keys(F.au).length) throw new Aviso('Responda pelo menos uma pergunta.');
+    await prontoF(); await rpc('salvar_resposta', { p_id: el.dataset.id, p_respostas: F.r, p_audios: F.au, p_anexos: F.anx, p_enviar: true }, 1); limpaF(); await carrega('atividades', 'respostas', 'historico'); render(); scrollTo(0, 0); toast(`Enviado para ${esc(MN())}`); },
+  relato: async el => { if (REC) await REC.para(); await prontoF(); const { c = '', ...r } = F.r; if (![...Object.values(r), c].some(v => v.trim()) && !Object.keys(F.au).length) throw new Aviso('Responda pelo menos uma pergunta.');
     if (await audiosPendentes()) throw new Aviso('Um áudio ainda não subiu. Tente de novo com sinal melhor.');
-    await rpc('enviar_relato', { p_semana: el.dataset.s, p_respostas: r, p_audios: F.au, p_compromisso: c }, 1); limpaF(); await carrega('relatos', 'historico'); go('e-painel'); toast('Relato enviado'); },
-  auto: async () => { if (REC) await REC.para(); const it = comps().filter(c => F.r['n' + c.id]).map(c => ({ id: c.id, valor: +F.r['n' + c.id], exemplo: F.r['e' + c.id] || '', melhoria: F.r['p' + c.id] || '', ...(F.au['e' + c.id] && { audio: { path: F.au['e' + c.id].path } }) })); if (!it.length) throw new Aviso('Dê pelo menos uma nota.');
+    await rpc('enviar_relato', { p_semana: el.dataset.s, p_respostas: r, p_audios: F.au, p_compromisso: c }, 1); poeD('relatos', { mentorado_id: E().id, semana: el.dataset.s, respostas: r, audios: F.au, compromisso: c }, x => x.mentorado_id === E().id && x.semana === el.dataset.s); limpaF(); await carrega('relatos', 'historico'); go('e-painel'); toast('Relato enviado'); },
+  auto: async () => { if (REC) await REC.para(); await prontoF(); const it = comps().filter(c => F.r['n' + c.id]).map(c => ({ id: c.id, valor: +F.r['n' + c.id], exemplo: F.r['e' + c.id] || '', melhoria: F.r['p' + c.id] || '', ...(F.au['e' + c.id] && { audio: { path: F.au['e' + c.id].path } }) })); if (!it.length) throw new Aviso('Dê pelo menos uma nota.');
     if (await audiosPendentes()) throw new Aviso('Um áudio ainda não subiu. Tente de novo com sinal melhor.');
     await rpc('enviar_auto', { p_itens: it }, 1); limpaF(); await carrega('notas_comp', 'historico'); go('e-evolucao'); toast('Autoavaliação registrada'); },
   mapa: async () => { if (!Object.keys(F.r.mapa || {}).length) throw new Aviso('Marque pelo menos uma área.'); await rpc('refazer_mapa', { p_areas: F.r.mapa, p_texto: F.r.mapa_t || '' }, 1); limpaF(); await carrega('mapas', 'historico'); go('e-evolucao'); toast('Registrado. Compare com o início aqui embaixo.'); },

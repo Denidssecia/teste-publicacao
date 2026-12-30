@@ -355,25 +355,63 @@ async function audiosPendentes() {
 }
 
 /* ---------- respostas com rascunho ---------- */
-function abreF(id, srv, sync) {
-  if (F?.id === id) return F; fechaF();
-  const l = le('rasc:' + U.id + ':' + id), usa = l && (l.sujo || !sync) ? l : JSON.parse(JSON.stringify(srv));
-  F = { r: {}, au: {}, anx: [], ...usa, id, sync, sujo: !!(l && l.sujo) }; if (F.sujo && sync) agenda(); return F;
+// Cada resposta aberta (F) guarda a "base": o que estava no servidor quando ela foi aberta ou salva.
+// Antes de salvar ou enviar, lê o servidor e junta: o que a pessoa mudou aqui vale; o que ela não tocou vem do servidor.
+const clona = x => JSON.parse(JSON.stringify(x)), nada = v => v == null || v === '' || (typeof v === 'object' && !Object.keys(v).length);
+const igual = (a, b) => (nada(a) && nada(b)) || (typeof a === 'object' && a && typeof b === 'object' && b && !Array.isArray(a) && !Array.isArray(b) ? [...new Set([...Object.keys(a), ...Object.keys(b)])].every(k => igual(a[k], b[k])) : JSON.stringify(a) === JSON.stringify(b));
+const cheio = x => ({ r: {}, au: {}, anx: [], ...clona(x || {}) });
+function abreF(id, srv, sync, ler) {
+  srv = cheio(srv);
+  if (F?.id === id) { if (!F.sujo && !igual(srv, F.base)) Object.assign(F, clona(srv), { base: srv }); return F; }
+  fechaF(); const l = le('rasc:' + U.id + ':' + id), usa = l && (l.sujo || !sync) ? l : srv;
+  F = { ...cheio({ r: usa.r, au: usa.au, anx: usa.anx }), base: cheio(usa === srv ? srv : l.base), id, sync, ler, sujo: !!(l && l.sujo) }; if (F.sujo && sync) agenda(); return F;
 }
 let tf; const agenda = () => { clearTimeout(tf); tf = setTimeout(() => sincF().catch(() => {}), 1500); };
 const chaveF = f => 'rasc:' + U.id + ':' + f.id;
-function mudou() {
-  if (!F || st.ver) return; F.sujo = true; F.n = (F.n || 0) + 1; guarda(chaveF(F), { r: F.r, au: F.au, anx: F.anx, sujo: true });
-  salvo(F.sync ? 'Salvando…' : 'Rascunho salvo neste aparelho'); if (F.sync) agenda();
+const vivo = f => F?.id === f.id ? F : f; // a tela pode ter mudado enquanto um áudio subia
+const guardaF = f => guarda(chaveF(f), { r: f.r, au: f.au, anx: f.anx, base: f.base, sujo: true });
+function mudou(f = F) {
+  if (!f || st.ver) return; f.sujo = true; f.n = (f.n || 0) + 1; guardaF(f);
+  if (f !== F) { if (f.sync) sincF(f).catch(() => {}); return; }
+  salvo(f.sync ? 'Salvando…' : 'Rascunho salvo neste aparelho'); if (f.sync) agenda();
 }
 const salvo = t => { const e = $('.saved span'); if (e) e.textContent = t; };
-async function sincF(f = F) {
-  if (!f?.sync || !f.sujo || st.ver) return; const n = f.n;
-  try { await f.sync(f); if (f.n === n) { f.sujo = false; guarda(chaveF(f)); if (f === F) salvo('Salvo automaticamente'); } }
+async function junta(f) {
+  if (!f?.ler) return; const s = cheio(await f.ler()), b = f.base, veio = [];
+  for (const g of ['r', 'au']) for (const k of new Set([...Object.keys(s[g]), ...Object.keys(b[g])])) if (igual(f[g][k], b[g][k]) && !igual(f[g][k], s[g][k])) { f[g] = Object.fromEntries([...Object.entries(f[g]).filter(([x]) => x !== k), ...(nada(s[g][k]) ? [] : [[k, s[g][k]]])]); veio.push(k); }
+  const tem = (l, x) => l.some(y => igual(x, y)), anx = [...s.anx.filter(x => tem(f.anx, x) || !tem(b.anx, x)), ...f.anx.filter(x => !tem(s.anx, x) && !tem(b.anx, x))];
+  if (!igual(anx, f.anx)) { f.anx = anx; veio.push('anx'); }
+  f.base = s; if (veio.length) { if (f.sujo) guardaF(f); if (f === F) mostraF(veio); }
+}
+function mostraF(ks) {
+  ks.forEach(k => {
+    $$(`[data-k="${k}"]:not(button)`).forEach(e => { e.value = F.r[k] || ''; }); $$(`[data-ck="${k}"]`).forEach(e => { e.checked = (F.r[k] || []).includes(e.value); });
+    $$(`[data-esc="${k}"]`).forEach(e => { e.checked = e.value === String(F.r[k]); }); const a = $(`[data-au="${k}"]`); if (a) a.innerHTML = auHTML(k);
+    if (k === 'mapa') $$('[data-mapa]').forEach(e => { e.checked = F.r.mapa?.[e.dataset.mapa] === e.value; }); if (k === 'anx' && $('#anx')) $('#anx').innerHTML = F.anx.map((x, i) => anexo(x, ['tira-anexo', i])).join('');
+  });
+}
+// O que acabou de ser salvo entra na hora nos dados do aparelho; leitura pedida antes disso não passa por cima.
+function poeD(t, linha, mesma) {
+  const i = D[t].findIndex(mesma); if (i < 0) D[t].push(linha); else D[t][i] = { ...D[t][i], ...linha };
+  APL[t] = ++SEQ; guarda('foto:' + U.id, { U: { ...U }, D });
+}
+// Um salvamento de cada vez por resposta: um pedido lento nunca chega depois de um mais novo.
+const FILA = {};
+function sincF(f = F) { if (!f?.sync || !f.sujo || st.ver) return Promise.resolve(); return FILA[f.id] = (FILA[f.id] || Promise.resolve()).catch(() => {}).then(() => salvaF(f)); }
+async function salvaF(f) {
+  if (!f.sujo || st.ver || !U) return; const dono = U.id;
+  try {
+    if (!navigator.onLine) throw new TypeError('network'); await junta(f);
+    const n = f.n, foi = clona({ r: f.r, au: f.au, anx: f.anx }); if (U?.id !== dono) return;
+    await f.sync(foi); if (U?.id !== dono) return; f.base = foi;
+    if (f.n === n) { f.sujo = false; if (vivo(f) === f) guarda(chaveF(f)); if (f === F) salvo('Salvo automaticamente'); } else guardaF(f);
+  }
   catch (e) { if (f === F) salvo(semRede(e) ? 'Salvo neste aparelho. Vai para o servidor quando a internet voltar.' : 'Não salvou no servidor. A cópia está neste aparelho.'); throw e; }
 }
 function fechaF() { if (F) { clearTimeout(tf); if (F.sync) sincF(F).catch(() => {}); F = null; } }
-const limpaF = () => { clearTimeout(tf); if (F) { guarda(chaveF(F)); F = null; } };
+const limpaF = () => { clearTimeout(tf); if (F) { F.sujo = false; guarda(chaveF(F)); F = null; } };
+// Antes do envio final: espera o salvamento em curso e junta o que houver no servidor.
+async function prontoF() { clearTimeout(tf); await (FILA[F.id] || Promise.resolve()).catch(() => {}); await junta(F); }
 const SALVO = () => `<span class="saved">${CHECKI.replace('class="i"', 'class="i s"')} <span>${F?.sujo ? 'Rascunho salvo neste aparelho' : 'Salvo automaticamente'}</span></span>`;
 const auHTML = k => F?.au[k] ? player(F.au[k].path, F.au[k].dur, `<button type="button" class="ib cl" data-act="tira-audio" data-k="${k}" aria-label="Apagar áudio">${I('x', 's')}</button>`) : '';
 const micBtn = k => st.ver ? '' : (GRAVA ? `<button type="button" class="mic" data-act="mic" data-k="${k}" data-m="audio">${I('mic', 's')} Responder falando</button>` : '') + (DITA && (MOVEL || !GRAVA) ? `<button type="button" class="mic" data-act="mic" data-k="${k}" data-m="texto">${I('pen', 's')} Ditar em texto</button>` : '');
