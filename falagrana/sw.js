@@ -1,20 +1,21 @@
 /* FalaGrana — service worker (funciona offline) */
-const CACHE = 'falagrana-v2.2.1';
+const CACHE = 'falagrana-v2.4.0';
 // a página é conferida pela versão escrita nela; os outros arquivos, pelo começo do SHA-256 (gerado por script a cada publicação)
 const ARQUIVOS = {
-  './': 'data-versao="2.2.1"',
-  'styles.css': 'c6baab69025c8735',
-  'app.js': '938d707f2dc82fc9',
-  'parser.js': '9d26ea4d84e48514',
+  './': 'data-versao="2.4.0"',
+  'styles.css': '7190907764aa4320',
+  'app.js': '25806087dfc63065',
+  'parser.js': 'a9f7f2be83070b61',
   'categorias.js': '8c5bfd6cd7c42139',
   'config.js': 'dab17fe109f13927',
-  'dados.js': '312ebbd174e4c130',
+  'dados.js': '60107ab1c2de44a2',
   'microfone.js': 'db3ecd6b18b2c064',
-  'comissoes.js': 'd314230139d0b91a',
-  'importar.js': '37fa5ae63a886439',
+  'comissoes.js': '178c90f9506f6294',
+  'contas.js': 'bba70527d65904e1',
+  'importar.js': '0ade8375ee5cfef1',
   'nuvem.js': '508cdef3f29c845c',
-  'faturas.js': '87aeba988bbcfa95',
-  'cartoes.js': 'd346e554b54d023c',
+  'faturas.js': '419b63544734114a',
+  'cartoes.js': '9f898b261e02e2e4',
   'instalar.js': '623541d30d756512',
   'manifest.webmanifest': '14ad532be7293ed0',
   'og-imagem.png': '98dc0bb7f22a3b74',
