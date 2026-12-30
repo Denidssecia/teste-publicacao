@@ -295,6 +295,7 @@ const anexo = (a, tirar) => `<span class="item-x">${a.path ? `<button type="butt
 const player = (path, dur, extra = '') => path ? `<div class="aud"><button type="button" class="play" data-act="tocar" data-p="${esc(path)}" aria-label="Ouvir áudio de ${seg(dur)}">${PLAY}</button><div class="wave"><i></i></div><span class="sm">${seg(dur)}</span>${extra}</div>` : '';
 let AU = null;
 async function tocar(el) {
+  if (LV?.on) pausaLV();
   if (AU && AU.el === el) { AU.a.paused ? await AU.a.play() : AU.a.pause(); return; }
   if (AU) { AU.a.pause(); AU.el.innerHTML = PLAY; }
   const a = new Audio(), barra = $('.wave i', el.parentElement); AU = { a, el };
@@ -321,7 +322,7 @@ function dita(ao) {
 /* começa a gravar; devolve ao tocar de novo. modo: 'audio' | 'texto' */
 async function gravar(k, modo, { pinta, texto, fim }) {
   if (REC) { const r = REC; await r.para(); if (r.k === k) return; }
-  if (AU) AU.a.pause();
+  if (AU) AU.a.pause(); calaLV();
   if (modo === 'texto') {
     const solta = dita(texto); REC = { k, para: async () => { REC = null; solta(); pinta(null); } }; pinta('Ouvindo… toque para parar'); return;
   }
@@ -339,6 +340,71 @@ async function gravar(k, modo, { pinta, texto, fim }) {
     if (s < 1 || !p.length) { toast('Áudio muito curto. Grave de novo.'); return; }
     await fim(new Blob(p, { type: base }), Math.min(s, 600), base);
   } };
+}
+/* ---------- leitura em voz alta: usa a voz do próprio aparelho, sem custo ---------- */
+const LE_VOZ = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window, RITMOS = [1, 1.25, 1.5, 1.75];
+if (LE_VOZ) speechSynthesis.getVoices(); // alguns navegadores só carregam a lista depois do primeiro pedido
+let LV = null;
+const lerBtn = (alvo, c = 'soft sm') => LE_VOZ ? `<button type="button" class="btn ${c}" data-act="ler" data-alvo="${alvo}">${I('som', 's')} Ouvir</button>` : '';
+/* do jeito que se fala: datas e horas por extenso */
+const falado = t => t.replace(/\b(\d{1,2})\/(\d{1,2})(?:\/(\d{4}))?\b/g, (x, d, m, a) => +m >= 1 && +m <= 12 && +d >= 1 && +d <= 31 ? `${+d === 1 ? 'primeiro' : +d} de ${MESES[m - 1]}${a ? ' de ' + a : ''}` : x)
+  .replace(/\b(\d{1,2})h(\d{2})?\b/g, (x, h, m) => `${+h} ${+h === 1 ? 'hora' : 'horas'}${+m ? ' e ' + +m : ''}`).replace(/\s*·\s*/g, ', ').replace(/\s+/g, ' ').trim();
+/* pedaços curtos: textos longos param no meio em alguns aparelhos */
+function pedacos(linha) {
+  const r = [];
+  for (const f of falado(linha).split(/(?<=[.!?;:]["”]?)\s+/)) {
+    if (r.length && (r.at(-1) + ' ' + f).length <= 180) { r[r.length - 1] += ' ' + f; continue; }
+    let p = ''; for (const w of f.split(' ')) { if (p && (p + ' ' + w).length > 180) { r.push(p); p = w; } else p = p ? p + ' ' + w : w; } r.push(p);
+  }
+  return r.filter(x => /[\p{L}\d]/u.test(x));
+}
+/* um item por parágrafo visível */
+function trechos(raiz) {
+  const g = [], fora = 'button,svg,textarea,input,select,label,.btn,.av,.rt,.hide,[aria-hidden=true],.pb summary span', w = document.createTreeWalker(raiz, NodeFilter.SHOW_TEXT);
+  for (let n; n = w.nextNode();) {
+    let e = n.parentElement; const d = e.closest('details:not([open])'); if (!n.nodeValue.trim() || (d && !e.closest('summary'))) continue;
+    const au = e.closest('.aud'); if (au) { if (g.at(-1)?.e !== au) g.push({ e: au, t: 'Há uma resposta gravada em áudio.' }); continue; }
+    if (e.closest(fora)) continue;
+    while (e !== raiz && getComputedStyle(e).display.startsWith('inline')) e = e.parentElement;
+    if (g.at(-1)?.e === e) g.at(-1).t += n.nodeValue; else g.push({ e, t: n.nodeValue });
+  }
+  return g.flatMap(({ e, t }) => t.split('\n').flatMap(pedacos).map(p => ({ e, t: p })));
+}
+function vozPt() {
+  const v = speechSynthesis.getVoices(), pt = v.filter(x => /^pt/i.test(x.lang)), br = pt.filter(x => /br/i.test(x.lang)), l = br.length ? br : pt;
+  if (v.length && !l.length) throw new Aviso('Este aparelho não tem voz em português. Instale nas configurações dele, em Conversão de texto em voz.');
+  return l.find(x => x.localService) || l[0];
+}
+function pintaLV() {
+  let b = $('#leitor'); if (!LV) { b?.remove(); return; }
+  if (!b) { b = document.createElement('div'); b.id = 'leitor'; b.setAttribute('role', 'group'); b.setAttribute('aria-label', 'Leitura em voz alta'); document.body.append(b); }
+  const r = String(LV.r).replace('.', ',');
+  b.innerHTML = `<button type="button" class="play" data-act="ler-pausa" aria-label="${LV.on ? 'Pausar' : 'Continuar'} a leitura">${LV.on ? PAUSE : PLAY}</button><span>${LV.on ? 'Lendo' : 'Pausado'}</span><button type="button" class="rit" data-act="ler-ritmo" aria-label="Velocidade ${r}">${r}x</button><button type="button" class="fim" data-act="ler-para" aria-label="Parar a leitura">${I('x')}</button>`;
+}
+function marcaLV(e) {
+  $$('.lendo').forEach(x => x.classList.remove('lendo')); if (!e?.isConnected) return;
+  e.classList.add('lendo'); const r = e.getBoundingClientRect(), k = letra();
+  if (r.top * k < 150 || r.bottom * k > innerHeight - 190) e.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
+}
+function falaLV() {
+  const l = LV, vez = ++l.vez; if (l.i >= l.q.length) return calaLV();
+  const x = l.q[l.i], u = l.u = new SpeechSynthesisUtterance(x.t); u.lang = 'pt-BR'; if (l.voz) u.voice = l.voz; u.rate = l.r;
+  const vale = () => LV === l && l.vez === vez && l.on;
+  u.onend = () => { if (vale()) { l.i++; falaLV(); } };
+  u.onerror = e => { if (vale() && !['canceled', 'interrupted'].includes(e.error)) { calaLV(); toast('Este aparelho não conseguiu ler em voz alta.'); } };
+  if (x.e !== l.e) marcaLV(l.e = x.e); speechSynthesis.speak(u);
+}
+function paraFala() { LV.on = false; LV.vez++; speechSynthesis.cancel(); }
+function calaLV() { if (!LV) return; paraFala(); LV.tela?.release().catch(() => {}); LV = null; marcaLV(); pintaLV(); }
+/* pausar é parar e guardar o trecho: no Android a pausa do navegador não funciona */
+function pausaLV() { if (LV.on) paraFala(); else { AU?.a.pause(); LV.on = true; falaLV(); } pintaLV(); }
+function ritmoLV() { LV.r = RITMOS[(RITMOS.indexOf(LV.r) + 1) % RITMOS.length]; guarda('ritmo', LV.r); if (LV.on) { paraFala(); LV.on = true; falaLV(); } pintaLV(); }
+function lerTela(raiz) {
+  calaLV(); if (REC) throw new Aviso('Pare a gravação antes de ouvir.'); AU?.a.pause();
+  const q = trechos(raiz), voz = vozPt(); if (!q.length) throw new Aviso('Ainda não há texto para ler.');
+  const l = LV = { q, voz, i: 0, on: true, vez: 0, r: RITMOS.includes(le('ritmo')) ? le('ritmo') : 1 };
+  speechSynthesis.cancel(); falaLV(); pintaLV();
+  navigator.wakeLock?.request('screen').then(t => { if (LV === l) l.tela = t; else t.release(); }).catch(() => {}); // a tela apagada interromperia a leitura
 }
 /* guarda no aparelho antes de enviar: internet ruim não perde áudio */
 async function mandaAudio(blob, tipo, m) {

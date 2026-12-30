@@ -30,7 +30,7 @@ S.sem = () => `<div class="ob">${TOPO()}<div class="ob-in" style="margin-top:12v
 function render(fica) {
   const [s, a] = rota(), y = scrollY, chave = s + '/' + a.join('/'), nova = chave !== ultR; if (REC && nova) REC.para();
   if (nova && s === 'm-enviar' && a.some(Boolean)) st.env = null;
-  if (nova) st.camP = false; if (nova && s !== SCR && s !== 'm-caminho') st.mod = null; if (nova && F && !st.ver) sincF().catch(() => {});
+  if (nova) { st.camP = false; calaLV(); } if (nova && s !== SCR && s !== 'm-caminho') st.mod = null; if (nova && F && !st.ver) sincF().catch(() => {});
   if (nova && AU) { AU.a.pause(); AU = null; }
   SCR = s; ultR = chave; const aberto = $$('details[open]').length && !nova ? $$('details').map(d => d.open) : null;
   $('#root').innerHTML = S[s](...a); document.body.classList.toggle('ver', !!st.ver); faixa(); restaura(); abre(); if (s === 'm-caminho') modoCam(st.camP); drawRoutes(); const ab = $('.tabs .on'); if (ab) ab.parentNode.scrollLeft = ab.offsetLeft - ab.parentNode.offsetLeft - 32;
@@ -132,7 +132,8 @@ async function novaMsg() { await carrega('mensagens'); const t = $('#th'); if (t
 Object.assign(A, {
   avisos: async () => { st.avisos = true; renderLayer(); const n = D.avisos.filter(a => !a.lido_em); if (n.length) { const em = new Date().toISOString(); await sb.from('pp_avisos').update({ lido_em: em }).in('id', n.slice(-200).map(a => a.id)); n.forEach(a => a.lido_em = em); $$('[data-act=avisos] .dot').forEach(d => d.remove()); } },
   'ir-aviso': el => { st.avisos = false; renderLayer(); if (el.dataset.r) go(el.dataset.r); },
-  fechar: (el, ev) => { if (el.classList.contains('sheet') && ev.target.closest('[data-stop]')) return; st.avisos = false; st.prev = st.ag = null; renderLayer(); },
+  fechar: (el, ev) => { if (el.classList.contains('sheet') && ev.target.closest('[data-stop]')) return; calaLV(); st.avisos = false; st.prev = st.ag = null; renderLayer(); },
+  ler: el => { const a = el.dataset.alvo; lerTela(a[0] === '^' ? el.closest(a.slice(1)) : $(a)); }, 'ler-pausa': () => pausaLV(), 'ler-ritmo': () => ritmoLV(), 'ler-para': () => calaLV(),
   'fechar-link': () => { setTimeout(() => { st.ag = null; renderLayer(); }, 100); },
   tenta: () => atualiza(true),
   sair: async () => { const falta = F?.sujo || await rascPend() || (await idb('readonly', s => s.count()).catch(() => 0)); if (falta && !await confirma('Sair agora?', 'Há rascunhos neste aparelho que ainda não foram enviados. Eles serão apagados.', 'Sair mesmo assim')) return; await limpaAparelho(); location.hash = 'entrar'; render(); },
@@ -187,7 +188,7 @@ function busca(t) {
   const a = D.mentorados.filter(m => (m.nome + ' ' + (m.apelido || '')).toLowerCase().includes(t)).slice(0, 5), b = D.modelos.filter(m => !m.arquivado && m.titulo.toLowerCase().includes(t)).slice(0, 6);
   r.innerHTML = `<div class="res-busca">${a.map(m => `<button data-go="m-ficha/${m.id}">${esc(m.nome)}<small>Mentorado</small></button>`).join('')}${b.map(m => `<button data-go="m-editor/${m.id}">${esc(m.titulo)}<small>${m.tipo}</small></button>`).join('')}${a.length + b.length ? '' : '<p class="mut sm" style="padding:10px 12px">Nada encontrado.</p>'}</div>`;
 }
-document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && (st.avisos || st.prev || st.ag)) { st.avisos = false; st.prev = st.ag = null; renderLayer(); } if (ev.key === 'Enter' && ev.target.matches('tr[data-go]')) go(ev.target.dataset.go); });
+document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && (st.avisos || st.prev || st.ag)) { calaLV(); st.avisos = false; st.prev = st.ag = null; renderLayer(); } if (ev.key === 'Enter' && ev.target.matches('tr[data-go]')) go(ev.target.dataset.go); });
 document.addEventListener('toggle', async ev => { const d = ev.target; if (!d.matches?.('[data-diag]') || !d.open) return; const box = $('#diag2'), L = [];
   const mf = await fetch('manifest.webmanifest').then(r => r.json()).catch(() => null); L.push(['Manifesto do app', !!mf], ['Ícone de 512', !!(mf && await fetch('icon-512.png').then(r => r.ok).catch(() => 0))]); const r = await navigator.serviceWorker?.getRegistration().catch(() => null); L.push(['Funciona sem internet (service worker ativo)', !!r?.active]); if (!IOS) L.push(['O navegador liberou a instalação', !!st.instalar]); if (box) box.innerHTML = `<div style="display:grid;gap:6px">${L.map(diagL).join('')}</div>${IOS || st.instalar ? '' : '<p class="mut" style="margin-top:6px">Se só o último item faltar, o app pode já estar instalado ou o Chrome ainda está liberando. Use o menu do navegador.</p>'}`; }, true);
 addEventListener('hashchange', () => { st.avisos = false; st.prev = st.ag = null; CAM?.(); $('#modal').innerHTML = ''; renderLayer(); render(); aplica(true); });
