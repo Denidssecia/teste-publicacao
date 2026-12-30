@@ -4,7 +4,7 @@
   const $ = (s, el = document) => el.querySelector(s);
   const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
   const P = window.FGParser;
-  const VERSAO = '2.2.1';
+  const VERSAO = '2.4.0';
   // página de uma versão com código de outra (publicação ainda se espalhando): espera e recarrega em vez de travar
   if (document.documentElement.dataset.versao !== VERSAO) {
     let n = 0; try { n = +sessionStorage.getItem('falagrana:recarga') || 0; sessionStorage.setItem('falagrana:recarga', n + 1); } catch (e) { n = 9; }
@@ -172,7 +172,7 @@
   function htmlLanc(l, noCartao) {
     const c = cat(l.categoria);
     const sinal = l.tipo === 'receita' ? '+ ' : l.tipo === 'transferencia' ? '' : '− ';
-    const sub = [l.parcela ? `<b>${l.parcela.n}/${l.parcela.de}</b>` : '', l.data > hojeISO() ? 'previsto' : '', noCartao ? dataCurta(l.data) : '', l.pagaFatura ? 'Pagamento de fatura' : esc(c.nome), noCartao || !l.pagamento ? '' : esc(CT.nome(l.cartao) || pgNome(l.pagamento))].filter(Boolean).join(' · ');
+    const sub = [l.parcela ? `<b>${l.parcela.n}/${l.parcela.de}</b>` : '', l.repete ? 'todo mês' : '', l.aberto ? (l.data < hojeISO() ? `<b class="ruim">${l.tipo === 'receita' ? 'não recebido' : 'vencida'}</b>` : l.tipo === 'receita' ? 'a receber' : 'a pagar') : '', noCartao ? dataCurta(l.data) : '', l.pagaFatura ? 'Pagamento de fatura' : esc(c.nome), noCartao || !l.pagamento ? '' : esc(CT.nome(l.cartao) || pgNome(l.pagamento))].filter(Boolean).join(' · ');
     return `<div class="lanc" data-id="${l.id}">
       <div class="cat-ico" style="background:${c.cor}22">${esc(c.emoji)}</div>
       <div class="meio"><div class="desc">${esc(l.descricao || c.nome)}</div><div class="sub">${sub}</div></div>
@@ -367,6 +367,7 @@
     if (viewAtual === 'extrato') renderExtrato();
     if (viewAtual === 'relatorios') renderRelatorios();
     if (viewAtual === 'ajustes') renderAjustes();
+    CO.pintar();
   }
 
   // clicar num lançamento abre edição
@@ -485,17 +486,34 @@
     if (l.fala) base.fala = l.fala;
     if (l.cartao && l.pagamento === 'credito' && l.tipo !== 'transferencia') base.cartao = l.cartao;
     if (l.pagaFatura) base.pagaFatura = l.pagaFatura;
+    // em aberto: o que vence depois de hoje, ou o que a pessoa disse que ainda vai pagar
+    const situacao = (x) => { if (x.cartao || x.tipo === 'transferencia') return x; if (l.pago) x.pagoEm = hojeISO(); else if (x.data > hojeISO() || l.aberto) x.aberto = true; return x; };
+    if (l.repete === true) {
+      const grupo = uid(), mod = Object.assign({ criadoEm: ms, atualizadoEm: ms, valor: l.valor, repete: { grupo, dia: +l.data.slice(8) } }, base);
+      const novos = Array.from({ length: 12 }, (_, i) => CO.mesDoGrupo(mod, CO.somaMes(l.data.slice(0, 7), i)));
+      novos.forEach((x, i) => { if (i && !x.cartao) x.aberto = true; else situacao(x); });
+      db.lancamentos.push(...novos); return novos;
+    }
     if (n === 1) {
-      const novo = Object.assign({ id: uid(), criadoEm: ms, atualizadoEm: ms, data: l.data, valor: l.valor }, base);
+      const novo = situacao(Object.assign({ id: uid(), criadoEm: ms, atualizadoEm: ms, data: l.data, valor: l.valor }, base));
       db.lancamentos.push(novo); return [novo];
     }
     const grupo = uid();
-    const novos = P.dividirParcelas(l.valor, n, l.data, l.valorParcela).map((p) => Object.assign({ id: uid() + p.n, criadoEm: ms, atualizadoEm: ms, data: p.data, valor: p.valor, parcela: { grupo, n: p.n, de: n, compra: l.data } }, base));
+    const novos = P.dividirParcelas(l.valor, n, l.data, l.valorParcela).map((p) => Object.assign({ id: uid() + p.n, criadoEm: ms, atualizadoEm: ms, data: p.data, valor: p.valor, parcela: { grupo, n: p.n, de: n, compra: l.data } }, base)).map(situacao);
     db.lancamentos.push(...novos); return novos;
   }
-  const resumo = (l) => `${esc(cat(l.categoria).nome)}${l.pagamento ? ' · ' + esc(CT.nome(l.cartao) || pgNome(l.pagamento)) : ''} · ${dataCurta(l.data)}`;
+  const resumo = (l) => `${esc(cat(l.categoria).nome)}${l.pagamento ? ' · ' + esc(CT.nome(l.cartao) || pgNome(l.pagamento)) : ''} · ${l.aberto ? (l.tipo === 'receita' ? 'a receber ' : 'a pagar ') : ''}${dataCurta(l.data)}`;
 
-  function salvarNovos(lista, msgVoz) {
+  async function salvarNovos(lista, msgVoz) {
+    // mesmo dia, valor, categoria e descrição de um que já existe: pergunta antes de anotar outra vez
+    const ja = lista.map((l) => db.lancamentos.find((o) => !o.venda && o.tipo === l.tipo && o.categoria === l.categoria && P.norm(o.descricao) === P.norm(l.descricao)
+      && (o.parcela ? o.parcela.compra === l.data && o.parcela.de === l.parcelas && Math.abs(total(doGrupo(o.parcela.grupo)) - l.valor) < 0.01 : !(l.parcelas > 1) && o.data === l.data && o.valor === l.valor))).find(Boolean);
+    if (ja) {
+      if (msgVoz) falar('Atenção. Esse lançamento parece repetido. Quer anotar de novo?');
+      vibrar(40);
+      const sim = await dialogo({ t: 'Parece repetido', p: `Já existe ${brl(ja.valor)} · ${ja.descricao || cat(ja.categoria).nome} · ${dataCurta(ja.data)}. Quer anotar ${lista.length > 1 ? 'todos assim mesmo' : 'de novo'}?`, sim: 'Anotar de novo', nao: 'Não anotar' });
+      if (!sim) { toast('<b>Não anotei de novo</b>O lançamento que já existia continua igual.', [], 5000); return; }
+    }
     const feitos = lista.map(criar);
     const prim = feitos[0][0];
     ultimoId = prim.id;
@@ -508,6 +526,9 @@
     if (feitos.length > 1) {
       toast(`<b>${feitos.length} lançamentos anotados</b>` + feitos.map((f) => brl(total(f)) + ' ' + esc(cat(f[0].categoria).nome)).join(' · '), [desfazer], 8000);
       if (msgVoz) falar(`Anotei ${feitos.length} lançamentos. ` + feitos.map((f) => `${valorFalado(total(f))}, ${cat(f[0].categoria).nome}`).join('. ') + '.');
+    } else if (prim.repete) {
+      toast(`<b>${brl(prim.valor)} todo mês, dia ${prim.repete.dia}</b>${esc(prim.descricao || c.nome)} · a partir de ${dataCurta(prim.data)}`, [desfazer], 8000);
+      if (msgVoz) falar(`Anotado. ${prim.descricao || c.nome}, ${valorFalado(prim.valor)}, todo mês no dia ${prim.repete.dia}.`);
     } else if (feitos[0].length > 1) {
       const f = feitos[0], ult = f[f.length - 1];
       toast(`<b>${f.length}x de ${brl(ult.valor)}</b>Total ${brl(total(f))} · ${esc(CT.nome(f[0].cartao) || c.nome)} · até ${MESES_C[+ult.data.slice(5, 7) - 1]}/${ult.data.slice(2, 4)}`, [desfazer], 8000);
@@ -520,12 +541,21 @@
       if (msgVoz) falar(`Anotado. ${valorFalado(prim.valor)}, sem contar como gasto novo.`);
     } else {
       toast(`<b>${brl(prim.valor)} anotado</b>${resumo(prim)}`, [{ label: 'Editar', fn: () => abrirSheet(db.lancamentos.find((x) => x.id === prim.id)) }, desfazer], 6000);
-      if (msgVoz) falar(`Anotado. ${valorFalado(prim.valor)}, ${c.nome}${prim.tipo === 'receita' ? ', receita' : ''}${prim.cartao ? ', no ' + CT.nome(prim.cartao) : ''}${prim.data > hojeISO() ? ', previsto para o dia ' + +prim.data.slice(8) : ''}.`);
+      if (msgVoz) falar(`Anotado. ${valorFalado(prim.valor)}, ${c.nome}${prim.tipo === 'receita' ? ', receita' : ''}${prim.cartao ? ', no ' + CT.nome(prim.cartao) : ''}${prim.aberto ? `, para ${prim.tipo === 'receita' ? 'receber' : 'pagar'} no dia ${+prim.data.slice(8)} de ${MESES[+prim.data.slice(5, 7) - 1]}` : ''}.`);
     }
   }
-  function atualizarLanc(l) {
+  async function atualizarLanc(l) {
     const i = db.lancamentos.findIndex((x) => x.id === l.id);
     if (i < 0) return;
+    const v = db.lancamentos[i], CP = ['tipo', 'valor', 'categoria', 'descricao', 'pagamento', 'cartao'];
+    if (l.repete && (l.data !== v.data || CP.some((k) => (l[k] || '') !== (v[k] || '')))) {
+      const prox = db.lancamentos.filter((x) => x.repete && x.repete.grupo === l.repete.grupo && x.data > v.data && !x.pagoEm);
+      if (prox.length && await dialogo({ t: 'Mudar as próximas também?', p: 'Esta conta se repete todo mês.', sim: 'Esta e as próximas', nao: 'Só esta' })) {
+        const dia = l.data === v.data ? l.repete.dia : +l.data.slice(8);
+        l.repete.dia = dia;
+        prox.forEach((x) => { const novo = CO.mesDoGrupo(Object.assign({}, x, { repete: Object.assign({}, x.repete, { dia }) }), x.data.slice(0, 7)); CP.forEach((k) => { if (l[k] == null) delete x[k]; else x[k] = l[k]; }); if (x.cartao || x.tipo === 'transferencia') delete x.aberto; else x.aberto = true; x.pagamento = l.pagamento || null; x.data = novo.data; x.repete = novo.repete; x.atualizadoEm = Date.now(); });
+      }
+    }
     l.atualizadoEm = Date.now(); db.lancamentos[i] = l; ultimoId = l.id;
     salvar(); render(); vibrar();
     toast(`<b>${brl(l.valor)} atualizado</b>${resumo(l)}`, [], 5000);
@@ -536,11 +566,17 @@
     if (!fora.length) return;
     db.lancamentos = db.lancamentos.filter((x) => !ids.has(x.id));
     salvar(); render();
-    toast(`<b>${msg}</b>`, [{ label: 'Desfazer', fn: () => { db.lancamentos.push(...fora); salvar(); render(); } }], 6000);
+    toast(`<b>${msg}</b>`, [{ label: 'Desfazer', fn: () => { db.lancamentos.push(...fora); fora.forEach((x) => { if (x.repete) db.lancamentos.forEach((y) => { if (y.repete && y.repete.grupo === x.repete.grupo) delete y.repete.fim; }); }); salvar(); render(); } }], 6000);
   }
   async function excluir(id) {
     const l = db.lancamentos.find((x) => x.id === id);
     if (!l) return;
+    if (l.repete) {
+      const g = db.lancamentos.filter((x) => x.repete && x.repete.grupo === l.repete.grupo), prox = g.filter((x) => x.data >= l.data);
+      const todas = await dialogo({ t: 'Excluir conta que se repete?', p: 'O que já passou continua no extrato. Dá para desfazer depois.', sim: 'Esta e as próximas', nao: 'Só esta', perigo: true });
+      if (todas) g.forEach((x) => { x.repete.fim = true; }); // sem isso o app criaria os meses de novo
+      return remover(todas ? prox : [l], todas ? 'Conta encerrada' : 'Lançamento excluído');
+    }
     const g = l.parcela ? doGrupo(l.parcela.grupo) : [l];
     if (g.length > 1) {
       const todas = await dialogo({ t: 'Excluir parcelas?', p: `Esta é a parcela ${l.parcela.n} de ${l.parcela.de}. Dá para desfazer depois.`, sim: `Todas (${g.length})`, nao: 'Só esta', perigo: true });
@@ -566,6 +602,8 @@
     $('#sh-excluir').classList.toggle('hidden', !sh.id);
     $('#sh-parc').value = sh.parcelas || 1;
     $('#sh-parc-info').classList.toggle('hidden', !sh.parcela);
+    if (sh.repete && sh.id) { $('#sh-parc-info').classList.remove('hidden'); $('#sh-parc-info').textContent = 'Esta conta se repete todo mês.'; }
+    sh.auto = !sh.id && !sh.aberto; $('#sh-aberto').checked = !!sh.aberto || (!sh.id && sh.data > hojeISO()); $('#sh-repete').checked = sh.repete === true;
     if (sh.parcela) $('#sh-parc-info').textContent = `Parcela ${sh.parcela.n} de ${sh.parcela.de}. A mudança vale só para esta.`;
     pintarSheet(); ajustarValor();
     const fechar = () => { $('#sheet').classList.remove('on'); $('#scrim').classList.remove('on'); document.activeElement && document.activeElement.blur(); };
@@ -587,8 +625,14 @@
     $('#sh-pg').innerHTML = PG.map((p) => `<button class="chip ${p.id === sh.pagamento ? 'on' : ''}" data-p="${p.id}">${p.e} ${p.nome}</button>`).join('');
   }
   $('#sh-cartoes').onclick = (e) => { const b = e.target.closest('[data-c]'); if (b) { sh.cartao = sh.cartao === b.dataset.c ? null : b.dataset.c; sh.semCartao = !sh.cartao; vibrar(); pintarSheet(); } };
+  const podeAbrir = () => sh.tipo !== 'transferencia' && !(sh.cartao && sh.pagamento === 'credito');
+  $('#sh-aberto').onchange = () => { sh.auto = false; };
+  $('#sh-data').addEventListener('input', () => { if (sh && sh.auto) $('#sh-aberto').checked = $('#sh-data').value > hojeISO(); });
   const nParc = () => Math.max(1, Math.min(72, parseInt($('#sh-parc').value, 10) || 1));
   function pintarParc() {
+    $('#sh-c-aberto').classList.toggle('hidden', !podeAbrir());
+    $('#sh-c-aberto span').textContent = sh.tipo === 'receita' ? 'Ainda não recebi' : 'Ainda não paguei';
+    $('#sh-c-repete').classList.toggle('hidden', !!sh.id || sh.tipo === 'transferencia' || (sh.tipo === 'despesa' && nParc() > 1));
     const n = nParc(), v = parseValor($('#sh-valor').value), dica = $('#sh-parc-dica');
     if (n < 2) dica.textContent = 'À vista. Se for parcelado, o valor acima é o total.';
     else if (!v) dica.textContent = 'Coloque o total da compra no valor.';
@@ -613,10 +657,14 @@
     sh.valor = v; sh.parcelas = np;
     sh.descricao = $('#sh-desc').value.trim();
     sh.data = $('#sh-data').value || hojeISO();
+    const emAberto = podeAbrir() && $('#sh-aberto').checked, antes = sh.aberto;
+    if (!sh.id) { sh.aberto = emAberto; sh.pago = podeAbrir() && !emAberto && sh.data > hojeISO(); sh.repete = $('#sh-repete').checked && !$('#sh-c-repete').classList.contains('hidden'); }
+    else if (emAberto) { sh.aberto = true; delete sh.pagoEm; }
+    else { delete sh.aberto; if (podeAbrir() && !sh.pagoEm && (antes || sh.data > hojeISO())) sh.pagoEm = hojeISO(); }
     const l = Object.assign({}, sh);
     fecharCamada();
     if (!l.cartao || l.pagamento !== 'credito') delete l.cartao;
-    if (l.id) { ['parcelas', 'valorParcela', 'duvida', 'semCartao', 'fatura'].forEach((k) => delete l[k]); atualizarLanc(l); } else salvarNovos([l]);
+    if (l.id) { ['parcelas', 'valorParcela', 'duvida', 'semCartao', 'fatura', 'auto', 'pago'].forEach((k) => delete l[k]); atualizarLanc(l); } else salvarNovos([l]);
   };
   $('#sh-excluir').onclick = async () => {
     const id = sh.id;
@@ -635,7 +683,7 @@
   function estadoVoz(t) { $('#voz-estado').textContent = t; }
   function falaVoz(t, dica) { const f = $('#voz-fala'); f.textContent = t; f.classList.toggle('dica', !!dica); }
 
-  function abrirVoz() {
+  function abrirVoz(pergunta) {
     vibrar(15);
     if (vozAberta) return;
     vozAberta = true; esconderToast();
@@ -645,7 +693,7 @@
     falaVoz('Fale o gasto, a receita ou uma pergunta', true);
     elVoz.classList.add('on');
     abrirCamada(fecharVozUI);
-    ouvir();
+    if (typeof pergunta === 'string') { falaVoz(pergunta); processar(pergunta, 'texto'); } else ouvir();
   }
   function ajudaMic() {
     estadoVoz('Microfone bloqueado'); falaVoz('', true);
@@ -784,11 +832,18 @@
   };
 
   // ---------- interpretar e agir ----------
-  function processar(texto, origem) {
+  function processar(texto, origem, semContas) {
+    if (!semContas && CO.tratar(texto, origem)) return;
     if (CM.tratar(texto, origem)) return;
     const r = P.interpretar(texto, db.categorias, new Date(), db.cartoes);
     if (CT.tratar(r, texto, origem)) return;
     if (r.tipo === 'consulta') return responderConsulta(r.consulta);
+    // pergunta que o app não conhece nunca vira lançamento
+    const nt = P.norm(texto).trim();
+    if (/^(quant[oa]s?|qual|quais|quem|quando|como|onde|por ?que)\b/.test(nt) || (/\?$/.test(nt) && !P.extrairValor(P.norm(P.extensoParaDigitos(texto))))) {
+      estadoVoz('Não entendi a pergunta'); falaVoz('Tente: "quanto gastei este mês?", "quanto vendi hoje?" ou "quais vendas da empresa X?"', true);
+      return falar('Não entendi a pergunta. Nada foi anotado.');
+    }
     if (r.tipo === 'correcao') return corrigirUltimo(r);
     const lista = (r.tipo === 'varios' ? r.lancamentos : [r.lancamento]).map((l) => Object.assign(l, { origem, fala: texto }));
     if (lista.length === 1) {
@@ -852,13 +907,8 @@
   }
 
   function responderConsulta(q) {
-    if (q.alvo === 'apagar') {
-      const f = CT.dividas();
-      return mostrarResposta(f.cartoes ? 'Faturas e contas a pagar' : 'Contas e parcelas previstas', f.tudo, f.n ? `${brl(f.noMes)} até o fim do mês` : 'Nada anotado para os próximos dias',
-        f.n ? `Você tem ${valorFalado(f.tudo)} a pagar, sendo ${valorFalado(f.noMes)} até o fim do mês.` : 'Não há nada a pagar anotado.');
-    }
-    const iv = intervalo(q.periodo);
-    let arr = db.lancamentos.filter((l) => l.data >= iv.de && l.data <= iv.ate);
+    const iv = CO.periodo(q.texto) || intervalo(q.periodo), jaFoi = /\b(gastei|recebi|ganhei|entrou)\b/.test(q.texto); // "gastei" não conta o que ainda está em aberto
+    let arr = db.lancamentos.filter((l) => l.data >= iv.de && l.data <= iv.ate && !(jaFoi && l.aberto));
     let k, v, s, fala;
     if (q.alvo === 'saldo') {
       const r = somar(arr, 'receita'), d = somar(arr, 'despesa');
@@ -892,7 +942,7 @@
   function mostrarResposta(k, v, s, fala) {
     estadoVoz('Resposta');
     $('#voz-exemplos').classList.add('hidden');
-    $('#voz-resposta').innerHTML = `<div class="resposta"><div class="k">${esc(k)}</div><div class="v tnum">${brl(v)}</div><div class="s">${s}</div></div>`;
+    $('#voz-resposta').innerHTML = `<div class="resposta"><div class="k">${esc(k)}</div><div class="v tnum">${typeof v === 'string' ? esc(v) : brl(v)}</div><div class="s">${s}</div></div>`;
     falar(fala);
   }
 
@@ -972,10 +1022,10 @@
   const carimbo = () => hojeISO();
   $('#aj-csv').onclick = () => {
     if (!db.lancamentos.length) { toast('<b>Nada para exportar</b>Faça seu primeiro lançamento.', [], 3000, true); return; }
-    const linhas = [['Data', 'Tipo', 'Categoria', 'Valor', 'Pagamento', 'Cartão', 'Parcela', 'Descrição', 'Origem', 'Fala original']];
+    const linhas = [['Data', 'Tipo', 'Categoria', 'Valor', 'Pagamento', 'Cartão', 'Parcela', 'Descrição', 'Situação', 'Origem', 'Fala original']];
     ordenar(db.lancamentos).reverse().forEach((l) => {
       const [y, m, d] = l.data.split('-');
-      linhas.push([`${d}/${m}/${y}`, l.tipo === 'receita' ? 'Receita' : l.tipo === 'transferencia' ? 'Transferência' : 'Despesa', cat(l.categoria).nome, (l.tipo === 'despesa' ? -1 : 1) * l.valor, pgNome(l.pagamento), CT.nome(l.cartao || (l.pagaFatura || {}).cartao), l.parcela ? l.parcela.n + ' de ' + l.parcela.de : '', l.descricao || '', l.origem || '', l.fala || '']);
+      linhas.push([`${d}/${m}/${y}`, l.tipo === 'receita' ? 'Receita' : l.tipo === 'transferencia' ? 'Transferência' : 'Despesa', cat(l.categoria).nome, (l.tipo === 'despesa' ? -1 : 1) * l.valor, pgNome(l.pagamento), CT.nome(l.cartao || (l.pagaFatura || {}).cartao), l.parcela ? l.parcela.n + ' de ' + l.parcela.de : '', l.descricao || '', l.aberto ? 'Em aberto' : l.pagoEm ? 'Confirmado em ' + l.pagoEm.split('-').reverse().join('/') : '', l.origem || '', l.fala || '']);
     });
     const csv = '﻿' + linhas.map((r) => r.map((x) => typeof x === 'number' ? x.toFixed(2).replace('.', ',') : '"' + String(x).replace(/^[=+\-@]/, "'$&").replace(/"/g, '""') + '"').join(';')).join('\r\n');
     entregarArquivo(`falagrana-${carimbo()}.csv`, csv, 'text/csv');
@@ -1021,11 +1071,26 @@
     navigator.serviceWorker.addEventListener('controllerchange', () => { if (tinha) toast('<b>Versão nova pronta</b>', [{ label: 'Atualizar', fn: () => location.reload() }], 15000); });
   } } catch (e) {}
 
+  // ---------- ajuda ----------
+  $('#btn-ajuda').onclick = () => { vibrar(); IM.abrirAjuda(); };
+  $('#voz-ajuda').onclick = () => { fecharCamada(); setTimeout(() => IM.abrirAjuda('perguntas'), 300); };
+  $('#sheet-ajuda').addEventListener('click', (e) => { const b = e.target.closest('[data-perg]'); if (b) { vibrar(); fecharCamada(); setTimeout(() => abrirVoz(b.textContent.trim()), 350); } });
+  $('#ajuda-contas').onclick = () => { fecharCamada(); setTimeout(() => $('#inicio-cartoes [data-contas]').click(), 350); };
+  $('#ajuda-busca').addEventListener('input', (e) => {
+    const b = P.norm(e.target.value).trim(); let n = 0;
+    $$('#sheet-ajuda details').forEach((d) => { const ok = !b || P.norm(d.textContent).includes(b); d.classList.toggle('hidden', !ok); if (ok) n++; });
+    $('#ajuda-nada').classList.toggle('hidden', !!n);
+  });
+
   // ---------- boas-vindas e início ----------
   $('#bv-ok').onclick = () => { db.nome = $('#bv-nome').value.trim(); db.perfilEm = Date.now(); db.bvVisto = true; salvar(); $('#boasvindas').classList.add('hidden'); render(); vibrar(); if (!NV.logado()) NV.abrir('criar'); };
   if (!db.bvVisto) $('#boasvindas').classList.remove('hidden');
 
-  const CT = window.FGCartoes({ $, esc, brl, toast, dialogo, vibrar, falar, valorFalado, fmtInput, parseValor, uid, criar, salvar, remover, ordenar, htmlLanc, abrirCamada, fecharCamada, fecharTudo, estadoVoz, falaVoz, mostrarResposta, lerChave, guardar,
+  let CT = null;
+  const CO = window.FGContas({ $, esc, brl, toast, dialogo, vibrar, falar, valorFalado, cat, porCategoria, salvar, abrirCamada, fecharCamada, mostrarResposta, processar, abrirSheet, lerChave, guardar,
+    db: () => db, hoje: hojeISO, render: () => render(), faturas: () => CT.emAberto(), ajuda: (t) => IM.abrirAjuda(t) });
+  CO.estender();
+  CT = window.FGCartoes({ miniContas: CO.mini, $, esc, brl, toast, dialogo, vibrar, falar, valorFalado, fmtInput, parseValor, uid, criar, salvar, remover, ordenar, htmlLanc, abrirCamada, fecharCamada, fecharTudo, estadoVoz, falaVoz, mostrarResposta, lerChave, guardar,
     db: () => db, hoje: hojeISO, norm: P.norm, render: () => render(), fichaAberta: () => $('#sheet').classList.contains('on'), escolherNaFicha: (id) => { sh.cartao = id; pintarSheet(); } });
   const IM = window.FGImportar({ $, esc, brl, toast, vibrar, criar, salvar, remover, abrirCamada, fecharCamada, cat, db: () => db, render: () => render() });
   const CM = window.FGComissoes({ $, esc, brl, toast, dialogo, vibrar, falar, valorFalado, fmtInput, parseValor, uid, criar, salvar, abrirCamada, fecharCamada, estadoVoz, falaVoz, mostrarResposta, processar,
@@ -1035,7 +1100,7 @@
   gravar();
   const mostrarTudo = () => { aplicarTema(); aplicarPrivado(); render(); };
   NV = window.FGNuvem({ $, esc, toast, dialogo, conferir, lerChave, guardar, abrirCamada, fecharCamada, semDados: !!avisoInicio || !bruto,
-    db: () => db, trocar: (d) => { db = d; gravar(); render(); },
+    db: () => db, trocar: (d) => { db = d; CO.estender(); gravar(); render(); },
     ocupado: () => camadas.length > 0 || $('#dialog').classList.contains('on') || ($('#toast').classList.contains('on') && !!$('#toast-acoes').children.length),
     aoEntrar: () => { db.bvVisto = true; gravar(); $('#boasvindas').classList.add('hidden'); render(); },
     esvaziar: () => { const cfg = db.cfg; db = padrao(); db.cfg = cfg; db.bvVisto = true; gravar(); try { localStorage.removeItem(COPIA); } catch (e) {} mostrarTudo(); } });
@@ -1048,7 +1113,7 @@
   setTimeout(() => {
     const dias = db.ultimoBackup ? (Date.now() - db.ultimoBackup) / 864e5 : 999;
     let avisado = ''; try { avisado = localStorage.getItem('falagrana:lembrete') || ''; } catch (e) {}
-    if (!avisoInicio && CT.avisarVencimento()) return;
+    if (!avisoInicio && (CO.avisar() || CT.avisarVencimento())) return;
     if (!NV.logado() && db.bvVisto && db.lancamentos.length >= 15 && dias > 15 && avisado !== hojeISO()) {
       try { localStorage.setItem('falagrana:lembrete', hojeISO()); } catch (e) {}
       toast('<b>Hora do backup</b>' + (db.ultimoBackup ? 'O último foi há ' + Math.floor(dias) + ' dias.' : 'Você ainda não fez nenhum.'), [{ label: 'Fazer agora', fn: () => $('#aj-backup').click() }], 8000);

@@ -36,7 +36,7 @@
     pega(atual);
     lancamentos.forEach((l) => {
       if (l.pagaFatura && l.pagaFatura.cartao === c.id) { const x = pega(l.pagaFatura.mes); x.pago += l.valor; (x.pagamentos = x.pagamentos || []).push(l); return; }
-      if (l.cartao !== c.id || l.tipo === 'transferencia') return;
+      if (l.cartao !== c.id || l.tipo === 'transferencia' || (l.repete && l.data > hoje)) return; // assinatura só entra na fatura quando chega o dia
       const x = pega(mesDoLanc(c, l));
       x.itens.push(l); x.total += l.tipo === 'receita' ? -l.valor : l.valor;
     });

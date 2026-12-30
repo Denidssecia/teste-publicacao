@@ -12,7 +12,7 @@ window.FGDados = function (padrao, PG, uid) {
   const dia = (v) => (Number.isInteger(+v) && +v >= 1 && +v <= 31 ? +v : 0);
   // confere tudo que vem de arquivo ou da memória: só entram os campos conhecidos, no formato certo
   function conferir(o) {
-    const p = padrao();
+    const p = padrao(), hoje = window.FGParser.iso(new Date());
     if (!o || typeof o !== 'object' || !Array.isArray(o.lancamentos)) throw new Error('formato');
     const cartoes = (Array.isArray(o.cartoes) ? o.cartoes : []).filter((c) => c && idOk(c.id) && dia(c.fecha) && dia(c.vence)).slice(0, 26).map((c) => {
       const r = { id: c.id, nome: txt(c.nome, 24) || 'Cartão', cor: /^#[0-9a-f]{6}$/i.test(c.cor) ? c.cor : '#334155', limite: num(c.limite), fecha: dia(c.fecha), vence: dia(c.vence) };
@@ -37,6 +37,10 @@ window.FGDados = function (padrao, PG, uid) {
       if (idCartao.has(l.cartao)) r.cartao = l.cartao;
       if (idOk(l.venda)) r.venda = l.venda;
       if (typeof l.imp === 'string' && l.imp) r.imp = txt(l.imp, 90);
+      if (l.repete && idOk(l.repete.grupo) && dia(l.repete.dia)) { r.repete = { grupo: l.repete.grupo, dia: dia(l.repete.dia) }; if (l.repete.fim) r.repete.fim = true; }
+      // conta em aberto: a marcada e, vinda de versão antiga, a que ainda vai vencer
+      if (dataOk(l.pagoEm)) r.pagoEm = l.pagoEm;
+      else if (r.tipo !== 'transferencia' && !r.cartao && (l.aberto || r.data > hoje)) r.aberto = true;
       if (l.pagaFatura && idCartao.has(l.pagaFatura.cartao) && mesOk(l.pagaFatura.mes)) r.pagaFatura = { cartao: l.pagaFatura.cartao, mes: l.pagaFatura.mes };
       return r;
     });

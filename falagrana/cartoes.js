@@ -26,10 +26,10 @@ window.FGCartoes = function (A) {
   // ---------- início e ajustes ----------
   function pintarInicio() {
     const el = $('#inicio-cartoes');
-    el.innerHTML = lista().map((c) => {
+    el.innerHTML = A.miniContas() + lista().map((c) => {
       const x = conta(c).pagar;
       return `<button class="ct-mini ${alerta(x) ? 'alerta' : ''}" data-cartao="${c.id}"><i style="background:${c.cor}"></i><span><b>${esc(c.nome)}</b><small>${x.resta ? quando(x.vence) : 'nada a pagar'}</small></span><strong class="tnum valor-sens">${brl(x.resta)}</strong></button>`;
-    }).join('') + `<button class="ct-mini novo" data-cartao-novo>${lista().length ? '+' : '💳&nbsp; Cadastrar cartão de crédito'}</button>`;
+    }).join('') + `<button class="ct-mini novo ${lista().length ? '' : 'largo'}" data-cartao-novo ${lista().length ? 'aria-label="Cadastrar cartão"' : ''}>${lista().length ? '+' : '💳&nbsp; Cadastrar cartão'}</button>`;
     if ($('#tela-cartao').classList.contains('on')) pintarTela();
   }
   function pintarAjustes() {
@@ -212,14 +212,7 @@ window.FGCartoes = function (A) {
     return true;
   }
 
-  // quanto falta pagar: faturas em aberto + contas futuras fora do cartão
-  function dividas() {
-    const h = A.hoje(), fim = h.slice(0, 7) + '-31';
-    let tudo = 0, noMes = 0, n = 0;
-    lista().forEach((c) => conta(c).lista.forEach((x) => { if (x.resta) { tudo += x.resta; n++; if (x.vence <= fim) noMes += x.resta; } }));
-    A.db().lancamentos.forEach((l) => { if (l.tipo === 'despesa' && !l.cartao && l.data > h) { tudo += l.valor; n++; if (l.data <= fim) noMes += l.valor; } });
-    return { tudo: Math.round(tudo * 100) / 100, noMes: Math.round(noMes * 100) / 100, n, cartoes: lista().length > 0 };
-  }
+  const emAberto = () => lista().flatMap((c) => conta(c).lista.filter((x) => x.resta).map((x) => ({ id: c.id, nome: c.nome, mes: x.mes, vence: x.vence, resta: x.resta })));
   // aviso ao abrir, no máximo uma vez por dia
   function avisarVencimento() {
     const v = lista().map((c) => ({ c, x: conta(c).pagar })).filter((k) => alerta(k.x));
@@ -229,5 +222,5 @@ window.FGCartoes = function (A) {
     toast(`<b>Fatura ${esc(k.c.nome)} ${quando(k.x.vence)}</b>${brl(k.x.resta)}${v.length > 1 ? ` · e mais ${v.length - 1}` : ''}`, [{ label: 'Ver', fn: () => abrirTela(k.c.id, k.x.mes) }], 10000);
     return true;
   }
-  return { achar, sugerido, pintarInicio, pintarAjustes, pintarFicha, tratar, dividas, avisarVencimento, nome: (id) => (achar(id) || {}).nome || '' };
+  return { achar, sugerido, pintarInicio, pintarAjustes, pintarFicha, tratar, emAberto, avisarVencimento, nome: (id) => (achar(id) || {}).nome || '' };
 };

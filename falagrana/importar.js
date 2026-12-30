@@ -181,6 +181,7 @@ window.FGImportar = function (A) {
 
   // ---------- ajuda ----------
   function abrirAjuda(topico) {
+    if ($('#ajuda-busca').value) { $('#ajuda-busca').value = ''; $('#ajuda-busca').dispatchEvent(new Event('input')); }
     A.abrirCamada(() => { $('#sheet-ajuda').classList.remove('on'); $('#scrim').classList.remove('on'); });
     $('#scrim').classList.add('on'); $('#sheet-ajuda').classList.add('on');
     document.querySelectorAll('#sheet-ajuda details').forEach((d) => { d.open = d.dataset.topico === topico; });
