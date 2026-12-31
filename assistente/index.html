@@ -741,7 +741,7 @@ button.apsel{cursor:pointer;font:inherit;border:1px solid var(--bd)}button.apsel
 <script>
 (function(){
 "use strict";
-const VERSAO="Fase 9 · v22.31 · Visitas feitas e cotações em aberto";
+const VERSAO="Fase 9 · v22.32 · Mudar a data da visita e do retorno";
 const CFG={url:"https://iexsmqkxozajtpqtgxsv.supabase.co",key:"sb_publishable_lIoIaY1dZAtVWh08TBVbBw_fAwgYCKE"};
 const $=id=>document.getElementById(id);
 const temaAtual=()=>{try{return localStorage.getItem("ac_tema")||"auto"}catch(e){return "auto"}};const temaAplica=t=>{t=t||temaAtual();if(t==="auto")document.documentElement.removeAttribute("data-tema");else document.documentElement.setAttribute("data-tema",t)};temaAplica();
@@ -1173,24 +1173,51 @@ function agPinta(){
  $("agProx").onclick=()=>{AG.sem=maisDias(AG.sem,7);AG.dia=AG.sem;AG.carregado=false;vAgenda()};
  if($("agHoje"))$("agHoje").onclick=()=>{AG.dia=agUtil(hojeISO());AG.sem=segundaDe(AG.dia);AG.carregado=false;vAgenda()};
  $("v").querySelectorAll(".agd button").forEach(b=>b.onclick=()=>{AG.dia=b.dataset.d;agPinta()});
- $("v").querySelectorAll("[data-ag]").forEach(e=>e.onclick=()=>agItem(AG.itens.find(i=>i.id===e.dataset.ag)));
+ $("v").querySelectorAll("[data-ag]").forEach(e=>e.onclick=ev=>agToque(ev,AG.itens.find(i=>i.id===e.dataset.ag)));
  $("v").querySelectorAll("[data-ret]").forEach(e=>e.onclick=()=>agAdicionar([e.dataset.ret],AG.dia,"retorno"));
  $("agFt").onclick=()=>ir("visitas");$("agFalta").onclick=agQuemFalta;$("agSug").onclick=agSugerir;
  $("agAdd").onclick=()=>agEscolherVarios(AG.dia);
  if($("agTraz"))$("agTraz").onclick=async()=>{try{for(const i of atras)await rpc("ac_agenda_mover",{p_id:i.id,p_dia:AG.dia});toast("Trazidas para "+dSem(AG.dia)+" "+dCurta(AG.dia));vAgenda()}catch(e){toast(errTxt(e))}};
  if($("agGcal"))$("agGcal").onclick=()=>open(gcal("Visitas: "+pend.map(i=>i.nome).join(", "),AG.dia,pend.map(i=>"• "+i.nome+" — "+agEndereco(i)).join("\n")),"_blank")}
 function agLi(i,mostraDia){const hoje=hojeISO(),feita=i.status==="feita",perdida=!feita&&i.dia<hoje;
- return `<div class="li" data-ag="${esc(i.id)}"><span style="font-size:20px">${feita?"✅":perdida?"⏰":"🤝"}</span><div class="m"><b>${esc(i.nome)}</b><small>${esc([i.bairro,mostraDia?dSem(i.dia)+" "+dCurta(i.dia):""].filter(Boolean).join(" · ")||"sem bairro")}${i.origem==="retorno"?" · 📌 retorno":""}</small></div><div class="r">${feita?"feita":perdida?`<span style="color:var(--rd)">não feita</span>`:"›"}</div></div>`}
+ return `<div class="li" data-ag="${esc(i.id)}"><span style="font-size:20px">${feita?"✅":perdida?"⏰":"🤝"}</span><div class="m"><b>${esc(i.nome)}</b><small>${esc([i.bairro,mostraDia?dSem(i.dia)+" "+dCurta(i.dia):""].filter(Boolean).join(" · ")||"sem bairro")}${i.origem==="retorno"?" · 📌 retorno":""}${perdida?` · <span style="color:var(--rd)">não feita</span>`:""}</small></div><div class="r">${feita?"feita":agMuda()?`<button class="b" data-md style="min-height:44px;font-size:16px;padding:0 12px" aria-label="Mudar a data da visita a ${esc(i.nome)}">Mudar data</button>`:"›"}</div></div>`}
+// ---------- v22.32: mudar a data de uma visita marcada ou de um retorno combinado ----------
+const agMuda=()=>ST.v!=="agenda"||EU.gestor||agVend()===EU.id;
+const agToque=(ev,i)=>ev.target.closest("[data-md]")?mudaVisita(i):agItem(i);
+async function mudaData(o){const hoje=hojeISO(),am=maisDias(hoje,1),aj=d=>o.soUtil?agUtil(d):d;await agFeriados();let d="";
+ const ops=[["Hoje",hoje],["Amanhã",am],["7 dias",aj(maisDias(hoje,7))],["15 dias",aj(maisDias(hoje,15))],["30 dias",aj(maisDias(hoje,30))]].filter(x=>x[1]!==o.dia&&(!o.soUtil||util(x[1])));
+ if(o.soUtil&&!util(am)&&proxUtil(hoje)!==o.dia)ops.splice(ops[0]&&ops[0][0]==="Hoje"?1:0,0,["Próximo dia útil",proxUtil(hoje)]);
+ sheetTroca(`<h2 style="margin-bottom:2px">${esc(o.t)}</h2><p class="hint" style="margin-top:0">${esc(o.nome)}<br>Marcado para ${dSem(o.dia)}, ${dmy(o.dia)}</p>
+ <label>Passar para</label><div class="chips" id="mdC">${ops.map(x=>`<button data-m="${x[1]}">${x[0]}</button>`).join("")}</div>
+ <label for="mdD">Ou escolha o dia</label><input type="date" id="mdD" min="${hoje}" value="${o.dia>=hoje?o.dia:""}">
+ <p class="hint" id="mdT" role="status" style="min-height:24px"></p><button class="b p w" id="mdOk" disabled>Salvar nova data</button><button class="b w" id="mdX" style="margin-top:8px">Voltar</button>`);
+ const des=()=>{let m="",ok=false;if(!d||d===o.dia)m="";else if(d<hoje||d>maisDias(hoje,730))m="Escolha um dia de hoje em diante.";else if(o.soUtil&&!util(d))m=NAO_UTIL;else{ok=true;m="Nova data: "+dSem(d)+", "+dmy(d)}
+  $("mdT").textContent=m;$("mdOk").disabled=!ok;$("mdC").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.m===d))};
+ $("mdC").onclick=e=>{const b=e.target.closest("button");if(b){d=b.dataset.m;$("mdD").value=d;des()}};
+ $("mdD").oninput=$("mdD").onchange=()=>{d=$("mdD").value;des()};$("mdX").onclick=()=>history.back();
+ $("mdOk").onclick=async()=>{$("mdOk").disabled=true;try{await o.vai(d)}catch(e){if($("mdOk"))$("mdOk").disabled=false;return toast(e.net?"Sem internet. A data não mudou; tente de novo quando o sinal voltar.":errTxt(e))}
+  history.back();toast("Nova data: "+dSem(d)+", "+dCurta(d));AG.carregado=false;
+  try{RET=await rpc("ac_retornos")||[];LS.set("ac_ret",RET)}catch(e){}carregaCotAb();
+  setTimeout(()=>{if(ST.v==="agenda")vAgenda();else if(ST.v==="hoje"){pintaAgendaHoje();pintaRetornos()}else if(ST.v==="ficha")vFicha(ST.a)},80)}}
+const mudaVisita=i=>mudaData({t:"Mudar a data da visita",nome:i.nome,dia:i.dia,soUtil:true,vai:d=>rpc("ac_visita_mudar",{p_id:i.id,p_dia:d})});
+const mudaRetorno=(e,nome)=>mudaData({t:"Mudar a data do retorno",nome,dia:e.dados.retorno,vai:d=>rpc("ac_retorno_mudar",{p_id:e.id,p_dia:d})});
+// na ficha: visitas marcadas e retornos em aberto, cada um com o seu botão
+async function fDatas(f){const c=f.cliente,hoje=hojeISO(),rs=(f.eventos||[]).filter(e=>e.dados&&e.dados.retorno&&!e.dados.retorno_ok).sort((a,b)=>a.dados.retorno.localeCompare(b.dados.retorno));let vs=[];
+ const des=()=>{const el=$("fDts");if(!el||ST.v!=="ficha"||ST.ficha!==f)return;
+  const junto=e=>e.tipo!=="cotacao"&&vs.some(v=>v.dia===agUtil(e.dados.retorno));
+  const L=vs.map(v=>({d:v.dia,t:"Visita marcada",x:rs.filter(e=>junto(e)&&v.dia===agUtil(e.dados.retorno)).map(e=>e.dados.proximo||"Retorno combinado")[0],p:true,f:()=>mudaVisita({...v,nome:c.nome})}))
+   .concat(rs.filter(e=>!junto(e)).map(e=>({d:e.dados.retorno,t:e.tipo==="cotacao"?"Retorno da cotação":"Retorno combinado",x:[e.dados.proximo,e.dados.unidade&&e.dados.unidade.nome].filter(Boolean).join(" · "),p:e.meu||f.pode_coleta!==false,f:()=>mudaRetorno(e,c.nome)}))).sort((a,b)=>a.d.localeCompare(b.d));
+  el.innerHTML=L.slice(0,5).map((l,k)=>`<div class="un"><div style="flex:1;min-width:0"><b style="${l.d<hoje?"color:var(--rd)":""}">${l.t}: ${dSem(l.d)}, ${esc(dmy(l.d))}</b>${l.x||l.d<hoje?`<br><span class="hint">${esc([l.d<hoje?"ficou para trás":"",l.x].filter(Boolean).join(" · "))}</span>`:""}</div>${l.p?`<button class="b" data-k="${k}" style="min-height:44px;font-size:16px;flex:none">Mudar data</button>`:""}</div>`).join("");
+  el.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>L[b.dataset.k].f())};
+ des();if(!EU||OPPAP()||OPER())return;
+ try{const r=await Promise.all([rpc("ac_agenda",{p_ini:maisDias(hoje,-14),p_fim:maisDias(hoje,365),p_vendedor:null}),agFeriados()]);vs=(r[0]||[]).filter(i=>i.empresa_id===c.id&&i.status==="planejada");des()}catch(e){}}
 function agItem(i){if(!i)return;const end=agEndereco(i),hoje=hojeISO();
  abrirSheet(`<h2 style="margin-bottom:2px">${esc(i.nome)}</h2><p class="hint" style="margin-top:0">${esc(end||"Sem endereço na ficha")}<br>${dSem(i.dia)}, ${dCurta(i.dia)} · ${i.status==="feita"?"✅ visita feita":"planejada"}</p>
  <div class="row"><button class="b p" id="aiReg">🎤 Registrar contato</button><button class="b" id="aiFicha">📄 Ficha</button></div>
  ${end?`<div class="row" style="margin-top:8px"><a class="b" href="${urlWaze(end)}" target="_blank" rel="noopener">🚗 Waze</a><a class="b" href="${urlMaps(end)}" target="_blank" rel="noopener">📍 Maps</a></div>`:""}
- <label>Mover para outro dia</label><div class="chips">${i.dia!==hoje&&util(hoje)?`<button data-m="${hoje}">Hoje</button>`:""}<button data-m="${proxUtil(i.dia<hoje?hoje:i.dia)}">Próximo dia útil</button><button data-m="${maisDias(i.dia<hoje?hoje:i.dia,7)}">+1 semana</button></div>
- <div class="row"><input type="date" id="aiData" value="${i.dia}"><button class="b" id="aiMover" style="flex:0 0 auto">Mover</button></div>
+ ${i.status!=="feita"&&agMuda()?`<button class="b w" id="aiMuda" style="margin-top:8px">📅 Mudar data</button>`:""}
  <div class="row" style="margin-top:10px"><a class="b" href="${gcal("Visita: "+i.nome,i.dia,"Visita planejada no Assistente Comercial",end)}" target="_blank" rel="noopener">📅 Google Agenda</a><button class="b" id="aiTira" style="color:var(--rd)">Tirar da agenda</button></div>`);
- const mover=async d=>{if(!d)return;if(!util(d))return toast(NAO_UTIL);try{await rpc("ac_agenda_mover",{p_id:i.id,p_dia:d});history.back();toast("Visita movida para "+dSem(d)+" "+dCurta(d));setTimeout(vAgenda,60)}catch(e){toast(errTxt(e))}};
- $("sheetIn").querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>mover(b.dataset.m));
- $("aiMover").onclick=()=>mover($("aiData").value);
+ if($("aiMuda"))$("aiMuda").onclick=()=>mudaVisita(i);
  $("aiTira").onclick=async()=>{try{await rpc("ac_agenda_mover",{p_id:i.id,p_dia:null});history.back();toast("Tirada da agenda");setTimeout(vAgenda,60)}catch(e){toast(errTxt(e))}};
  $("aiFicha").onclick=()=>{history.back();setTimeout(()=>ir("ficha",i.empresa_id),60)};
  $("aiReg").onclick=()=>{history.back();setTimeout(()=>{ir("ficha",i.empresa_id);setTimeout(()=>anotar(i.empresa_id,"visita"),300)},60)}}
@@ -1245,7 +1272,7 @@ async function pintaAgendaHoje(){const el=$("hAg");if(!el)return;const hoje=hoje
   ${at.length?`<p class="hint" style="color:var(--rd)">⏰ ${at.length===1?"1 visita de dia anterior ficou":at.length+" visitas de dias anteriores ficaram"} para trás.</p>`:""}
   <div class="row" style="margin:8px 0 12px;flex-wrap:wrap">${pend.length?`<a class="b" style="flex:1 1 100%" href="${urlRota(pend.map(agEndereco))}" target="_blank" rel="noopener">🗺️ Rota do dia</a>`:""}<button class="b" id="hAgAbre">📅 Abrir agenda</button><button class="b" id="hAgF">✅ Visitas feitas</button></div>`;$("hAgF").onclick=()=>ir("visitas");
   $("hAgAbre").onclick=()=>ir("agenda");
-  el.querySelectorAll("[data-ag]").forEach(e=>e.onclick=()=>agItem(its.find(i=>i.id===e.dataset.ag)))};
+  el.querySelectorAll("[data-ag]").forEach(e=>e.onclick=ev=>agToque(ev,its.find(i=>i.id===e.dataset.ag)))};
  const k="ac_ag_hoje_"+EU.id;desenha(LS.get(k)||[]);
  try{const its=await rpc("ac_agenda",{p_ini:maisDias(segundaDe(agUtil(hoje)),-14),p_fim:hoje,p_vendedor:null})||[];LS.set(k,its);if(ST.v==="hoje")desenha(its)}catch(e){}}
 function agendarCliente(id,nome,diaSug){const d=diaSug||proxUtil(hojeISO());agFeriados();
@@ -1330,13 +1357,13 @@ function pintaFicha(f){
  const wn=foneWa(c.whatsapp)||foneWa(c.telefone),wa=wn?"https://wa.me/"+wn:"";
  V(`<div class="card fh"><div class="nm">${esc(c.nome)}</div>
  <div class="sub">${esc(c.razao_social||"")}${c.cnpj?" · "+esc(c.cnpj):""}</div>
- <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap"><span class="pill" title="Compras"><span class="dot ${s.c}"></span>${ico("carrinho")}${esc(s.t)}</span><span class="pill" title="Recapagem"><span class="dot ${sr.c}"></span>${ico("recap")}${esc(sr.t)}</span>${c.faturamento?`<span class="pill">${ico("age")}Fatura: ${esc(c.faturamento.length>40?c.faturamento.slice(0,38)+"…":c.faturamento)}</span>`:""}${f.vendedor?`<span class="pill">${ico("pessoa")}${esc(f.vendedor)}</span>`:`<span class="pill">Sem vendedor</span>`}<button class="pill apsel" id="fApp" title="App do cliente">${ico("pneu")}<span class="apst cz">App do cliente…</span></button>${pend?`<span class="pill" style="${dias(pend.dados.retorno)>0?"color:var(--rd)":""}">${ico("relogio")}Retorno ${esc(dmy(pend.dados.retorno))}${pend.dados.unidade?" · "+esc(pend.dados.unidade.nome):""}</span>`:""}</div>
+ <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap"><span class="pill" title="Compras"><span class="dot ${s.c}"></span>${ico("carrinho")}${esc(s.t)}</span><span class="pill" title="Recapagem"><span class="dot ${sr.c}"></span>${ico("recap")}${esc(sr.t)}</span>${c.faturamento?`<span class="pill">${ico("age")}Fatura: ${esc(c.faturamento.length>40?c.faturamento.slice(0,38)+"…":c.faturamento)}</span>`:""}${f.vendedor?`<span class="pill">${ico("pessoa")}${esc(f.vendedor)}</span>`:`<span class="pill">Sem vendedor</span>`}<button class="pill apsel" id="fApp" title="App do cliente">${ico("pneu")}<span class="apst cz">App do cliente…</span></button></div><div id="fDts" style="margin-top:6px"></div>
  ${pend&&pend.dados.unidade_definir?`<button class="undef" id="fUnD">${ico("alerta")}<span>Retorno marcado sem unidade. Toque para definir a unidade antes de ir.</span></button>`:""}
  <div class="acts"><a href="${fone?"tel:"+fone:"#"}" class="${fone?"":"off"}" data-reg="ligacao"><i>${ico("fone")}</i>Ligar</a><a href="${wa||"#"}" target="_blank" rel="noopener" class="${wa?"":"off"}" data-reg="whatsapp"><i>${ico("wa")}</i>WhatsApp</a><a href="${end?"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(end):"#"}" target="_blank" rel="noopener" class="${end?"":"off"}"><i>${ico("pin")}</i>Rota</a><button id="fEdit"><i>${ico("nota")}</i>Editar</button></div>
  <button class="b p w" id="fAnotar" style="margin-top:10px">${ico("mic")}Registrar contato</button><div class="row" style="margin-top:8px"><button class="b" id="fCot">${ico("cot")}Fazer cotação</button><button class="b" id="fAg">${ico("age")}Agendar visita</button></div></div>
  <div class="tabs" id="fTabs"><button data-t="resumo">Resumo</button><button data-t="compras">Compras</button><button data-t="pessoas">Pessoas (${f.contatos.length})</button><button data-t="tempo">Histórico</button><button data-t="cotacoes">${cotAbaTx(f)}</button><button data-t="coletas">Recapagem (${f.pedidos.length})</button><button data-t="cpk">CPK</button></div>
  <div id="fCorpo"></div>`);
- $("fEdit").onclick=()=>ir("editar",c.id);if(SUP())$("fEdit").hidden=true;$("fApp").onclick=()=>ir("appcli",c.id);apSelo(c.id);
+ fDatas(f);$("fEdit").onclick=()=>ir("editar",c.id);if(SUP())$("fEdit").hidden=true;$("fApp").onclick=()=>ir("appcli",c.id);apSelo(c.id);
  if($("fUnD"))$("fUnD").onclick=()=>{abrirSheet(`<h2 style="margin-bottom:0">Qual unidade?</h2><div class="hint">Retorno de ${esc(dmy(pend.dados.retorno))}${pend.dados.proximo?" · "+esc(pend.dados.proximo):""}</div><div class="ls" style="margin-top:10px">${f.locais.map(l=>`<div class="li" data-u="${esc(l.id)}"><span style="color:var(--az);display:inline-flex">${ico("pin")}</span><div class="m"><b>${esc(l.nome)}</b><small>${esc([l.endereco,l.bairro,l.cidade].filter(Boolean).join(", "))}</small></div></div>`).join("")}</div><button class="b w" style="margin-top:10px" id="unX">Voltar</button>`);
   $("unX").onclick=()=>history.back();
   $("sheetIn").querySelectorAll("[data-u]").forEach(el=>el.onclick=async()=>{const un=f.locais.find(l=>l.id===el.dataset.u);const dados={...pend.dados,unidade:{id:un.id,nome:un.nome,cidade:un.cidade||null}};delete dados.unidade_definir;
@@ -1912,17 +1939,24 @@ async function colForm(f,p,ras){let B;try{B=await colBase()}catch(e){return toas
    toast((p?"Pedido alterado":"Pedido enviado. A logística vai confirmar.")+(temFg&&!aviso?" Números de fogo salvos.":"")+aviso,aviso?7000:4000);colDepois(f)}
   catch(e){$("kOk").disabled=false;toast(e.net?"Sem internet: o pedido NÃO foi enviado. Tente de novo quando tiver sinal.":errTxt(e),5000)}};
  desenha()}
-function locForm(f,l,depois,volta){const c=f.cliente,n=!l&&!f.locais.length;
+function locForm(f,l,depois,volta){const c=f.cliente,n=!l&&!f.locais.length,rp=(l&&l.responsavel)||{};let lid=l?l.id:null;
  sheetTroca(`<h2>${l?"Editar local de coleta":"Novo local de coleta"}</h2><p class="hint" style="margin-top:-6px">${esc(c.nome)}</p>
  <label for="lN">Nome do local</label><input id="lN" placeholder="Ex.: Filial Macaé, Garagem Centro" value="${esc(l?l.nome:n?"Sede":"")}">
  <label for="lE">Endereço (rua e número)</label><input id="lE" placeholder="Rua e número" value="${esc(l?l.endereco:n?c.endereco||"":"")}">
  <div class="g2"><div><label for="lB">Bairro</label><input id="lB" value="${esc(l?l.bairro:n?c.bairro||"":"")}"></div><div><label for="lC">Cidade</label><input id="lC" value="${esc(l?l.cidade:n?c.cidade||"":"")}"></div></div>${n?`<p class="hint" style="margin:6px 0 0">Já preenchido com o endereço da ficha. Confira e salve.</p>`:""}
- <button class="b p w" id="lOk" style="margin-top:12px">Salvar local</button><button class="b w" id="lVolta" style="margin-top:8px">Voltar</button>`);
+ <label for="lR">Quem recebe no local <span class="hint">(opcional)</span></label><input id="lR" placeholder="Nome" autocomplete="off" value="${esc(rp.nome||"")}">
+ <div class="g2"><div><label for="lF">Função</label><input id="lF" placeholder="Ex.: Borracheiro" autocomplete="off" value="${esc(rp.funcao||"")}"></div><div><label for="lW">WhatsApp</label><input id="lW" inputmode="tel" placeholder="DDD e número" autocomplete="off" value="${esc(rp.whatsapp||"")}"></div></div>
+ <button class="b p w" id="lOk" style="margin-top:12px">Salvar local</button><button class="b w" id="lVolta" style="margin-top:8px">Voltar</button>${l?`<button class="b w" id="lDel" style="margin-top:8px;color:var(--rd)">Excluir local</button>`:""}`);
+ const fim=async()=>{if(depois){const nf=await rpc("ac_ficha",{p_id:c.id});LS.set("ac_f_"+c.id,nf);ST.ficha=nf;depois(nf)}else{history.back();ST.fTab="coletas";setTimeout(()=>vFicha(c.id),150)}};
+ if($("lDel"))$("lDel").onclick=async()=>{if(!await perg("Excluir o local \""+l.nome+"\"? Não dá para desfazer.","Excluir"))return;$("lDel").disabled=true;
+  try{await rpc("ac_excluir_local",{p_id:l.id});toast("Local excluído");await fim()}catch(e){if($("lDel"))$("lDel").disabled=false;toast(errTxt(e))}};
  $("lVolta").onclick=()=>volta?volta():history.back();
  $("lOk").onclick=async()=>{const v=k=>$(k).value.trim();if(!v("lN")||!v("lE")||!v("lC"))return toast("Informe nome do local, endereço e cidade");
+  const w=dig(v("lW"));if((v("lF")||w)&&!v("lR"))return toast("Informe o nome de quem recebe");if(w&&(w.length<10||w.length>13))return toast("Confira o WhatsApp: DDD e número");
   $("lOk").disabled=true;
-  try{await rpc("ac_salvar_local",{p_id:l?l.id:null,p_empresa:c.id,p_nome:v("lN"),p_endereco:v("lE"),p_bairro:v("lB"),p_cidade:v("lC")});toast("Local salvo");
-   if(depois){const nf=await rpc("ac_ficha",{p_id:c.id});LS.set("ac_f_"+c.id,nf);ST.ficha=nf;depois(nf)}else{history.back();ST.fTab="coletas";setTimeout(()=>vFicha(c.id),150)}}
+  try{const id=await rpc("ac_salvar_local",{p_id:lid,p_empresa:c.id,p_nome:v("lN"),p_endereco:v("lE"),p_bairro:v("lB"),p_cidade:v("lC")});lid=id||lid;
+   if(v("lR")!==(rp.nome||"")||v("lF")!==(rp.funcao||"")||w!==dig(rp.whatsapp))await rpc("ac_local_responsavel",{p_id:lid,p_nome:v("lR"),p_funcao:v("lF"),p_whatsapp:w});
+   toast("Local salvo");await fim()}
   catch(e){$("lOk").disabled=false;toast(errTxt(e))}}}
 async function novaColeta(id){let f=ST.ficha&&ST.ficha.cliente.id===id?ST.ficha:null;
  if(!f){try{f=await rpc("ac_ficha",{p_id:id})}catch(e){return toast(errTxt(e))}}
@@ -4829,6 +4863,10 @@ async function demo(path,o){
   case "ac_uso_resumo":return usoResumoDemo(D.uso,a);
   case "ac_agenda":{const v=a.p_vendedor||EU.id;return D.ag.filter(i=>i.vendedor_id===v&&i.dia>=a.p_ini&&i.dia<=a.p_fim).map(i=>{const e=D.emp.find(x=>x.id===i.empresa_id)||{};return {...i,nome:e.nome,cidade:e.cidade,bairro:e.bairro,endereco:e.endereco}}).sort((x,y)=>x.dia.localeCompare(y.dia)||String(x.cidade).localeCompare(String(y.cidade))||String(x.bairro).localeCompare(String(y.bairro)))}
   case "ac_agenda_add":{const v=a.p_vendedor||EU.id;let n=0;(a.p_itens||[]).forEach(i=>{if(D.ag.some(x=>x.vendedor_id===v&&x.empresa_id===i.empresa_id&&x.dia===i.dia))return;D.ag.push({id:"ag"+(D.n++),vendedor_id:v,empresa_id:i.empresa_id,dia:i.dia,status:"planejada",origem:i.origem||"manual"});n++});return n}
+  case "ac_visita_mudar":{const it=D.ag.find(x=>x.id===a.p_id);if(!it)throw new Error("Visita não encontrada");const de=it.dia;(it.dia=a.p_dia);D.ev.forEach(v=>{if(v.empresa_id===it.empresa_id&&v.tipo!=="cotacao"&&v.dados&&v.dados.retorno&&!v.dados.retorno_ok&&agUtil(v.dados.retorno)===de)v.dados.retorno=a.p_dia});return null}
+  case "ac_retorno_mudar":{const v=D.ev.find(x=>x.id===a.p_id);if(!v)throw new Error("Retorno não encontrado");const de=agUtil(v.dados.retorno);v.dados={...v.dados,retorno:a.p_dia};D.ag.filter(x=>x.empresa_id===v.empresa_id&&x.status==="planejada"&&x.dia===de).forEach(x=>{x.dia=agUtil(a.p_dia)});return null}
+  case "ac_excluir_local":if(D.pd.some(p=>p.local_id===a.p_id))throw new Error("Este local já tem coleta, veículo ou pessoa ligada a ele e não pode ser excluído. Corrija o endereço, se for o caso.");D.lc=D.lc.filter(x=>x.id!==a.p_id);return null
+  case "ac_local_responsavel":{const l=D.lc.find(x=>x.id===a.p_id);l.responsavel=a.p_nome?{nome:a.p_nome,funcao:a.p_funcao,whatsapp:a.p_whatsapp}:null;return null}
   case "ac_agenda_mover":{const i=D.ag.findIndex(x=>x.id===a.p_id);if(i<0)throw new Error("Visita não encontrada");const it=D.ag[i];
    if(!a.p_dia||D.ag.some(x=>x!==it&&x.vendedor_id===it.vendedor_id&&x.empresa_id===it.empresa_id&&x.dia===a.p_dia))D.ag.splice(i,1);else Object.assign(it,{dia:a.p_dia,status:"planejada"});return null}
   case "ac_excluir_conta":{const u=D.eq.find(x=>x.id===a.p_usuario);if(u&&u.papel!=="cliente"&&u.id!=="u5")throw new Error("Esta conta já tem clientes na carteira no app. Para não perder o histórico, tire o acesso em vez de excluir.");D.eq=D.eq.filter(x=>x.id!==a.p_usuario);D.pend=D.pend.filter(x=>x.id!==a.p_usuario);return null}
@@ -5191,7 +5229,7 @@ const guiasPara=()=>GUIAS.filter(g=>g.r?g.r.includes(guiaCargo()):!OPPAP()&&!OPE
 // g = assunto, q = pergunta, r = passos, k = guia na tela, tl = telas em que aparece primeiro, s = outras palavras para a busca, se = quem vê
 const AJ=[
  {g:"Clientes",tl:["ficha"],q:"Como defino o local de coleta sem fazer pedido?",r:["Abra Clientes e toque no cliente.","Na aba Resumo, desça até Locais de coleta e toque em + Local.","Preencha e toque em Salvar local."],s:"endereço base filial garagem unidade onde fica"},
- {g:"Clientes",q:"O cliente tem mais de um endereço. Como cadastro?",r:["Na ficha, aba Resumo, toque em + Local uma vez para cada endereço.","No pedido de coleta, escolha em qual deles buscar.","Para corrigir um endereço, toque no lápis ao lado dele."],s:"local base filial garagem unidade vários dois"},
+ {g:"Clientes",q:"O cliente tem mais de um endereço. Como cadastro?",r:["Na ficha, aba Resumo, toque em + Local uma vez para cada endereço.","No pedido de coleta, escolha em qual deles buscar.","Para corrigir ou excluir um endereço, toque no lápis ao lado dele."],s:"local base filial garagem unidade vários dois"},
  {g:"Clientes",q:"Como cadastro um cliente novo?",r:["Abra Clientes e toque em + Novo cliente.","Só o nome é obrigatório."],k:"novo",tl:["clientes"]},
  {g:"Clientes",q:"Por que está tudo sem dados?",r:["Cinza quer dizer que o app ainda não tem compra nem recapagem desse cliente.","As compras aparecem quando o relatório de vendas da empresa é importado."],s:"cinza zerado semáforo sem registro ativos parados",tl:["hoje","clientes"]},
  {g:"Clientes",q:"Onde anoto dia de faturamento e horário?",r:["Na ficha, aba Resumo, em Combinados do cliente, toque em Editar."],s:"combinado observação recebimento"},
@@ -5207,6 +5245,8 @@ const AJ=[
  {g:"Visitas",q:"Como registro uma visita ou ligação?",r:["Toque em Registrar visita e escolha o cliente.","Diga quando foi, conte como foi e escolha quando voltar."],k:"visita",tl:["ficha"],s:"contato anotar voz microfone ontem"},
  {g:"Visitas",q:"Onde acho as visitas que já fiz?",r:["No Início ou na Agenda, toque em Visitas feitas.","Para ver um cliente só, abra a ficha, aba Histórico."],tl:["hoje","agenda","visitas"],s:"histórico realizada registrada"},
  {g:"Visitas",q:"Como agendo a visita de um cliente?",r:["Abra a Agenda e toque em + Adicionar.","Escolha o dia e marque os clientes."],k:"agendar",tl:["agenda"],s:"marcar"},
+ {g:"Visitas",q:"Surgiu um imprevisto. Como mudo a data da visita?",r:["Na Agenda, no Início ou na ficha do cliente, toque em Mudar data ao lado da visita.","Escolha o novo dia e toque em Salvar nova data.","Se ela estiver no Google Agenda, mude lá também."],tl:["agenda","hoje","ficha"],s:"adiar remarcar alterar trocar editar reagendar dia reunião"},
+ {g:"Visitas",q:"Como mudo a data de um retorno?",r:["Abra a ficha do cliente. O retorno aparece no alto, com o botão Mudar data."],s:"adiar remarcar alterar trocar editar lembrete"},
  {g:"Visitas",q:"Como planejo a semana?",r:["Na Agenda, toque em Sugerir semana, confira e confirme."],k:"semana",tl:["agenda"]},
  {g:"Visitas",q:"Como vejo a rota do dia?",r:["Na Agenda, toque em Rota do dia. O Google Maps abre com as paradas."],k:"rota",s:"mapa waze caminho"},
  {g:"Visitas",q:"Como mudo de quanto em quanto tempo visito um cliente?",r:["Na ficha, toque em Editar e mude a frequência de visita."],k:"freq",s:"mensal semanal quinzenal"},
