@@ -33,7 +33,7 @@ const igual = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCas
 // Cada registro é reconstruído campo a campo; o que não está previsto é descartado.
 const ID = '[a-z0-9]{4,24}', ordem = x => numero(x) || +x > 1e6 ? Math.min(+x, 9e15) : 0;
 const TIPOS = [
-  [new RegExp(`^l:${ID}$`), v => ({ n: texto(v.n), o: ordem(v.o), ...(texto(v.by, 40) ? { by: texto(v.by, 40) } : {}), ...(ordem(v.f) ? { f: ordem(v.f), fb: texto(v.fb, 40) } : {}) })],
+  [new RegExp(`^l:${ID}$`), v => ({ n: texto(v.n), o: ordem(v.o), ...(texto(v.by, 40) ? { by: texto(v.by, 40) } : {}), ...(ordem(v.f) ? { f: ordem(v.f), fb: texto(v.fb, 40) } : {}), ...(ordem(v.ra) ? { ra: ordem(v.ra) } : {}) })],
   [new RegExp(`^i:${ID}:${ID}$`), v => {
     const r = {}; if (v.r && typeof v.r === 'object') for (const [k, q] of Object.entries(v.r).slice(0, 20)) if (k !== '__proto__' && texto(k, 40) && numero(q)) r[texto(k, 40)] = numero(q);
     return texto(v.n) ? { n: texto(v.n), q: numero(v.q) || 1, u: UN.includes(v.u) ? v.u : 'un', r, s: [1, 2].includes(v.s) ? v.s : 0, sb: texto(v.sb, 40), o: ordem(v.o) } : null; }],
@@ -151,9 +151,10 @@ const LOGADO = {
           // O que sobrou de uma compra encerrada passa para outra lista com a mesma hora dela: não é pedido novo.
           novos = itens.filter(([k, v]) => (!tem.has(k) || tem.get(k).s) && ops.get('l:' + k.split(':')[1])?.o !== v.o).map(([k, v]) => [m.n + '.' + k.split(':')[1], `${v.n}, ${String(v.q).replace('.', ',')} ${v.u} (${u.nome})`]);
         }
+        // Lista encerrada só reabre quando o aparelho diz qual encerramento está desfazendo (ra). Um aparelho atrasado, que só mudou o nome, não reabre.
         const linhas = JSON.stringify([...ops].map(([k, v]) => [k, v && JSON.stringify(v)]));
         lote.push(env.DB.prepare('UPDATE nucleos SET rev=rev+1 WHERE id=?').bind(m.n),
-          env.DB.prepare("INSERT INTO rec(n,k,v,rev) SELECT ?1,value->>0,value->>1,(SELECT rev FROM nucleos WHERE id=?1) FROM json_each(?2) WHERE EXISTS(SELECT 1 FROM membros WHERE n=?1 AND p=?3) ON CONFLICT(n,k) DO UPDATE SET v=excluded.v,rev=excluded.rev").bind(m.n, linhas, u.id),
+          env.DB.prepare("INSERT INTO rec(n,k,v,rev) SELECT ?1,value->>0,value->>1,(SELECT rev FROM nucleos WHERE id=?1) FROM json_each(?2) WHERE EXISTS(SELECT 1 FROM membros WHERE n=?1 AND p=?3) ON CONFLICT(n,k) DO UPDATE SET v=CASE WHEN substr(rec.k,1,2)='l:' AND rec.v->>'f'>0 AND excluded.v->>'f' IS NULL AND COALESCE(excluded.v->>'ra',0)<>rec.v->>'f' THEN json_set(excluded.v,'$.f',rec.v->>'f','$.fb',rec.v->>'fb') ELSE excluded.v END,rev=excluded.rev").bind(m.n, linhas, u.id),
           env.DB.prepare("UPDATE rec SET v=NULL,rev=(SELECT rev FROM nucleos WHERE id=?1) WHERE n=?1 AND v IS NOT NULL AND k IN (SELECT 'g'||(value->>0) FROM json_each(?2) WHERE value->>1 IS NULL AND value->>0 LIKE 'i:%')").bind(m.n, linhas));
       }
       const cheio = !(pedido.rev > 0) || pedido.g !== ve, filtro = ve ? '' : " AND substr(k,1,1)<>'g'";
