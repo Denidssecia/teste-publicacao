@@ -208,7 +208,9 @@ a.b{text-decoration:none;display:inline-flex;align-items:center;justify-content:
 .abar{position:sticky;bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:5;display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:8px;box-shadow:0 4px 18px rgba(0,0,0,.15);margin-top:12px}
 .abar{flex-wrap:wrap;row-gap:6px}.abar .tt{flex:1 0 100%;display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:0 4px;line-height:1.1}.abar .tt b{font:700 24px var(--fn);color:var(--az);white-space:nowrap}.abar .tt span{font-size:15px;color:var(--mu)}.abar .b.p{flex:1}
 .abar .b{min-height:52px}.abar .b.bi{min-width:52px;padding:6px;flex:none}.abar .b.p{flex:1;padding:8px 14px}
-body.tecl .abar{display:none}
+body.tecl .abar,body.tecl .tb{display:none}
+/* v22.34: com o menu na tela, o rodapé de ações fica logo acima dele */
+body:not(.pcapp):has(#nav:not([hidden])) .abar{bottom:calc(73px + env(safe-area-inset-bottom,0px))}
 .qch{display:flex;gap:6px;margin-top:6px;align-items:center}.qch span{font-size:14px;color:var(--mu);flex:none}.qch button{flex:1;min-height:48px;border:1px solid var(--bd);border-radius:10px;background:var(--cl2);color:var(--tx);font:700 18px var(--fn)}.qch button.on{background:var(--az);border-color:var(--az);color:#fff}
 .cqit{border:1px solid var(--bd);border-radius:12px;padding:10px;margin:8px 0;background:var(--card)}
 details.cqd>summary{list-style:none;cursor:pointer;min-height:48px;display:flex;align-items:center;justify-content:space-between;gap:8px;font:700 17px var(--fn);color:var(--az)}details.cqd>summary::-webkit-details-marker{display:none}details.cqd>summary:after{content:"▾";color:var(--mu);transition:transform 180ms}details.cqd[open]>summary:after{transform:rotate(180deg)}details.cqd>summary small{font:400 15px system-ui,sans-serif;color:var(--mu);flex:1;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -741,7 +743,7 @@ button.apsel{cursor:pointer;font:inherit;border:1px solid var(--bd)}button.apsel
 <script>
 (function(){
 "use strict";
-const VERSAO="Fase 9 · v22.33 · Cliente de teste fora dos números";
+const VERSAO="Fase 9 · v22.34 · Menu fixo na Cotação e nas consultas";
 const CFG={url:"https://iexsmqkxozajtpqtgxsv.supabase.co",key:"sb_publishable_lIoIaY1dZAtVWh08TBVbBw_fAwgYCKE"};
 const $=id=>document.getElementById(id);
 const temaAtual=()=>{try{return localStorage.getItem("ac_tema")||"auto"}catch(e){return "auto"}};const temaAplica=t=>{t=t||temaAtual();if(t==="auto")document.documentElement.removeAttribute("data-tema");else document.documentElement.setAttribute("data-tema",t)};temaAplica();
@@ -911,15 +913,15 @@ async function subirFoto(emp,u){if(DEMO)return u;
 
 // ---------- navegação ----------
 const ST={v:"hoje",filtro:"todos",dono:"meus",q:"",ficha:null,fTab:"resumo",pilha:[]};
-document.querySelectorAll("#nav button").forEach(b=>b.onclick=()=>{if(b.dataset.v==="cotacao"){abrirModulo(MOD.find(m=>m.k==="cotacao"));return}ST.pilha=[];if(b.dataset.v==="clientes"){ST.filtro="todos";ST.q=""}ir(b.dataset.v)});
+document.querySelectorAll("#nav button").forEach(b=>b.onclick=()=>{if(b.dataset.v==="cotacao"){if(ST.v==="cotar"&&!ST.a)return;abrirModulo(MOD.find(m=>m.k==="cotacao"));return}ST.pilha=[];if(b.dataset.v==="clientes"){ST.filtro="todos";ST.q=""}ir(b.dataset.v)});
 $("hBack").onclick=()=>history.back();
 addEventListener("popstate",()=>{if(!$("sheet").hidden){fecharSheet();if(ST.v==="operacao")setTimeout(()=>{if(ST.v==="operacao"&&$("sheet").hidden)opPinta()},60);return}const p=ST.pilha.pop();if(p)ir(p.v,p.a,true);else ir(ST.base||"hoje",null,true)});
 function ir(v,a,voltando){
  const raiz=["hoje","agenda","clientes","catalogo","mais"].includes(v)||(v==="central"&&OPER())||(v==="operacao"&&OPPAP());const troca=v!==ST.v;{const go=$("gOferta");if(go&&v!=="hoje")go.remove()}
  if(!raiz&&!voltando){ST.pilha.push({v:ST.v,a:ST.a});history.pushState({},"")}
  if(v!=="cotar")CAT_ADD=CS_ADD=null;if(ST.v==="consulta"&&v!=="consulta")CQF={g:"Tudo",q:""};if(raiz)ST.base=v;ST.v=v;ST.a=a;if(v==="ficha"&&a)cbRecAdd(a);const pcOn=pcAplica();
- const nvOn=(raiz?v:ST.base)==="agenda"?"hoje":(raiz?v:ST.base);document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===nvOn));
- $("nav").hidden=OPER()||OPPAP()||["cotar","consulta","catitem","cpk","editar","importar","importarv","central","promoed","avisoed"].includes(v);document.body.style.paddingBottom=$("nav").hidden?"24px":"";$("hBack").hidden=raiz;$("hLogo").hidden=!raiz;$("v").classList.toggle("lg",v==="appcli"||v==="central"||v==="importar"||v==="importarv");$("v").classList.remove("pc");$("v").classList.toggle("hj",v==="hoje");$("v").classList.toggle("nar",v==="mais"||v==="editar");
+ const nvOn=v==="cotar"?"cotacao":(raiz?v:ST.base)==="agenda"?"hoje":(raiz?v:ST.base);document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===nvOn));
+ $("nav").hidden=OPER()||OPPAP()||["editar","importar","importarv","central","promoed","avisoed"].includes(v);document.body.style.paddingBottom=$("nav").hidden?"24px":"";$("hBack").hidden=raiz;$("hLogo").hidden=!raiz;$("v").classList.toggle("lg",v==="appcli"||v==="central"||v==="importar"||v==="importarv");$("v").classList.remove("pc");$("v").classList.toggle("hj",v==="hoje");$("v").classList.toggle("nar",v==="mais"||v==="editar");
  $("hTit").textContent=raiz?(OPPAP()?"Coleta · "+OPNOME[EU.papel]:OPER()?"Central de dados":({hoje:"Assistente Comercial",agenda:"Agenda",clientes:"Clientes",catalogo:"Catálogo",mais:"Mais"}[v]||"Assistente Comercial")):({appcli:"App do cliente",ficha:"Ficha do cliente",editar:a?"Editar cliente":"Novo cliente",equipe:"Equipe",importar:"Importar carteira",importarv:"Importar vendas",vendas:"Vendas e ciclo de compra",central:"Central de dados",painel:"Painel do gestor",cotar:"Cotação completa",consulta:"Consulta de preço",visitas:"Visitas feitas",uso:"Uso do app",catalogo:"Catálogo",catitem:"Produto",cpk:"Custo por km (CPK)",operacao:"Coletas da equipe",promos:"Promoções",promoed:a?"Editar promoção":"Nova promoção",tabelas:"Tabelas de preço",bandas:"Bandas e medidas",regras:"Regras da coleta",avisos:"Avisos para a equipe",avisoed:a?"Editar aviso":"Novo aviso"}[v]||"");
  $("hSub").textContent=raiz?"ALTA PERFORMANCE":"";
  if(pcOn){pcSide();if(["painel","hoje","clientes","agenda","catalogo","consulta","cpk","operacao","vendas","uso","equipe","central","mais","promos","avisos","tabelas","bandas","regras"].includes(v)||(v==="appcli"&&!a))$("hBack").hidden=true}scrollTo(0,0);({appcli:vAppCli,hoje:vHoje,agenda:vAgenda,clientes:vClientes,mais:vMais,ficha:vFicha,editar:vEditar,equipe:vEquipe,importar:vImportar,importarv:vImportarV,vendas:vVendas,central:vCentral,painel:vPainel,cotar:vCotar,consulta:vConsulta,visitas:vVisitas,uso:vUso,catalogo:vCatalogo,catitem:vCatItem,cpk:vCpk,operacao:vOperacao,promos:vPromos,promoed:vPromoEd,avisos:vAvisos,avisoed:vAvisoEd,tabelas:vTabelas,bandas:vBandas,regras:vRegras}[v])(a);if(troca){const el=$("v");el.classList.remove("ent");void el.offsetWidth;el.classList.add("ent")}uso("tela",null)}
@@ -1562,7 +1564,7 @@ async function cpkSalvar(empId){const op=["a","b"].map(k=>{const o=CPK[k],r=cpkC
  const bt=$("cpkSalva");if(bt)bt.disabled=true;
  try{await gravarRegistro(reg);toast("CPK guardado na ficha")}
  catch(e){if(e.net){const q=fila();q.push(reg);guardaFila(q);toast("Sem sinal: guardado no aparelho e enviado quando a internet voltar")}else{toast(errTxt(e));if(bt)bt.disabled=false;return}}
- LS.del("ac_cpk_"+empId);CPK=null;ST.fTab="cpk";history.back()}
+ LS.del("ac_cpk_"+empId);const aqui=ST.v==="cpk"&&ST.a===empId;if(aqui||(CPK&&CPK.emp===empId))CPK=null;if(aqui){ST.fTab="cpk";history.back()}}
 // aba CPK da ficha: média por marca e modelo (inclui concorrentes)
 function abaCpk(f){const ev=(f.eventos||[]).filter(e=>e.dados&&e.dados.cpk&&Array.isArray(e.dados.cpk.op));const g={};
  ev.forEach(e=>e.dados.cpk.op.forEach(o=>{const k=sem([o.marca,o.modelo].join(" ")).trim()||"?";(g[k]=g[k]||{marca:o.marca,modelo:o.modelo,n:0,s:0,km:0,ult:e.em,med:new Set()});g[k].n++;g[k].s+=+o.cpk||0;g[k].km+=+o.km||0;if(o.medida)g[k].med.add(medFull(o.medida));if(e.em>g[k].ult)g[k].ult=e.em}));
