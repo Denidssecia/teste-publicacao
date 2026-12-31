@@ -743,7 +743,7 @@ button.apsel{cursor:pointer;font:inherit;border:1px solid var(--bd)}button.apsel
 <script>
 (function(){
 "use strict";
-const VERSAO="Fase 9 · v22.34 · Menu fixo na Cotação e nas consultas";
+const VERSAO="Fase 9 · v22.35 · PDF com o cliente certo e edição guardada";
 const CFG={url:"https://iexsmqkxozajtpqtgxsv.supabase.co",key:"sb_publishable_lIoIaY1dZAtVWh08TBVbBw_fAwgYCKE"};
 const $=id=>document.getElementById(id);
 const temaAtual=()=>{try{return localStorage.getItem("ac_tema")||"auto"}catch(e){return "auto"}};const temaAplica=t=>{t=t||temaAtual();if(t==="auto")document.documentElement.removeAttribute("data-tema");else document.documentElement.setAttribute("data-tema",t)};temaAplica();
@@ -765,8 +765,8 @@ const dthm=s=>{if(!s)return"";const d=new Date(s);return d.toLocaleDateString("p
 const brl=v=>v==null||v===""?"":Number(v).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
 const hojeISO=()=>{const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)};
 function dias(iso){if(!iso)return null;const a=new Date(String(iso).slice(0,10)+"T12:00:00"),b=new Date(hojeISO()+"T12:00:00");return Math.round((b-a)/864e5)}
-function perg(m,ok){return new Promise(r=>{const e=document.createElement("div");e.className="sheet";e.style.zIndex=80;e.style.alignItems="center";e.innerHTML=`<div class="in" style="border-radius:16px;max-width:420px;margin:16px"><p style="margin:4px 0 14px;font-size:17px">${esc(m)}</p><div class="row"><button class="b" data-r="0">Cancelar</button><button class="b p" data-r="1">${esc(ok||"Confirmar")}</button></div></div>`;
- e.onclick=ev=>{const b=ev.target.closest("[data-r]");if(b||ev.target===e){e.remove();r(!!(b&&b.dataset.r==="1"))}};document.body.appendChild(e)})}
+function perg(m,ok,no){return new Promise(r=>{const e=document.createElement("div");e.className="sheet";e.style.zIndex=80;e.style.alignItems="center";e.innerHTML=`<div class="in" style="border-radius:16px;max-width:420px;margin:16px"><p style="margin:4px 0 14px;font-size:17px">${esc(m)}</p><div class="row"><button class="b" data-r="0">${esc(no||"Cancelar")}</button><button class="b p" data-r="1">${esc(ok||"Confirmar")}</button></div></div>`;
+ e.onclick=ev=>{const b=ev.target.closest("[data-r]");if(b||ev.target===e){e.remove();r(b?b.dataset.r==="1":null)}};document.body.appendChild(e)})}
 function toast(t,ms){try{if(!/^✓ Pronto/.test(t))uso("aviso",String(t).replace(/\d+/g,"#"))}catch(x){}const e=document.createElement("div");e.className="toast";e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),ms||3200)}
 
 // ---------- rede ----------
@@ -2004,7 +2004,8 @@ async function cotEditar(c){if(!c)return;const d=c.dados||{},emp=c.empresa_id||(
  const cli=CLI.find(x=>x.id===emp)||(ST.ficha&&ST.ficha.cliente&&ST.ficha.cliente.id===emp?ST.ficha.cliente:{id:emp,nome:c.cliente||""});
  const tem=Array.isArray(d.linhas)&&d.linhas.length,r=LS.get(cqChave(emp));
  if(r&&!r.enviada&&r.itens&&r.itens.length&&r.id!==d.cotacao_id&&!await perg("Há uma cotação de "+cli.nome+" em andamento, ainda não enviada. Trocar por esta?","Trocar"))return;
- const q=cqNovo({id:emp,nome:cli.nome});q.ct=((String(c.texto||"").match(/· contato (.+)$/)||[])[1]||"").trim();
+ if(tem&&r&&r.mx!==false&&!r.enviada&&r.itens&&r.itens.length&&r.id===d.cotacao_id){const x=await perg("Você mudou esta cotação e ainda não enviou. Continuar de onde parou?","Continuar","Abrir a original");if(x==null)return;if(x){ir("cotar",emp);return}}
+ const q=cqNovo({id:emp,nome:cli.nome});q.mx=false;q.ct=((String(c.texto||"").match(/· contato (.+)$/)||[])[1]||"").trim();
  if(tem){q.id=d.cotacao_id;q.edit=1;const pg=String(d.pagamento||""),m=pg.match(/(\d+)/);q.par=/vista/i.test(pg)?0:m?+m[1]:3;q.pt=pg||cqAuto(q.par);
   q.itens=d.linhas.map((l,i)=>({id:i+1,ik:null,c:(CQ_GR.find(g=>g[1]===l.g)||["Livre"])[0],name:String(l.n||""),qty:+l.q||1,price:+l.v||0,man:1}))}
  LS.set(cqChave(emp),q);ir("cotar",emp);if(!tem)toast("Cotação nova com o mesmo cliente e contato. Coloque os itens.",4000)}
@@ -3602,7 +3603,10 @@ async function cqTabelas(){
  return CQCAT}
 const cqChave=id=>"ac_cq_"+id;
 function cqNovo(cli){return {id:"cq"+Date.now().toString(36),emp:{id:cli.id,nome:cli.nome},ct:"",dt:hojeISO(),cls:3,par:null,pt:"",val:"7 dias.",ent:"de segunda a sexta-feira.",itens:[]}}
-const cqSalva=()=>{if(CQ)LS.set(cqChave(CQ.emp.id),CQ)};
+// v22.35: mx = mudou depois do último registro na ficha; mexer numa cotação enviada volta a ser rascunho
+const cqSalva=()=>{if(!CQ)return;CQ.mx=true;if(CQ.enviada){CQ.enviada=false;CQ.edit=1}LS.set(cqChave(CQ.emp.id),CQ)};
+// v22.35: o envio usa a cotação como estava no toque, mesmo que outra seja aberta durante a espera (f não pode ter await)
+const cqFoto=()=>JSON.parse(JSON.stringify(CQ)),cqCom=(q,f)=>{const a=CQ;CQ=q;try{return f()}finally{CQ=a}},cqMarca=o=>JSON.stringify(o,(k,v)=>["mx","enviada","edit"].includes(k)?undefined:v);
 const cqLin=o=>Math.round((+o.qty||0)*(+o.price||0)*100)/100;const cqTot=()=>Math.round(CQ.itens.reduce((a,o)=>a+cqLin(o),0)*100)/100;
 const cqGr=o=>o.c&&CQ_GR.some(g=>g[0]===o.c)?o.c:"Livre";
 const cqGrupos=()=>CQ_GR.map(([k,n])=>({k,n,its:CQ.itens.filter(o=>cqGr(o)===k)})).filter(g=>g.its.length);
@@ -3729,7 +3733,7 @@ function cqPinta(){
   if(CQ.itens.length)LS.set("ac_cq_ult_"+CQ.emp.id,CQ);const cli={id:CQ.emp.id,nome:CQ.emp.nome};CQ=cqNovo(cli);cqSalva();cqPinta()};
  if($("cqCop"))$("cqCop").onclick=()=>{const u=LS.get("ac_cq_ult_"+CQ.emp.id);if(!u||!u.itens)return;CQ.itens=u.itens.map(o=>({...o,id:CQN++}));if(!CQ.ct)CQ.ct=u.ct||"";if(u.par!=null){CQ.par=u.par;CQ.pt=u.pt}if(u.cls!=null)CQ.cls=u.cls;cqSalva();cqPinta();toast(CQ.itens.length+" item(ns) copiado(s). Ajuste e envie.")};
  $("cqPrev").onclick=cqPrevia;$("cqPdf").onclick=cqPdf;$("cqWa").onclick=cqWhats;
- $("cqSalvar").onclick=async()=>{if(!cqPronta())return;await cqRegistra("salva");toast("Cotação salva na ficha")};
+ $("cqSalvar").onclick=async()=>{if(!cqPronta())return;if(await cqRegistra("salva"))toast("Cotação salva na ficha")};
  cqBusca();cqItens();if(!CQ.itens.length&&!CQF.q&&matchMedia("(pointer:coarse)").matches)setTimeout(()=>{const q=$("cqQ");if(q&&ST.v==="cotar")q.focus()},250)}
 
 // ---------- v22: Promoções (o gerente e o administrador cadastram; a equipe vê no Início, na tela Promoções e o preço entra sozinho na cotação) ----------
@@ -4236,17 +4240,19 @@ function cqPapel(v){const G=cqGrupos(),n=G.length;let k=0;
  <div style="font:700 15px var(--fn);color:#1f4e79;margin-top:10px">Condições comerciais</div>${cqCond().map(([a,b])=>`<div>• <b>${esc(a)}</b> ${esc(b)}</div>`).join("")}
  <p style="margin-top:10px">Atenciosamente,<br><b>${esc(v.nome)}</b><br>${esc(v.cargo)}${v.tel?" · "+esc(v.tel):""}</p><div style="color:#7f7f7f;font-size:11px;text-align:center">${esc(CQ_END)}</div></div>`}
 // v19.5: a prévia mostra a página do PDF de verdade (mesma logo e mesmo tamanho do que o cliente recebe)
-async function cqPrevia(){if(!cqPronta())return;const bt=$("cqPrev");if(bt)bt.disabled=true;const v=await cqVendedor();
+async function cqPrevia(){if(!cqPronta())return;const bt=$("cqPrev");if(bt)bt.disabled=true;const c=CQ,v=await cqVendedor();
+ if(CQ!==c||ST.v!=="cotar")return;const q=cqFoto();
  abrirSheet(`<h2 style="margin-bottom:8px">Prévia da cotação</h2>
  <div class="pvCf" id="pvCf" role="region" aria-label="Confira antes de enviar"><div class="pvTop"><b>${ico("alerta")}Confira antes de enviar</b><button class="pvX" id="pvX" type="button" aria-label="Fechar o quadro de conferência">${ico("xis")}</button></div><dl><dt>Pagamento</dt><dd class="pg">${esc(CQ.pt)}</dd><dt>Validade</dt><dd>${esc(CQ.val)}</dd><dt>Contato</dt><dd>${esc(CQ.ct.trim()||"não informado")}</dd><dt>Total</dt><dd>${esc(brl(cqTot()))}</dd></dl><button class="lk" id="pvAj" type="button">Alterar condições</button></div>
  <div id="pvFi" style="background:#e9edf1;padding:6px;border-radius:8px"><p class="hint" style="text-align:center;margin:20px 0">Montando a prévia…</p></div>
  <div class="shAc pvAc"><button class="b" id="pvV">‹ Voltar</button><button class="b p" id="pvE">${ico("env")}Enviar PDF</button></div>`);
  $("pvV").onclick=()=>history.back();$("pvX").onclick=()=>{const c=$("pvCf");if(c)c.remove()};$("pvAj").onclick=()=>{history.back();setTimeout(()=>{const c=$("cqCd");if(c)scrollTo({top:c.getBoundingClientRect().top+scrollY-90,behavior:"smooth"});const p=$("cqPar");if(p)setTimeout(()=>p.focus({preventScroll:true}),350)},150)};$("pvE").onclick=()=>{history.back();setTimeout(cqPdf,80)};
- try{const d=await cqDoc(v),buf=d.output("arraybuffer"),n=d.getNumberOfPages();
-  const L=await pdfjsLib(),doc=await L.getDocument({data:new Uint8Array(buf.slice(0))}).promise,box=$("pvFi");if(!box)return;box.innerHTML="";
+ const box=$("pvFi");
+ try{const d=await cqDoc(v,q),buf=d.output("arraybuffer"),n=d.getNumberOfPages();
+  const L=await pdfjsLib(),doc=await L.getDocument({data:new Uint8Array(buf.slice(0))}).promise;if(!box.isConnected)return;box.innerHTML="";
   for(let i=1;i<=n;i++){const pg=await doc.getPage(i),w=Math.max(320,box.clientWidth-12),v0=pg.getViewport({scale:1}),sc=w/v0.width*Math.min(2,window.devicePixelRatio||1),vp=pg.getViewport({scale:sc});
    const c=document.createElement("canvas");c.width=vp.width;c.height=vp.height;c.style.cssText="width:100%;display:block;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.25);margin-bottom:6px";box.appendChild(c);await pg.render({canvasContext:c.getContext("2d"),viewport:vp}).promise}}
- catch(e){const box=$("pvFi");if(box)box.innerHTML=cqPapel(v)}
+ catch(e){box.innerHTML=cqCom(q,()=>cqPapel(v))}
  finally{if($("cqPrev"))$("cqPrev").disabled=false}}
 
 function cqLibs(){if(window.jspdf&&window.jspdf.jsPDF&&window.jspdf.jsPDF.API&&window.jspdf.jsPDF.API.autoTable)return Promise.resolve();
@@ -4254,9 +4260,10 @@ function cqLibs(){if(window.jspdf&&window.jspdf.jsPDF&&window.jspdf.jsPDF.API&&w
  return (window.jspdf?Promise.resolve():um("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js")).then(()=>um("https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"))}
 const cqArq=()=>"Cotacao_"+(sem(CQ.emp.nome).replace(/[^\w ]/g,"").trim().replace(/\s+/g,"_")||"cliente")+"_"+dmy(CQ.dt).replace(/\//g,"-")+".pdf";
 // v19.5: cabeçalho da cotação IGUAL ao da ficha técnica (logo 50 mm de largura, proporção preservada, mesma posição)
-async function cqDoc(v){await cqLibs();
+async function cqDoc(v,q){await cqLibs();let logo=null;try{logo=await catImgDados("icon.svg","JPEG",true)}catch(e){}return cqCom(q,()=>cqMonta(v,logo))}
+function cqMonta(v,logo){
   const{jsPDF}=window.jspdf,d=new jsPDF({unit:"mm",format:"a4"}),W=210,M=16,AZ=[31,78,121],G=cqGrupos(),n=G.length,wh=[255,255,255];
-  const NV=[15,61,94],LJ=[232,93,4],CZ=[110,118,128];let logo=null;try{logo=await catImgDados("icon.svg","JPEG",true)}catch(e){}
+  const NV=[15,61,94],LJ=[232,93,4],CZ=[110,118,128];
   if(logo){const lw=50,lh=lw*logo.h/logo.w;d.addImage(logo.d,"JPEG",M,9+(16-lh)/2,lw,lh)}else d.setFont("helvetica","bold").setFontSize(15).setTextColor(...AZ).text("ALTA PERFORMANCE",M,18);
   d.setFont("helvetica","bold").setFontSize(13).setTextColor(...NV).text("COTAÇÃO",W-M,15,{align:"right"});
   d.setFont("helvetica","normal").setFontSize(8.5).setTextColor(...CZ).text("Revenda autorizada Bridgestone · Firestone",W-M,20.5,{align:"right"});
@@ -4281,32 +4288,36 @@ async function cqDoc(v){await cqLibs();
   y+=7;d.setFont("helvetica","normal").text("Atenciosamente,",M,y);d.setFont("helvetica","bold").text(v.nome||"",M,y+6);d.setFont("helvetica","normal").text(v.cargo+(v.tel?" · "+v.tel:""),M,y+12);
   return d}
 async function cqPdf(){if(!cqPronta())return;const bt=$("cqPdf");if(bt)bt.disabled=true;
- try{const v=await cqVendedor(),d=await cqDoc(v);
-  const buf=d.output("arraybuffer"),nm=cqArq();
-  cqRegistra("enviada");
+ try{const q=cqFoto(),v=await cqVendedor(),d=await cqDoc(v,q);
+  const buf=d.output("arraybuffer"),nm=cqCom(q,cqArq);
+  cqRegistra("enviada",q);
   if(DEMO){toast("PDF gerado. Na demonstração o envio fica desligado; a cotação entrou na ficha.",4500);return}
   const pf=new File([buf],nm,{type:"application/pdf"});
   try{if(navigator.canShare&&navigator.canShare({files:[pf]})){await navigator.share({files:[pf],title:nm});toast("Cotação enviada e registrada na ficha");return}}catch(e){if(e&&e.name==="AbortError"){toast("Envio cancelado. A cotação ficou registrada na ficha.");return}}
   const u=URL.createObjectURL(pf),l=document.createElement("a");l.href=u;l.download=nm;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast("PDF baixado e cotação registrada na ficha")}
  catch(e){toast(e.message||"Não consegui gerar o PDF.")}
- finally{if($("cqPdf"))$("cqPdf").disabled=false}}
+ finally{if(bt)bt.disabled=false}}
 function cqTexto(v){const G=cqGrupos(),L=["*ALTA PERFORMANCE RECAUCHUTADORA*","Cotação para *"+CQ.emp.nome+"* · "+dmy(CQ.dt),""];
  G.forEach(g=>{L.push("*"+g.n+"*");g.its.forEach(o=>L.push("• "+o.qty+"x "+o.name+" — "+brl(o.price)+(o.qty>1?" (= "+brl(o.qty*o.price)+")":"")));if(G.length>1)L.push("_Subtotal: "+brl(g.its.reduce((a,o)=>a+o.qty*o.price,0))+"_");L.push("")});
  L.push("*TOTAL GERAL: "+brl(cqTot())+"*","");cqCond().forEach(([a,b])=>L.push(a+" "+b));L.push("",v.nome+(v.tel?" · "+v.tel:""));return L.join("\n")}
-async function cqWhats(){if(!cqPronta())return;const v=await cqVendedor(),tx=cqTexto(v);
- const cli=CLI.find(x=>x.id===CQ.emp.id)||{};let tel=foneWa(cli.whatsapp)||foneWa(cli.telefone);
+async function cqWhats(){if(!cqPronta())return;const q=cqFoto(),v=await cqVendedor(),tx=cqCom(q,()=>cqTexto(v));
+ const cli=CLI.find(x=>x.id===q.emp.id)||{};let tel=foneWa(cli.whatsapp)||foneWa(cli.telefone);
  // v10.9.1: cliente sem telefone na ficha: pede o número antes de abrir o WhatsApp
  if(!tel&&!DEMO){tel=foneWa(prompt("Este cliente não tem WhatsApp com DDD na ficha. Digite o número com DDD:"));if(!tel){toast("Sem número, o WhatsApp não foi aberto.",3500);return}}
- cqRegistra("enviada");
+ cqRegistra("enviada",q);
  if(DEMO){abrirSheet(`<h2>Texto para o WhatsApp</h2><textarea style="width:100%;min-height:300px;font-size:14px">${esc(tx)}</textarea><p class="hint">Na demonstração o WhatsApp não abre. A cotação entrou na ficha.</p><button class="b p w" id="wxF">Fechar</button>`);$("wxF").onclick=()=>history.back();return}
  window.open("https://wa.me/"+tel+"?text="+encodeURIComponent(tx),"_blank");toast("Cotação registrada na ficha")}
-async function cqRegistra(acao){const c=CQ,G=cqGrupos(),tot=cqTot(),tit=cqTitulo();
- const dd={cotacao_id:CQ.id,acao,origem:"completa",titulo:tit,total:Math.round(tot*100)/100,itens:CQ.itens.length,situacao:"aberta",pagamento:CQ.pt,
-  linhas:CQ.itens.map(o=>({g:(CQ_GR.find(g=>g[0]===cqGr(o))||[0,""])[1],n:String(o.name).slice(0,160),q:+o.qty||0,v:+o.price||0}))};
+async function cqRegistra(acao,q=CQ){const era=cqMarca(q),[tot,tit]=cqCom(q,()=>[cqTot(),cqTitulo()]);
+ const dd={cotacao_id:q.id,acao,origem:"completa",titulo:tit,total:Math.round(tot*100)/100,itens:q.itens.length,situacao:"aberta",pagamento:q.pt,
+  linhas:q.itens.map(o=>({g:(CQ_GR.find(g=>g[0]===cqGr(o))||[0,""])[1],n:String(o.name).slice(0,160),q:+o.qty||0,v:+o.price||0}))};
  if(acao==="enviada"){dd.retorno=somaDias(3);dd.proximo="Acompanhar a cotação"}
- const reg={empresa_id:CQ.emp.id,tipo:"cotacao",texto:((acao==="enviada"?"Cotação enviada: ":"Cotação salva: ")+tit+" · "+CQ.itens.length+(CQ.itens.length===1?" item":" itens")+" · "+brl(tot)+(CQ.ct.trim()?" · contato "+CQ.ct.trim():"")).slice(0,4000),dados:dd,por:EU.id,em:new Date().toISOString()};
- try{await gravarRegistro(reg)}catch(e){if(e.net){guardaFila(fila().concat([reg]));toast("Sem internet: a cotação entra na ficha quando o sinal voltar")}else toast(errTxt(e))}
- c.enviada=acao==="enviada"||c.enviada;LS.set(cqChave(c.emp.id),c);LS.del("ac_f_"+c.emp.id)}
+ const reg={empresa_id:q.emp.id,tipo:"cotacao",texto:((acao==="enviada"?"Cotação enviada: ":"Cotação salva: ")+tit+" · "+q.itens.length+(q.itens.length===1?" item":" itens")+" · "+brl(tot)+(q.ct.trim()?" · contato "+q.ct.trim():"")).slice(0,4000),dados:dd,por:EU.id,em:new Date().toISOString()};
+ let rede=false;
+ try{await gravarRegistro(reg)}catch(e){if(e.net){rede=true;guardaFila(fila().concat([reg]));toast("Sem internet: a cotação entra na ficha quando o sinal voltar")}else{toast(errTxt(e),5000);return false}}
+ LS.del("ac_f_"+q.emp.id);
+ const k=cqChave(q.emp.id),c=CQ&&CQ.id===q.id?CQ:LS.get(k);if(!c||c.id!==q.id)return true;
+ if(cqMarca(c)===era){c.mx=rede;if(acao==="enviada")c.enviada=true}else if(acao==="enviada")c.edit=1;
+ LS.set(k,c);return true}
 
 // ---------- Fase 4 (parte 3): Painel do gestor — versão computador e versão celular ----------
 const PN={dias:30,vend:"",modo:LS.get("ac_pmodo")||"auto",dados:null,ult:null};
