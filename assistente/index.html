@@ -741,7 +741,7 @@ button.apsel{cursor:pointer;font:inherit;border:1px solid var(--bd)}button.apsel
 <script>
 (function(){
 "use strict";
-const VERSAO="Fase 9 · v22.32 · Mudar a data da visita e do retorno";
+const VERSAO="Fase 9 · v22.33 · Cliente de teste fora dos números";
 const CFG={url:"https://iexsmqkxozajtpqtgxsv.supabase.co",key:"sb_publishable_lIoIaY1dZAtVWh08TBVbBw_fAwgYCKE"};
 const $=id=>document.getElementById(id);
 const temaAtual=()=>{try{return localStorage.getItem("ac_tema")||"auto"}catch(e){return "auto"}};const temaAplica=t=>{t=t||temaAtual();if(t==="auto")document.documentElement.removeAttribute("data-tema");else document.documentElement.setAttribute("data-tema",t)};temaAplica();
@@ -889,6 +889,8 @@ function semK(c){return semAtual()==="recap"?semRecap(c):semaforo(c)}
 const SEMLAB={compras:{vd:"Ativos",am:"Atenção",vm:"Parados",cz:"Sem dados"},recap:{vd:"Em dia",am:"Atenção",vm:"Parou",cz:"Sem registro"}};
 function dots(c){const a=semaforo(c),b=semRecap(c);return `<span class="dots" title="${esc("🛒 "+a.t+" · ♻️ "+b.t)}"><span class="dot ${a.c}"></span><span class="dot sm ${b.c}"></span></span>`}
 const meu=c=>c.vendedor_id===EU.id;
+// v22.33: o cliente fictício aparece na lista e na busca, mas não entra em nenhuma conta
+const ehTeste=c=>c.nome==="CLIENTE TESTE",CLN=()=>CLI.filter(c=>!ehTeste(c));
 async function equipeLista(avisa){if(EQUIPE)return EQUIPE;try{EQUIPE=await rpc("ac_equipe_lista")}catch(e){EQUIPE=null;if(avisa)throw e;return[]}return EQUIPE}
 
 // fila para registros feitos sem sinal
@@ -1014,7 +1016,7 @@ const MOD=[
  {k:"promos",ic:"🏷️",t:"Promoções",ok:1,g:1},
  {k:"tabelas",ic:"📄",t:"Tabelas de preço",ok:1,g:1}];
 function vHoje(){
- const minha=CLI.filter(meu),base=minha.length?minha:CLI;
+ const minha=CLN().filter(meu),base=minha.length?minha:CLN();
  const cont={compras:{vd:0,am:0,vm:0,cz:0},recap:{vd:0,am:0,vm:0,cz:0}};base.forEach(c=>{cont.compras[semaforo(c).c]++;cont.recap[semRecap(c).c]++});
  const fileira=(k,tit)=>`<div class="kpt">${tit}</div><div class="kp" data-s="${k}">${["vd","am","vm","cz"].map(x=>`<button class="${x}" data-f="${x}"><b>${cont[k][x]}</b><span>${SEMLAB[k][x]}</span></button>`).join("")}</div>`;
  const reat=base.filter(c=>semaforo(c).c==="vm").sort((a,b)=>semaforo(b).d-semaforo(a).d).slice(0,3);
@@ -1045,7 +1047,7 @@ async function carregaCotAb(){try{const rows=await rest("eventos?select=id,empre
   m[k]={n:ab.length,total:ab.reduce((t,c)=>t+(+c.dados.total||0),0),desde:ems[0],l:ab.map(c=>({id:c.id,t:cotTit(c),v:c.dados.total==null?null:+c.dados.total||0,em:c.em,r:c.dados.retorno&&!c.dados.retorno_ok?c.dados.retorno:null}))}});
  COTAB=m;LS.set("ac_cotab",m);COTER=false;return true}catch(e){COTER=true;return false}}
 const cotAbTxt=x=>{const d=Math.max(0,dias(x.desde));return (x.n>1?x.n+" cotações abertas":"Cotação aberta")+(x.total?" · "+brl(x.total):"")+(d?" · há "+d+(d===1?" dia":" dias"):" · hoje")};
-function pintaCotAb(){const desenha=()=>{const el=$("hCot");if(!el)return;const minha=CLI.filter(meu),base=minha.length?minha:CLI;
+function pintaCotAb(){const desenha=()=>{const el=$("hCot");if(!el)return;const minha=CLN().filter(meu),base=minha.length?minha:CLN();
   const L=base.filter(c=>COTAB[c.id]).map(c=>({c,x:COTAB[c.id]})).sort((a,b)=>String(a.x.desde).localeCompare(String(b.x.desde)));
   if(!L.length){el.innerHTML="";return}
   const tot=L.reduce((t,i)=>t+i.x.total,0),n=L.reduce((t,i)=>t+i.x.n,0);
@@ -1135,7 +1137,7 @@ async function agCarregar(){const ini=maisDias(AG.sem,-14),fim=maisDias(AG.sem,1
  const k="ac_ag_"+agVend()+"_"+AG.sem;const c=LS.get(k);if(c&&!AG.carregado){AG.itens=c}
  try{AG.itens=await rpc("ac_agenda",{p_ini:ini,p_fim:fim,p_vendedor:AG.vend||null})||[];LS.set(k,AG.itens);AG.carregado=true}
  catch(e){if(!e.net)toast(errTxt(e))}return AG.itens}
-function agCarteira(){const v=agVend();return CLI.filter(c=>c.vendedor_id===v)}
+function agCarteira(){const v=agVend();return CLN().filter(c=>c.vendedor_id===v)}
 function agEndereco(it){const c=CLI.find(x=>x.id===it.empresa_id)||{};return endCli({endereco:it.endereco||c.endereco,bairro:it.bairro||c.bairro,cidade:it.cidade||c.cidade})}
 
 async function vAgenda(){
@@ -1304,11 +1306,11 @@ async function vVisitas(){const k="ac_vf_"+EU.id;let L=LS.get(k),er=false;
 // v22.31: Todos · Cotação em aberto · Filtrar. O que estiver filtrando aparece numa etiqueta, com o x para tirar.
 const cfSit=()=>!["todos","cot"].includes(ST.filtro),cfDono=c=>ST.dono!=="meus"||meu(c);
 function vClientes(){
- const nM=CLI.filter(meu).length;if(!nM||nM===CLI.length)ST.dono="todos";
+ const nM=CLN().filter(meu).length;if(!nM||nM===CLN().length)ST.dono="todos";
  V(`<input id="q" type="search" placeholder="Buscar por nome, CNPJ, cidade, bairro…" value="${esc(ST.q)}" autocomplete="off">
  <div class="chips cfL" id="cFil"></div><div class="cfT" id="cAt"></div>
  <div id="res"></div><button class="fab" id="fabNovo">+ Novo cliente</button>`);
- const pinta=()=>{const n=CLI.filter(cfDono).reduce((a,c)=>a+(COTAB[c.id]?COTAB[c.id].n:0),0),f=ST.filtro;
+ const pinta=()=>{const n=CLN().filter(cfDono).reduce((a,c)=>a+(COTAB[c.id]?COTAB[c.id].n:0),0),f=ST.filtro;
   $("cFil").innerHTML=`<button data-f="todos"${f==="todos"?' class="on"':""}>Todos</button><button data-f="cot"${f==="cot"?' class="on"':""}>Cotação em aberto${n?" ("+n+")":""}</button><button id="cFb"${cfSit()?' class="on"':""}>Filtrar</button>`;
   $("cAt").innerHTML=(cfSit()?`<button data-x="s">${semAtual()==="recap"?"Recapagem":"Compras"}: ${SEMLAB[semAtual()][f]}${ico("xis")}</button>`:"")+(ST.dono==="meus"?`<button data-x="d">Só a minha carteira${ico("xis")}</button>`:"");$("fabNovo").hidden=SUP()||f==="cot";lista()};
  $("cFil").onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.id==="cFb")return cfAbre(pinta);ST.filtro=b.dataset.f;pinta()};
@@ -1316,13 +1318,13 @@ function vClientes(){
  $("res").onclick=e=>{if(e.target.closest("#cLp")){ST.filtro="todos";ST.dono="todos";ST.q=$("q").value="";pinta()}};
  $("q").oninput=()=>{ST.q=$("q").value;lista()};
  $("fabNovo").onclick=()=>ir("editar",null);pinta();carregaCotAb().then(()=>{if($("cFil")&&$("cAt"))pinta()})}
-function cfAbre(pinta){const nM=CLI.filter(meu).length;abrirSheet(`<h2>Filtrar clientes</h2><div id="cfC"></div><button class="b p w" id="cfOk" style="margin-top:16px"></button>`);
- const cx=(k,tit,fn,vz)=>{const B=CLI.filter(cfDono),n=x=>B.filter(c=>fn(c).c===x).length;return `<h3>${tit}</h3>`+(n("cz")===B.length?`<p class="hint" style="margin:0">${vz}</p>`:`<div class="chips">${["vd","am","vm","cz"].map(x=>`<button data-k="${k}" data-f="${x}"${n(x)?"":" disabled"}${semAtual()===k&&ST.filtro===x?' class="on"':""}>${SEMLAB[k][x]} (${n(x)})</button>`).join("")}</div>`)};
+function cfAbre(pinta){const nM=CLN().filter(meu).length;abrirSheet(`<h2>Filtrar clientes</h2><div id="cfC"></div><button class="b p w" id="cfOk" style="margin-top:16px"></button>`);
+ const cx=(k,tit,fn,vz)=>{const B=CLN().filter(cfDono),n=x=>B.filter(c=>fn(c).c===x).length;return `<h3>${tit}</h3>`+(n("cz")===B.length?`<p class="hint" style="margin:0">${vz}</p>`:`<div class="chips">${["vd","am","vm","cz"].map(x=>`<button data-k="${k}" data-f="${x}"${n(x)?"":" disabled"}${semAtual()===k&&ST.filtro===x?' class="on"':""}>${SEMLAB[k][x]} (${n(x)})</button>`).join("")}</div>`)};
  const des=()=>{const cp=CLI.some(c=>+c.valor_12m||+c.ult_compra_valor||c.ult_compra);
-  $("cfC").innerHTML=(nM&&nM<CLI.length?`<h3>Carteira</h3><div class="chips"><button data-d="meus"${ST.dono==="meus"?' class="on"':""}>Minha carteira (${nM})</button><button data-d="todos"${ST.dono==="todos"?' class="on"':""}>Toda a equipe (${CLI.length})</button></div>`:"")
+  $("cfC").innerHTML=(nM&&nM<CLN().length?`<h3>Carteira</h3><div class="chips"><button data-d="meus"${ST.dono==="meus"?' class="on"':""}>Minha carteira (${nM})</button><button data-d="todos"${ST.dono==="todos"?' class="on"':""}>Toda a equipe (${CLN().length})</button></div>`:"")
    +cx("compras","Compras",semaforo,"Aparece quando as vendas da empresa forem importadas.")+cx("recap","Recapagem",semRecap,"Aparece depois da primeira recapagem registrada.")
    +(cp?`<h3>Ordem da lista</h3><div class="chips"><button data-o="az"${cliOrd()==="az"?' class="on"':""}>A a Z</button><button data-o="rel"${cliOrd()==="rel"?' class="on"':""}>Quem mais compra</button></div>`:"");
-  const n=cfLista().length;$("cfOk").textContent=n===1?"Ver 1 cliente":"Ver "+n+" clientes"};
+  const n=cfLista().filter(c=>!ehTeste(c)).length;$("cfOk").textContent=n===1?"Ver 1 cliente":"Ver "+n+" clientes"};
  if(ST.filtro==="cot")ST.filtro="todos";des();
  $("cfC").onclick=e=>{const b=e.target.closest("button"),d=b&&b.dataset;if(!b)return;if(d.d)ST.dono=d.d;else if(d.o){ST.ord=d.o;LS.set("ac_ord",d.o)}else{const m=ST.filtro===d.f&&semAtual()===d.k;ST.sem=d.k;LS.set("ac_sem",d.k);ST.filtro=m?"todos":d.f}des();pinta()};
  $("cfOk").onclick=()=>history.back();pinta()}
@@ -1332,12 +1334,12 @@ function cliRel(a,b){return (+b.valor_12m||0)-(+a.valor_12m||0)||(+b.ult_compra_
 const cfBusca=c=>{const q=sem(ST.q).trim(),qd=dig(ST.q);return !q||sem([c.nome,c.razao_social,c.cidade,c.bairro,c.vendedor,c.segmento].join(" ")).includes(q)||(qd.length>=4&&dig(c.cnpj).includes(qd))};
 const cfLista=()=>CLI.filter(c=>cfDono(c)&&(!cfSit()||semK(c).c===ST.filtro)&&cfBusca(c));
 function lista(){if(ST.filtro==="cot")return listaCot();
- const r=cfLista();r.sort(cliOrd()==="rel"?cliRel:(a,b)=>String(a.nome||"").localeCompare(String(b.nome||""),"pt-BR"));
- $("res").innerHTML=r.length?`<p class="hint" style="margin:0 0 6px">${r.length===1?"1 cliente":r.length+" clientes"}${r.length>300?" · mostrando 300":""}</p><div class="ls">${r.slice(0,300).map(liCli).join("")}</div>`:
+ const r=cfLista(),nr=r.filter(c=>!ehTeste(c)).length;r.sort(cliOrd()==="rel"?cliRel:(a,b)=>String(a.nome||"").localeCompare(String(b.nome||""),"pt-BR"));
+ $("res").innerHTML=r.length?`<p class="hint" style="margin:0 0 6px">${nr===1?"1 cliente":nr+" clientes"}${nr<r.length?" · mais o de teste":""}${r.length>300?" · mostrando 300":""}</p><div class="ls">${r.slice(0,300).map(liCli).join("")}</div>`:
   CLI.length?`<div class="empty">Nenhum cliente ${ST.q.trim()?"com “"+esc(ST.q.trim())+"”":"neste filtro"}.<br><button class="b" id="cLp" style="margin-top:10px">Mostrar todos</button></div>`:`<div class="empty">Nenhum cliente ainda. O gerente importa a carteira em Início › Central de dados, ou toque em + Novo cliente.</div>`;
  ligarLista()}
 // uma linha por cotação em aberto, da mais nova para a mais antiga; tocar abre a cotação na ficha
-function listaCot(){const L=[];CLI.filter(c=>cfDono(c)&&cfBusca(c)).forEach(c=>((COTAB[c.id]||{}).l||[]).forEach(x=>L.push({c,x})));L.sort((a,b)=>String(b.x.em).localeCompare(String(a.x.em)));
+function listaCot(){const L=[];CLN().filter(c=>cfDono(c)&&cfBusca(c)).forEach(c=>((COTAB[c.id]||{}).l||[]).forEach(x=>L.push({c,x})));L.sort((a,b)=>String(b.x.em).localeCompare(String(a.x.em)));
  $("res").innerHTML=(COTER?`<p class="hint">Sem conexão agora: mostrando o que está guardado neste aparelho.</p>`:"")+(L.length?`<p class="hint" style="margin:0 0 6px">${L.length===1?"1 cotação":L.length+" cotações"} · ${esc(brl(L.reduce((a,i)=>a+i.x.v,0)))}</p><div class="ls">${L.map(({c,x})=>{const d=Math.max(0,dias(x.em)),r=x.r?dias(x.r):null;return `<div class="li" data-id="${esc(c.id)}" data-q="${esc(x.id)}"><div class="m"><b>${esc(c.nome)}</b><small>${esc(x.t)} · ${d?"há "+d+(d===1?" dia":" dias"):"hoje"}</small>${r!=null?`<small${r>0?' style="color:var(--rd)"':""}>Retorno ${esc(dmy(x.r).slice(0,5))}${r>0?" · atrasado":r===0?" · hoje":""}</small>`:""}</div><div class="r"><b>${x.v==null?"Sem valor":esc(brl(x.v))}</b></div></div>`}).join("")}</div>`:`<div class="empty">${ST.q.trim()?"Nenhuma cotação em aberto com “"+esc(ST.q.trim())+"”.":"Nenhuma cotação em aberto."}</div>`);
  $("res").querySelectorAll("[data-q]").forEach(e=>e.onclick=()=>{ST.cotAlvo=e.dataset.q;ir("ficha",e.dataset.id)})}
 
@@ -2310,7 +2312,7 @@ function vcMostrar(){const b=$("vcBar");if(!b)return;b.hidden=!(EU&&EU.ver_como)
  if(!b.hidden){b.textContent="🎭 Vendo como: "+vcNome(EU.papel)+(EU.empresa_teste?" ("+EU.empresa_teste+")":"")+" · toque para trocar";b.onclick=vcEscolher}}
 function vcEscolher(){if(DEMO)return toast("Na demonstração não há troca de perfil.");
  const at=EU.ver_como?EU.papel:"adm";
- abrirSheet(`<h2 style="margin-bottom:0">Ver como</h2><div class="hint">Só para teste. O que você fizer fica registrado no seu nome. O perfil Cliente usa o cliente de teste Login.</div>
+ abrirSheet(`<h2 style="margin-bottom:0">Ver como</h2><div class="hint">Só para teste. O que você fizer fica gravado no seu nome: use sempre o CLIENTE TESTE, que não entra nos números.</div>
  ${VC_PAP.map(([v,n,d])=>`<button class="b w${at===v?" p":""}" data-vc="${v}" style="margin-top:8px;text-align:left"><b>${esc(n)}${at===v?" · atual":""}</b><br><small>${esc(d)}</small></button>`).join("")}<div style="height:20px"></div>`);
  document.querySelectorAll("[data-vc]").forEach(b=>b.onclick=()=>vcTrocar(b.dataset.vc))}
 async function vcTrocar(p){const sh=!$("sheet").hidden;if((EU.ver_como?EU.papel:"adm")===p){if(sh)history.back();return}
@@ -4311,7 +4313,7 @@ addEventListener("resize",()=>{if(ST.v==="painel"&&PN.modo==="auto"&&pcTela()!==
 async function vPainel(){if(!VE()){V(`<div class="empty">Só o gestor vê o painel.</div>`);return}
  V(`<div class="empty">Montando o painel…</div>`);
  const busca=DEMO?rpc("ac_painel_dados",{p_dias:Math.max(PN.dias*2,84)}):rest("eventos?select=id,empresa_id,tipo,em,por,dados&or=(em.gte."+somaDias(-Math.max(PN.dias*2,84))+",tipo.eq.cotacao,dados->>retorno.not.is.null)&order=em.desc&limit=5000").then(ev=>({eventos:ev||[]}));
- try{const r=await Promise.all([busca,equipeLista(),CLI.length?null:carregarClientes()]);PN.dados=r[0]||{eventos:[]}}
+ try{const r=await Promise.all([busca,equipeLista(),CLI.length?null:carregarClientes()]);PN.dados=r[0]||{eventos:[]};const tt=CLI.filter(ehTeste).map(c=>c.id);if(tt.length)PN.dados.eventos=(PN.dados.eventos||[]).filter(e=>!tt.includes(e.empresa_id))}
  catch(e){V(`<div class="empty">${esc(e.net?"Sem internet para montar o painel.":errTxt(e))}</div>`);return}
  pintaPainel()}
 function pintaPainel(){if(ST.v!=="painel")return;pcAplica();const pc=pcTela();PN.ult=pc;
@@ -4321,7 +4323,7 @@ function pintaPainel(){if(ST.v!=="painel")return;pcAplica();const pc=pcTela();PN
  const eq=(EQUIPE||[]).filter(p=>p.papel==="vendedor"&&p.ativo),nomeV=id=>{const p=(EQUIPE||[]).find(x=>x.id===id);return p?(p.nome||p.email):"Sem vendedor"};
  const nomeC=id=>(CLI.find(c=>c.id===id)||{}).nome;
  const evT=((PN.dados&&PN.dados.eventos)||[]).filter(e=>!VD||e.por===VD).map(e=>({...e,meu:e.por===EU.id,quem:e.quem||nomeV(e.por),cliente:e.cliente||nomeC(e.empresa_id)}));
- const evP=evT.filter(e=>dia(e.em)>=ini),cli=CLI.filter(c=>!VD||c.vendedor_id===VD);
+ const evP=evT.filter(e=>dia(e.em)>=ini),cli=CLN().filter(c=>!VD||c.vendedor_id===VD);
  const car={vd:0,am:0,vm:0,cz:0};cli.forEach(c=>car[semaforo(c).c]++);
  const CT=["visita","ligacao","whatsapp","email"],ctt=evP.filter(e=>CT.includes(e.tipo)),vis=ctt.filter(e=>e.tipo==="visita").length;
  const cs=cotacoes(evT),fech=c=>dia(c.dados.fechada_em||c.em)>=ini;
@@ -4334,7 +4336,7 @@ function pintaPainel(){if(ST.v!=="painel")return;pcAplica();const pc=pcTela();PN
  const lim=pc?15:5;
  const barras=o=>{const a=Object.entries(o).sort((x,y)=>y[1]-x[1]).slice(0,pc?8:4),mx=a.length?a[0][1]:1;return a.length?a.map(([k,n])=>`<div class="br"><span>${esc(k)}</span><span class="t"><i style="width:${Math.max(6,Math.round(n/mx*100))}%"></i></span><b>${n}</b></div>`).join(""):`<p class="hint">Nada registrado no período.</p>`};
  const sec=(t,corpo,o)=>{o=o||{};return pc||!o.fecha?`<div class="card${o.full?" full":""}"><h3 style="margin-top:0">${t}</h3>${corpo}</div>`:`<details class="card"><summary><h3>${t}</h3></summary>${corpo}</details>`};
- const rv=eq.filter(p=>!VD||p.id===VD).map(p=>{const cl=CLI.filter(c=>c.vendedor_id===p.id),ev=evP.filter(e=>e.por===p.id),cc=cs.filter(c=>c.por===p.id),g=cc.filter(c=>c.sit==="ganha"&&fech(c)),pd=cc.filter(c=>c.sit==="perdida"&&fech(c));
+ const rv=eq.filter(p=>!VD||p.id===VD).map(p=>{const cl=CLN().filter(c=>c.vendedor_id===p.id),ev=evP.filter(e=>e.por===p.id),cc=cs.filter(c=>c.por===p.id),g=cc.filter(c=>c.sit==="ganha"&&fech(c)),pd=cc.filter(c=>c.sit==="perdida"&&fech(c));
   const ul=evT.filter(e=>e.por===p.id&&CT.includes(e.tipo)).map(e=>e.em).sort().pop();
   return {p,cl:cl.length,at:cl.filter(c=>semaforo(c).c==="vd").length,pa:cl.filter(c=>semaforo(c).c==="vm").length,ct:ev.filter(e=>CT.includes(e.tipo)).length,vi:ev.filter(e=>e.tipo==="visita").length,ab:cc.filter(c=>c.sit==="aberta").length,abv:soma(cc.filter(c=>c.sit==="aberta")),gv:soma(g),cv:pct(g.length,pd.length),ar:atr.filter(e=>e.por===p.id).length,ul}});
  const tVend=pc?`<div style="overflow:auto"><table class="ar"><tr><th>Vendedor</th><th>Clientes</th><th>Ativos</th><th>Parados</th><th>Contatos</th><th>Visitas</th><th>Cot. abertas</th><th>Ganho</th><th>Conversão</th><th>Retornos atrasados</th><th>Último contato</th></tr>${rv.map(r=>`<tr><td><b>${esc(r.p.nome||r.p.email)}</b>${r.p.interno?' <span class="hint">(interno)</span>':""}</td><td class="n">${r.cl}</td><td class="n">${r.at}</td><td class="n"${r.pa?' style="color:var(--rd)"':""}>${r.pa}</td><td class="n">${r.ct}</td><td class="n">${r.vi}</td><td class="n">${r.ab}${r.abv?" · "+esc(brl(r.abv)):""}</td><td class="n">${esc(brl(r.gv))}</td><td class="n">${r.cv==null?"–":r.cv+"%"}</td><td class="n"${r.ar?' style="color:var(--rd)"':""}>${r.ar}</td><td>${r.ul?esc(dmy(r.ul))+" ("+dias(r.ul)+"d)":"–"}</td></tr>`).join("")}</table></div>`
@@ -4403,7 +4405,7 @@ function pintaPainelPC(){pnTip();PN.rk=PN.rk||"gv";PN.why=PN.why||"mot";
  const vist={},ATR=EV.filter(e=>{if(VD&&e.por!==VD)return false;const d=e.dados||{};if(!d.retorno||d.retorno_ok||d.retorno>=hj)return false;const k=d.cotacao_id||e.id;if(vist[k])return false;return vist[k]=1})
   .map(e=>{const d=e.dados,k=d.cotacao_id||e.id,ct=CS.find(c=>c.id===k||(c.ids||[]).includes(e.id)||c.dados.cotacao_id===k);return{e,v:+((ct&&ct.dados.total)||d.total)||0,dd:dias(d.retorno)}}).sort((a,b)=>b.v-a.v||b.dd-a.dd);
  const UND=EV.filter(e=>{const d=e.dados||{};return(!VD||e.por===VD)&&d.unidade_definir&&d.retorno&&!d.retorno_ok});
- const sm=c=>semaforo(c).c,cliDe=id=>CLI.filter(c=>c.vendedor_id===id);
+ const sm=c=>semaforo(c).c,cliDe=id=>CLN().filter(c=>c.vendedor_id===id);
  const R=EQ.map(p=>{const m=med(p.id,i1,null),a=med(p.id,i0,i1),cl=cliDe(p.id);return{p,...m,up:a.gv?(m.gv-a.gv)/a.gv:null,cl:cl.length,pa:cl.filter(c=>sm(c)==="vm").length,cart:["vd","am","vm","cz"].map(k=>cl.filter(c=>sm(c)===k).length)}});
  // indicadores
  const dl=(c,a)=>{if(!a)return`<span class="pd0">sem base no período anterior</span>`;const p=Math.round((c-a)/a*100);return`<span class="${p>0?"pup":p<0?"pdn":"pd0"}">${p>0?"▲":p<0?"▼":"="} ${Math.abs(p)}% <i>vs período anterior</i></span>`};
@@ -4433,7 +4435,7 @@ function pintaPainelPC(){pnTip();PN.rk=PN.rk||"gv";PN.why=PN.why||"mot";
  // carteira
  const RC=VD?R.filter(r=>r.p.id===VD):R,ctot=RC.reduce((t,r)=>t+r.cl,0),cpar=RC.reduce((t,r)=>t+r.cart[2],0),CC=[["Ativos","var(--ok)"],["Atenção","var(--am)"],["Parados","var(--rd)"],["Sem compra registrada","var(--cz)"]];
  const cart=RC.map(r=>`<div class="pch"><span>${esc(prim(r.p.nome||r.p.email))}</span><span class="pst" data-tip="<b>${esc(r.p.nome||r.p.email)}</b><br>${r.cart.map((n,i)=>n+" "+CC[i][0].toLowerCase()).join(" · ")}">${r.cl?r.cart.map((n,i)=>n?`<i style="width:${n/r.cl*100}%;background:${CC[i][1]}"></i>`:"").join(""):`<i style="width:100%;background:var(--cl2)"></i>`}</span><b>${r.cl}</b></div>`).join("");
- const com=new Set(C.ev.filter(e=>CT.includes(e.tipo)).map(e=>e.empresa_id)),parSem=CLI.filter(c=>(!VD||c.vendedor_id===VD)&&sm(c)==="vm"&&!com.has(c.id)).sort((a,b)=>semaforo(b).d-semaforo(a).d);
+ const com=new Set(C.ev.filter(e=>CT.includes(e.tipo)).map(e=>e.empresa_id)),parSem=CLN().filter(c=>(!VD||c.vendedor_id===VD)&&sm(c)==="vm"&&!com.has(c.id)).sort((a,b)=>semaforo(b).d-semaforo(a).d);
  // motivos
  const conta=(arr,f)=>{const o={};arr.forEach(e=>[].concat(f(e)||[]).forEach(k=>{k=String(k||"").trim();if(k)o[k]=(o[k]||0)+1}));return Object.entries(o).sort((x,y)=>y[1]-x[1]).slice(0,7)};
  const WH={mot:["Por que perdemos",conta(C.pl,c=>c.dados.motivo_perda)],obj:["O que o cliente diz",conta(C.ev,e=>(e.dados||{}).objecoes)],con:["Quem aparece na disputa",conta(C.ev.concat(C.pl),e=>{const c=(e.dados||{}).concorrente;return c?cap1(String(c).trim()):null})]},wh=WH[PN.why][1],wmx=wh.length?wh[0][1]:1,wtot=wh.reduce((t,x)=>t+x[1],0);
@@ -4918,7 +4920,7 @@ function linhaJS(t){t=sem(t);if(!t)return "outros";
  if(/pneu|\d{3}\/\d{2}\s*r?\s*\d|\d{3,4}\s*-\s*\d{2}|bridgestone|firestone|continental|michelin|pirelli|goodyear/.test(t))return "pneu_novo";return "outros"}
 
 // Hoje: compra atrasada e contato no meio do ciclo
-function pintaCiclo(){const el=$("hCic");if(!el)return;const minha=CLI.filter(meu),base=minha.length?minha:CLI;
+function pintaCiclo(){const el=$("hCic");if(!el)return;const minha=CLN().filter(meu),base=minha.length?minha:CLN();
  const at=base.filter(atrasado).sort((a,b)=>dias(b.previsao)-dias(a.previsao)),mc=base.filter(meioCiclo);
  if(!at.length&&!mc.length){el.innerHTML="";return}
  const li=(c,t)=>`<div class="li" data-id="${esc(c.id)}">${dots(c)}<div class="m"><b>${esc(c.nome)}</b><small>${t}</small></div><div class="r">›</div></div>`;
