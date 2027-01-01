@@ -6,6 +6,7 @@ import { sermaoIA } from './sermao-ia.js';
 import { falagranaVoz } from './falagrana-voz.js';
 const BASE = '/nossas-compras/', API = BASE + 'api/';
 const DIA = 864e5, MAX_OPS = 400, MAX_REC = 8000, MAX_CORPO = 6e5, MAX_AUDIO = 2.8e6;
+const SECOES = ['Hortifruti', 'Padaria', 'Mercearia', 'Bebidas', 'Laticínios e ovos', 'Carnes e frios', 'Congelados', 'Higiene', 'Limpeza', 'Bebê', 'Farmácia', 'Pet shop', 'Casa e utilidades', 'Festa e churrasco', 'Papelaria', 'Obra e reparos', 'Outros'];
 const UN = ['un', 'kg', 'g', 'L', 'dz', 'pct', 'cx', 'lata', 'gf'];
 
 class Erro extends Error { constructor(status, msg) { super(msg); this.status = status; } }
@@ -43,6 +44,8 @@ const TIPOS = [
   [new RegExp(`^gb:${ID}$`), v => ({ d: data(v.d), t: numero(v.t), by: texto(v.by, 40) })],
   [/^gc:limite$/, v => ({ v: numero(v.v) })],
   [/^gm:[a-z0-9 ]{1,80}$/, v => texto(v.n) ? { n: texto(v.n) } : null],
+  // Seção do mercado escolhida pela família para um produto. Não leva valor, por isso todos do núcleo recebem.
+  [/^s:[a-z0-9 ]{1,80}$/, v => SECOES.includes(v.n) ? { n: v.n } : null],
   [/^g[aj]:[a-z0-9 ]{1,80}$/, v => texto(v.n) ? { n: texto(v.n) } : null],
 ];
 function limpa(k, v) {
