@@ -2,7 +2,7 @@
   "id": "/nossas-compras/", "start_url": "/nossas-compras/", "scope": "/nossas-compras/",
   "name": "Nossas Compras", "short_name": "Nossas Compras", "lang": "pt-BR",
   "description": "A lista de compras da família, ao vivo em todos os celulares.",
-  "display": "standalone", "orientation": "portrait", "background_color": "#ffd21f", "theme_color": "#ffd21f",
+  "display": "standalone", "orientation": "portrait", "background_color": "#0a6b3d", "theme_color": "#0a6b3d",
   "icons": [
     { "src": "icones/icone-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "icones/icone-512.png", "sizes": "512x512", "type": "image/png" },
